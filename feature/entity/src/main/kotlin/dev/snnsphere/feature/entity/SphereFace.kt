@@ -145,12 +145,6 @@ fun SphereFace(
                         size = eyeSize,
                         cornerRadius = eyeRadius,
                     )
-                    drawRoundRect(
-                        color = neonHighlight.copy(alpha = 0.78f * glowAlpha),
-                        topLeft = Offset(eyeTopLeft.x + eyeWidth * 0.12f, eyeTopLeft.y + eyeHeight * 0.20f),
-                        size = Size(eyeWidth * 0.76f, eyeHeight * 0.22f),
-                        cornerRadius = CornerRadius(eyeHeight * 0.11f),
-                    )
                 }
             }
 
