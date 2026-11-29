@@ -258,3 +258,21 @@ Foi concluída inspeção estática em quatro frentes: exponencial repetida no c
 Relatório: [docs/PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md](PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md).
 
 **Estado:** investigação estática concluída; nenhuma alteração de produção realizada nesta etapa. O usuário definiu esta como a última rodada de otimização antes de iniciar plasticidade. A expansão para 500 neurônios será avaliada posteriormente, pois a expectativa de conexões cresce aproximadamente 6,27× em relação à topologia de 200 neurônios com probabilidade 0,08. A implementação final ainda aguarda decisão/execução; a meta de desempenho sustentado permanece aberta.
+
+
+### Última rodada de otimização do hot path — implementação enviada (2026-11-29)
+
+Implementada na branch `perf/neural-step-hot-path`:
+- [x] Pré-calcular fator exponencial de membrana por neurônio para o passo fixo; manter exponencial exata quando o tick contém somente duração ativa parcial após refratariedade.
+- [x] Atribuir índices inteiros estáveis aos neurônios e percorrer lista ordenada no hot path.
+- [x] Substituir lookups por ID das correntes externas, espontâneas e agendadas por três buffers `DoubleArray` reutilizáveis, com crescimento geométrico.
+- [x] Resolver destinos de estímulos para índices no agendamento e agregar no buffer sem mapa por tick.
+- [x] Adicionar caminho indexado de geração espontânea, preservando a API pública e a sequência RNG seeded.
+- [x] Materializar a lista de spikes somente quando houver disparo.
+- [x] Adicionar testes de equivalência LIF/refratariedade, RNG e inclusão dinâmica de neurônios/buffers.
+- [ ] Executar testes core e globais no Fedora.
+- [ ] Executar `assembleDebug`.
+- [ ] Medir alocações/GC com Android Studio Profiler ou Perfetto.
+- [ ] Executar benchmark sustentado no Moto G06 e confirmar a meta de 0,50×.
+
+**Importante:** implementação enviada remotamente; nenhum teste Gradle, build Android ou benchmark foi executado nesta etapa. A meta de desempenho sustentado continua pendente. O usuário definiu esta como a última rodada de otimização antes de iniciar a implementação de plasticidade; expansão para 500 neurônios será avaliada posteriormente.
