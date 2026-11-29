@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** scheduler contínuo e mecanismos de observação adicionados ao motor neural.
+**Última revisão:** primeira integração Android/Compose, contratos de domínio e tela inicial da entidade adicionados.
 
 ## Entregue nesta branch
 
@@ -24,6 +24,15 @@
 - Dependência kotlinx-coroutines-core adicionada ao módulo :core:neural.
 - ADRs 0007, 0008 e 0009 registram atividade espontânea, estímulos, topologia e runtime/observabilidade.
 - Workflow neural-core.yml permanece exclusivamente manual (workflow_dispatch). Não foi disparado CI nesta etapa.
+- Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
+- Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
+- Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
+- Ilustração volumétrica inicial em Compose Canvas: esfera escura sombreada, reflexos, olhos azuis, boca e animação sutil. Não é renderizador 3D real.
+- Módulo :app com Activity Compose e adaptador AndroidSimulationController ligando Network200Factory e SimulationScheduler ao contrato de domínio.
+- Lifecycle do scheduler vinculado ao viewModelScope de SimulationHostViewModel; a tela não possui nem altera diretamente a rede.
+- Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
+- Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
+- ADR 0010 registra fronteiras da integração Android, composição manual inicial e limite da ilustração Canvas.
 
 ## Parâmetros padrão da rede de referência
 
@@ -73,16 +82,15 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 ## Ainda não implementado
 
 - Testes automatizados específicos para atividade espontânea, estímulos, topologia, scheduler e observabilidade.
-- Integração do scheduler com lifecycle Android/ViewModel.
-- Agregações especializadas por população/grupo e interpretação visual da atividade.
-- Aplicativo Android/Compose, esfera 3D e tela de inspeção.
+- Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
+- Renderizador 3D real: a ilustração Canvas atual é provisória e não substitui o requisito 3D.
 - Persistência e experimentos salvos.
 - Benchmarks de desempenho, consumo e memória.
 - Validação física no Moto G06.
 
 ## Próximas etapas
 
-1. Desenvolver contratos de domínio e integração de aplicação sem iniciar ainda a validação final.
-2. Projetar integração Android do scheduler, mantendo o motor isolado.
-3. Avançar para a estrutura do app e a camada visual após consolidar os contratos.
+1. Completar navegação, inspeção neural e apresentação de métricas com acessibilidade.
+2. Avaliar e selecionar o renderer 3D, registrando a decisão em ADR.
+3. Refinar interação, lifecycle e tratamento de falhas sem introduzir dependência da UI no motor.
 4. Na etapa final, executar a validação automatizada no Fedora e o ciclo de compilação/instalação/avaliação no Moto G06.
