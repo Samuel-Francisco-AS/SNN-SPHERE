@@ -12,11 +12,26 @@
 - SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
 - GitHub Actions com workflow manual, mantido sem disparo automático enquanto a cota estiver indisponível.
 
-O motor neural será biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17. O runtime Gradle/AGP pode exigir JDK 17 ou 21 conforme a matriz de compatibilidade. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
+O motor neural é uma biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17. Os módulos `:core:domain` e `:core:neural` declaram `jvmToolchain(17)`; portanto, a máquina de desenvolvimento precisa ter um JDK 17 instalado para essas tarefas. O Gradle/Android Gradle Plugin pode executar em outro JDK compatível (o ambiente Fedora validado iniciou Gradle 8.14 no JDK 21), mas o JDK de execução não substitui a toolchain 17. Não elevar o bytecode do core para 21 apenas para contornar a ausência do JDK 17. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva do app ainda depende de build e validação no dispositivo.
 
 ## Ambiente
 
-Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper oficial 8.14 está versionado (`gradlew`, `gradlew.bat`, `gradle-wrapper.properties` e JAR). A primeira execução ainda deverá validar download, permissões e integridade no Fedora. Não declarar comando validado sem execução real.
+Registrar JDKs instalados, JDK usado pelo Gradle, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose e dependências. O Gradle Wrapper oficial 8.14 está versionado (`gradlew`, `gradlew.bat`, `gradle-wrapper.properties` e JAR).
+
+### Fedora 44 — registro de 2026-11-29
+
+O clone SSH da branch `feat/neural-core-foundation` foi realizado no commit `0fb5bdd`. O Fedora 44 x86_64 tem OpenJDK 21.0.10 no `/opt/android-studio/jbr`, Android SDK em `/home/sam/Android/Sdk`, Platform 36, Build Tools 36.0.0, Platform Tools/ADB e Command-line Tools. Todas as licenças do SDK foram aceitas.
+
+O Wrapper baixou e iniciou Gradle 8.14 com JDK 21. `./gradlew projects` terminou com sucesso e reconheceu todos os módulos. A primeira tentativa de `./gradlew :core:domain:test :core:neural:test` foi bloqueada antes da compilação porque não havia JDK 17 instalado para satisfazer `jvmToolchain(17)`. O diagnóstico e a sequência de correção estão registrados em [validação Fedora 44](validation/FEDORA-44-2026-11-29.md).
+
+Instalação recomendada da toolchain ausente:
+
+~~~bash
+sudo dnf install java-17-openjdk-devel
+./gradlew -q javaToolchains
+~~~
+
+Manter o Gradle no JDK 21 é aceitável se o JDK 17 for detectado como toolchain. Não alterar `JAVA_HOME` nem os arquivos de build sem necessidade comprovada.
 
 ## Convenções
 
@@ -44,16 +59,17 @@ Registrar dispositivo, SO, parâmetros, neurônios, sinapses, passo e duração.
 
 ## Comandos esperados
 
-Os módulos Android e JVM já existem, e o Gradle Wrapper 8.14 está incluído. Nenhum comando de build foi executado. Os comandos da etapa final no Fedora serão:
+Os módulos Android e JVM já existem, e o Gradle Wrapper 8.14 está incluído. Após confirmar que a toolchain JDK 17 é detectada, os comandos da etapa de validação são:
 
 ~~~bash
 ./gradlew projects
+./gradlew :core:domain:test :core:neural:test
 ./gradlew test
 ./gradlew lint
 ./gradlew assembleDebug
 ~~~
 
-Os comandos acima são alvos planejados, não resultados validados. Não executar antes do gate final definido no projeto.
+Os comandos acima são alvos de validação, não resultados globalmente aprovados. O Wrapper e a configuração dos projetos já foram iniciados com sucesso no Fedora; os testes core ainda aguardam a instalação/detecção do JDK 17. Avançar em etapas e registrar os resultados reais.
 
 ## Política de dependências
 
