@@ -2,11 +2,11 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: fundação Kotlin/JVM, rede de referência com 200 neurônios, atividade espontânea semeada, estímulos externos, scheduler contínuo e observabilidade por Coroutines/Flow implementados na branch `feat/neural-core-foundation`. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
+> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity apresenta uma entidade ilustrada em Canvas e controles ligados à simulação; o renderer 3D real, navegação e inspeção ainda estão pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
-A entidade será representada por uma esfera tridimensional, com olhos azuis e boca simples, sobre uma interface de fundo preto. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
+A direção visual da entidade é uma esfera escura com olhos azuis e boca simples sobre fundo preto. A tela inicial já contém uma ilustração volumétrica provisória em Compose Canvas; ela não equivale à esfera 3D real prevista no produto. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
 
 ## Objetivos iniciais
 
@@ -56,4 +56,4 @@ A licença do SNN-SPHERE ainda não foi definida. Não presuma que a licença do
 
 ## Próximos passos
 
-A próxima etapa é avançar os contratos de domínio e a integração da camada de aplicação Android ao scheduler, preservando o isolamento do motor. A validação automatizada no Fedora, a compilação do APK e a avaliação física no Moto G06 ficam reservadas à etapa final.
+Os próximos passos são navegação e inspeção neural, seleção do renderizador 3D e refinamento da interface. A validação automatizada no Fedora, a compilação do APK e a avaliação física no Moto G06 ficam reservadas à etapa final.
