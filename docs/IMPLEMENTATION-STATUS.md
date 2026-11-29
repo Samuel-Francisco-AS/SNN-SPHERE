@@ -247,3 +247,14 @@ Relatório técnico atualizado em [PERFORMANCE-INVESTIGATION-2026-11-29.md](PERF
 Implementada na branch `perf/neural-step-hot-path` a substituição dos mapas de correntes/fatores por `DoubleArray`, com índices inteiros estáveis para sinapses, adjacências e entregas pendentes. Os buffers crescem geometricamente para suportar sinapses adicionadas durante a execução. A ordem de soma e entrega foi preservada. Teste adicionado para crescimento além da capacidade inicial e inclusão dinâmica de 40 sinapses.
 
 **Ainda pendente:** testes Gradle no Fedora, build APK debug e benchmark/profiling no Moto G06. Nenhum desses comandos foi executado nesta implementação remota; ganho de desempenho não confirmado. Meta de 0,50× sustentado permanece aberta.
+
+
+### Investigação da última rodada de otimização — 2026-11-29
+
+Após o usuário validar testes/build e atualizar a APK, duas capturas curtas no Moto G06 registraram RTF de **0,46×** (baixa) e **0,88×** (alta). A integração neural foi a maior fase: 1.355,7 µs e 932,4 µs, aproximadamente 84,5% e 85,6% do passo neural. O decaimento sináptico caiu para 19,0 µs e 11,3 µs. As capturas não são benchmark sustentado e não fecham a meta de 0,50×.
+
+Foi concluída inspeção estática em quatro frentes: exponencial repetida no caminho LIF; lookups por ID e mapas transitórios de correntes no percurso de neurônios; alocações por tick e necessidade de medir GC; invariantes de precisão numérica e determinismo. As recomendações são pré-calcular o fator LIF de passo completo com fallback exato para refratariedade parcial, usar índices/buffers primitivos de correntes, eliminar mapas transitórios e criar lista de spikes sob demanda, preservando a ordem de soma e RNG.
+
+Relatório: [docs/PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md](PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md).
+
+**Estado:** investigação estática concluída; nenhuma alteração de produção realizada nesta etapa. O usuário definiu esta como a última rodada de otimização antes de iniciar plasticidade. A expansão para 500 neurônios será avaliada posteriormente, pois a expectativa de conexões cresce aproximadamente 6,27× em relação à topologia de 200 neurônios com probabilidade 0,08. A implementação final ainda aguarda decisão/execução; a meta de desempenho sustentado permanece aberta.
