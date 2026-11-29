@@ -17,7 +17,7 @@
 - Scheduler contínuo SimulationScheduler baseado em Kotlin Coroutines, fora do Android e da UI.
 - Actor único em `Dispatchers.Default` como proprietário da rede: todos os passos e comandos são serializados, respeitando o contrato single-thread-confined do motor; o `CoroutineScope` externo controla seu ciclo de vida.
 - Estados de sessão IDLE, RUNNING, PAUSED, STOPPED e FAILED; pause/resume preservam o estado neural e o tick; stop é terminal e não reseta implicitamente a rede.
-- Entrada de estímulos agendados e correntes imediatas por canal de comandos. Correntes imediatas acumuladas antes do próximo passo são somadas.
+- Entrada de estímulos agendados e correntes imediatas por canal de comandos limitado (capacidade padrão 256, configurável), com contrapressão aos produtores. Correntes imediatas acumuladas antes do próximo passo são somadas.
 - API `scheduleStimulusForNextStep`: o actor atribui o tick de início usando o relógio real da rede ao processar o comando, evitando agendamento no passado quando o snapshot observado está conflado.
 - Observação por StateFlow: frames com snapshot e métricas publicados em intervalo configurável, com semântica de valor mais recente/conflado.
 - Observação de spikes por SharedFlow em lotes, com buffer limitado e descarte dos lotes mais antigos quando consumidores não acompanham a produção.
@@ -65,7 +65,7 @@ A quantidade de sinapses depende da semente e da amostragem. A cadência de pare
 - A topologia de 200 neurônios é experimental, não um microcircuito biologicamente validado nem uma arquitetura cognitiva.
 - O modelo sináptico é current-based simplificado, não uma simulação completa por condutância.
 - O scheduler recebe CoroutineScope externo. No Android, o serviço é responsável pelo scope e chama `close()` ao encerrar explicitamente a sessão; `onDestroy()` cancela o scope se o Android destruir o serviço/processo.
-- StateFlow conflui snapshots intermediários intencionalmente. SharedFlow tem buffer limitado e pode descartar lotes antigos sob pressão; não é um registro histórico integral.
+- StateFlow conflui snapshots intermediários intencionalmente. SharedFlow tem buffer limitado e pode descartar lotes antigos sob pressão; não é um registro histórico integral. Ao terminar o Actor, comandos pendentes recebem falha explícita; close() é serializado e idempotente.
 - Stop encerra a sessão sem resetar a rede. Uma nova sessão após STOPPED requer uma nova instância de scheduler (e, para reiniciar a dinâmica desde o início, uma nova rede).
 - O scheduler não tenta recuperar atraso com rajadas de passos. O intervalo de cadência é uma política de parede separada do tempo simulado.
 - A rotina de decaimento ainda percorre todas as sinapses a cada passo; benchmarks são necessários antes de escalar.
@@ -106,7 +106,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 ## Ainda não implementado
 
-- Testes automatizados específicos para atividade espontânea, estímulos, topologia, scheduler e observabilidade.
+- Testes automatizados específicos para atividade espontânea, topologia, falha forçada e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas e close) e de estímulos (soma simultânea e duração), ainda aguardando execução no Fedora.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
 - Validação do renderer SceneView/Filament em build e no Moto G06; correspondência individual de SpikeEvents com neurônios e conexões visuais.
 - Persistência e experimentos salvos.
@@ -123,3 +123,8 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 ### Atualização — testes core aprovados no Fedora 44 (2026-11-29)
 
 O usuário executou `./gradlew :core:domain:test :core:neural:test` no clone Fedora 44 e reportou `BUILD SUCCESSFUL in 2s`, com 6 tarefas acionáveis (2 executadas e 4 `UP-TO-DATE`). Registrar como aprovação das tarefas de teste dos dois módulos. A saída resumida não apresenta contagem total de testes, portanto não inferir quantidade. Próximos gates: revisar/ampliar cobertura de scheduler e estímulos, executar `./gradlew test`, depois compilar APK e validar no Moto G06. GitHub Actions permanece manual e não foi acionado.
+
+
+### Atualização — revisão do scheduler e estímulos (2026-11-29)
+
+Foram corrigidos os riscos de fila ilimitada, respostas de comandos pendentes após término do Actor, fechamento concorrente e captura indevida de cancelamento como erro comum. A fila agora tem capacidade padrão 256 e configurável. Foram adicionados testes para pausa/retomada, acumulação de correntes imediatas, encerramento idempotente, soma de estímulos simultâneos e duração de estímulo. As alterações estão na branch remota, mas ainda não foram compiladas nem executadas no Fedora. Portanto, o resultado anterior de BUILD SUCCESSFUL cobre somente a versão anterior dos testes; não deve ser usado como aprovação desta nova revisão.
