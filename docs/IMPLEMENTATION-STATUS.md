@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** primeira integração Android/Compose, contratos de domínio e tela inicial da entidade adicionados.
+**Última revisão:** identidade neural aprovada; SceneView/Filament procedural integrado à feature de entidade; validação final pendente.
 
 ## Entregue nesta branch
 
@@ -28,7 +28,7 @@
 - Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
 - Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
-- Ilustração volumétrica inicial em Compose Canvas: esfera escura sombreada, reflexos, olhos azuis, boca e animação sutil. Não é renderizador 3D real.
+- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos, conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas emissivas em quantidade limitada.\n- Materiais PBR e não iluminados com ciclo de vida ligado à composição.\n- Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
 - Módulo :app com Activity Compose e adaptador AndroidSimulationController ligando Network200Factory e SimulationScheduler ao contrato de domínio.
 - Lifecycle do scheduler vinculado ao viewModelScope de SimulationHostViewModel; a tela não possui nem altera diretamente a rede.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
@@ -84,7 +84,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 - Testes automatizados específicos para atividade espontânea, estímulos, topologia, scheduler e observabilidade.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
-- Renderizador 3D real: a ilustração Canvas atual é provisória e não substitui o requisito 3D.
+- Validação do renderer SceneView/Filament em build e no Moto G06; correspondência individual de SpikeEvents com neurônios e conexões visuais.
 - Persistência e experimentos salvos.
 - Benchmarks de desempenho, consumo e memória.
 - Validação física no Moto G06.
