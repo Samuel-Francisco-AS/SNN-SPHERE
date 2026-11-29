@@ -1,0 +1,266 @@
+package dev.snnsphere.feature.entity
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.snnsphere.domain.SessionStatus
+import java.util.Locale
+
+@Composable
+fun EntityScreen(
+    state: EntityScreenState,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStop: () -> Unit,
+    onStimulate: () -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    val dashboard = state.dashboard
+    val active = dashboard.status == SessionStatus.RUNNING
+    val activity = (dashboard.spikesPerSecond / 30.0).toFloat().coerceIn(0f, 1f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF05070B))
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text(
+                    "SNN / SPHERE",
+                    color = Color(0xFFEAF2FC),
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = 2.6.sp,
+                )
+                Text(
+                    "NEURAL ENTITY INTERFACE",
+                    color = Color(0xFF66778C),
+                    fontSize = 9.sp,
+                    letterSpacing = 1.7.sp,
+                )
+            }
+            StatusPill(status = dashboard.status)
+        }
+
+        Spacer(Modifier.height(26.dp))
+        Text(
+            "Uma presença em formação",
+            color = Color(0xFFB9C8D9),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            "Observe. Estimule. Explore.",
+            color = Color(0xFF66778C),
+            fontSize = 12.sp,
+            letterSpacing = 0.5.sp,
+        )
+        Spacer(Modifier.height(8.dp))
+
+        SphereFace(
+            activity = activity,
+            isRunning = active,
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(310.dp),
+        )
+
+        Text(
+            "SPHERE",
+            color = Color(0xFFEAF2FC),
+            fontSize = 22.sp,
+            fontWeight = FontWeight.Light,
+            letterSpacing = 8.sp,
+        )
+        Spacer(Modifier.height(5.dp))
+        Text(
+            when (dashboard.status) {
+                SessionStatus.RUNNING -> "ATIVIDADE NEURAL EM CURSO"
+                SessionStatus.PAUSED -> "SESSÃO PAUSADA"
+                SessionStatus.STOPPED -> "SESSÃO ENCERRADA"
+                SessionStatus.FAILED -> "FALHA NA SIMULAÇÃO"
+                SessionStatus.IDLE -> "AGUARDANDO INÍCIO"
+            },
+            color = Color(0xFF7D91A8),
+            fontSize = 9.sp,
+            letterSpacing = 1.8.sp,
+        )
+
+        Spacer(Modifier.height(26.dp))
+        MetricsPanel(
+            tick = dashboard.tick,
+            neurons = dashboard.neuronCount,
+            spikesPerSecond = dashboard.spikesPerSecond,
+            realTimeFactor = dashboard.realTimeFactor,
+        )
+
+        Spacer(Modifier.height(22.dp))
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            when (dashboard.status) {
+                SessionStatus.IDLE -> Button(
+                    onClick = onStart,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Iniciar sessão", fontWeight = FontWeight.SemiBold) }
+                SessionStatus.RUNNING -> Button(
+                    onClick = onPause,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Pausar", fontWeight = FontWeight.SemiBold) }
+                SessionStatus.PAUSED -> Button(
+                    onClick = onResume,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Retomar", fontWeight = FontWeight.SemiBold) }
+                SessionStatus.STOPPED, SessionStatus.FAILED -> Button(
+                    onClick = onStart,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    enabled = false,
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Nova sessão indisponível") }
+            }
+            OutlinedButton(
+                onClick = onStimulate,
+                enabled = dashboard.status == SessionStatus.RUNNING ||
+                    dashboard.status == SessionStatus.PAUSED ||
+                    dashboard.status == SessionStatus.IDLE,
+                modifier = Modifier.weight(1f).height(52.dp),
+                shape = RoundedCornerShape(16.dp),
+            ) { Text("Enviar estímulo") }
+        }
+        Spacer(Modifier.height(10.dp))
+        OutlinedButton(
+            onClick = onStop,
+            enabled = dashboard.status == SessionStatus.RUNNING ||
+                dashboard.status == SessionStatus.PAUSED,
+            modifier = Modifier.fillMaxWidth().height(46.dp),
+            shape = RoundedCornerShape(14.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AAABD)),
+        ) {
+            Text("Encerrar sessão", fontSize = 12.sp)
+        }
+
+        state.actionMessage?.let { message ->
+            Spacer(Modifier.height(12.dp))
+            Surface(
+                color = Color(0xFF281B22),
+                shape = RoundedCornerShape(12.dp),
+                onClick = onDismissMessage,
+            ) {
+                Text(
+                    message,
+                    color = Color(0xFFFFC6CE),
+                    modifier = Modifier.padding(12.dp),
+                    fontSize = 12.sp,
+                )
+            }
+        }
+        Spacer(Modifier.height(22.dp))
+        Text(
+            "A atividade exibida representa uma simulação computacional.",
+            color = Color(0xFF526174),
+            fontSize = 10.sp,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(10.dp))
+    }
+}
+
+@Composable
+private fun StatusPill(status: SessionStatus) {
+    val color = when (status) {
+        SessionStatus.RUNNING -> Color(0xFF69D6AE)
+        SessionStatus.PAUSED -> Color(0xFFFFC979)
+        SessionStatus.FAILED -> Color(0xFFFF8794)
+        else -> Color(0xFF8190A3)
+    }
+    Surface(color = color.copy(alpha = 0.10f), shape = CircleShape) {
+        Row(
+            modifier = Modifier.padding(horizontal = 11.dp, vertical = 7.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(6.dp).background(color, CircleShape))
+            Spacer(Modifier.size(7.dp))
+            Text(
+                status.name,
+                color = color,
+                fontSize = 9.sp,
+                letterSpacing = 1.sp,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun MetricsPanel(
+    tick: Long,
+    neurons: Int,
+    spikesPerSecond: Double,
+    realTimeFactor: Double,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF0D131D),
+        shape = RoundedCornerShape(20.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1B2939)),
+    ) {
+        Row(
+            modifier = Modifier.padding(vertical = 17.dp, horizontal = 12.dp),
+            horizontalArrangement = Arrangement.SpaceEvenly,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MetricCell("NEURÔNIOS", if (neurons == 0) "—" else neurons.toString())
+            MetricCell("DISPAROS / s", String.format(Locale.US, "%.1f", spikesPerSecond))
+            MetricCell("TEMPO REAL", String.format(Locale.US, "%.2f×", realTimeFactor))
+        }
+    }
+}
+
+@Composable
+private fun MetricCell(label: String, value: String) {
+    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(value, color = Color(0xFFEAF2FC), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+        Spacer(Modifier.height(4.dp))
+        Text(label, color = Color(0xFF71839A), fontSize = 8.sp, letterSpacing = 1.sp)
+    }
+}
