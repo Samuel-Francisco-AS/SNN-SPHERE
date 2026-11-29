@@ -101,5 +101,5 @@ object Network200Factory {
         return Network200(network, polarities, seed, activitySeed)
     }
 
-    private fun neuronId(index: Int): String = "neuron-${'${'}index.toString().padStart(3, '0')}"
+    private fun neuronId(index: Int): String = "neuron-" + index.toString().padStart(3, '0')
 }
