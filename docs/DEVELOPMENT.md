@@ -8,7 +8,8 @@
 - Kotlin Coroutines e Flow.
 - Composição manual no `NeuralSimulationService` hospedeiro; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
 - Room para dados estruturados e DataStore para preferências.
-- JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.\n- SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
+- JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.
+- SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
 - GitHub Actions para validação contínua.
 
 O motor neural será biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17. O runtime Gradle/AGP pode exigir JDK 17 ou 21 conforme a matriz de compatibilidade. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
