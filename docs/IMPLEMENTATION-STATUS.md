@@ -95,6 +95,5 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 ## Próximas etapas
 
 1. Completar navegação, inspeção neural e apresentação de métricas com acessibilidade.
-2. Avaliar e selecionar o renderer 3D, registrando a decisão em ADR.
-3. Refinar interação, lifecycle e tratamento de falhas sem introduzir dependência da UI no motor.
-4. Na etapa final, executar a validação automatizada no Fedora e o ciclo de compilação/instalação/avaliação no Moto G06.
+2. Refinar lifecycle do serviço, tratamento de falhas, notificação e encerramento.
+3. Na etapa final, executar a validação automatizada no Fedora e o ciclo de compilação/instalação/avaliação no Moto G06.
