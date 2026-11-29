@@ -15,6 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import kotlin.math.min
 
 /** Lightweight volumetric artwork; a true GPU-backed 3D renderer remains a separate ADR gate. */
@@ -44,7 +46,7 @@ fun SphereFace(
         label = "sphere-gaze",
     )
 
-    Canvas(modifier = modifier) {
+    Canvas(modifier = modifier.semantics { contentDescription = "Esfera escura com dois olhos azuis e uma boca" }) {
         val radius = min(size.width, size.height) * 0.365f * breathe
         val center = Offset(size.width / 2f, size.height / 2f)
         val glowAlpha = (0.10f + activity * 0.16f).coerceIn(0.10f, 0.26f)
