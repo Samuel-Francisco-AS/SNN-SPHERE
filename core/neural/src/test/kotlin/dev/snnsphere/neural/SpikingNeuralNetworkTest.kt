@@ -213,6 +213,52 @@ class SpikingNeuralNetworkTest {
 
 
     @Test
+    fun synapticCurrentUsesPrecomputedExponentialDecayFactor() {
+        val deltaTimeMs = 1.0
+        val decayTimeConstantMs = 3.0
+        val synapticWeightNanoAmps = 2.0
+        val membraneTimeConstantMs = 1.0
+        val membraneDecay = kotlin.math.exp(-deltaTimeMs / membraneTimeConstantMs)
+        val synapticDecay = kotlin.math.exp(-deltaTimeMs / decayTimeConstantMs)
+        val network = SpikingNeuralNetwork(deltaTimeMs = deltaTimeMs).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            addNeuron(
+                LifNeuron(
+                    "target",
+                    parameters = NeuronParameters(
+                        thresholdPotentialMv = 100.0,
+                        membraneTimeConstantMs = membraneTimeConstantMs,
+                        membraneResistanceMegaOhms = 1.0,
+                    ),
+                ),
+            )
+            addSynapse(
+                Synapse(
+                    id = "decay-check",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = synapticWeightNanoAmps,
+                    decayTimeConstantMs = decayTimeConstantMs,
+                ),
+            )
+        }
+
+        network.step() // Source emits; delivery is scheduled for the next tick.
+        val firstDelivery = network.step().neurons.single { it.neuronId == "target" }
+        val expectedAfterFirstDelivery = -70.0 +
+            synapticWeightNanoAmps * (1.0 - membraneDecay)
+        assertEquals(expectedAfterFirstDelivery, firstDelivery.membranePotentialMv, 1e-10)
+
+        val secondDelivery = network.step().neurons.single { it.neuronId == "target" }
+        val decayedCurrent = synapticWeightNanoAmps * synapticDecay
+        val expectedAfterDecay = -70.0 +
+            (expectedAfterFirstDelivery + 70.0 - decayedCurrent) * membraneDecay +
+            decayedCurrent
+        assertEquals(expectedAfterDecay, secondDelivery.membranePotentialMv, 1e-10)
+    }
+
+    @Test
     fun profilingCollectsNonNegativePhaseDurations() {
         val network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) }
         val profile = NeuralStepProfile()
