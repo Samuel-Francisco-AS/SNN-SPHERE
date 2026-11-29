@@ -21,14 +21,16 @@ class SpikingNeuralNetwork(
         val baselineCurrentNanoAmps: Double,
     )
 
-    private data class PendingDelivery(val synapseId: String)
+    private data class PendingDelivery(val synapseIndex: Int)
 
     private val neurons = linkedMapOf<String, NeuronNode>()
+    // String IDs remain at API boundaries; the simulation hot path uses stable integer indices.
     private val synapses = linkedMapOf<String, Synapse>()
-    private val outgoingSynapses = mutableMapOf<String, MutableList<Synapse>>()
-    private val incomingSynapses = mutableMapOf<String, MutableList<Synapse>>()
-    private val synapticCurrents = mutableMapOf<String, Double>()
-    private val synapticDecayFactors = mutableMapOf<String, Double>()
+    private val synapsesByIndex = mutableListOf<Synapse>()
+    private val outgoingSynapseIndices = mutableMapOf<String, MutableList<Int>>()
+    private val incomingSynapseIndices = mutableMapOf<String, MutableList<Int>>()
+    private var synapticCurrents = DoubleArray(16)
+    private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
     private val scheduledStimuli = sortedMapOf<Long, MutableList<ExternalStimulus>>()
     private val activeStimuli = mutableListOf<ExternalStimulus>()
@@ -44,7 +46,7 @@ class SpikingNeuralNetwork(
     }
 
     val neuronCount: Int get() = neurons.size
-    val synapseCount: Int get() = synapses.size
+    val synapseCount: Int get() = synapsesByIndex.size
 
     /** Returns whether this network contains the given neuron id. */
     fun containsNeuron(neuronId: String): Boolean = neurons.containsKey(neuronId)
@@ -68,11 +70,14 @@ class SpikingNeuralNetwork(
             "Unknown target neuron '${synapse.targetNeuronId}'."
         }
 
+        val synapseIndex = synapsesByIndex.size
+        ensureSynapseCapacity(synapseIndex + 1)
         synapses[synapse.id] = synapse
-        outgoingSynapses.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapse)
-        incomingSynapses.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapse)
-        synapticCurrents[synapse.id] = 0.0
-        synapticDecayFactors[synapse.id] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
+        synapsesByIndex += synapse
+        outgoingSynapseIndices.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapseIndex)
+        incomingSynapseIndices.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapseIndex)
+        synapticCurrents[synapseIndex] = 0.0
+        synapticDecayFactors[synapseIndex] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
     }
 
     /** Schedules a stimulus. Its first active tick cannot be earlier than the current tick. */
@@ -147,8 +152,10 @@ class SpikingNeuralNetwork(
 
         neurons.values.forEach { node ->
             val neuron = node.neuron
-            val synapticCurrent = incomingSynapses[neuron.id].orEmpty()
-                .sumOf { synapticCurrents.getValue(it.id) }
+            var synapticCurrent = 0.0
+            incomingSynapseIndices[neuron.id].orEmpty().forEach { synapseIndex ->
+                synapticCurrent += synapticCurrents[synapseIndex]
+            }
             val totalCurrent = node.baselineCurrentNanoAmps +
                 (externalCurrentsNanoAmps[neuron.id] ?: 0.0) +
                 (spontaneousCurrents[neuron.id] ?: 0.0) +
@@ -162,10 +169,11 @@ class SpikingNeuralNetwork(
                     simulationTimeMs = currentTimeMs + deltaTimeMs,
                     tick = nextTick,
                 )
-                outgoingSynapses[neuron.id].orEmpty().forEach { synapse ->
+                outgoingSynapseIndices[neuron.id].orEmpty().forEach { synapseIndex ->
+                    val synapse = synapsesByIndex[synapseIndex]
                     val deliveryTick = nextTick + synapse.delaySteps - 1L
                     pendingDeliveries.getOrPut(deliveryTick) { mutableListOf() }
-                        .add(PendingDelivery(synapse.id))
+                        .add(PendingDelivery(synapseIndex))
                 }
             }
         }
@@ -190,7 +198,7 @@ class SpikingNeuralNetwork(
     /** Resets neural state, queues, stimuli and simulation time; RNG sequence is not rewound. */
     fun reset() {
         neurons.values.forEach { it.neuron.reset() }
-        synapses.keys.forEach { synapticCurrents[it] = 0.0 }
+        synapticCurrents.fill(0.0, 0, synapsesByIndex.size)
         pendingDeliveries.clear()
         scheduledStimuli.clear()
         activeStimuli.clear()
@@ -201,9 +209,9 @@ class SpikingNeuralNetwork(
     private fun deliverArrivalsForCurrentTick() {
         val arrivals = pendingDeliveries.remove(tick).orEmpty()
         arrivals.forEach { delivery ->
-            val synapse = synapses.getValue(delivery.synapseId)
-            synapticCurrents[synapse.id] =
-                synapticCurrents.getValue(synapse.id) + synapse.signedWeightNanoAmps
+            val synapseIndex = delivery.synapseIndex
+            synapticCurrents[synapseIndex] +=
+                synapsesByIndex[synapseIndex].signedWeightNanoAmps
         }
     }
 
@@ -224,9 +232,18 @@ class SpikingNeuralNetwork(
     }
 
     private fun decaySynapticCurrents() {
-        synapticDecayFactors.forEach { (synapseId, decayFactor) ->
-            synapticCurrents[synapseId] = synapticCurrents.getValue(synapseId) * decayFactor
+        for (synapseIndex in synapsesByIndex.indices) {
+            synapticCurrents[synapseIndex] *= synapticDecayFactors[synapseIndex]
         }
+    }
+
+    /** Grows primitive synapse buffers geometrically; additions stay outside the tick hot path. */
+    private fun ensureSynapseCapacity(requiredCapacity: Int) {
+        if (requiredCapacity <= synapticCurrents.size) return
+        var newCapacity = synapticCurrents.size.coerceAtLeast(1)
+        while (newCapacity < requiredCapacity) newCapacity *= 2
+        synapticCurrents = synapticCurrents.copyOf(newCapacity)
+        synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
     }
 
     internal fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
