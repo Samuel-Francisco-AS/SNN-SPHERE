@@ -88,6 +88,10 @@ class SimulationScheduler(
             val stimulus: ExternalStimulus,
             val reply: CompletableDeferred<Unit>,
         ) : Command
+        data class ScheduleStimulusForNextStep(
+            val stimulus: ExternalStimulus,
+            val reply: CompletableDeferred<Unit>,
+        ) : Command
         data class SubmitCurrents(
             val currents: Map<String, Double>,
             val reply: CompletableDeferred<Unit>,
@@ -146,6 +150,27 @@ class SimulationScheduler(
     /** Safely schedules a stimulus on the network actor, including while the session is paused. */
     suspend fun scheduleStimulus(stimulus: ExternalStimulus) =
         request { Command.ScheduleStimulus(stimulus, it) }
+
+    /**
+     * Schedules a multi-step stimulus relative to the network clock.
+     * The actor assigns the current tick when it processes the command, so callers
+     * do not need to read a potentially conflated observation frame.
+     */
+    suspend fun scheduleStimulusForNextStep(
+        id: String,
+        targetNeuronIds: Set<String>,
+        currentNanoAmps: Double,
+        durationSteps: Int = 1,
+    ) {
+        val template = ExternalStimulus(
+            id = id,
+            targetNeuronIds = targetNeuronIds,
+            currentNanoAmps = currentNanoAmps,
+            startTick = 0L,
+            durationSteps = durationSteps,
+        )
+        request { Command.ScheduleStimulusForNextStep(template, it) }
+    }
 
     /**
      * Queues immediate one-step currents for the next simulation step.
@@ -275,6 +300,20 @@ class SimulationScheduler(
                                 }
                             }
                         }
+                        is Command.ScheduleStimulusForNextStep -> {
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new stimuli."),
+                                )
+                            } else {
+                                try {
+                                    network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
+                                    command.reply.complete(Unit)
+                                } catch (error: Throwable) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                        }
                         is Command.SubmitCurrents -> {
                             if (mutableStatus.value == SimulationStatus.STOPPED) {
                                 command.reply.completeExceptionally(
@@ -323,6 +362,14 @@ class SimulationScheduler(
                             is Command.ScheduleStimulus -> {
                                 try {
                                     network.scheduleStimulus(command.stimulus)
+                                    command.reply.complete(Unit)
+                                } catch (error: Throwable) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.ScheduleStimulusForNextStep -> {
+                                try {
+                                    network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
                                     command.reply.complete(Unit)
                                 } catch (error: Throwable) {
                                     command.reply.completeExceptionally(error)
