@@ -51,13 +51,12 @@ class MainActivity : ComponentActivity() {
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        // The foreground service owns the neural session, not the Activity lifecycle.
+        // The bound service owns the neural runtime; Start promotes it to foreground.
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
         }
-        ContextCompat.startForegroundService(this, Intent(this, NeuralSimulationService::class.java))
         setContent {
             SphereTheme {
                 val controller = controllerState.value
