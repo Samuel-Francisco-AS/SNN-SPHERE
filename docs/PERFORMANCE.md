@@ -62,6 +62,22 @@ Executar aquecimento e pelo menos três amostras sustentadas de 3 a 5 minutos, c
 
 O critério de aceite é fator de tempo real mediano **>= 0,50×** no cenário completo, sem perda de ticks, falhas, crescimento contínuo de memória ou degradação térmica inaceitável. Registrar também p10; não esconder quedas sustentadas atrás de uma média.
 
+## Instrumentação de profiling
+
+A opção `SimulationSchedulerConfig.profilingEnabled` habilita a coleta detalhada; por padrão permanece desligada. A build de depuração do app a ativa automaticamente e exibe o painel **PROFILING • MÉDIA POR TICK**. Builds release mantêm a instrumentação desativada.
+
+Fases medidas dentro de cada tick:
+- entrega de chegadas sinápticas e ativação de estímulos agendados;
+- geração de atividade espontânea;
+- agregação de correntes de estímulos;
+- integração dos neurônios e agendamento de novas entregas;
+- decaimento das correntes sinápticas;
+- limpeza de estímulos expirados.
+
+O scheduler também mede espera pelo próximo comando/timeout e construção do snapshot. A parcela não atribuída é calculada como o tempo da janela menos o tempo do passo neural, espera e construção do snapshot; agrega coordenação, publicação de métricas, despacho e outros custos não isolados. Não deve ser interpretada como medição pura da UI.
+
+Os tempos são acumulados por janela e apresentados como média por tick em microssegundos. A instrumentação usa `System.nanoTime()` apenas quando habilitada e reutiliza o acumulador por passo. O perfil é diagnóstico, não benchmark final: comparar resultados instrumentados e não instrumentados e manter as mesmas condições térmicas/energéticas. Alocações e pausas de GC ainda não são medidas diretamente; isso exige Android Studio Profiler/Perfetto.
+
 ## Próximos passos
 
 1. Executar testes e confirmar equivalência funcional da primeira otimização.
