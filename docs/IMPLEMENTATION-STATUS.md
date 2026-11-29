@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; testes JVM de `:core:domain` e `:core:neural` aprovados no Fedora 44; revisão de cobertura e validação Android ainda pendentes.
+**Última revisão:** após a primeira instalação no Moto G06, a composição procedural foi considerada visualmente desorganizada e sem volume aparente. O renderer foi simplificado para olhos e boca animados em Compose Canvas; dependências SceneView/Filament removidas da feature. A nova APK ainda precisa ser compilada, instalada e avaliada no dispositivo.
 
 ## Entregue nesta branch
 
@@ -28,15 +28,15 @@
 - Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
 - Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
-- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos visuais abstratos (não equivalentes a um mapeamento 1:1 dos 200 neurônios), conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas luminosas não iluminadas em quantidade limitada.
-- Manifesto declara OpenGL ES 3.0 como requisito de hardware para o renderer Filament.
+- Renderer visual minimalista em `:feature:entity`, implementado com Compose Canvas: dois olhos azuis com brilho, pupilas, reflexos, movimento de olhar e piscada; boca com sorriso em repouso e abertura animada conforme a atividade neural agregada. A geometria neural, conexões e partículas foram removidas após feedback de avaliação no Moto G06.
+- A face minimalista não depende de OpenGL ES 3.0 nem de runtime 3D externo.
 - Materiais PBR e não iluminados com ciclo de vida ligado à composição.
-- Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
+- A abertura da boca e a intensidade do brilho dos olhos respondem à atividade agregada; não há mapeamento individual de SpikeEvents para elementos visuais.
 - Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
 - Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento e mantém um partial wake lock somente enquanto a sessão está RUNNING; pausa, stop, falha ou destruição do serviço liberam o lock.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
 - Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
-- ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra SceneView/Filament e a identidade neural procedural.
+- ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra historicamente a tentativa SceneView/Filament, substituída pela face minimalista.
 
 ## Parâmetros padrão da rede de referência
 
@@ -108,7 +108,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 - Testes automatizados específicos para atividade espontânea, topologia e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas, close, cancelamento do escopo e falha do Actor) e de estímulos (soma simultânea, overflow e duração), ainda aguardando execução no Fedora.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
-- Validação do renderer SceneView/Filament em build e no Moto G06; correspondência individual de SpikeEvents com neurônios e conexões visuais.
+- Compilação e validação visual da nova face minimalista no Moto G06; evolução futura de uma representação 3D.
 - Persistência e experimentos salvos.
 - Benchmarks de desempenho, consumo e memória.
 - Validação física no Moto G06.
@@ -136,3 +136,12 @@ Os testes JVM de `:core:domain` e `:core:neural` passaram. A execução de `./gr
 ### Validação global de testes — 2026-11-29
 
 No Fedora 44, após a correção `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s (117 actionable tasks: 49 executed, 12 from cache, 56 up-to-date). Testes globais aprovados. Build APK e validação em dispositivo ainda pendentes.
+
+
+## Revisão visual após primeira instalação — 2026-11-29
+
+O usuário instalou e abriu a primeira APK no Moto G06. Feedback observado: a entidade parecia desorganizada, não formava uma esfera reconhecível e aparentava estar chapada na tela. Por decisão explícita do usuário, a representação foi simplificada: remover nódulos, conexões, partículas e geometria procedural; manter apenas olhos e boca.
+
+A nova implementação substitui SceneView/Filament por Compose Canvas. Os olhos têm brilho pulsante, pupilas e reflexos, movimento horizontal suave e piscada temporizada. A boca alterna entre sorriso discreto em repouso e abertura animada, modulada pela atividade neural agregada. A dependência SceneView foi removida da feature e do Version Catalog.
+
+**Validação pendente:** compilar e executar `./gradlew test` e `./gradlew assembleDebug` no Fedora, instalar a nova APK no Moto G06 e avaliar escala, centralização, animações e legibilidade. O feedback positivo/negativo da versão anterior não deve ser confundido com validação da nova implementação.
