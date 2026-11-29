@@ -6,16 +6,16 @@
 - Gradle Kotlin DSL e Version Catalog.
 - AndroidX, Jetpack Compose e Material 3.
 - Kotlin Coroutines e Flow.
-- Hilt para composição de dependências no app.
+- Composição manual no ViewModel hospedeiro nesta primeira tela; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
 - Room para dados estruturados e DataStore para preferências.
 - JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.
 - GitHub Actions para validação contínua.
 
-O motor neural será biblioteca Kotlin/JVM pura. Versões concretas serão fixadas na primeira implementação após verificar compatibilidade de JDK, AGP, Kotlin, Compose e SDK. Não copiar automaticamente as versões do My-CT.
+O motor neural será biblioteca Kotlin/JVM pura. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
 
 ## Ambiente
 
-Registrar JDK, Gradle Wrapper, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. Não declarar comando validado sem execução real.
+Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper ainda não foi adicionado. Não declarar comando validado sem execução real.
 
 ## Convenções
 
@@ -43,14 +43,16 @@ Registrar dispositivo, SO, parâmetros, neurônios, sinapses, passo e duração.
 
 ## Comandos esperados
 
-Os comandos definitivos serão publicados quando o Gradle Wrapper e módulos existirem. Alvos esperados:
+Os módulos Android e JVM já existem, mas o Gradle Wrapper ainda não foi incluído e nenhum comando de build foi executado. Os alvos da etapa final no Fedora serão, após a criação/definição do Wrapper e revisão do ambiente:
 
 ~~~bash
-./gradlew projects
-./gradlew test
-./gradlew lint
-./gradlew assembleDebug
+gradle projects
+gradle test
+gradle lint
+gradle assembleDebug
 ~~~
+
+Os comandos acima são alvos planejados, não resultados validados. Não executar antes do gate final definido no projeto.
 
 ## Política de dependências
 
