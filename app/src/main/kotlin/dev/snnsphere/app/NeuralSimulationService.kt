@@ -168,6 +168,7 @@ class NeuralSimulationService : Service() {
                 averageStepDurationNanos = frame.metrics.averageStepDurationNanos,
                 performanceProfile = SimulationPerformanceProfile(
                     enabled = frame.metrics.profilingEnabled,
+                    totalStepNanos = frame.metrics.averageStepDurationNanos,
                     deliveryAndActivationNanos = frame.metrics.averageDeliveryAndActivationNanos,
                     spontaneousGenerationNanos = frame.metrics.averageSpontaneousGenerationNanos,
                     stimulusAggregationNanos = frame.metrics.averageStimulusAggregationNanos,
