@@ -22,6 +22,7 @@ import io.github.sceneview.loaders.MaterialLoader
 import io.github.sceneview.math.Position
 import io.github.sceneview.math.Rotation
 import io.github.sceneview.math.Scale
+import io.github.sceneview.rememberCameraNode
 import io.github.sceneview.rememberEngine
 import io.github.sceneview.rememberMaterialLoader
 import kotlin.math.atan2
@@ -43,6 +44,10 @@ fun SphereFace(
     modifier: Modifier = Modifier,
 ) {
     val engine = rememberEngine()
+    val cameraNode = rememberCameraNode(engine).apply {
+        position = Position(0f, 0f, 3.0f)
+        lookAt(Position(0f, 0f, 0f), smooth = false)
+    }
     val materialLoader = rememberMaterialLoader(engine)
     val nodeMaterial = rememberPbrMaterial(
         materialLoader, Color(0xFF17283A), metallic = 0.52f, roughness = 0.34f,
@@ -90,6 +95,7 @@ fun SphereFace(
             modifier = Modifier.fillMaxSize(),
             engine = engine,
             materialLoader = materialLoader,
+            cameraNode = cameraNode,
             cameraManipulator = null,
         ) {
             // Organic but deterministic spherical topology: every node is a
