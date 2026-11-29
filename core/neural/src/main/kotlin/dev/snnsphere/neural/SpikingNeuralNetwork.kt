@@ -96,6 +96,18 @@ class SpikingNeuralNetwork(
     fun step(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
     ): NetworkSnapshot {
+        val spikes = advanceStep(externalCurrentsNanoAmps)
+        return snapshot(spikes)
+    }
+
+    /**
+     * Advances the network without materializing a full neuron snapshot.
+     * The scheduler uses this hot-path API and publishes snapshots only at observation
+     * boundaries. The public [step] method retains its complete snapshot contract.
+     */
+    internal fun advanceStep(
+        externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
+    ): List<SpikeEvent> {
         externalCurrentsNanoAmps.forEach { (neuronId, current) ->
             require(neurons.containsKey(neuronId)) {
                 "Unknown neuron '$neuronId' in external input."
@@ -145,7 +157,7 @@ class SpikingNeuralNetwork(
         decaySynapticCurrents()
         activeStimuli.removeAll { it.endTickExclusive <= nextTick }
         tick = nextTick
-        return snapshot(spikes)
+        return spikes
     }
 
     fun snapshot(): NetworkSnapshot = snapshot(emptyList())
@@ -193,7 +205,7 @@ class SpikingNeuralNetwork(
         }
     }
 
-    private fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
+    internal fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
         tick = tick,
         simulationTimeMs = tick * deltaTimeMs,
         neurons = neurons.values.map { it.neuron.snapshot() },
