@@ -87,23 +87,23 @@ class SimulationScheduler(
 ) {
     private sealed interface Command {
         val reply: CompletableDeferred<Unit>
-        data class Start(val reply: CompletableDeferred<Unit>) : Command
-        data class Pause(val reply: CompletableDeferred<Unit>) : Command
-        data class Resume(val reply: CompletableDeferred<Unit>) : Command
-        data class Stop(val reply: CompletableDeferred<Unit>) : Command
+        data class Start(override val reply: CompletableDeferred<Unit>) : Command
+        data class Pause(override val reply: CompletableDeferred<Unit>) : Command
+        data class Resume(override val reply: CompletableDeferred<Unit>) : Command
+        data class Stop(override val reply: CompletableDeferred<Unit>) : Command
         data class ScheduleStimulus(
             val stimulus: ExternalStimulus,
             override val reply: CompletableDeferred<Unit>,
         ) : Command
         data class ScheduleStimulusForNextStep(
             val stimulus: ExternalStimulus,
-            val reply: CompletableDeferred<Unit>,
+            override val reply: CompletableDeferred<Unit>,
         ) : Command
         data class SubmitCurrents(
             val currents: Map<String, Double>,
             val reply: CompletableDeferred<Unit>,
         ) : Command
-        data class Shutdown(val reply: CompletableDeferred<Unit>) : Command
+        data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
     }
 
     private val commands = Channel<Command>(config.commandBufferCapacity)
