@@ -1,7 +1,7 @@
 package dev.snnsphere.feature.entity
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.viewmodel.compose.viewModel
 import dev.snnsphere.domain.SimulationController
@@ -11,7 +11,7 @@ fun EntityRoute(controller: SimulationController) {
     val viewModel: EntityViewModel = viewModel(
         factory = EntityViewModelFactory(controller),
     )
-    val state by viewModel.state.collectAsState()
+    val state by viewModel.state.collectAsStateWithLifecycle()
     EntityScreen(
         state = state,
         onStart = viewModel::start,
