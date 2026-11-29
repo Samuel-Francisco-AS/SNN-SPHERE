@@ -126,7 +126,7 @@ O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estado
 5. Casos de uso transformam saída em modelos para a tela.
 6. UI atualiza esfera e inspeção sem bloquear o worker.
 
-A implementação inicial usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo e é o único proprietário do motor. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao chamador. A simulação contínua inicial limita-se à sessão ativa do app. Não prometer execução permanente em segundo plano.
+A implementação inicial usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo, executa em `Dispatchers.Default` e é o único proprietário do motor. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao chamador. A simulação contínua inicial limita-se à sessão ativa do app. Não prometer execução permanente em segundo plano.
 
 ## 7. Contratos de saída
 
