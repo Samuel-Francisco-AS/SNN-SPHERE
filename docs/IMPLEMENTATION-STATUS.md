@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** identidade neural aprovada; SceneView/Filament procedural integrado à feature de entidade; validação final pendente.
+**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; validação final pendente.
 
 ## Entregue nesta branch
 
@@ -32,8 +32,8 @@
 - Manifesto declara OpenGL ES 3.0 como requisito de hardware para o renderer Filament.
 - Materiais PBR e não iluminados com ciclo de vida ligado à composição.
 - Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
-- Módulo :app com Activity Compose e adaptador AndroidSimulationController ligando Network200Factory e SimulationScheduler ao contrato de domínio.
-- Lifecycle do scheduler vinculado ao viewModelScope de SimulationHostViewModel; a tela não possui nem altera diretamente a rede.
+- Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
+- Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
 - Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
 - ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra SceneView/Filament e a identidade neural procedural.
@@ -64,7 +64,7 @@ A quantidade de sinapses depende da semente e da amostragem. A cadência de pare
 - Estímulos agendados usam ticks inteiros e duração em passos; estímulos simultâneos são somados.
 - A topologia de 200 neurônios é experimental, não um microcircuito biologicamente validado nem uma arquitetura cognitiva.
 - O modelo sináptico é current-based simplificado, não uma simulação completa por condutância.
-- O scheduler recebe CoroutineScope externo. O componente chamador é responsável pelo ciclo de vida do scope e deve chamar close() ao encerrar o scheduler.
+- O scheduler recebe CoroutineScope externo. No Android, o serviço é responsável pelo scope e chama `close()` ao encerrar explicitamente a sessão; `onDestroy()` cancela o scope se o Android destruir o serviço/processo.
 - StateFlow conflui snapshots intermediários intencionalmente. SharedFlow tem buffer limitado e pode descartar lotes antigos sob pressão; não é um registro histórico integral.
 - Stop encerra a sessão sem resetar a rede. Uma nova sessão após STOPPED requer uma nova instância de scheduler (e, para reiniciar a dinâmica desde o início, uma nova rede).
 - O scheduler não tenta recuperar atraso com rajadas de passos. O intervalo de cadência é uma política de parede separada do tempo simulado.
@@ -83,7 +83,7 @@ A validação completa fica concentrada na etapa final, no Fedora, em torno da g
 
 O workflow do GitHub Actions continua manual. Não acionar a CI sem autorização expressa e sem confirmação de disponibilidade de cota.
 
-## Ainda não implementado
+## Limites operacionais e pendências estruturais\n\n- O serviço usa o tipo Android `specialUse` com notificação persistente. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.\n- `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.\n- O serviço é iniciado ao abrir o app e mantém o runtime disponível mesmo após a Activity ser encerrada; o encerramento explícito está disponível na interface e na notificação.\n- O Gradle Wrapper completo ainda não foi adicionado; continua pendente obter os scripts e o JAR oficiais e fixar Gradle 8.14.\n- A câmera é posicionada a 3 unidades no eixo Z e orientada para a origem; enquadramento real ainda depende de validação visual no Moto G06.\n\n## Ainda não implementado
 
 - Testes automatizados específicos para atividade espontânea, estímulos, topologia, scheduler e observabilidade.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
