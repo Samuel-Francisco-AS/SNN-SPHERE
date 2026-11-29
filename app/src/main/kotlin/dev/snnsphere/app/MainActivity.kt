@@ -10,12 +10,12 @@ import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.feature.entity.EntityRoute
-import dev.snnsphere.neural.ExternalStimulus
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
 import dev.snnsphere.ui.theme.SphereTheme
 import kotlinx.coroutines.CoroutineScope
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -43,6 +43,7 @@ private class AndroidSimulationController(
 ) : SimulationController {
     private val network = Network200Factory.create(seed = 20261129L).network
     private val scheduler = SimulationScheduler(network = network, scope = scope)
+    private val stimulusSequence = AtomicLong(0L)
 
     override val dashboard: StateFlow<SimulationDashboard> = combine(
         scheduler.status,
@@ -73,16 +74,13 @@ private class AndroidSimulationController(
     override suspend fun stop() = scheduler.stop()
 
     override suspend fun stimulate() {
-        val tick = dashboard.value.tick
-        val neuronId = "neuron-" + (tick % network.neuronCount).toString().padStart(3, '0')
-        scheduler.scheduleStimulus(
-            ExternalStimulus(
-                id = "touch-$tick",
-                targetNeuronIds = setOf(neuronId),
-                currentNanoAmps = 64.0,
-                startTick = tick + 1,
-                durationSteps = 8,
-            ),
+        val sequence = stimulusSequence.incrementAndGet()
+        val neuronId = "neuron-" + (sequence % network.neuronCount).toString().padStart(3, '0')
+        scheduler.scheduleStimulusForNextStep(
+            id = "touch-$sequence",
+            targetNeuronIds = setOf(neuronId),
+            currentNanoAmps = 64.0,
+            durationSteps = 8,
         )
     }
 }
