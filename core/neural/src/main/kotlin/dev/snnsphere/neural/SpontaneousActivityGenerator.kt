@@ -33,7 +33,7 @@ class SpontaneousActivityGenerator(
         }
         if (eventRateHz == 0.0 || pulseCurrentNanoAmps == 0.0) return emptyMap()
 
-        val eventProbability = 1.0 - exp(-eventRateHz * deltaTimeMs / 1000.0)
+        val eventProbability = eventProbability(deltaTimeMs)
         return buildMap {
             neuronIds.forEach { neuronId ->
                 require(neuronId.isNotBlank()) { "Neuron ids must not be blank." }
@@ -41,4 +41,33 @@ class SpontaneousActivityGenerator(
             }
         }
     }
+
+    /**
+     * Network hot path: writes pulses directly into a caller-owned indexed buffer.
+     * [neuronIds] must be in the same stable order used by the public map API so the
+     * seeded random stream produces exactly the same events.
+     */
+    internal fun generateInto(
+        neuronIds: List<String>,
+        deltaTimeMs: Double,
+        destination: DoubleArray,
+    ) {
+        require(deltaTimeMs.isFinite() && deltaTimeMs > 0.0) {
+            "Simulation step must be finite and greater than zero."
+        }
+        require(destination.size >= neuronIds.size) {
+            "Destination buffer is smaller than the neuron population."
+        }
+        if (eventRateHz == 0.0 || pulseCurrentNanoAmps == 0.0) return
+
+        val probability = eventProbability(deltaTimeMs)
+        for (index in neuronIds.indices) {
+            if (random.nextDouble() < probability) {
+                destination[index] = pulseCurrentNanoAmps
+            }
+        }
+    }
+
+    private fun eventProbability(deltaTimeMs: Double): Double =
+        1.0 - exp(-eventRateHz * deltaTimeMs / 1000.0)
 }
