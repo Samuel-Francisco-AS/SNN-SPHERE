@@ -6,7 +6,6 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -18,7 +17,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import kotlin.math.min
 
-/** A lightweight volumetric illustration; a true GPU-backed 3D renderer remains a separate ADR gate. */
+/** Lightweight volumetric artwork; a true GPU-backed 3D renderer remains a separate ADR gate. */
 @Composable
 fun SphereFace(
     activity: Float,
@@ -63,7 +62,7 @@ fun SphereFace(
             color = Color(0xFF6EBBFF).copy(alpha = 0.10f + activity * 0.10f),
             radius = radius * 1.13f,
             center = center,
-            style = Stroke(width = 1.1.dpToPx()),
+            style = Stroke(width = 1.1f),
         )
         drawCircle(
             brush = Brush.radialGradient(
@@ -83,7 +82,7 @@ fun SphereFace(
             color = Color(0xFF8CCBFF).copy(alpha = 0.18f),
             radius = radius,
             center = center,
-            style = Stroke(width = 1.2.dpToPx()),
+            style = Stroke(width = 1.2f),
         )
         drawCircle(
             brush = Brush.radialGradient(
@@ -135,7 +134,6 @@ fun SphereFace(
             style = Stroke(width = radius * 0.018f, cap = StrokeCap.Round),
         )
 
-        // Small reflected glints give the surface depth without a heavy 3D dependency.
         drawCircle(
             Color(0xFFB8E3FF).copy(alpha = 0.20f),
             radius * 0.018f,
@@ -148,5 +146,3 @@ fun SphereFace(
         )
     }
 }
-
-private fun Float.dpToPx(): Float = this * 1f
