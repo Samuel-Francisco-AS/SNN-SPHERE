@@ -242,3 +242,10 @@ Os dados confirmam que a integração LIF continua sendo a maior parcela do trab
 A sensação de regressão relatada pelo usuário é legítima e deve permanecer registrada. Ainda assim, a amostra é pequena e não controlada; não permite concluir que a implementação regrediu em relação à anterior. A mediana das três capturas é 0,54×, mas isso não equivale a uma medição sustentada.
 
 **Estado:** testes core, suíte global e APK passaram no Fedora. Benchmark sustentado de 5–10 minutos em condições controladas e profiling de CPU/GC/temperatura ainda não foram realizados. A meta de 0,50× sustentado permanece sem confirmação. Conforme decisão do usuário, esta continua sendo a última rodada de otimização planejada; não fazer novas mudanças no hot path sem nova decisão explícita baseada em evidência.
+
+
+## 7. Encerramento documental — 2026-11-29
+
+O usuário decidiu encerrar a rodada atual de otimização e testes de desempenho para priorizar evolução funcional. Não será exigido benchmark sustentado adicional antes do merge. A implementação passou pelos testes core, suíte global e build debug no Fedora; as três capturas curtas do Moto G06 permanecem registradas na seção 6.
+
+A meta de 0,50× sustentado não foi comprovada nesta rodada e fica explicitamente marcada como **não verificada**, sem ser tratada como gate para as próximas funcionalidades. Plasticidade sináptica será a próxima frente de implementação; a expansão da rede será planejada como etapa subsequente, com atenção ao crescimento da conectividade. Desempenho, estabilidade, consumo, memória e comportamento térmico voltarão a ser avaliados em rodadas futuras específicas, com protocolo de benchmark e profiling apropriados.
