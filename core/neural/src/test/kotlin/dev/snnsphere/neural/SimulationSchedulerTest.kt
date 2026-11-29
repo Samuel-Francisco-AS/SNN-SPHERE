@@ -89,6 +89,49 @@ class SimulationSchedulerTest {
     }
 
     @Test
+    fun actorFailureIsPublishedAndPendingSessionCanBeClosed() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val network = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("target"))
+            scheduleStimulus(
+                ExternalStimulus("overflow-a", setOf("target"), Double.MAX_VALUE, startTick = 0L),
+            )
+            scheduleStimulus(
+                ExternalStimulus("overflow-b", setOf("target"), Double.MAX_VALUE, startTick = 0L),
+            )
+        }
+        val scheduler = SimulationScheduler(
+            network = network,
+            scope = scope,
+            config = SimulationSchedulerConfig(stepIntervalMs = 2, observationIntervalSteps = 1),
+        )
+
+        try {
+            scheduler.start()
+            withTimeout(2_000) { scheduler.status.first { it == SimulationStatus.FAILED } }
+            assertTrue(scheduler.failure.value.orEmpty().contains("Combined scheduled stimulus"))
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun cancellingOwnerScopeDoesNotLeaveCommandsWaitingForever() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+        )
+
+        scope.cancel()
+        withTimeout(2_000) { scheduler.close() }
+        assertFailsWith<IllegalStateException> {
+            withTimeout(2_000) { scheduler.start() }
+        }
+    }
+
+    @Test
     fun commandBufferCapacityMustBePositive() {
         assertFailsWith<IllegalArgumentException> {
             SimulationSchedulerConfig(commandBufferCapacity = 0)

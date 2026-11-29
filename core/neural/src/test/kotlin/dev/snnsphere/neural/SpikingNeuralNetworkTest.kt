@@ -145,6 +145,20 @@ class SpikingNeuralNetworkTest {
     }
 
     @Test
+    fun overlappingStimuliRejectNonFiniteAggregatedCurrent() {
+        val network = SpikingNeuralNetwork()
+        network.addNeuron(LifNeuron("target"))
+        network.scheduleStimulus(
+            ExternalStimulus("overflow-a", setOf("target"), Double.MAX_VALUE, startTick = 0L),
+        )
+        network.scheduleStimulus(
+            ExternalStimulus("overflow-b", setOf("target"), Double.MAX_VALUE, startTick = 0L),
+        )
+
+        assertFailsWith<IllegalArgumentException> { network.step() }
+    }
+
+    @Test
     fun scheduledStimulusRemainsActiveForExactlyItsConfiguredDuration() {
         val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
         network.addNeuron(LifNeuron("target"))

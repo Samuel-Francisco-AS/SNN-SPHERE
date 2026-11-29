@@ -177,7 +177,11 @@ class SpikingNeuralNetwork(
     private fun aggregateStimulusCurrents(): Map<String, Double> = buildMap {
         activeStimuli.forEach { stimulus ->
             stimulus.targetNeuronIds.forEach { neuronId ->
-                put(neuronId, (get(neuronId) ?: 0.0) + stimulus.currentNanoAmps)
+                val combined = (get(neuronId) ?: 0.0) + stimulus.currentNanoAmps
+                require(combined.isFinite()) {
+                    "Combined scheduled stimulus current for '$neuronId' is not finite."
+                }
+                put(neuronId, combined)
             }
         }
     }
