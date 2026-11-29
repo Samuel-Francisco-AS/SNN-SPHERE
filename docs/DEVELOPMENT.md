@@ -22,16 +22,11 @@ Registrar JDKs instalados, JDK usado pelo Gradle, Gradle, AGP, Kotlin, compileSd
 
 O clone SSH da branch `feat/neural-core-foundation` foi realizado no commit `0fb5bdd`. O Fedora 44 x86_64 tem OpenJDK 21.0.10 no `/opt/android-studio/jbr`, Android SDK em `/home/sam/Android/Sdk`, Platform 36, Build Tools 36.0.0, Platform Tools/ADB e Command-line Tools. Todas as licenças do SDK foram aceitas.
 
-O Wrapper baixou e iniciou Gradle 8.14 com JDK 21. `./gradlew projects` terminou com sucesso e reconheceu todos os módulos. A primeira tentativa de `./gradlew :core:domain:test :core:neural:test` foi bloqueada antes da compilação porque não havia JDK 17 instalado para satisfazer `jvmToolchain(17)`. O diagnóstico e a sequência de correção estão registrados em [validação Fedora 44](validation/FEDORA-44-2026-11-29.md).
+O Wrapper baixou e iniciou Gradle 8.14 com JDK 21. `./gradlew projects` terminou com sucesso e reconheceu todos os módulos. O pacote `java-17-openjdk-devel` não foi encontrado nos repositórios habilitados do Fedora 44; foi configurado o repositório RPM oficial Eclipse Adoptium e instalado Temurin JDK 17.0.21.1+2. `./gradlew -q javaToolchains` confirmou o JDK 17 em `/usr/lib/jvm/java-17-temurin-jdk` e o JetBrains JDK 21 em `/opt/android-studio/jbr`. O Gradle permaneceu executando no JDK 21.
 
-Instalação recomendada da toolchain ausente:
+A primeira tentativa de testes foi bloqueada pela ausência da toolchain. Após a instalação, a segunda tentativa avançou até `:core:neural:compileKotlin` e revelou incompatibilidade de tipos em `SimulationScheduler.kt:221` (`MutableMap` atribuído a uma variável inferida como `LinkedHashMap`). A correção foi aplicada remotamente na branch `feat/neural-core-foundation`, com tipo explícito `MutableMap<String, Double>` e implementação inicial `linkedMapOf()`. Commit: `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. O clone local ainda precisa sincronizar essa alteração e repetir os testes; nenhum teste foi aprovado até aqui.
 
-~~~bash
-sudo dnf install java-17-openjdk-devel
-./gradlew -q javaToolchains
-~~~
-
-Manter o Gradle no JDK 21 é aceitável se o JDK 17 for detectado como toolchain. Não alterar `JAVA_HOME` nem os arquivos de build sem necessidade comprovada.
+O diagnóstico, os comandos, as saídas e os próximos gates estão registrados em [validação Fedora 44](validation/FEDORA-44-2026-11-29.md). Manter o Gradle no JDK 21 e a toolchain do core no JDK 17. Não alterar `JAVA_HOME` nem os arquivos de build sem necessidade comprovada.
 
 ## Convenções
 
