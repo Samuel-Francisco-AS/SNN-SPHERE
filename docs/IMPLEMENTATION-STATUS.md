@@ -215,3 +215,10 @@ Na branch `perf/neural-step-hot-path`, foi removido o cálculo de `exp(-deltaTim
 Foi adicionado teste de regressão para a evolução da corrente sináptica após a entrega e nos passos seguintes. A otimização preserva a equação de decaimento e não modifica scheduler, integração LIF, topologia, pesos ou parâmetros.
 
 **Validação pendente:** os testes/build não foram executados por esta alteração remota. O próximo passo é executar `./gradlew :core:domain:test :core:neural:test` e `./gradlew test` no Fedora, corrigir qualquer regressão e então gerar a APK para medir novamente o profiling no Moto G06. Comparar principalmente **Decaimento sináptico**, **Passo neural total** e **Tempo real**, sob condições térmicas e energéticas semelhantes. Não há ganho de desempenho confirmado até essa medição.
+
+
+### Investigação estática de desempenho — integração LIF, sinapses e scheduler (2026-11-29)
+
+Relatório dedicado criado em `docs/PERFORMANCE-INVESTIGATION-2026-11-29.md`. A inspeção identificou: (1) alocações de `NeuronStepResult` e `NeuronSnapshot` por neurônio/tick ainda presentes no hot path, apesar da remoção dos snapshots completos intermediários; (2) acessos a mapas por IDs textuais na agregação e no decaimento de correntes sinápticas; (3) timeout de 1 ms aguardado após cada tick, em vez de temporização por deadline absoluto. Também foi registrada a oportunidade de pré-calcular o fator exponencial de membrana para o caminho de passo fixo, com tratamento explícito do fim de refratariedade.
+
+O relatório separa fatos estáticos de hipóteses de desempenho, apresenta as capturas rápidas recentes (0,09× baixa e 0,19× alta), riscos, prioridades e testes de equivalência necessários. **Nenhuma otimização de código foi implementada nesta investigação e nenhum benchmark controlado foi executado.** A meta de 0,50× sustentado no Moto G06 permanece pendente. Próxima etapa recomendada: implementar uma única otimização por vez, começando pelo hot path LIF sem snapshots descartáveis, e validar no Fedora antes de medir novamente no aparelho.
