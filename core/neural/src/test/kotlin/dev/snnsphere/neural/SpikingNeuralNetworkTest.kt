@@ -211,4 +211,19 @@ class SpikingNeuralNetworkTest {
         }
     }
 
+
+    @Test
+    fun profilingCollectsNonNegativePhaseDurations() {
+        val network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) }
+        val profile = NeuralStepProfile()
+
+        network.advanceStep(profile = profile)
+
+        assertTrue(profile.deliveryAndActivationNanos >= 0L)
+        assertTrue(profile.spontaneousGenerationNanos >= 0L)
+        assertTrue(profile.stimulusAggregationNanos >= 0L)
+        assertTrue(profile.neuronIntegrationNanos >= 0L)
+        assertTrue(profile.synapseDecayNanos >= 0L)
+        assertTrue(profile.cleanupNanos >= 0L)
+    }
 }
