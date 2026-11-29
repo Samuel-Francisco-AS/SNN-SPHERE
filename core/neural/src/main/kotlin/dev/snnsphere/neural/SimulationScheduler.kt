@@ -205,7 +205,7 @@ class SimulationScheduler(
 
     /** Stops the actor and releases its command channel. The caller still owns [scope]. */
     suspend fun close() = closeMutex.withLock {
-        if (!actorJob.isCompleted) {
+        if (!actorJob.isCompleted && mutableStatus.value != SimulationStatus.FAILED) {
             try {
                 request { Command.Shutdown(it) }
             } catch (_: ClosedSendChannelException) {
