@@ -18,6 +18,7 @@
 - Actor único em `Dispatchers.Default` como proprietário da rede: todos os passos e comandos são serializados, respeitando o contrato single-thread-confined do motor; o `CoroutineScope` externo controla seu ciclo de vida.
 - Estados de sessão IDLE, RUNNING, PAUSED, STOPPED e FAILED; pause/resume preservam o estado neural e o tick; stop é terminal e não reseta implicitamente a rede.
 - Entrada de estímulos agendados e correntes imediatas por canal de comandos. Correntes imediatas acumuladas antes do próximo passo são somadas.
+- API `scheduleStimulusForNextStep`: o actor atribui o tick de início usando o relógio real da rede ao processar o comando, evitando agendamento no passado quando o snapshot observado está conflado.
 - Observação por StateFlow: frames com snapshot e métricas publicados em intervalo configurável, com semântica de valor mais recente/conflado.
 - Observação de spikes por SharedFlow em lotes, com buffer limitado e descarte dos lotes mais antigos quando consumidores não acompanham a produção.
 - Métricas técnicas e neurais: duração média/máxima do passo, passos por segundo, spikes por janela, spikes por segundo e fator de tempo real.
