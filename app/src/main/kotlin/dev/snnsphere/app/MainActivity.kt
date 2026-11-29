@@ -3,37 +3,39 @@ package dev.snnsphere.app
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewModelScope
 import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.feature.entity.EntityRoute
-import dev.snnsphere.ui.theme.SphereTheme
 import dev.snnsphere.neural.ExternalStimulus
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
+import dev.snnsphere.ui.theme.SphereTheme
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 class MainActivity : ComponentActivity() {
-    private val controller by lazy {
-        AndroidSimulationController(CoroutineScope(SupervisorJob() + Dispatchers.Default))
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        val host = ViewModelProvider(this)[SimulationHostViewModel::class.java]
         setContent {
             SphereTheme {
-                EntityRoute(controller = controller)
+                EntityRoute(controller = host.controller)
             }
         }
     }
+}
+
+/** Activity-retained composition root; viewModelScope owns the scheduler lifecycle. */
+class SimulationHostViewModel : ViewModel() {
+    val controller: SimulationController = AndroidSimulationController(viewModelScope)
 }
 
 private class AndroidSimulationController(
