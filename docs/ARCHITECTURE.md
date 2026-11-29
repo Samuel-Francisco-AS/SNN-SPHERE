@@ -126,7 +126,7 @@ O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estado
 5. Casos de uso transformam saída em modelos para a tela.
 6. UI atualiza esfera e inspeção sem bloquear o worker.
 
-A simulação contínua inicial limita-se à sessão ativa do app. Pausa, retomada e encerramento devem ser explícitos. Não prometer execução permanente em segundo plano.
+A implementação inicial usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo e é o único proprietário do motor. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao chamador. A simulação contínua inicial limita-se à sessão ativa do app. Não prometer execução permanente em segundo plano.
 
 ## 7. Contratos de saída
 
@@ -138,7 +138,7 @@ Preferir estruturas imutáveis:
 
 EntityState é interpretação de sinais computacionais, não evidência de emoção ou experiência subjetiva.
 
-A frequência de publicação deve ser menor ou igual à frequência útil de renderização. Agrupar eventos em janelas evita sobrecarregar Compose.
+A implementação publica `SimulationFrame` (snapshot + métricas) em `StateFlow`, com semântica de valor mais recente/conflado, e lotes de `SpikeEvent` em `SharedFlow` com buffer limitado e descarte dos lotes mais antigos sob pressão. O intervalo de observação é configurável. Métricas incluem duração média/máxima do passo, passos por segundo, spikes por janela, spikes por segundo e fator de tempo real. A frequência de publicação deve ser menor ou igual à frequência útil de renderização. Agrupar eventos em janelas evita sobrecarregar Compose.
 
 ## 8. Interface e identidade
 
@@ -172,7 +172,7 @@ Compose cuidará de navegação, controles, textos e overlays; o renderizador se
 
 Medir duração média e percentis do passo, neurônios/sinapses processados, custo de publicação, memória, bateria/temperatura e latência estímulo-resposta. Distinguir métricas técnicas (passos/s, tempo de processamento, eventos coalescidos) de métricas neurais (spikes por janela, taxa por grupo, potencial médio e variância).
 
-Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e recomposição por cada spike.
+Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e recomposição por cada spike. O scheduler limita o buffer de lotes e conflui snapshots; consumidores que precisem de histórico integral exigirão gravação dedicada e limitada. Benchmarks e comportamento sob consumidores lentos permanecem pendentes.
 
 ## 11. Evolução futura
 
