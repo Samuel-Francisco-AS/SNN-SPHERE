@@ -21,7 +21,7 @@
 | Android | AndroidX | Plataforma |
 | UI | Jetpack Compose + Material 3 | UI declarativa |
 | Concorrência | Kotlin Coroutines + Flow | Worker e streams |
-| Injeção | Hilt | Composição no app |
+| Injeção | Composição manual inicial; Hilt avaliado futuramente | Sem dependência DI nesta primeira tela |
 | Persistência | Room + DataStore | Dados estruturados e preferências |
 | Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
 | Renderização 3D | Avaliar SceneView/Filament | Gate técnico antes de fixar |
@@ -47,7 +47,7 @@ SNN-SPHERE/
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| :app | Application, Activity, navegação, DI e composição |
+| :app | Application, Activity, composição manual inicial e integração de aplicação |
 | :feature:entity | Tela da entidade, estados visuais e interação |
 | :feature:neural | Inspeção da rede, disparos e métricas (futuro) |
 | :core:domain | Contratos de aplicação e modelos de dashboard independentes da plataforma |
