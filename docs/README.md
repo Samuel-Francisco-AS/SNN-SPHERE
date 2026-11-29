@@ -15,7 +15,7 @@ Esta pasta é a fonte de referência para decisões técnicas e requisitos.
 
 ## Estado documental
 
-Os documentos descrevem a linha de base para iniciar o projeto, não uma implementação existente. Itens futuros devem permanecer identificados como planejados até haver código, testes e evidências correspondentes.
+Os documentos acompanham a implementação atual e suas decisões. Itens futuros permanecem identificados como planejados; código existente não deve ser descrito como validado até haver resultados de testes, build e evidências de execução.
 
 ## Governança
 
