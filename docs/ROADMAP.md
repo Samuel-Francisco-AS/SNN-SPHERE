@@ -51,11 +51,11 @@ Gate: estados correspondem a dados reais; inspeção não interfere; validação
 
 ## Fase 5 — Esfera 3D e entidade
 
-**Estado: ilustração volumétrica provisória em Compose Canvas; renderizador 3D real ainda não selecionado.**
+**Estado: identidade visual aprovada e primeira implementação procedural com SceneView/Filament adicionada; validação de build e dispositivo pendente.**
 
-Entregáveis: comparação SceneView/Filament e alternativas, ADR de biblioteca, esfera 3D real com olhos/boca, estados visuais e animações leves.
+Entregáveis nesta iteração: ADR-0011 aceita; SceneView 4.18.0 sobre Google Filament; esfera procedural de nódulos e ligações, olhos azuis com animação de olhar/piscar, boca minimalista e partículas luminosas limitadas. Pulsos modulados pela atividade agregada.
 
-Gate: volume 3D verificável, fluidez/consumo medidos, compatibilidade/fallback e revisão visual/acessibilidade.
+Pendências/gate: validar volume 3D, ciclo de vida e materiais no build final; medir fluidez, memória, CPU/GPU, consumo e temperatura no Moto G06; implementar correspondência individual de SpikeEvents com neurônios/conexões; revisar acessibilidade.
 
 ## Fase 6 — Persistência e refinamento
 
