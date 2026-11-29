@@ -166,3 +166,20 @@ Implementada na branch `perf/neural-step-hot-path`:
 Testes adicionados para equivalência LIF em transições refratárias, equivalência do RNG seeded entre APIs pública/indexada e expansão de buffers de neurônios com estímulo/corrente externa. A implementação preserva Double, ordem de soma, ordem de iteração e chamadas RNG.
 
 **Validação pendente:** testes core, suíte global, APK, profiling de alocações/GC e benchmark sustentado no Moto G06. A alteração foi enviada remotamente; nenhum Gradle/build/teste/benchmark foi executado nesta etapa. A meta de 0,50× sustentado permanece pendente. Esta é a última rodada de otimização prevista antes da etapa de plasticidade.
+
+
+## Validação final da implementação e capturas no Moto G06 — 2026-11-29
+
+O usuário confirmou no Fedora: `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` concluíram com `BUILD SUCCESSFUL`. A branch foi sincronizada por fast-forward até `7deabbe`.
+
+Três capturas curtas após a última implementação registraram:
+
+| Captura | RTF | Tick | Passo neural | Integração LIF | Scheduler | Snapshot | Coordenação |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0,38× | 31.003 | 794,0 µs | 720,9 µs | 1.833,3 µs | 16,5 µs | 20,8 µs |
+| 2 | 0,54× | 43.776 | 1.689,3 µs | 1.612,6 µs | 0,0 µs | 80,2 µs | 80,6 µs |
+| 3 | 0,97× | 30.572 | 749,5 µs | 688,9 µs | 185,5 µs | 65,5 µs | 26,2 µs |
+
+A integração representou aproximadamente 90,8%, 95,5% e 91,9% do passo neural. O custo das demais fases internas permaneceu baixo. O RTF variou bastante entre as capturas; a captura 2 também teve passo neural cerca de 2,2× maior que as outras. A espera do scheduler variou de 0 a 1.833,3 µs, portanto o RTF end-to-end não deve ser interpretado somente a partir do tempo de integração.
+
+**Conclusão provisória:** há sinal de variabilidade significativa, mas três capturas curtas não comprovam regressão nem confirmam desempenho sustentado. A meta de 0,50× sustentado permanece pendente. Não foi realizado profiling de GC/CPU/temperatura. Manter o escopo de otimização encerrado conforme decisão do usuário; qualquer nova alteração no hot path exige decisão explícita e evidência de benchmark controlado.
