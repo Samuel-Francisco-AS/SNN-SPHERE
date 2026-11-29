@@ -4,4 +4,4 @@ dependencyResolutionManagement {
     repositories { google(); mavenCentral() }
 }
 rootProject.name = "SNN-SPHERE"
-include(":core:neural")
+include(":app", ":feature:entity", ":core:ui", ":core:domain", ":core:neural")
