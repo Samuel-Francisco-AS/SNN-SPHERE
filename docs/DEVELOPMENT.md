@@ -9,7 +9,7 @@
 - Composição manual no `NeuralSimulationService` hospedeiro; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
 - Room para dados estruturados e DataStore para preferências.
 - JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.
-- Jetpack Compose Canvas para a face minimalista animada (olhos e boca), isolada em :feature:entity. A integração SceneView/Filament foi removida da implementação ativa após a avaliação inicial no Moto G06; ADR-0011 permanece como registro histórico da tentativa.
+- Jetpack Compose Canvas para a face digital minimalista em azul neon (olhos em barras luminosas e boca em traço expressivo), isolada em :feature:entity. A integração SceneView/Filament foi removida da implementação ativa após a avaliação inicial no Moto G06; ADR-0011 permanece como registro histórico da tentativa.
 - GitHub Actions com workflow manual, mantido sem disparo automático enquanto a cota estiver indisponível.
 
 O motor neural é uma biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17. Os módulos `:core:domain` e `:core:neural` declaram `jvmToolchain(17)`; portanto, a máquina de desenvolvimento precisa ter um JDK 17 instalado para essas tarefas. O Gradle/Android Gradle Plugin pode executar em outro JDK compatível (o ambiente Fedora validado iniciou Gradle 8.14 no JDK 21), mas o JDK de execução não substitui a toolchain 17. Não elevar o bytecode do core para 21 apenas para contornar a ausência do JDK 17. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva do app ainda depende de build e validação no dispositivo.
@@ -116,3 +116,4 @@ Somente após aprovação, executar ./gradlew test. A validação Android, APK e
 ### Suíte global de testes aprovada — Fedora 44 (2026-11-29)
 
 Após habilitar `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s: 117 actionable tasks (49 executadas, 12 do cache e 56 up-to-date). A validação global de testes está aprovada para esta revisão. Próximo gate: `./gradlew assembleDebug`; instalação e validação em dispositivo permanecem pendentes.
+\n\n### Identidade visual da entidade — 2026-11-29\n\nA face ativa usa somente formas neon simples, sem anatomia realista: duas barras arredondadas para os olhos e uma curva para a boca. Brilho, olhar, piscada e resposta da boca são animações Compose Canvas; a atividade neural agregada modula brilho e expressão. A revisão ainda precisa passar por `./gradlew test`, `./gradlew assembleDebug` e avaliação no Moto G06.\n
