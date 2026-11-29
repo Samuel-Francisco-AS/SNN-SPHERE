@@ -1,6 +1,6 @@
-# ADR-0011 — SceneView com Google Filament e identidade neural procedural
+# ADR-0011 — Tentativa SceneView/Filament para identidade neural procedural
 
-- Estado: **Aceito**
+- Estado: **Substituído pela revisão visual de 2026-11-29**
 - Data: 2026-11-29
 - Substitui: ADR-0004 (gate de seleção do renderizador)
 
@@ -36,3 +36,10 @@ Compose continua responsável por layout, controles, métricas, semântica e ace
 - O número de nódulos, conexões e partículas deve permanecer limitado e parametrizado até avaliação no Moto G06.
 - Compatibilidade de GPU, fluidez, memória, consumo, temperatura e tamanho do APK permanecem gates de validação física/final.
 - Nenhum build, teste automatizado, benchmark ou CI é executado nesta etapa; a validação permanece reservada ao gate final no Fedora e Moto G06.
+
+
+## Revisão posterior — 2026-11-29
+
+A primeira versão foi compilada, instalada e aberta no Moto G06. O usuário avaliou a composição como visualmente desorganizada, sem leitura esférica e aparentemente chapada. Por decisão explícita, a geometria procedural, nódulos, conexões e partículas foram removidos. A implementação ativa passou a usar Compose Canvas para desenhar somente olhos e boca animados.
+
+Consequentemente, SceneView/Filament foi removido das dependências ativas de `:feature:entity` e do Version Catalog. Esta ADR permanece como registro da decisão e da tentativa técnica, não como orientação para a implementação atual. Uma nova solução 3D exige proposta visual e validação em dispositivo antes de reintroduzir dependências.
