@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; correção de tipagem em `SimulationScheduler` aplicada remotamente, aguardando sincronização e reexecução dos testes.
+**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; correção de tipagem em `SimulationScheduler` sincronizada; primeira execução dos testes encontrou expectativa incorreta no cenário LIF, corrigida remotamente; reexecução pendente.
 
 ## Entregue nesta branch
 
@@ -81,9 +81,9 @@ Registro de 2026-11-29 no Fedora 44:
 - Primeira tentativa de `./gradlew :core:domain:test :core:neural:test` foi bloqueada pela ausência da toolchain JDK 17. O Fedora 44 não encontrou `java-17-openjdk-devel` nos repositórios habilitados; foi instalado Eclipse Temurin JDK 17.0.21.1+2 pelo repositório oficial Adoptium.
 - `./gradlew -q javaToolchains` confirmou Temurin JDK 17 e JetBrains JDK 21; Gradle permaneceu executando no JDK 21.
 - Segunda tentativa de `./gradlew :core:domain:test :core:neural:test` avançou até `:core:neural:compileKotlin` e encontrou incompatibilidade entre `MutableMap<String, Double>` e `LinkedHashMap<String, Double>` em `SimulationScheduler.kt:221`.
-- Correção remota aplicada: `pendingCurrents` agora tem tipo explícito `MutableMap<String, Double>`, mantendo `linkedMapOf()` como implementação inicial. Commit `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. A repetição local apresentada depois ocorreu antes de sincronizar essa alteração; portanto, ainda não valida a correção.
+- Correção remota aplicada: `pendingCurrents` agora tem tipo explícito `MutableMap<String, Double>`, mantendo `linkedMapOf()` como implementação inicial. Commit `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. Após sincronizar a correção, a suíte avançou até a execução dos testes: 18 testes concluídos, 1 falha em `zeroInputDecaysTowardRestingPotential`. A investigação mostrou que o caso iniciava em 0 mV, acima do limiar de -55 mV, e portanto disparava legitimamente. O teste foi corrigido para iniciar em -60 mV e verificar decaimento sub-limiar; commit `b4db04388d9c324a2928ab0a6caf7b0a051bba9b`. A reexecução ainda está pendente.
 
-**Estado:** toolchain resolvida; erro de compilação corrigido no remoto, mas testes ainda pendentes. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+**Estado:** toolchain resolvida; correção de compilação sincronizada; suíte executada com 17/18 testes aprovados e o único cenário de teste incorreto corrigido remotamente. A reexecução ainda está pendente. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
 
 Nenhum APK foi compilado/instalado, nenhum benchmark ou teste físico foi realizado e GitHub Actions não foi acionado. Não declarar testes ou build aprovados.
 
