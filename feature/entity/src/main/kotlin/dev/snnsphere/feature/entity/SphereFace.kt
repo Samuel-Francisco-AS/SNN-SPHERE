@@ -153,7 +153,7 @@ fun SphereFace(
                 )
             }
 
-            // A bounded number of moving emissive particles keeps the scene
+            // A bounded number of moving bright unlit particles keeps the scene
             // lightweight. Their speed and density respond to observed activity.
             repeat(pulseCount) { pulseIndex ->
                 val edgeIndex = (pulseIndex * 11 + 3) % edges.size
