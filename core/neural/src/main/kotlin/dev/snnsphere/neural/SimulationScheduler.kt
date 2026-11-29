@@ -245,18 +245,30 @@ class SimulationScheduler(
                             command.reply.complete(Unit)
                         }
                         is Command.ScheduleStimulus -> {
-                            try {
-                                network.scheduleStimulus(command.stimulus)
-                                command.reply.complete(Unit)
-                            } catch (error: Throwable) {
-                                command.reply.completeExceptionally(error)
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new stimuli."),
+                                )
+                            } else {
+                                try {
+                                    network.scheduleStimulus(command.stimulus)
+                                    command.reply.complete(Unit)
+                                } catch (error: Throwable) {
+                                    command.reply.completeExceptionally(error)
+                                }
                             }
                         }
                         is Command.SubmitCurrents -> {
-                            command.currents.forEach { (id, current) ->
-                                pendingCurrents[id] = (pendingCurrents[id] ?: 0.0) + current
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new currents."),
+                                )
+                            } else {
+                                command.currents.forEach { (id, current) ->
+                                    pendingCurrents[id] = (pendingCurrents[id] ?: 0.0) + current
+                                }
+                                command.reply.complete(Unit)
                             }
-                            command.reply.complete(Unit)
                         }
                         is Command.Shutdown -> {
                             publishWindow()
