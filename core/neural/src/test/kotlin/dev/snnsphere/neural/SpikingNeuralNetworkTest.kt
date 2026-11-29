@@ -262,6 +262,29 @@ class SpikingNeuralNetworkTest {
     }
 
     @Test
+    fun allocationLightLifAdvanceMatchesPublicStepAcrossRefractoryTransitions() {
+        val parameters = NeuronParameters(
+            thresholdPotentialMv = -60.0,
+            membraneTimeConstantMs = 2.0,
+            membraneResistanceMegaOhms = 10.0,
+            refractoryPeriodMs = 1.5,
+        )
+        val publicNeuron = LifNeuron("public", parameters)
+        val hotPathNeuron = LifNeuron("hot-path", parameters)
+        val inputs = listOf(2.0, 2.0, 2.0, 0.0, 0.0, 2.0, 2.0)
+
+        inputs.forEach { current ->
+            val publicResult = publicNeuron.step(1.0, current)
+            val hotPathSpike = hotPathNeuron.advanceAndReportSpike(1.0, current)
+
+            assertEquals(publicResult.spikeEmitted, hotPathSpike)
+            assertEquals(publicNeuron.membranePotentialMv, hotPathNeuron.membranePotentialMv)
+            assertEquals(publicNeuron.refractoryRemainingMs, hotPathNeuron.refractoryRemainingMs)
+            assertEquals(publicNeuron.hasFired, hotPathNeuron.hasFired)
+        }
+    }
+
+    @Test
     fun profilingCollectsNonNegativePhaseDurations() {
         val network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) }
         val profile = NeuralStepProfile()
