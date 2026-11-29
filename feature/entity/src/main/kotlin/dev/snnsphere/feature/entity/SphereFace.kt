@@ -7,6 +7,7 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -86,7 +87,7 @@ fun SphereFace(
             },
     ) {
         SceneView(
-            modifier = Modifier,
+            modifier = Modifier.fillMaxSize(),
             engine = engine,
             materialLoader = materialLoader,
             cameraManipulator = null,
