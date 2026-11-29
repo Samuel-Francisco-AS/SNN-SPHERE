@@ -19,16 +19,16 @@ class SpikingNeuralNetwork(
     private data class NeuronNode(
         val neuron: LifNeuron,
         val baselineCurrentNanoAmps: Double,
+        val outgoingSynapseIndices: MutableList<Int> = mutableListOf(),
+        val incomingSynapseIndices: MutableList<Int> = mutableListOf(),
     )
 
     private data class PendingDelivery(val synapseIndex: Int)
 
     private val neurons = linkedMapOf<String, NeuronNode>()
     // String IDs remain at API boundaries; the simulation hot path uses stable integer indices.
-    private val synapses = linkedMapOf<String, Synapse>()
+    private val synapseIds = mutableSetOf<String>()
     private val synapsesByIndex = mutableListOf<Synapse>()
-    private val outgoingSynapseIndices = mutableMapOf<String, MutableList<Int>>()
-    private val incomingSynapseIndices = mutableMapOf<String, MutableList<Int>>()
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
@@ -60,7 +60,7 @@ class SpikingNeuralNetwork(
     }
 
     fun addSynapse(synapse: Synapse) {
-        require(!synapses.containsKey(synapse.id)) {
+        require(synapse.id !in synapseIds) {
             "A synapse with id '${synapse.id}' already exists."
         }
         require(neurons.containsKey(synapse.sourceNeuronId)) {
@@ -72,10 +72,10 @@ class SpikingNeuralNetwork(
 
         val synapseIndex = synapsesByIndex.size
         ensureSynapseCapacity(synapseIndex + 1)
-        synapses[synapse.id] = synapse
+        synapseIds += synapse.id
         synapsesByIndex += synapse
-        outgoingSynapseIndices.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapseIndex)
-        incomingSynapseIndices.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapseIndex)
+        neurons.getValue(synapse.sourceNeuronId).outgoingSynapseIndices += synapseIndex
+        neurons.getValue(synapse.targetNeuronId).incomingSynapseIndices += synapseIndex
         synapticCurrents[synapseIndex] = 0.0
         synapticDecayFactors[synapseIndex] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
     }
@@ -153,7 +153,7 @@ class SpikingNeuralNetwork(
         neurons.values.forEach { node ->
             val neuron = node.neuron
             var synapticCurrent = 0.0
-            incomingSynapseIndices[neuron.id].orEmpty().forEach { synapseIndex ->
+            node.incomingSynapseIndices.forEach { synapseIndex ->
                 synapticCurrent += synapticCurrents[synapseIndex]
             }
             val totalCurrent = node.baselineCurrentNanoAmps +
@@ -169,7 +169,7 @@ class SpikingNeuralNetwork(
                     simulationTimeMs = currentTimeMs + deltaTimeMs,
                     tick = nextTick,
                 )
-                outgoingSynapseIndices[neuron.id].orEmpty().forEach { synapseIndex ->
+                node.outgoingSynapseIndices.forEach { synapseIndex ->
                     val synapse = synapsesByIndex[synapseIndex]
                     val deliveryTick = nextTick + synapse.delaySteps - 1L
                     pendingDeliveries.getOrPut(deliveryTick) { mutableListOf() }
