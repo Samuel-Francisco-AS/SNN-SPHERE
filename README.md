@@ -6,7 +6,7 @@
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
-A direção visual da entidade é uma esfera escura com olhos azuis e boca simples sobre fundo preto. A tela inicial já contém uma ilustração volumétrica provisória em Compose Canvas; ela não equivale à esfera 3D real prevista no produto. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
+A identidade visual aprovada é uma estrutura neural aproximadamente esférica, orgânica e procedural, composta por nódulos e ligações 3D, dois olhos azuis animados e pulsos luminosos. A integração inicial usa SceneView 4.18.0 sobre Google Filament, encapsulada em :feature:entity. Os pulsos desta primeira etapa respondem à atividade agregada; o mapeamento individual de SpikeEvents para conexões visuais permanece como evolução. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
 
 ## Objetivos iniciais
 
@@ -56,4 +56,4 @@ A licença do SNN-SPHERE ainda não foi definida. Não presuma que a licença do
 
 ## Próximos passos
 
-Os próximos passos são navegação e inspeção neural, seleção do renderizador 3D e refinamento da interface. A validação automatizada no Fedora, a compilação do APK e a avaliação física no Moto G06 ficam reservadas à etapa final.
+Os próximos passos são refinar a correspondência entre eventos neurais reais e pulsos visuais, concluir navegação/inspeção neural e validar o renderer no gate final. A validação automatizada no Fedora, a compilação do APK e a avaliação física no Moto G06 ficam reservadas à etapa final.
