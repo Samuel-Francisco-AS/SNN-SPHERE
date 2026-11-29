@@ -13,12 +13,12 @@ class LifNeuronTest {
     fun zeroInputDecaysTowardRestingPotential() {
         val neuron = LifNeuron(
             id = "n-1",
-            initialPotentialMv = 0.0,
+            initialPotentialMv = -60.0,
         )
 
         val result = neuron.step(deltaTimeMs = 20.0, inputCurrentNanoAmps = 0.0)
 
-        val expected = -70.0 + 70.0 * exp(-1.0)
+        val expected = -70.0 + 10.0 * exp(-1.0)
         assertEquals(expected, result.snapshot.membranePotentialMv, absoluteTolerance = 1e-9)
         assertFalse(result.spikeEmitted)
     }
