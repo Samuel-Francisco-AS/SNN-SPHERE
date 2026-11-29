@@ -27,8 +27,8 @@
 | Inibitórios | 40 (20%) |
 | Probabilidade de conexão direcionada | 0,08 |
 | Passo temporal | 1 ms |
-| Taxa espontânea por neurônio | 2 Hz |
-| Pulso espontâneo | 18 nA |
+| Taxa de eventos espontâneos por neurônio | 2 Hz |
+| Pulso espontâneo | 32 nA |
 | Peso sináptico | 1,5 nA |
 | Atraso sináptico | 1 passo |
 | Decaimento sináptico | 5 ms |
@@ -37,7 +37,7 @@ A quantidade de sinapses é determinada pela semente e pela amostragem aleatóri
 
 ## Semântica e limites conhecidos
 
-- A probabilidade de pelo menos um evento espontâneo em um passo é p = 1 - exp(-r × Δt), com r em eventos/ms. Cada evento aplica um pulso de corrente de um passo.
+- A probabilidade de pelo menos um evento espontâneo em um passo é p = 1 - exp(-r × Δt), com r em eventos/ms. Cada evento aplica um pulso de corrente de um passo. A taxa é da fonte de entrada, não uma garantia da taxa final de disparos do neurônio.
 - O gerador percorre os neurônios na ordem recebida; para reprodutibilidade, manter a ordem de IDs estável.
 - reset() limpa neurônios, correntes, entregas e estímulos agendados, mas não reinicia o estado interno do RNG. Para repetir uma sequência desde o início, criar uma nova rede com as mesmas sementes.
 - Estímulos agendados usam ticks inteiros e duração em passos; estímulos simultâneos são somados.
