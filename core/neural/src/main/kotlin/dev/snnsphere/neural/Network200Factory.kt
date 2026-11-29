@@ -9,6 +9,7 @@ data class Network200(
     val network: SpikingNeuralNetwork,
     val neuronPolarities: Map<String, NeuronPolarity>,
     val topologySeed: Long,
+    val spontaneousActivitySeed: Long,
 ) {
     val neuronCount: Int get() = network.neuronCount
     val synapseCount: Int get() = network.synapseCount
@@ -17,10 +18,12 @@ data class Network200(
 /**
  * Builds a sparse directed random network. The default population is 80% excitatory
  * and 20% inhibitory; outgoing synapse polarity follows the source neuron's class.
+ * Connectivity and background activity use separate reproducible random streams.
  * This is an engineering baseline, not a biologically validated microcircuit.
  */
 object Network200Factory {
     const val DEFAULT_NEURON_COUNT: Int = 200
+    private const val ACTIVITY_SEED_SALT: Long = -7046029254386353131L
 
     fun create(
         seed: Long,
@@ -31,6 +34,8 @@ object Network200Factory {
         synapseWeightNanoAmps: Double = 1.5,
         synapseDelaySteps: Int = 1,
         synapseDecayTimeConstantMs: Double = 5.0,
+        spontaneousFiringRateHz: Double = 2.0,
+        spontaneousPulseCurrentNanoAmps: Double = 18.0,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -53,7 +58,16 @@ object Network200Factory {
             }
         }.entries.shuffled(random).associate { it.toPair() }
 
-        val network = SpikingNeuralNetwork(deltaTimeMs = deltaTimeMs)
+        val activitySeed = seed xor ACTIVITY_SEED_SALT
+        val activityGenerator = SpontaneousActivityGenerator(
+            seed = activitySeed,
+            firingRateHz = spontaneousFiringRateHz,
+            pulseCurrentNanoAmps = spontaneousPulseCurrentNanoAmps,
+        )
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = deltaTimeMs,
+            spontaneousActivityGenerator = activityGenerator,
+        )
         repeat(neuronCount) { index -> network.addNeuron(LifNeuron(neuronId(index))) }
 
         var synapseIndex = 0
@@ -80,7 +94,7 @@ object Network200Factory {
             }
         }
 
-        return Network200(network, polarities, seed)
+        return Network200(network, polarities, seed, activitySeed)
     }
 
     private fun neuronId(index: Int): String = "neuron-%03d".format(index)
