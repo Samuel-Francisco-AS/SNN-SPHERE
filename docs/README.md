@@ -11,6 +11,7 @@ Esta pasta é a fonte de referência para decisões técnicas e requisitos.
 - [Segurança e privacidade](SECURITY.md)
 - [Glossário](GLOSSARY.md)
 - [ADRs](adr/README.md)
+- [Revisão estática de prontidão Fedora/Moto G06](STATIC-READINESS-REVIEW.md)
 
 ## Estado documental
 
