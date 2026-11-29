@@ -75,13 +75,13 @@ class SpikingNeuralNetwork(
         require(stimulus.startTick >= tick) {
             "Stimulus cannot be scheduled in the past (current tick: $tick)."
         }
-        require(stimulusIds.add(stimulus.id)) {
-            "A stimulus with id '${stimulus.id}' has already been scheduled."
-        }
         stimulus.targetNeuronIds.forEach { neuronId ->
             require(neurons.containsKey(neuronId)) {
                 "Unknown target neuron '$neuronId' in stimulus '${stimulus.id}'."
             }
+        }
+        require(stimulusIds.add(stimulus.id)) {
+            "A stimulus with id '${stimulus.id}' has already been scheduled."
         }
         scheduledStimuli.getOrPut(stimulus.startTick) { mutableListOf() }.add(stimulus)
     }
