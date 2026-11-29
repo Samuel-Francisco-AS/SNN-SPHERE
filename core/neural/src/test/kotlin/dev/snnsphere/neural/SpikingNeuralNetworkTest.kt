@@ -298,4 +298,58 @@ class SpikingNeuralNetworkTest {
         assertTrue(profile.synapseDecayNanos >= 0L)
         assertTrue(profile.cleanupNanos >= 0L)
     }
+
+
+    @Test
+    fun indexedSynapseBuffersGrowAndSupportSynapsesAddedDuringSimulation() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(
+            LifNeuron(
+                "source",
+                parameters = NeuronParameters(
+                    thresholdPotentialMv = -69.0,
+                    membraneTimeConstantMs = 20.0,
+                    membraneResistanceMegaOhms = 10.0,
+                ),
+            ),
+        )
+        network.addNeuron(
+            LifNeuron(
+                "target",
+                parameters = NeuronParameters(
+                    thresholdPotentialMv = 1_000.0,
+                    membraneTimeConstantMs = 20.0,
+                    membraneResistanceMegaOhms = 10.0,
+                ),
+            ),
+        )
+
+        network.step()
+        repeat(40) { index ->
+            network.addSynapse(
+                Synapse(
+                    id = "dynamic-$index",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 10.0,
+                    delaySteps = 1,
+                    decayTimeConstantMs = 5.0,
+                ),
+            )
+        }
+        assertEquals(40, network.synapseCount)
+
+        val sourceStep = network.step(mapOf("source" to 100.0))
+        assertTrue(sourceStep.spikesThisStep.any { it.neuronId == "source" })
+
+        val targetStep = network.step()
+        val actualPotential = targetStep.neurons.single { it.neuronId == "target" }
+            .membranePotentialMv
+        val membraneDecay = kotlin.math.exp(-1.0 / 20.0)
+        val expectedPotential = -70.0 + 400.0 * 10.0 * (1.0 - membraneDecay)
+
+        assertEquals(expectedPotential, actualPotential, 1e-9)
+    }
+
 }
