@@ -17,6 +17,8 @@ import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,6 +44,8 @@ class NeuralSimulationService : Service() {
     private lateinit var simulationController: AndroidSimulationController
     private lateinit var notificationManager: NotificationManager
     @Volatile private var isShuttingDown = false
+    @Volatile private var isForeground = false
+    private val foregroundReady = CompletableDeferred<Unit>()
 
     override fun onCreate() {
         super.onCreate()
@@ -69,12 +73,14 @@ class NeuralSimulationService : Service() {
             serviceScope.launch { simulationController.stop() }
             return START_NOT_STICKY
         }
-        val notification = buildNotification("Motor neural disponível")
+        val notification = buildNotification("Rede neural ativa em segundo plano")
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         } else {
             startForeground(NOTIFICATION_ID, notification)
         }
+        isForeground = true
+        foregroundReady.complete(Unit)
         return START_NOT_STICKY
     }
 
@@ -149,7 +155,17 @@ class NeuralSimulationService : Service() {
             scope.launch { dashboard.collect { publishNotification(it.status) } }
         }
 
-        override suspend fun start() = scheduler.start()
+        override suspend fun start() {
+            if (!isForeground) {
+                ContextCompat.startForegroundService(
+                    this@NeuralSimulationService,
+                    Intent(this@NeuralSimulationService, NeuralSimulationService::class.java)
+                        .setAction(ACTION_START),
+                )
+                foregroundReady.await()
+            }
+            scheduler.start()
+        }
         override suspend fun pause() = scheduler.pause()
         override suspend fun resume() = scheduler.resume()
 
@@ -190,6 +206,7 @@ class NeuralSimulationService : Service() {
         private const val NOTIFICATION_ID = 2001
         private const val STOP_REQUEST_CODE = 2002
         private const val OPEN_APP_REQUEST_CODE = 2003
+        private const val ACTION_START = "dev.snnsphere.app.action.START_SIMULATION"
         private const val ACTION_STOP = "dev.snnsphere.app.action.STOP_SIMULATION"
     }
 }
