@@ -1,0 +1,174 @@
+# Arquitetura do SNN-SPHERE
+
+**Estado:** linha de base arquitetural para iniciar a implementação.
+
+## 1. Princípios
+
+1. Motor neural em Kotlin/JVM puro, independente de Android.
+2. Domínio sem conhecimento de UI, armazenamento ou renderização 3D.
+3. Simulação com relógio, parâmetros e aleatoriedade controláveis.
+4. Processamento neural fora da thread principal.
+5. Publicação de snapshots/eventos agregados, não de cada mutação interna.
+6. Modelo de domínio como fonte de verdade; esfera e gráficos são projeções visuais.
+7. Contratos pequenos, tipados e testáveis.
+
+## 2. Stack de referência
+
+| Área | Tecnologia | Observação |
+| --- | --- | --- |
+| Linguagem | Kotlin | Principal |
+| Build | Gradle Kotlin DSL + Version Catalog | Versões centralizadas |
+| Android | AndroidX | Plataforma |
+| UI | Jetpack Compose + Material 3 | UI declarativa |
+| Concorrência | Kotlin Coroutines + Flow | Worker e streams |
+| Injeção | Hilt | Composição no app |
+| Persistência | Room + DataStore | Dados estruturados e preferências |
+| Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
+| Renderização 3D | Avaliar SceneView/Filament | Gate técnico antes de fixar |
+| CI | GitHub Actions | Build, testes, lint |
+
+As versões exatas serão fixadas no Version Catalog durante a primeira implementação, após verificar compatibilidade de AGP, Kotlin, Compose, JDK e SDK. Não usar versões flutuantes.
+
+## 3. Módulos propostos
+
+~~~text
+SNN-SPHERE/
+├── app/
+├── feature/
+│   ├── entity/
+│   └── neural/
+├── core/
+│   ├── domain/
+│   ├── neural/
+│   ├── data/
+│   └── ui/
+├── docs/
+└── gradle/
+~~~
+
+| Módulo | Responsabilidade |
+| --- | --- |
+| :app | Application, Activity, navegação, DI e composição |
+| :feature:entity | Tela da entidade, estados visuais e interação |
+| :feature:neural | Inspeção da rede, disparos e métricas |
+| :core:domain | Tipos, contratos, casos de uso e regras |
+| :core:neural | Neurônios, sinapses, topologia, engine e scheduler lógico |
+| :core:data | Repositórios, Room e DataStore |
+| :core:ui | Tema, tokens e componentes Compose compartilhados |
+
+O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
+
+## 4. Direção de dependências
+
+~~~text
+app ───────────────► feature:entity
+ │                  feature:neural
+ │                  core:data
+ │                  core:domain
+feature:entity ────► core:domain, core:ui
+feature:neural ────► core:domain, core:ui
+core:data ─────────► core:domain
+core:neural ───────► contratos/tipos necessários
+core:domain ───────► Kotlin/JVM
+~~~
+
+Proibido: core:neural importar Compose, Android SDK, Room ou Hilt; domínio importar implementações concretas de UI/banco; UI escrever diretamente nos campos dos neurônios; renderizador controlar o passo temporal; banco ser consultado a cada passo neural.
+
+## 5. Modelo neural
+
+### 5.1 Neurônio LIF
+
+O primeiro modelo será Leaky Integrate-and-Fire. Ele acumula potencial de membrana, perde potencial ao longo do tempo e dispara quando alcança um limiar. Após o disparo, entra em período refratário e tem o potencial reinicializado.
+
+Equação contínua simplificada:
+
+`τₘ dV/dt = -(V - Eₗ) + Rₘ I(t)`
+
+O primeiro integrador poderá usar passo discreto fixo. Equação, convenções de unidade, tratamento do limiar e reset serão formalizados em testes antes de otimizações.
+
+Parâmetros configuráveis: potencial de repouso, reset, limiar, constante de tempo, período refratário, ganho de entrada e corrente de base/ruído quando aplicável.
+
+### 5.2 Sinapses
+
+Uma sinapse é uma conexão direcionada com peso, atraso opcional e sinal excitatório ou inibitório. Plasticidade como STDP não será habilitada implicitamente na primeira versão.
+
+### 5.3 Topologia
+
+A configuração de referência terá 200 neurônios. A topologia será configurável e descrita por dados, não embutida na UI. Divisões em grupos sensoriais, processamento e saída são hipóteses experimentais, não arquitetura biologicamente validada.
+
+### 5.4 Atividade espontânea e estímulos externos
+
+O motor combinará:
+- **Atividade espontânea:** corrente de base, ruído ou processo estocástico controlado por parâmetros e semente.
+- **Estímulos externos:** eventos tipados injetados por uma porta de entrada, com intensidade, duração e origem.
+
+Cada fonte deve poder ser isolada em testes. A UI não altera diretamente o estado de neurônios: estímulos entram pelo contrato do motor.
+
+### 5.5 Tempo e determinismo
+
+- Passo de simulação fixo e explícito.
+- Separação entre tempo simulado e wall-clock.
+- Fonte aleatória injetável e sementes controladas em testes.
+- Política definida para atraso, pausa e recuperação de frames.
+- Nenhum trabalho ilimitado de compensação na thread principal.
+
+## 6. Ciclo de simulação
+
+1. Caso de uso inicia a sessão.
+2. Scheduler executa passos em dispatcher de trabalho.
+3. Motor processa entradas, correntes sinápticas, integração, limiar, spikes e reset.
+4. Motor publica eventos e snapshots em frequência controlada.
+5. Casos de uso transformam saída em modelos para a tela.
+6. UI atualiza esfera e inspeção sem bloquear o worker.
+
+A simulação contínua inicial limita-se à sessão ativa do app. Pausa, retomada e encerramento devem ser explícitos. Não prometer execução permanente em segundo plano.
+
+## 7. Contratos de saída
+
+Preferir estruturas imutáveis:
+- NeuronSnapshot: identificador, potencial, estado refratário e instante do último spike.
+- SpikeEvent: neurônio e timestamp simulado.
+- NetworkMetrics: spikes por janela, taxa média, atividade por grupo e tempo de processamento.
+- EntityState: interpretação semântica como repouso, atenção, estímulo recebido ou atividade elevada.
+
+EntityState é interpretação de sinais computacionais, não evidência de emoção ou experiência subjetiva.
+
+A frequência de publicação deve ser menor ou igual à frequência útil de renderização. Agrupar eventos em janelas evita sobrecarregar Compose.
+
+## 8. Interface e identidade
+
+### Direção visual
+
+Fundo preto, esfera tridimensional escura, olhos azuis preenchidos, boca simples, contraste acessível e animações discretas orientadas a estado.
+
+### Referência My-CT
+
+O repositório público [Samuel-Francisco-AS/My-CT](https://github.com/Samuel-Francisco-AS/My-CT) foi inspecionado como referência de maturidade Kotlin/Compose. Padrões úteis: tema centralizado, componentes compartilhados, navegação orientada a estado, animações delimitadas, semântica acessível e cautela com dependências.
+
+Não copiar a identidade visual dourada/industrial nem componentes de terminal. SNN-SPHERE terá identidade própria em preto e azul.
+
+### Gate de renderização 3D
+
+A esfera 3D é requisito de produto. Antes de escolher biblioteca, comparar SceneView/Filament e alternativa Compose Canvas, avaliando volume 3D real, tamanho do APK, CPU/GPU, compatibilidade, acessibilidade e manutenção. Não chamar de 3D uma implementação que seja apenas gradiente 2D. Registrar escolha em ADR.
+
+Compose cuidará de navegação, controles, textos e overlays; o renderizador será adaptador isolado.
+
+## 9. Persistência
+
+- Room: configurações, topologias salvas, sessões e resultados resumidos, quando necessário.
+- DataStore: preferências simples.
+- Não persistir cada potencial a cada passo por padrão.
+- Snapshots completos ou gravação de eventos devem ser opt-in e avaliados quanto a volume/desempenho.
+- O motor funciona sem banco de dados.
+
+## 10. Desempenho e observabilidade
+
+200 neurônios é configuração inicial, não limite arquitetural. Não prometer escala antes de benchmarks.
+
+Medir duração média e percentis do passo, neurônios/sinapses processados, custo de publicação, memória, bateria/temperatura e latência estímulo-resposta. Distinguir métricas técnicas (passos/s, tempo de processamento, eventos coalescidos) de métricas neurais (spikes por janela, taxa por grupo, potencial médio e variância).
+
+Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e recomposição por cada spike.
+
+## 11. Evolução futura
+
+Possibilidades sujeitas a requisitos e ADRs: STDP, novos modelos de neurônio, topologias dinâmicas, sensores Android com consentimento, importação/exportação, visualização 3D da topologia, execução acelerada e compartilhamento do motor com desktop. Nenhuma extensão deve comprometer o isolamento do núcleo.
