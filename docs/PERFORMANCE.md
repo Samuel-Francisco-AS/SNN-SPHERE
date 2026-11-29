@@ -135,3 +135,20 @@ Capturas completas, análise de variabilidade, riscos e plano estão em [PERFORM
 O hot path sináptico foi refatorado na branch `perf/neural-step-hot-path`: correntes e fatores de decaimento usam `DoubleArray`; cada sinapse tem índice inteiro estável; adjacências de entrada/saída e entregas pendentes carregam índices em vez de IDs textuais. Os buffers crescem geometricamente durante `addSynapse()`, preservando inclusão dinâmica sem cópia por item. A ordem de inclusão, entrega e soma das correntes foi mantida. O mapa de IDs permanece para validação de duplicidade e configuração, fora dos loops por tick.
 
 Foi adicionado teste que inclui 40 sinapses após o primeiro tick, força crescimento dos arrays e verifica a corrente agregada no neurônio-alvo. **A alteração ainda não foi validada por Gradle, build APK ou benchmark no Moto G06.** Não presumir ganho antes das medições. A captura curta de 0,36× continua sendo o melhor resultado reportado, e a meta de 0,50× sustentado permanece pendente.
+
+
+## Capturas após indexação sináptica — 2026-11-29
+
+O usuário reportou que os testes e a build passaram no Fedora, atualizou a APK e realizou duas capturas curtas no Moto G06: **0,46×** (baixa) e **0,88×** (alta). O passo neural mediu 1.603,7 µs e 1.089,1 µs; a integração neural mediu 1.355,7 µs e 932,4 µs; o decaimento sináptico caiu para 19,0 µs e 11,3 µs. A integração representa aproximadamente 84,5% e 85,6% do passo neural, respectivamente.
+
+As capturas indicam que o gargalo dominante migrou para a integração dos neurônios. São amostras curtas, não benchmark sustentado; a meta de 0,50× permanece sem confirmação. O detalhamento integral está em [investigação final de otimização](PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md).
+
+## Última rodada de otimização — escopo investigado
+
+A inspeção estática identificou quatro frentes:
+1. **Integração LIF:** `exp(-deltaTimeMs / tau)` ainda é recalculado por neurônio/tick, embora passo e parâmetros sejam imutáveis na rede. Pré-calcular o fator de passo completo; manter cálculo exato quando o tick atravessa parcialmente o fim da refratariedade.
+2. **Percurso e correntes:** o loop consulta mapas por String para correntes externas, espontâneas e agendadas. Índices estáveis de neurônio e buffers primitivos reutilizáveis podem remover lookups e mapas temporários, preservando a ordem da soma e a ordem do RNG.
+3. **Alocações/GC:** gerador espontâneo e agregação de estímulos criam mapas por tick; uma lista de spikes também é criada mesmo sem disparos. Priorizar buffers reutilizáveis e lista preguiçosa; não introduzir pools genéricos sem evidência.
+4. **Precisão/determinismo:** preservar equação, ordem de soma, iteração, RNG, ticks, atrasos, refratariedade e eventos de spike. Não usar Float, aproximações exponenciais ou paralelização com redução em ordem variável.
+
+A investigação não alterou código de produção. A recomendação é implementar uma última rodada coerente reunindo esses pontos, validar no Fedora e executar benchmark sustentado no Moto G06 com 200 neurônios. Depois dela, encerrar a rodada de performance e avançar para o projeto de plasticidade. A expansão para 500 neurônios será um experimento posterior: com conectividade dirigida de 0,08, a expectativa aproximada sobe de 3.184 para 19.960 sinapses (cerca de 6,27×), portanto o resultado com 200 neurônios não garante desempenho equivalente em 500.
