@@ -25,7 +25,7 @@ A identidade visual aprovada é uma estrutura neural aproximadamente esférica, 
 4. **Inspeção:** visualização de disparos e estados neurais sem bloquear a simulação.
 5. **Interface:** tema escuro, fundo preto, hierarquia clara e componentes Compose reutilizáveis.
 
-A execução em segundo plano é mantida por um serviço Android em primeiro plano com notificação persistente e comando explícito de encerramento. O sistema ainda pode finalizar o processo; não há recuperação durável do estado neural após morte do processo ou reinicialização do dispositivo. A distribuição pela Play Store também deverá declarar e justificar o tipo `specialUse` do serviço.
+A execução em segundo plano é mantida por um serviço Android em primeiro plano com notificação persistente e comando explícito de encerramento. Durante o estado RUNNING, um partial wake lock mantém a CPU ativa mesmo com a tela desligada; ele é liberado ao pausar ou encerrar, e seu impacto na bateria será medido no Moto G06. O sistema ainda pode finalizar o processo; não há recuperação durável do estado neural após morte do processo ou reinicialização do dispositivo. A distribuição pela Play Store também deverá declarar e justificar o tipo `specialUse` do serviço.
 
 ## Arquitetura em uma frase
 
