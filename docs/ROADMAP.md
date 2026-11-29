@@ -33,7 +33,9 @@ Gate: testes de integração; atividade espontânea reproduzível; resposta mens
 
 ## Fase 3 — Runtime e observabilidade
 
-Entregáveis: scheduler contínuo fora da main thread, estados da sessão, pause/resume/stop, snapshots/eventos com backpressure e métricas.
+**Estado: scheduler contínuo, estados da sessão e fluxos de observação implementados; validação e benchmarks adiados para a etapa final no Fedora.**
+
+Entregáveis implementados: scheduler actor com Coroutines, start/pause/resume/stop, entrada segura de estímulos/correntes, snapshots e métricas em StateFlow, lotes de spikes em SharedFlow limitado e backpressure por descarte dos lotes mais antigos.
 
 Gate: sessão longa sem vazamentos conhecidos, UI responsiva, consumo medido e navegação sem reinício acidental.
 
