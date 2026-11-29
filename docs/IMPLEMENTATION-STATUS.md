@@ -33,7 +33,7 @@
 - Materiais PBR e não iluminados com ciclo de vida ligado à composição.
 - Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
 - Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
-- Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento.
+- Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento e mantém um partial wake lock somente enquanto a sessão está RUNNING; pausa, stop, falha ou destruição do serviço liberam o lock.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
 - Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
 - ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra SceneView/Filament e a identidade neural procedural.
@@ -78,14 +78,14 @@ A validação completa fica concentrada na etapa final, no Fedora, em torno da g
 
 1. **Antes da compilação:** revisar dependências/SDK/JDK, executar testes unitários e de integração do core, validar estados do scheduler, backpressure, sementes, estímulos e topologia.
 2. **Durante a compilação:** acompanhar a compilação Gradle do APK, warnings, erros de empacotamento, tamanho e dependências incluídas.
-3. **Após a compilação:** instalar no Moto G06 e validar inicialização, execução contínua, pause/resume/stop, resposta a estímulos, estabilidade, responsividade, consumo e comportamento térmico.
+3. **Após a compilação:** instalar no Moto G06 e validar inicialização, execução contínua, pause/resume/stop, resposta a estímulos, estabilidade, responsividade, consumo, comportamento térmico e efeito do partial wake lock com tela ligada/desligada.
 4. Registrar resultados, problemas e correções em documentação antes de considerar a etapa concluída.
 
 O workflow do GitHub Actions continua manual. Não acionar a CI sem autorização expressa e sem confirmação de disponibilidade de cota.
 
 ## Limites operacionais e pendências estruturais
 
-- O serviço usa o tipo Android `specialUse` com notificação persistente. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.
+- O serviço usa o tipo Android `specialUse` com notificação persistente e `WAKE_LOCK` parcial durante execução ativa. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.
 - `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.
 - O serviço é criado/bindado enquanto a Activity está visível e é promovido a foreground quando o usuário inicia a simulação; depois disso mantém o runtime ativo mesmo após a Activity ser encerrada. O encerramento explícito está disponível na interface e na notificação.
 - O Wrapper 8.14 está versionado; a primeira execução e a compatibilidade efetiva ainda precisam ser validadas no Fedora.
