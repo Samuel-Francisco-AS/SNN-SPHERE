@@ -47,7 +47,7 @@ SNN-SPHERE/
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| :app | Application, Activity, composição manual inicial e integração de aplicação |
+| :app | Application, Activity, serviço Android em primeiro plano, Binder e composição de aplicação |
 | :feature:entity | Tela da entidade, estados visuais e interação |
 | :feature:neural | Inspeção da rede, disparos e métricas (futuro) |
 | :core:domain | Contratos de aplicação e modelos de dashboard independentes da plataforma |
