@@ -5,4 +5,4 @@ plugins {
 group = "dev.snnsphere"
 version = "0.1.0"
 dependencies { api(libs.kotlinx.coroutines.core) }
-kotlin { jvmToolchain(21) }
+kotlin { jvmToolchain(17) }
