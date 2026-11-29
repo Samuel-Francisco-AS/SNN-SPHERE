@@ -1,6 +1,6 @@
 # Arquitetura do SNN-SPHERE
 
-**Estado:** arquitetura de referência atualizada com a primeira integração Android/Compose.
+**Estado:** arquitetura de referência atualizada com integração Android/Compose e renderer procedural SceneView/Filament.
 
 ## 1. Princípios
 
