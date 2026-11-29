@@ -2,7 +2,7 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity apresenta uma entidade ilustrada em Canvas e controles ligados à simulação; o renderer 3D real, navegação e inspeção ainda estão pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
+> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade 3D procedural usa SceneView/Filament; navegação e inspeção neural continuam pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
@@ -20,12 +20,12 @@ A identidade visual aprovada é uma estrutura neural aproximadamente esférica, 
 ## Visão da primeira versão
 
 1. **Entidade:** esfera tridimensional escura, olhos azuis preenchidos e boca simples.
-2. **Atividade:** simulação contínua enquanto a sessão do aplicativo estiver ativa.
+2. **Atividade:** sessão neural mantida por serviço Android em primeiro plano, inclusive quando a Activity não está visível.
 3. **Dinâmica:** atividade espontânea e estímulos externos coexistem.
 4. **Inspeção:** visualização de disparos e estados neurais sem bloquear a simulação.
 5. **Interface:** tema escuro, fundo preto, hierarquia clara e componentes Compose reutilizáveis.
 
-“Contínua” nesta etapa significa execução durante a sessão ativa do aplicativo. Execução garantida em segundo plano, com o aplicativo fechado ou após reinicialização do dispositivo, não faz parte do escopo inicial.
+A execução em segundo plano é mantida por um serviço Android em primeiro plano com notificação persistente e comando explícito de encerramento. O sistema ainda pode finalizar o processo; não há recuperação durável do estado neural após morte do processo ou reinicialização do dispositivo. A distribuição pela Play Store também deverá declarar e justificar o tipo `specialUse` do serviço.
 
 ## Arquitetura em uma frase
 
