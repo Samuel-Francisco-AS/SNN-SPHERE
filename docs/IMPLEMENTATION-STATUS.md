@@ -222,3 +222,16 @@ Foi adicionado teste de regressão para a evolução da corrente sináptica apó
 Relatório dedicado criado em `docs/PERFORMANCE-INVESTIGATION-2026-11-29.md`. A inspeção identificou: (1) alocações de `NeuronStepResult` e `NeuronSnapshot` por neurônio/tick ainda presentes no hot path, apesar da remoção dos snapshots completos intermediários; (2) acessos a mapas por IDs textuais na agregação e no decaimento de correntes sinápticas; (3) timeout de 1 ms aguardado após cada tick, em vez de temporização por deadline absoluto. Também foi registrada a oportunidade de pré-calcular o fator exponencial de membrana para o caminho de passo fixo, com tratamento explícito do fim de refratariedade.
 
 O relatório separa fatos estáticos de hipóteses de desempenho, apresenta as capturas rápidas recentes (0,09× baixa e 0,19× alta), riscos, prioridades e testes de equivalência necessários. **Nenhuma otimização de código foi implementada nesta investigação e nenhum benchmark controlado foi executado.** A meta de 0,50× sustentado no Moto G06 permanece pendente. Próxima etapa recomendada: implementar uma única otimização por vez, começando pelo hot path LIF sem snapshots descartáveis, e validar no Fedora antes de medir novamente no aparelho.
+
+
+### Otimizações LIF e scheduler implementadas (2026-11-29)
+
+- [x] Caminho interno `LifNeuron.advanceAndReportSpike()` sem materialização de resultado/snapshot por neurônio/tick; API pública preservada.
+- [x] `SpikingNeuralNetwork.advanceStep()` migrado para o caminho interno de baixo overhead.
+- [x] Scheduler alterado para deadlines monotônicos, espera apenas do tempo restante e reancoragem após ticks atrasados para evitar catch-up bursts.
+- [x] Teste de equivalência entre API pública e caminho interno do LIF, incluindo transições refratárias.
+- [ ] Testes Gradle no Fedora.
+- [ ] Build APK debug.
+- [ ] Benchmark controlado no Moto G06 e confirmação por profiler de alocações/GC.
+
+Commits remotos: `b0c96b0`, `54ec5e3`, `52d5458`, `afdf311`. Nenhuma validação Gradle/build/benchmark foi executada nesta etapa remota. O relatório técnico dedicado foi atualizado com a implementação e as limitações.
