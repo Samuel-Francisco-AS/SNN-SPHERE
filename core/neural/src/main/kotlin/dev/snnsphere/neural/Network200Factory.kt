@@ -35,7 +35,7 @@ object Network200Factory {
         synapseDelaySteps: Int = 1,
         synapseDecayTimeConstantMs: Double = 5.0,
         spontaneousFiringRateHz: Double = 2.0,
-        spontaneousPulseCurrentNanoAmps: Double = 18.0,
+        spontaneousPulseCurrentNanoAmps: Double = 32.0,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -43,6 +43,10 @@ object Network200Factory {
         }
         require(connectionProbability.isFinite() && connectionProbability in 0.0..1.0) {
             "Connection probability must be between zero and one."
+        }
+        require(synapseDelaySteps >= 1) { "Synapse delay must be at least one step." }
+        require(synapseDecayTimeConstantMs.isFinite() && synapseDecayTimeConstantMs > 0.0) {
+            "Synapse decay time constant must be finite and greater than zero."
         }
         require(synapseWeightNanoAmps.isFinite() && synapseWeightNanoAmps >= 0.0) {
             "Synapse weight must be finite and non-negative."
@@ -97,5 +101,5 @@ object Network200Factory {
         return Network200(network, polarities, seed, activitySeed)
     }
 
-    private fun neuronId(index: Int): String = "neuron-%03d".format(index)
+    private fun neuronId(index: Int): String = "neuron-${'${'}index.toString().padStart(3, '0')}"
 }
