@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** após a primeira instalação no Moto G06, a composição procedural foi considerada visualmente desorganizada e sem volume aparente. O renderer foi simplificado para olhos e boca animados em Compose Canvas; dependências SceneView/Filament removidas da feature. A nova APK ainda precisa ser compilada, instalada e avaliada no dispositivo.
+**Última revisão:** a face foi recriada como personagem digital minimalista em azul neon, sem anatomia realista: olhos em barras luminosas, boca em traço expressivo, brilho contido, olhar sutil e piscadas. A boca e a intensidade luminosa respondem à atividade agregada da SNN. A implementação está no remoto e aguarda build e avaliação visual no Moto G06.
 
 ## Entregue nesta branch
 
@@ -28,10 +28,10 @@
 - Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
 - Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
-- Renderer visual minimalista em `:feature:entity`, implementado com Compose Canvas: dois olhos azuis com brilho, pupilas, reflexos, movimento de olhar e piscada; boca com sorriso em repouso e abertura animada conforme a atividade neural agregada. A geometria neural, conexões e partículas foram removidas após feedback de avaliação no Moto G06.
+- Renderer visual minimalista em `:feature:entity`, implementado com Compose Canvas: dois olhos como barras arredondadas azul neon, sem pupilas, íris ou reflexos anatômicos; brilho suave, olhar horizontal discreto e piscadas. A boca é um traço neon curvo que se transforma em abertura arredondada com atividade. A geometria neural, conexões e partículas foram removidas após feedback de avaliação no Moto G06.
 - A face minimalista não depende de OpenGL ES 3.0 nem de runtime 3D externo.
 - Materiais PBR e não iluminados com ciclo de vida ligado à composição.
-- A abertura da boca e a intensidade do brilho dos olhos respondem à atividade agregada; não há mapeamento individual de SpikeEvents para elementos visuais.
+- A abertura da boca, a curvatura do sorriso e a intensidade do brilho respondem à atividade agregada; não há mapeamento individual de SpikeEvents para elementos visuais.
 - Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
 - Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento e mantém um partial wake lock somente enquanto a sessão está RUNNING; pausa, stop, falha ou destruição do serviço liberam o lock.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
@@ -108,7 +108,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 - Testes automatizados específicos para atividade espontânea, topologia e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas, close, cancelamento do escopo e falha do Actor) e de estímulos (soma simultânea, overflow e duração), ainda aguardando execução no Fedora.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
-- Compilação e validação visual da nova face minimalista no Moto G06; evolução futura de uma representação 3D.
+- Compilação e validação visual da face neon no Moto G06; evolução futura de uma representação 3D.
 - Persistência e experimentos salvos.
 - Benchmarks de desempenho, consumo e memória.
 - Validação física no Moto G06.
@@ -142,6 +142,6 @@ No Fedora 44, após a correção `android.useAndroidX=true`, `./gradlew test` co
 
 O usuário instalou e abriu a primeira APK no Moto G06. Feedback observado: a entidade parecia desorganizada, não formava uma esfera reconhecível e aparentava estar chapada na tela. Por decisão explícita do usuário, a representação foi simplificada: remover nódulos, conexões, partículas e geometria procedural; manter apenas olhos e boca.
 
-A nova implementação substitui SceneView/Filament por Compose Canvas. Os olhos têm brilho pulsante, pupilas e reflexos, movimento horizontal suave e piscada temporizada. A boca alterna entre sorriso discreto em repouso e abertura animada, modulada pela atividade neural agregada. A dependência SceneView foi removida da feature e do Version Catalog.
+A implementação substituta usou Compose Canvas, sem SceneView/Filament. A primeira versão 2D de olhos com pupilas e reflexos também foi rejeitada pelo usuário por não corresponder à identidade desejada; ela foi substituída pela revisão neon registrada abaixo.
 
-**Validação pendente:** compilar e executar `./gradlew test` e `./gradlew assembleDebug` no Fedora, instalar a nova APK no Moto G06 e avaliar escala, centralização, animações e legibilidade. O feedback positivo/negativo da versão anterior não deve ser confundido com validação da nova implementação.
+**Validação pendente:** compilar e executar `./gradlew test` e `./gradlew assembleDebug` no Fedora, instalar a nova APK no Moto G06 e avaliar escala, centralização, animações e legibilidade. O feedback positivo/negativo da versão anterior não deve ser confundido com validação da nova implementação.\n\n### Recriação da identidade visual — face digital neon (2026-11-29)\n\nPor solicitação do usuário, a face foi recriada para comunicar um personagem digital simples e expressivo, sem tentar representar um rosto humano realista. Em `SphereFace`, os olhos agora são duas barras arredondadas azul neon, sem pupilas, íris ou reflexos; a boca é um traço curvo luminoso que pode assumir uma abertura arredondada. O brilho pulsa suavemente, os olhos fazem um deslocamento horizontal discreto e piscam em intervalos longos. A curvatura e abertura da boca e a intensidade do brilho são moduladas pela atividade agregada e pelo estado RUNNING. A tela identifica a linguagem visual como FACE NEON / EXPRESSÃO DIGITAL.\n\nA alteração está commitada na branch remota. Ainda não houve execução de testes, build APK ou validação física desta revisão. Próximos gates no Fedora: `./gradlew test` e `./gradlew assembleDebug`; depois instalar no Moto G06 e avaliar proporção, brilho, animações, legibilidade e comportamento em repouso/atividade. GitHub Actions permanece manual e não foi acionado.\n
