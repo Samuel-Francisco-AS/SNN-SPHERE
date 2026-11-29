@@ -24,7 +24,7 @@
 | Injeção | Composição manual inicial; Hilt avaliado futuramente | Sem dependência DI nesta primeira tela |
 | Persistência | Room + DataStore | Dados estruturados e preferências |
 | Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
-| Renderização 3D | Avaliar SceneView/Filament | Gate técnico antes de fixar |
+| Renderização 3D | SceneView 4.18.0 + Google Filament | Adaptador procedural isolado em :feature:entity; ver ADR-0011 |
 | CI | GitHub Actions | Build, testes, lint |
 
 As versões iniciais de AGP, Kotlin, Compose BOM, Lifecycle e Coroutines estão centralizadas no Version Catalog. A compatibilidade efetiva ainda precisa ser confirmada no gate de build final; não foi executado build nesta etapa.
