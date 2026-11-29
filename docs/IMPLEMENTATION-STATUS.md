@@ -106,7 +106,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 ## Ainda não implementado
 
-- Testes automatizados específicos para atividade espontânea, topologia, falha forçada e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas e close) e de estímulos (soma simultânea e duração), ainda aguardando execução no Fedora.
+- Testes automatizados específicos para atividade espontânea, topologia e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas, close, cancelamento do escopo e falha do Actor) e de estímulos (soma simultânea, overflow e duração), ainda aguardando execução no Fedora.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
 - Validação do renderer SceneView/Filament em build e no Moto G06; correspondência individual de SpikeEvents com neurônios e conexões visuais.
 - Persistência e experimentos salvos.
