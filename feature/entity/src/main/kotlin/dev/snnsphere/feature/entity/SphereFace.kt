@@ -14,9 +14,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
@@ -25,13 +25,14 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlin.math.abs
 
 /**
- * Minimal neural-entity face.
+ * Minimal neon face for the neural entity.
  *
- * The previous procedural Filament network is intentionally removed from this
- * visual pass. Compose draws only the eyes and mouth, keeping the face stable
- * across device sizes while neural activity drives restrained expression.
+ * The face deliberately avoids human anatomy: eyes are simple luminous bars
+ * and the mouth is a single expressive neon line. Motion is intentionally
+ * restrained so the entity feels present without competing with the SNN data.
  */
 @Composable
 fun SphereFace(
@@ -39,157 +40,181 @@ fun SphereFace(
     isRunning: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val transition = rememberInfiniteTransition(label = "entity-face")
+    val transition = rememberInfiniteTransition(label = "neon-entity-face")
     val gaze by transition.animateFloat(
-        initialValue = -0.045f,
-        targetValue = 0.045f,
-        animationSpec = infiniteRepeatable(tween(4200), RepeatMode.Reverse),
-        label = "eye-gaze",
+        initialValue = -0.035f,
+        targetValue = 0.035f,
+        animationSpec = infiniteRepeatable(tween(5200), RepeatMode.Reverse),
+        label = "face-gaze",
     )
     val glow by transition.animateFloat(
-        initialValue = 0.78f,
+        initialValue = 0.72f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2100), RepeatMode.Reverse),
-        label = "eye-glow",
+        animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
+        label = "neon-glow",
     )
     val blink by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = keyframes {
-                durationMillis = 4800
+                durationMillis = 5600
                 0f at 0
-                0f at 3900
-                1f at 3990
-                0f at 4080
-                0f at 4800
+                0f at 4550
+                1f at 4650
+                0f at 4750
+                0f at 5600
             },
         ),
-        label = "eye-blink",
+        label = "face-blink",
     )
-    val blinkAmount = when {
-        blink < 0.02f -> 0f
-        else -> (1f - kotlin.math.abs(blink - 0.5f) * 2f).coerceIn(0f, 1f)
+
+    val blinkAmount = if (blink < 0.02f) {
+        0f
+    } else {
+        (1f - abs(blink - 0.5f) * 2f).coerceIn(0f, 1f)
     }
-    val eyeOpen = 1f - blinkAmount * 0.94f
+    val eyeScaleY = 1f - blinkAmount * 0.96f
     val normalizedActivity = activity.coerceIn(0f, 1f)
-    val mouthOpenTarget = if (isRunning) 0.055f + normalizedActivity * 0.20f else 0.035f
+    val mouthOpenTarget = if (isRunning) {
+        0.025f + normalizedActivity * 0.17f
+    } else {
+        0.025f
+    }
     val mouthOpen by animateFloatAsState(
         targetValue = mouthOpenTarget,
-        animationSpec = tween(durationMillis = 420),
-        label = "mouth-expression",
+        animationSpec = tween(durationMillis = 520),
+        label = "mouth-response",
     )
+
+    val neon = Color(0xFF35DFFF)
+    val neonHighlight = Color(0xFFB4F6FF)
+    val background = Color(0xFF03080F)
 
     Box(
         modifier = modifier
-            .background(Color(0xFF05070B))
+            .background(background)
             .semantics {
-                contentDescription = "Rosto da entidade neural com olhos azuis animados e boca expressiva"
+                contentDescription = "Face digital minimalista com olhos e boca azul neon animados"
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
             val unit = (size.minDimension / 2.35f).coerceAtLeast(1f)
             val center = Offset(size.width * 0.5f, size.height * 0.49f)
-            val eyeOffset = unit * 0.70f
-            val eyeWidth = unit * 0.67f
-            val eyeHeight = unit * 0.56f
-            val gazeOffset = gaze * unit
+            val eyeGap = unit * 0.69f
+            val eyeWidth = unit * 0.58f
+            val eyeHeight = unit * 0.22f
+            val eyeOffset = gaze * unit
             val eyeCenters = listOf(
-                Offset(center.x - eyeOffset + gazeOffset, center.y - unit * 0.12f),
-                Offset(center.x + eyeOffset + gazeOffset, center.y - unit * 0.12f),
+                Offset(center.x - eyeGap + eyeOffset, center.y - unit * 0.13f),
+                Offset(center.x + eyeGap + eyeOffset, center.y - unit * 0.13f),
             )
+            val glowAlpha = (glow * (0.78f + normalizedActivity * 0.22f)).coerceIn(0f, 1f)
 
             eyeCenters.forEach { eyeCenter ->
-                val eyeAlpha = (glow * (0.88f + normalizedActivity * 0.12f)).coerceIn(0f, 1f)
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x6655BFFF).copy(alpha = eyeAlpha),
-                            Color(0x2255BFFF).copy(alpha = eyeAlpha),
-                            Color.Transparent,
-                        ),
-                        center = eyeCenter,
-                        radius = unit * 0.58f,
-                    ),
-                    radius = unit * 0.58f,
-                    center = eyeCenter,
+                val eyeTopLeft = Offset(
+                    eyeCenter.x - eyeWidth * 0.5f,
+                    eyeCenter.y - eyeHeight * 0.5f,
                 )
+                val eyeSize = Size(eyeWidth, eyeHeight)
+                val eyeRadius = CornerRadius(eyeHeight * 0.5f)
 
                 scale(
                     scaleX = 1f,
-                    scaleY = eyeOpen,
+                    scaleY = eyeScaleY,
                     pivot = eyeCenter,
                 ) {
-                    drawOval(
-                        brush = Brush.linearGradient(
-                            colors = listOf(Color(0xFFB8F0FF), Color(0xFF4CB8F2), Color(0xFF1767B5)),
-                            start = Offset(eyeCenter.x, eyeCenter.y - eyeHeight * 0.5f),
-                            end = Offset(eyeCenter.x, eyeCenter.y + eyeHeight * 0.5f),
-                        ),
-                        topLeft = Offset(eyeCenter.x - eyeWidth * 0.5f, eyeCenter.y - eyeHeight * 0.5f),
-                        size = Size(eyeWidth, eyeHeight),
+                    // Soft halo, two restrained bloom layers, then the crisp neon core.
+                    drawRoundRect(
+                        color = neon.copy(alpha = 0.10f * glowAlpha),
+                        topLeft = eyeTopLeft,
+                        size = eyeSize,
+                        cornerRadius = eyeRadius,
+                        style = Stroke(width = 24.dp.toPx()),
                     )
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(Color(0xFF071A31), Color(0xFF0B3157), Color(0xFF164F7D)),
-                            center = Offset(eyeCenter.x - unit * 0.035f, eyeCenter.y),
-                            radius = unit * 0.25f,
-                        ),
-                        radius = unit * 0.235f,
-                        center = Offset(eyeCenter.x - unit * 0.025f, eyeCenter.y),
+                    drawRoundRect(
+                        color = neon.copy(alpha = 0.22f * glowAlpha),
+                        topLeft = eyeTopLeft,
+                        size = eyeSize,
+                        cornerRadius = eyeRadius,
+                        style = Stroke(width = 12.dp.toPx()),
                     )
-                    drawCircle(
-                        color = Color(0xFF020914),
-                        radius = unit * 0.105f,
-                        center = Offset(eyeCenter.x - unit * 0.025f, eyeCenter.y + unit * 0.005f),
+                    drawRoundRect(
+                        color = neon.copy(alpha = 0.92f * glowAlpha),
+                        topLeft = eyeTopLeft,
+                        size = eyeSize,
+                        cornerRadius = eyeRadius,
                     )
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.92f),
-                        radius = unit * 0.052f,
-                        center = Offset(eyeCenter.x - unit * 0.095f, eyeCenter.y - unit * 0.095f),
-                    )
-                    drawCircle(
-                        color = Color(0xFFBDEEFF).copy(alpha = 0.72f),
-                        radius = unit * 0.022f,
-                        center = Offset(eyeCenter.x + unit * 0.075f, eyeCenter.y + unit * 0.085f),
+                    drawRoundRect(
+                        color = neonHighlight.copy(alpha = 0.78f * glowAlpha),
+                        topLeft = Offset(eyeTopLeft.x + eyeWidth * 0.12f, eyeTopLeft.y + eyeHeight * 0.20f),
+                        size = Size(eyeWidth * 0.76f, eyeHeight * 0.22f),
+                        cornerRadius = CornerRadius(eyeHeight * 0.11f),
                     )
                 }
             }
 
-            val mouthCenter = Offset(center.x, center.y + unit * 0.72f)
-            val mouthWidth = unit * 0.48f
-            if (mouthOpen > 0.075f) {
-                val openingHeight = unit * mouthOpen.coerceIn(0.075f, 0.255f)
-                drawOval(
-                    brush = Brush.radialGradient(
-                        colors = listOf(Color(0xFF061321), Color(0xFF123B5B), Color(0xFF2B8BC5)),
-                        center = mouthCenter,
-                        radius = mouthWidth * 0.9f,
-                    ),
-                    topLeft = Offset(mouthCenter.x - mouthWidth * 0.5f, mouthCenter.y - openingHeight * 0.5f),
-                    size = Size(mouthWidth, openingHeight),
+            val mouthCenter = Offset(center.x, center.y + unit * 0.62f)
+            val mouthWidth = unit * 0.55f
+            if (mouthOpen > 0.095f) {
+                val openingHeight = unit * mouthOpen.coerceIn(0.095f, 0.20f)
+                val mouthTopLeft = Offset(
+                    mouthCenter.x - mouthWidth * 0.5f,
+                    mouthCenter.y - openingHeight * 0.5f,
                 )
-                drawOval(
-                    color = Color(0xFF020811),
-                    topLeft = Offset(
-                        mouthCenter.x - mouthWidth * 0.34f,
-                        mouthCenter.y - openingHeight * 0.29f,
-                    ),
-                    size = Size(mouthWidth * 0.68f, openingHeight * 0.58f),
+                val mouthSize = Size(mouthWidth, openingHeight)
+                val mouthRadius = CornerRadius(openingHeight * 0.5f)
+
+                drawRoundRect(
+                    color = neon.copy(alpha = 0.13f * glowAlpha),
+                    topLeft = mouthTopLeft,
+                    size = mouthSize,
+                    cornerRadius = mouthRadius,
+                    style = Stroke(width = 18.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = neon.copy(alpha = 0.30f * glowAlpha),
+                    topLeft = mouthTopLeft,
+                    size = mouthSize,
+                    cornerRadius = mouthRadius,
+                    style = Stroke(width = 9.dp.toPx()),
+                )
+                drawRoundRect(
+                    color = background,
+                    topLeft = mouthTopLeft,
+                    size = mouthSize,
+                    cornerRadius = mouthRadius,
+                )
+                drawRoundRect(
+                    color = neon.copy(alpha = glowAlpha),
+                    topLeft = mouthTopLeft,
+                    size = mouthSize,
+                    cornerRadius = mouthRadius,
+                    style = Stroke(width = 4.dp.toPx()),
                 )
             } else {
                 val smile = Path().apply {
-                    moveTo(mouthCenter.x - mouthWidth * 0.5f, mouthCenter.y - unit * 0.025f)
+                    moveTo(mouthCenter.x - mouthWidth * 0.5f, mouthCenter.y)
                     quadraticTo(
                         mouthCenter.x,
-                        mouthCenter.y + unit * 0.16f,
+                        mouthCenter.y + unit * (0.15f - normalizedActivity * 0.07f),
                         mouthCenter.x + mouthWidth * 0.5f,
-                        mouthCenter.y - unit * 0.025f,
+                        mouthCenter.y,
                     )
                 }
                 drawPath(
                     path = smile,
-                    color = Color(0xFF58BDF4),
+                    color = neon.copy(alpha = 0.14f * glowAlpha),
+                    style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawPath(
+                    path = smile,
+                    color = neon.copy(alpha = 0.34f * glowAlpha),
+                    style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round),
+                )
+                drawPath(
+                    path = smile,
+                    color = neonHighlight.copy(alpha = glowAlpha),
                     style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
                 )
             }
