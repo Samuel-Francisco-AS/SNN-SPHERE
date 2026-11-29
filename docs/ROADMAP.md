@@ -23,7 +23,7 @@ Gate: build reproduzível; core testável sem Android; resultados determinístic
 
 ## Fase 2 — Rede de referência
 
-Entregáveis: topologia configurável de 200 neurônios, sinapses excitatórias/inibitórias, propagação de eventos, atividade espontânea, entrada de estímulos e métricas.
+Entregáveis: topologia configurável de 200 neurônios, sinapses excitatórias/inibitórias, propagação de eventos, atividade espontânea semeada e entrada de estímulos agendados. Métricas e benchmarks permanecem pendentes.
 
 Gate: testes de integração; atividade espontânea reproduzível; resposta mensurável a estímulos; benchmark de referência.
 
