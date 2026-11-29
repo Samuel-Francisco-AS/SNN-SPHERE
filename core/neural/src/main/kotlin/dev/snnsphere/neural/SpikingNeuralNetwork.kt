@@ -5,17 +5,16 @@ import kotlin.math.exp
 /**
  * Fixed-step, current-based spiking neural network.
  *
- * Each synapse keeps an exponentially decaying current trace. A presynaptic spike adds
- * a signed current pulse after the configured integer-step delay. Excitatory synapses
- * add depolarizing current; inhibitory synapses subtract current.
- *
- * New spikes are scheduled no earlier than the next tick, avoiding order-dependent
- * same-step propagation. Results are deterministic for fixed topology and inputs.
+ * Each synapse keeps an exponentially decaying current trace. New spikes are
+ * scheduled no earlier than the next tick, avoiding order-dependent propagation.
+ * Optional seeded background activity and scheduled external stimuli are combined
+ * with per-step external currents and synaptic currents.
  *
  * This class is single-thread confined. A scheduler/dispatcher belongs outside it.
  */
 class SpikingNeuralNetwork(
     val deltaTimeMs: Double = 1.0,
+    private val spontaneousActivityGenerator: SpontaneousActivityGenerator? = null,
 ) {
     private data class NeuronNode(
         val neuron: LifNeuron,
@@ -30,6 +29,9 @@ class SpikingNeuralNetwork(
     private val incomingSynapses = mutableMapOf<String, MutableList<Synapse>>()
     private val synapticCurrents = mutableMapOf<String, Double>()
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
+    private val scheduledStimuli = sortedMapOf<Long, MutableList<ExternalStimulus>>()
+    private val activeStimuli = mutableListOf<ExternalStimulus>()
+    private val stimulusIds = mutableSetOf<String>()
 
     var tick: Long = 0L
         private set
@@ -46,20 +48,20 @@ class SpikingNeuralNetwork(
     fun addNeuron(neuron: LifNeuron, baselineCurrentNanoAmps: Double = 0.0) {
         require(baselineCurrentNanoAmps.isFinite()) { "Baseline current must be finite." }
         require(!neurons.containsKey(neuron.id)) {
-            "A neuron with id '" + neuron.id + "' already exists."
+            "A neuron with id '${neuron.id}' already exists."
         }
         neurons[neuron.id] = NeuronNode(neuron, baselineCurrentNanoAmps)
     }
 
     fun addSynapse(synapse: Synapse) {
         require(!synapses.containsKey(synapse.id)) {
-            "A synapse with id '" + synapse.id + "' already exists."
+            "A synapse with id '${synapse.id}' already exists."
         }
         require(neurons.containsKey(synapse.sourceNeuronId)) {
-            "Unknown source neuron '" + synapse.sourceNeuronId + "'."
+            "Unknown source neuron '${synapse.sourceNeuronId}'."
         }
         require(neurons.containsKey(synapse.targetNeuronId)) {
-            "Unknown target neuron '" + synapse.targetNeuronId + "'."
+            "Unknown target neuron '${synapse.targetNeuronId}'."
         }
 
         synapses[synapse.id] = synapse
@@ -68,24 +70,46 @@ class SpikingNeuralNetwork(
         synapticCurrents[synapse.id] = 0.0
     }
 
+    /** Schedules a stimulus. Its first active tick cannot be earlier than the current tick. */
+    fun scheduleStimulus(stimulus: ExternalStimulus) {
+        require(stimulus.startTick >= tick) {
+            "Stimulus cannot be scheduled in the past (current tick: $tick)."
+        }
+        require(stimulusIds.add(stimulus.id)) {
+            "A stimulus with id '${stimulus.id}' has already been scheduled."
+        }
+        stimulus.targetNeuronIds.forEach { neuronId ->
+            require(neurons.containsKey(neuronId)) {
+                "Unknown target neuron '$neuronId' in stimulus '${stimulus.id}'."
+            }
+        }
+        scheduledStimuli.getOrPut(stimulus.startTick) { mutableListOf() }.add(stimulus)
+    }
+
     /**
      * Advances exactly one fixed simulation step.
-     * externalCurrentsNanoAmps maps neuron ids to input current for this step.
+     * externalCurrentsNanoAmps supplies immediate one-step currents by neuron id.
      */
     fun step(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
     ): NetworkSnapshot {
         externalCurrentsNanoAmps.forEach { (neuronId, current) ->
             require(neurons.containsKey(neuronId)) {
-                "Unknown neuron '" + neuronId + "' in external input."
+                "Unknown neuron '$neuronId' in external input."
             }
             require(current.isFinite()) {
-                "External current for '" + neuronId + "' must be finite."
+                "External current for '$neuronId' must be finite."
             }
         }
 
         deliverArrivalsForCurrentTick()
+        activateStimuliForCurrentTick()
 
+        val spontaneousCurrents = spontaneousActivityGenerator?.generate(
+            neuronIds = neurons.keys,
+            deltaTimeMs = deltaTimeMs,
+        ).orEmpty()
+        val scheduledCurrents = aggregateStimulusCurrents()
         val spikes = mutableListOf<SpikeEvent>()
         val nextTick = tick + 1L
         val currentTimeMs = tick * deltaTimeMs
@@ -94,9 +118,11 @@ class SpikingNeuralNetwork(
             val neuron = node.neuron
             val synapticCurrent = incomingSynapses[neuron.id].orEmpty()
                 .sumOf { synapticCurrents.getValue(it.id) }
-            val externalCurrent = externalCurrentsNanoAmps[neuron.id] ?: 0.0
-            val totalCurrent =
-                node.baselineCurrentNanoAmps + externalCurrent + synapticCurrent
+            val totalCurrent = node.baselineCurrentNanoAmps +
+                (externalCurrentsNanoAmps[neuron.id] ?: 0.0) +
+                (spontaneousCurrents[neuron.id] ?: 0.0) +
+                (scheduledCurrents[neuron.id] ?: 0.0) +
+                synapticCurrent
 
             val result = neuron.step(deltaTimeMs, totalCurrent)
             if (result.spikeEmitted) {
@@ -114,17 +140,21 @@ class SpikingNeuralNetwork(
         }
 
         decaySynapticCurrents()
+        activeStimuli.removeAll { it.endTickExclusive <= nextTick }
         tick = nextTick
         return snapshot(spikes)
     }
 
     fun snapshot(): NetworkSnapshot = snapshot(emptyList())
 
-    /** Resets neurons, synaptic traces, pending deliveries and simulation time. */
+    /** Resets neural state, queues, stimuli and simulation time; RNG sequence is not rewound. */
     fun reset() {
         neurons.values.forEach { it.neuron.reset() }
         synapses.keys.forEach { synapticCurrents[it] = 0.0 }
         pendingDeliveries.clear()
+        scheduledStimuli.clear()
+        activeStimuli.clear()
+        stimulusIds.clear()
         tick = 0L
     }
 
@@ -134,6 +164,18 @@ class SpikingNeuralNetwork(
             val synapse = synapses.getValue(delivery.synapseId)
             synapticCurrents[synapse.id] =
                 synapticCurrents.getValue(synapse.id) + synapse.signedWeightNanoAmps
+        }
+    }
+
+    private fun activateStimuliForCurrentTick() {
+        activeStimuli += scheduledStimuli.remove(tick).orEmpty()
+    }
+
+    private fun aggregateStimulusCurrents(): Map<String, Double> = buildMap {
+        activeStimuli.forEach { stimulus ->
+            stimulus.targetNeuronIds.forEach { neuronId ->
+                put(neuronId, (get(neuronId) ?: 0.0) + stimulus.currentNanoAmps)
+            }
         }
     }
 
