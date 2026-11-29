@@ -93,3 +93,16 @@ O usuário repetiu no Fedora 44:
 ```
 
 Resultado reportado: `BUILD SUCCESSFUL in 2s`; 6 tarefas acionáveis, 2 executadas e 4 `UP-TO-DATE`. As tarefas de teste de `:core:domain` e `:core:neural` passaram. A saída resumida não exibe a contagem de testes; não registrar uma contagem presumida. Antes da build Android, revisar cobertura de scheduler, correntes externas, estímulos simultâneos, pause/resume, encerramento, falhas e backpressure; em seguida executar a suíte JVM global aplicável. APK e dispositivo permanecem gates posteriores.
+
+
+### Revisão de scheduler e estímulos — 2026-11-29
+
+A revisão estática identificou e corrigiu a fila ilimitada de comandos do scheduler, a possibilidade de respostas pendentes sem conclusão após o término do Actor, a falta de serialização de chamadas concorrentes a close() e o tratamento incorreto de CancellationException nos comandos de estímulo. A fila agora usa capacidade configurável (padrão 256), com contrapressão aos produtores. O término do Actor fecha o canal e conclui excepcionalmente comandos ainda pendentes.
+
+Foram adicionados testes em SimulationSchedulerTest para pause/resume sem perda do tick, soma de correntes submetidas durante a pausa, fechamento idempotente e validação de capacidade; e em SpikingNeuralNetworkTest para soma de estímulos simultâneos e duração exata do estímulo. **Esses novos testes ainda precisam ser executados no Fedora.** Após sincronizar a branch, executar:
+
+~~~bash
+./gradlew :core:domain:test :core:neural:test
+~~~
+
+Somente após aprovação, executar ./gradlew test. A validação Android, APK e Moto G06 permanece em gate separado. GitHub Actions continua manual e não foi acionado.
