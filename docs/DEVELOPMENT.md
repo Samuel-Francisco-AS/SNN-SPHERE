@@ -8,7 +8,7 @@
 - Kotlin Coroutines e Flow.
 - Composição manual no ViewModel hospedeiro nesta primeira tela; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
 - Room para dados estruturados e DataStore para preferências.
-- JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.
+- JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.\n- SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
 - GitHub Actions para validação contínua.
 
 O motor neural será biblioteca Kotlin/JVM pura. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
@@ -56,7 +56,7 @@ Os comandos acima são alvos planejados, não resultados validados. Não executa
 
 ## Política de dependências
 
-Antes de adicionar biblioteca, verificar manutenção, compatibilidade, tamanho, custo runtime, licença e alternativas nativas. A escolha da biblioteca 3D permanece pendente de protótipo comparativo.
+Antes de adicionar biblioteca, verificar manutenção, compatibilidade, tamanho, custo runtime, licença e alternativas nativas. A biblioteca 3D está selecionada: SceneView 4.18.0 sobre Google Filament. Manter a dependência encapsulada, revisar ciclo de vida de materiais/engine e não atualizar a toolchain apenas para acompanhar releases mais recentes. Compatibilidade e desempenho permanecem pendentes de validação final no dispositivo.
 
 ## Fluxo Git
 
