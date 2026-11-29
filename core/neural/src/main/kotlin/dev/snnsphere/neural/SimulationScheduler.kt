@@ -210,6 +210,9 @@ class SimulationScheduler(
                 request { Command.Shutdown(it) }
             } catch (_: ClosedSendChannelException) {
                 // The actor completed between the state check and command submission.
+            } catch (error: IllegalStateException) {
+                if (!actorJob.isCompleted) throw error
+                // A failed actor may complete a pending shutdown request exceptionally.
             }
         }
         actorJob.join()
