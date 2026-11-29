@@ -28,7 +28,8 @@
 - Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
 - Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
-- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos, conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas emissivas em quantidade limitada.\n- Manifesto declara OpenGL ES 3.0 como requisito de hardware para o renderer Filament.
+- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos, conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas emissivas em quantidade limitada.
+- Manifesto declara OpenGL ES 3.0 como requisito de hardware para o renderer Filament.
 - Materiais PBR e não iluminados com ciclo de vida ligado à composição.
 - Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
 - Módulo :app com Activity Compose e adaptador AndroidSimulationController ligando Network200Factory e SimulationScheduler ao contrato de domínio.
