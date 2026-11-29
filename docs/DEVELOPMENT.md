@@ -134,3 +134,10 @@ As métricas são publicadas em janelas de observação; portanto, disparos/s e 
 O usuário aprovou visualmente a face neon. No comportamento animado, percebeu as piscadas, mas não percebeu movimentos laterais do olhar ou variação do sorriso; esses dois efeitos permanecem pendentes de refinamento.
 
 O teste manual de lifecycle foi bem-sucedido: a sessão foi iniciada, a aplicação foi deixada em segundo plano, a notificação persistente permaneceu visível e, ao retornar, o tick estava maior e havia disparos. O encerramento explícito também terminou a sessão. Isso valida continuidade enquanto o processo/serviço permanece vivo, não recuperação após morte do processo ou reinicialização. Benchmarks de CPU, memória, bateria e temperatura não foram executados.
+
+
+## Gate de desempenho — atualização 2026-11-29
+
+A meta mínima é 0,50× sustentado no Moto G06 com a configuração padrão de 200 neurônios. A observação de 0,18× não é benchmark controlado. O protocolo e a separação de cenários estão em [docs/PERFORMANCE.md](PERFORMANCE.md).
+
+A primeira otimização na branch `perf/neural-step-hot-path` evita materializar um snapshot completo de todos os neurônios em cada passo do scheduler; snapshots são criados somente na janela de observação. O método público `step()` conserva seu contrato. Teste de equivalência foi adicionado. Testes e benchmark dessa alteração ainda não foram executados; nenhum ganho foi confirmado.
