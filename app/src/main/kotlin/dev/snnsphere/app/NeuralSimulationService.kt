@@ -92,9 +92,14 @@ class NeuralSimulationService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val stopIcon = Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel)
+        val openAppIntent = PendingIntent.getActivity(
+            this, OPEN_APP_REQUEST_CODE, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_media_play)
             .setContentTitle("SNN-SPHERE")
+            .setContentIntent(openAppIntent)
             .setContentText(message)
             .setCategory(Notification.CATEGORY_SERVICE)
             .setOngoing(true)
@@ -181,6 +186,7 @@ class NeuralSimulationService : Service() {
         private const val CHANNEL_ID = "snn_neural_runtime"
         private const val NOTIFICATION_ID = 2001
         private const val STOP_REQUEST_CODE = 2002
+        private const val OPEN_APP_REQUEST_CODE = 2003
         private const val ACTION_STOP = "dev.snnsphere.app.action.STOP_SIMULATION"
     }
 }
