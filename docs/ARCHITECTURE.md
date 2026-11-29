@@ -96,15 +96,18 @@ Este modelo é uma aproximação computacional, não uma simulação completa de
 
 ### 5.3 Topologia
 
-A configuração de referência terá 200 neurônios. A topologia será configurável e descrita por dados, não embutida na UI. Divisões em grupos sensoriais, processamento e saída são hipóteses experimentais, não arquitetura biologicamente validada.
+A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente.
+
+Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
 
 ### 5.4 Atividade espontânea e estímulos externos
 
-O motor combinará:
-- **Atividade espontânea:** corrente de base, ruído ou processo estocástico controlado por parâmetros e semente.
-- **Estímulos externos:** eventos tipados injetados por uma porta de entrada, com intensidade, duração e origem.
+O motor combina:
+- **Atividade espontânea:** eventos de corrente de fundo tipo Poisson, com probabilidade por passo `p = 1 - exp(-r × Δt)`, taxa configurável e semente injetável. Cada evento aplica um pulso de um passo.
+- **Estímulos externos imediatos:** correntes por neurônio aplicadas em um passo.
+- **Estímulos externos agendados:** corrente em um ou mais neurônios-alvo, iniciada em tick definido e mantida por duração inteira de passos. Estímulos simultâneos são somados.
 
-Cada fonte deve poder ser isolada em testes. A UI não altera diretamente o estado de neurônios: estímulos entram pelo contrato do motor.
+O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estados e estímulos, mas não reinicia o RNG; para repetir a sequência, criar nova instância com as mesmas sementes. A UI não altera diretamente neurônios: estímulos entram pela API do motor.
 
 ### 5.5 Tempo e determinismo
 
