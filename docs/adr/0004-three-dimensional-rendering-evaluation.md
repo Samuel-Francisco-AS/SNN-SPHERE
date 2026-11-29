@@ -1,6 +1,6 @@
 # ADR-0004 — Avaliação técnica do renderizador 3D
 
-- Estado: **Aceito como processo; biblioteca ainda não selecionada**
+- Estado: **Substituído por ADR-0011**
 - Data: 2026-11-29
 
 ## Contexto
@@ -9,7 +9,7 @@ A esfera tridimensional é requisito central. A escolha de renderizador afeta co
 
 ## Decisão
 
-Não fixar dependência 3D antes de protótipo comparativo. Avaliar SceneView/Filament e alternativas compatíveis com fidelidade pretendida.
+Esta decisão estabeleceu o gate de avaliação. A seleção efetiva foi concluída posteriormente no ADR-0011, que adota SceneView 4.18.0 sobre Google Filament.
 
 O protótipo demonstrará esfera realmente tridimensional, iluminação, material, olhos/boca, ciclo de vida e integração Compose. Medir tamanho do APK, CPU/GPU, memória, fluidez e compatibilidade em dispositivos de referência.
 
