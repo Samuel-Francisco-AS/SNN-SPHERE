@@ -57,8 +57,8 @@ class SimulationSchedulerTest {
         try {
             scheduler.start()
             scheduler.pause()
-            scheduler.submitExternalCurrents(mapOf("target" to 0.8))
-            scheduler.submitExternalCurrents(mapOf("target" to 0.8))
+            scheduler.submitExternalCurrents(mapOf("target" to 16.0))
+            scheduler.submitExternalCurrents(mapOf("target" to 16.0))
 
             val spike = async(start = CoroutineStart.UNDISPATCHED) {
                 withTimeout(2_000) {
