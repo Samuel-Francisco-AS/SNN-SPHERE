@@ -116,3 +116,16 @@ A revisão acima é um registro histórico do estado no commit analisado. As seg
 - **Documentação:** README, arquitetura, desenvolvimento, estado da implementação e ADRs foram reconciliados com o renderer, serviço e Wrapper.
 
 **Parecer atualizado:** os três bloqueios estruturais inicialmente identificados (Wrapper ausente, divergência de bytecode e câmera não configurada) foram tratados no código/configuração. Isso não equivale a prontidão comprovada para build: a compilação, a execução do serviço em segundo plano, a notificação, o renderer e a compatibilidade do Moto G06 ainda dependem da etapa de validação no Fedora e no aparelho.
+
+
+---
+
+## Registro de validação no Fedora 44 — 2026-11-29
+
+A preparação local foi iniciada após a revisão estática histórica acima. O clone SSH da branch `feat/neural-core-foundation` foi concluído no commit `0fb5bdd`. Fedora 44 x86_64, OpenJDK 21.0.10 (JetBrains Runtime do Android Studio), Android SDK Platform 36, Build Tools 36.0.0, Platform Tools e Command-line Tools foram identificados; as licenças SDK foram aceitas.
+
+O Gradle Wrapper 8.14 iniciou corretamente no JDK 21 e `./gradlew projects` concluiu com `BUILD SUCCESSFUL`, reconhecendo os módulos do projeto. A primeira tentativa de executar `./gradlew :core:domain:test :core:neural:test` foi bloqueada antes da compilação porque os módulos `:core:domain` e `:core:neural` declaram `jvmToolchain(17)`, mas o Fedora ainda não tinha JDK 17 instalado/detectável. O Gradle não tem repositório de download de toolchains configurado.
+
+Este resultado não demonstra falha nas fontes nem incompatibilidade do Gradle. A decisão é preservar `jvmToolchain(17)` e instalar `java-17-openjdk-devel` no Fedora; o Gradle pode continuar sendo executado pelo JDK 21. Após confirmar a descoberta com `./gradlew -q javaToolchains`, repetir os testes core.
+
+**Estado após esta tentativa:** Wrapper e configuração dos projetos validados; testes JVM ainda não executados; build Android, APK, instalação, benchmark e validação no Moto G06 ainda pendentes. Nenhuma GitHub Action foi acionada. O registro operacional completo está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
