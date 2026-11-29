@@ -133,10 +133,10 @@ class SpikingNeuralNetworkTest {
         val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
         network.addNeuron(LifNeuron("target"))
         network.scheduleStimulus(
-            ExternalStimulus("stimulus-a", setOf("target"), 0.8, startTick = 0L),
+            ExternalStimulus("stimulus-a", setOf("target"), 16.0, startTick = 0L),
         )
         network.scheduleStimulus(
-            ExternalStimulus("stimulus-b", setOf("target"), 0.8, startTick = 0L),
+            ExternalStimulus("stimulus-b", setOf("target"), 16.0, startTick = 0L),
         )
 
         val result = network.step()
