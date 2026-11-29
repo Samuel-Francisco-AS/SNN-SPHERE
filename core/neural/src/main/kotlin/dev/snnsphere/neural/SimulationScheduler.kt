@@ -198,7 +198,7 @@ class SimulationScheduler(
 
     private suspend fun runActor() {
         var running = false
-        var pendingCurrents = linkedMapOf<String, Double>()
+        var pendingCurrents: MutableMap<String, Double> = linkedMapOf()
         var windowStartedAtNanos = System.nanoTime()
         var windowStepCount = 0
         var windowSpikeCount = 0
