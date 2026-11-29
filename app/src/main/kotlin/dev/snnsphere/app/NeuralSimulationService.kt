@@ -41,6 +41,7 @@ class NeuralSimulationService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var simulationController: AndroidSimulationController
     private lateinit var notificationManager: NotificationManager
+    @Volatile private var isShuttingDown = false
 
     override fun onCreate() {
         super.onCreate()
@@ -54,8 +55,12 @@ class NeuralSimulationService : Service() {
             )
         }
         simulationController = AndroidSimulationController(serviceScope) {
-            stopForeground(STOP_FOREGROUND_REMOVE)
-            stopSelf()
+            isShuttingDown = true
+            android.os.Handler(mainLooper).post {
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                notificationManager.cancel(NOTIFICATION_ID)
+                stopSelf()
+            }
         }
     }
 
@@ -99,6 +104,7 @@ class NeuralSimulationService : Service() {
     }
 
     private fun publishNotification(status: SessionStatus) {
+        if (isShuttingDown) return
         val message = when (status) {
             SessionStatus.RUNNING -> "Rede neural ativa em segundo plano"
             SessionStatus.PAUSED -> "Simulação pausada — sessão preservada"
