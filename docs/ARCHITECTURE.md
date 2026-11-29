@@ -103,7 +103,7 @@ Esta é uma topologia experimental de engenharia, não um microcircuito biologic
 ### 5.4 Atividade espontânea e estímulos externos
 
 O motor combina:
-- **Atividade espontânea:** eventos de corrente de fundo tipo Poisson, com probabilidade por passo `p = 1 - exp(-r × Δt)`, taxa configurável e semente injetável. Cada evento aplica um pulso de um passo.
+- **Atividade espontânea:** eventos de corrente de fundo tipo Poisson, com probabilidade por passo `p = 1 - exp(-r × Δt)`, taxa de eventos configurável e semente injetável. Cada evento aplica um pulso de um passo; a taxa da fonte não é uma garantia da taxa final de disparos do neurônio.
 - **Estímulos externos imediatos:** correntes por neurônio aplicadas em um passo.
 - **Estímulos externos agendados:** corrente em um ou mais neurônios-alvo, iniciada em tick definido e mantida por duração inteira de passos. Estímulos simultâneos são somados.
 
