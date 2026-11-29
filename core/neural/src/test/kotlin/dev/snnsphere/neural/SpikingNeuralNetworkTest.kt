@@ -180,4 +180,35 @@ class SpikingNeuralNetworkTest {
         assertTrue(third < second, "The current must stop after the configured second step.")
     }
 
+
+    @Test
+    fun advanceStepMatchesPublicStepWithoutRequiringIntermediateSnapshot() {
+        fun createNetwork() = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "connection",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 10.0,
+                    delaySteps = 1,
+                ),
+            )
+        }
+
+        val publicNetwork = createNetwork()
+        val hotPathNetwork = createNetwork()
+
+        repeat(5) {
+            val publicSnapshot = publicNetwork.step()
+            val hotPathSpikes = hotPathNetwork.advanceStep()
+
+            assertEquals(publicSnapshot.spikesThisStep, hotPathSpikes)
+            assertEquals(publicSnapshot.tick, hotPathNetwork.tick)
+            assertEquals(publicSnapshot.neurons, hotPathNetwork.snapshot().neurons)
+        }
+    }
+
 }
