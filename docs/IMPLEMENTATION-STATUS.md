@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; correção de tipagem em `SimulationScheduler` sincronizada; primeira execução dos testes encontrou expectativa incorreta no cenário LIF, corrigida remotamente; reexecução pendente.
+**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; testes JVM de `:core:domain` e `:core:neural` aprovados no Fedora 44; revisão de cobertura e validação Android ainda pendentes.
 
 ## Entregue nesta branch
 
@@ -83,7 +83,7 @@ Registro de 2026-11-29 no Fedora 44:
 - Segunda tentativa de `./gradlew :core:domain:test :core:neural:test` avançou até `:core:neural:compileKotlin` e encontrou incompatibilidade entre `MutableMap<String, Double>` e `LinkedHashMap<String, Double>` em `SimulationScheduler.kt:221`.
 - Correção remota aplicada: `pendingCurrents` agora tem tipo explícito `MutableMap<String, Double>`, mantendo `linkedMapOf()` como implementação inicial. Commit `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. Após sincronizar a correção, a suíte avançou até a execução dos testes: 18 testes concluídos, 1 falha em `zeroInputDecaysTowardRestingPotential`. A investigação mostrou que o caso iniciava em 0 mV, acima do limiar de -55 mV, e portanto disparava legitimamente. O teste foi corrigido para iniciar em -60 mV e verificar decaimento sub-limiar; commit `b4db04388d9c324a2928ab0a6caf7b0a051bba9b`. A reexecução ainda está pendente.
 
-**Estado:** toolchain resolvida; correção de compilação sincronizada; suíte executada com 17/18 testes aprovados e o único cenário de teste incorreto corrigido remotamente. A reexecução ainda está pendente. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+**Estado:** toolchain resolvida; correção de compilação e ajuste do cenário LIF sincronizados; execução local de `./gradlew :core:domain:test :core:neural:test` concluída com `BUILD SUCCESSFUL`. A suíte JVM global, build Android e testes no dispositivo continuam pendentes. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
 
 Nenhum APK foi compilado/instalado, nenhum benchmark ou teste físico foi realizado e GitHub Actions não foi acionado. Não declarar testes ou build aprovados.
 
@@ -118,3 +118,8 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 1. Completar navegação, inspeção neural e apresentação de métricas com acessibilidade.
 2. Refinar lifecycle do serviço, tratamento de falhas, notificação e encerramento.
 3. Na etapa final, executar a validação automatizada no Fedora e o ciclo de compilação/instalação/avaliação no Moto G06.
+
+
+### Atualização — testes core aprovados no Fedora 44 (2026-11-29)
+
+O usuário executou `./gradlew :core:domain:test :core:neural:test` no clone Fedora 44 e reportou `BUILD SUCCESSFUL in 2s`, com 6 tarefas acionáveis (2 executadas e 4 `UP-TO-DATE`). Registrar como aprovação das tarefas de teste dos dois módulos. A saída resumida não apresenta contagem total de testes, portanto não inferir quantidade. Próximos gates: revisar/ampliar cobertura de scheduler e estímulos, executar `./gradlew test`, depois compilar APK e validar no Moto G06. GitHub Actions permanece manual e não foi acionado.
