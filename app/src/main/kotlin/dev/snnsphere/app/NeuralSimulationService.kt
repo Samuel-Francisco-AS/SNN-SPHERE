@@ -1,0 +1,226 @@
+package dev.snnsphere.app
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.Intent
+import android.content.pm.ServiceInfo
+import android.graphics.drawable.Icon
+import android.os.Binder
+import android.os.Build
+import android.os.IBinder
+import android.os.PowerManager
+import dev.snnsphere.domain.SessionStatus
+import dev.snnsphere.domain.SimulationController
+import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.neural.Network200Factory
+import dev.snnsphere.neural.SimulationScheduler
+import dev.snnsphere.neural.SimulationStatus
+import androidx.core.content.ContextCompat
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicLong
+
+/**
+ * Owns the neural session independently of Activity/Compose lifecycle.
+ * Process death still terminates this in-memory session; no durable recovery is claimed.
+ */
+class NeuralSimulationService : Service() {
+    inner class LocalBinder : Binder() {
+        val controller: SimulationController get() = simulationController
+    }
+
+    private val binder = LocalBinder()
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private lateinit var simulationController: AndroidSimulationController
+    private lateinit var notificationManager: NotificationManager
+    private lateinit var cpuWakeLock: PowerManager.WakeLock
+    @Volatile private var isShuttingDown = false
+    @Volatile private var isForeground = false
+    private val foregroundReady = CompletableDeferred<Unit>()
+
+    override fun onCreate() {
+        super.onCreate()
+        notificationManager = getSystemService(NotificationManager::class.java)
+        cpuWakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:NeuralSimulation")
+            .apply { setReferenceCounted(false) }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            notificationManager.createNotificationChannel(
+                NotificationChannel(CHANNEL_ID, "SNN-SPHERE — simulação neural", NotificationManager.IMPORTANCE_LOW).apply {
+                    description = "Indica que o motor neural permanece ativo em segundo plano."
+                    setShowBadge(false)
+                },
+            )
+        }
+        simulationController = AndroidSimulationController(serviceScope) {
+            isShuttingDown = true
+            isForeground = false
+            android.os.Handler(mainLooper).post {
+                if (cpuWakeLock.isHeld) cpuWakeLock.release()
+                stopForeground(STOP_FOREGROUND_REMOVE)
+                notificationManager.cancel(NOTIFICATION_ID)
+                stopSelf()
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_STOP) {
+            serviceScope.launch { simulationController.stop() }
+            return START_NOT_STICKY
+        }
+        val notification = buildNotification("Rede neural ativa em segundo plano")
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+        isForeground = true
+        foregroundReady.complete(Unit)
+        return START_NOT_STICKY
+    }
+
+    override fun onBind(intent: Intent?): IBinder = binder
+
+    override fun onDestroy() {
+        if (!foregroundReady.isCompleted) foregroundReady.cancel()
+        if (cpuWakeLock.isHeld) cpuWakeLock.release()
+        serviceScope.cancel()
+        super.onDestroy()
+    }
+
+    private fun buildNotification(message: String): Notification {
+        val stopIntent = PendingIntent.getService(
+            this, STOP_REQUEST_CODE,
+            Intent(this, NeuralSimulationService::class.java).setAction(ACTION_STOP),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val stopIcon = Icon.createWithResource(this, android.R.drawable.ic_menu_close_clear_cancel)
+        val openAppIntent = PendingIntent.getActivity(
+            this, OPEN_APP_REQUEST_CODE, Intent(this, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        return Notification.Builder(this, CHANNEL_ID)
+            .setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("SNN-SPHERE")
+            .setContentIntent(openAppIntent)
+            .setContentText(message)
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true)
+            .addAction(Notification.Action.Builder(stopIcon, "Encerrar simulação", stopIntent).build())
+            .build()
+    }
+
+    private fun publishNotification(status: SessionStatus) {
+        if (isShuttingDown || !isForeground) return
+        if (status == SessionStatus.RUNNING) {
+            if (!cpuWakeLock.isHeld) cpuWakeLock.acquire()
+        } else if (cpuWakeLock.isHeld) {
+            cpuWakeLock.release()
+        }
+        val message = when (status) {
+            SessionStatus.RUNNING -> "Rede neural ativa em segundo plano"
+            SessionStatus.PAUSED -> "Simulação pausada — sessão preservada"
+            SessionStatus.STOPPED -> "Sessão encerrada"
+            SessionStatus.FAILED -> "Falha na simulação"
+            SessionStatus.IDLE -> "Motor neural disponível"
+        }
+        notificationManager.notify(NOTIFICATION_ID, buildNotification(message))
+    }
+
+    private inner class AndroidSimulationController(
+        scope: CoroutineScope,
+        private val onStopped: () -> Unit,
+    ) : SimulationController {
+        private val network = Network200Factory.create(seed = 20261129L).network
+        private val scheduler = SimulationScheduler(network = network, scope = scope)
+        private val stimulusSequence = AtomicLong(0L)
+
+        override val dashboard: StateFlow<SimulationDashboard> = combine(
+            scheduler.status, scheduler.frames, scheduler.failure,
+        ) { status, frame, failure ->
+            val snapshot = frame.snapshot
+            SimulationDashboard(
+                status = status.toDomainStatus(),
+                tick = snapshot.tick,
+                simulationTimeMs = snapshot.simulationTimeMs,
+                neuronCount = snapshot.totalNeuronCount,
+                firingNeuronCount = snapshot.firingNeuronCount,
+                spikesPerSecond = frame.metrics.spikesPerSecond,
+                realTimeFactor = frame.metrics.realTimeFactor,
+                averageStepDurationNanos = frame.metrics.averageStepDurationNanos,
+                failureMessage = failure,
+            )
+        }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))
+
+        init {
+            scope.launch { dashboard.collect { publishNotification(it.status) } }
+        }
+
+        override suspend fun start() {
+            if (!isForeground) {
+                ContextCompat.startForegroundService(
+                    this@NeuralSimulationService,
+                    Intent(this@NeuralSimulationService, NeuralSimulationService::class.java)
+                        .setAction(ACTION_START),
+                )
+                foregroundReady.await()
+            }
+            scheduler.start()
+        }
+        override suspend fun pause() = scheduler.pause()
+        override suspend fun resume() = scheduler.resume()
+
+        override suspend fun stop() {
+            try {
+                scheduler.stop()
+            } finally {
+                try {
+                    scheduler.close()
+                } finally {
+                    onStopped()
+                }
+            }
+        }
+
+        override suspend fun stimulate() {
+            val sequence = stimulusSequence.incrementAndGet()
+            val id = "neuron-" + (sequence % network.neuronCount).toString().padStart(3, '0')
+            scheduler.scheduleStimulusForNextStep(
+                id = "touch-$sequence",
+                targetNeuronIds = setOf(id),
+                currentNanoAmps = 64.0,
+                durationSteps = 8,
+            )
+        }
+    }
+
+    private fun SimulationStatus.toDomainStatus(): SessionStatus = when (this) {
+        SimulationStatus.IDLE -> SessionStatus.IDLE
+        SimulationStatus.RUNNING -> SessionStatus.RUNNING
+        SimulationStatus.PAUSED -> SessionStatus.PAUSED
+        SimulationStatus.STOPPED -> SessionStatus.STOPPED
+        SimulationStatus.FAILED -> SessionStatus.FAILED
+    }
+
+    companion object {
+        private const val CHANNEL_ID = "snn_neural_runtime"
+        private const val NOTIFICATION_ID = 2001
+        private const val STOP_REQUEST_CODE = 2002
+        private const val OPEN_APP_REQUEST_CODE = 2003
+        private const val ACTION_START = "dev.snnsphere.app.action.START_SIMULATION"
+        private const val ACTION_STOP = "dev.snnsphere.app.action.STOP_SIMULATION"
+    }
+}

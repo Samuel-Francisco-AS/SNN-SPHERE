@@ -1,0 +1,459 @@
+package dev.snnsphere.neural
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ClosedSendChannelException
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.max
+
+/** Lifecycle state of a continuous simulation session. */
+enum class SimulationStatus {
+    IDLE,
+    RUNNING,
+    PAUSED,
+    STOPPED,
+    FAILED,
+}
+
+/** Runtime pacing and observation policy. */
+data class SimulationSchedulerConfig(
+    /** Wall-clock delay between completed simulation steps. */
+    val stepIntervalMs: Long = 1L,
+    /** Publish the latest snapshot and aggregated metrics after this many steps. */
+    val observationIntervalSteps: Int = 10,
+    /** Number of spike batches retained for slow collectors before oldest batches are dropped. */
+    val spikeBatchBufferCapacity: Int = 64,
+    /** Maximum number of pending commands before producers experience backpressure. */
+    val commandBufferCapacity: Int = 256,
+) {
+    init {
+        require(stepIntervalMs >= 1L) { "Step interval must be at least one millisecond." }
+        require(observationIntervalSteps >= 1) { "Observation interval must be at least one step." }
+        require(spikeBatchBufferCapacity >= 1) { "Spike batch buffer capacity must be positive." }
+        require(commandBufferCapacity >= 1) { "Command buffer capacity must be positive." }
+    }
+}
+
+/** Aggregated technical and neural activity measurements for one observation window. */
+data class SimulationMetrics(
+    val tick: Long,
+    val simulationTimeMs: Double,
+    val windowDurationMs: Double,
+    val stepsPerSecond: Double,
+    val averageStepDurationNanos: Long,
+    val maximumStepDurationNanos: Long,
+    val spikesInWindow: Int,
+    val spikesPerSecond: Double,
+    /** Simulated milliseconds divided by elapsed wall-clock milliseconds. */
+    val realTimeFactor: Double,
+)
+
+/** Consistent snapshot/metrics pair published to observers. */
+data class SimulationFrame(
+    val snapshot: NetworkSnapshot,
+    val metrics: SimulationMetrics,
+)
+
+/**
+ * Coroutine-driven continuous scheduler for [SpikingNeuralNetwork].
+ *
+ * A single actor owns every access to the network, preserving its single-thread-confined
+ * contract while commands arrive safely from UI, sensors, or other application layers.
+ * The caller owns [scope] and must cancel it when its containing component is destroyed.
+ *
+ * Snapshot frames use StateFlow (latest-value/conflated semantics). Spike batches use a
+ * bounded SharedFlow that drops the oldest batch when collectors cannot keep up.
+ * Simulation time is independent from wall-clock pacing; this class never performs
+ * catch-up bursts after a slow step.
+ */
+class SimulationScheduler(
+    private val network: SpikingNeuralNetwork,
+    private val scope: CoroutineScope,
+    private val config: SimulationSchedulerConfig = SimulationSchedulerConfig(),
+) {
+    private sealed interface Command {
+        val reply: CompletableDeferred<Unit>
+        data class Start(override val reply: CompletableDeferred<Unit>) : Command
+        data class Pause(override val reply: CompletableDeferred<Unit>) : Command
+        data class Resume(override val reply: CompletableDeferred<Unit>) : Command
+        data class Stop(override val reply: CompletableDeferred<Unit>) : Command
+        data class ScheduleStimulus(
+            val stimulus: ExternalStimulus,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
+        data class ScheduleStimulusForNextStep(
+            val stimulus: ExternalStimulus,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
+        data class SubmitCurrents(
+            val currents: Map<String, Double>,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
+        data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
+    }
+
+    private val commands = Channel<Command>(config.commandBufferCapacity)
+    private val closeMutex = Mutex()
+
+    private val mutableStatus = MutableStateFlow(SimulationStatus.IDLE)
+    val status: StateFlow<SimulationStatus> = mutableStatus.asStateFlow()
+
+    private val mutableFailure = MutableStateFlow<String?>(null)
+    val failure: StateFlow<String?> = mutableFailure.asStateFlow()
+
+    private val initialMetrics = SimulationMetrics(
+        tick = 0L,
+        simulationTimeMs = 0.0,
+        windowDurationMs = 0.0,
+        stepsPerSecond = 0.0,
+        averageStepDurationNanos = 0L,
+        maximumStepDurationNanos = 0L,
+        spikesInWindow = 0,
+        spikesPerSecond = 0.0,
+        realTimeFactor = 0.0,
+    )
+    private val mutableMetrics = MutableStateFlow(initialMetrics)
+    val metrics: StateFlow<SimulationMetrics> = mutableMetrics.asStateFlow()
+
+    private val mutableFrames = MutableStateFlow(
+        SimulationFrame(snapshot = network.snapshot(), metrics = initialMetrics),
+    )
+    val frames: StateFlow<SimulationFrame> = mutableFrames.asStateFlow()
+
+    private val mutableSpikeBatches = MutableSharedFlow<List<SpikeEvent>>(
+        replay = 0,
+        extraBufferCapacity = config.spikeBatchBufferCapacity,
+        onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
+    )
+    val spikeBatches: SharedFlow<List<SpikeEvent>> = mutableSpikeBatches.asSharedFlow()
+
+    private val actorJob: Job = scope.launch(Dispatchers.Default) { runActor() }.also { job ->
+        job.invokeOnCompletion { cause ->
+            val terminalError = IllegalStateException(
+                "The simulation actor is no longer available.",
+                cause,
+            )
+            commands.close(terminalError)
+            while (true) {
+                val pending = commands.tryReceive().getOrNull() ?: break
+                pending.reply.completeExceptionally(terminalError)
+            }
+        }
+    }
+
+    /** Starts an idle session. Use [resume] after pausing. */
+    suspend fun start() = request { Command.Start(it) }
+
+    /** Pauses without resetting neuron state, pending deliveries, or simulation time. */
+    suspend fun pause() = request { Command.Pause(it) }
+
+    /** Resumes a paused session without resetting its state. */
+    suspend fun resume() = request { Command.Resume(it) }
+
+    /** Stops the session permanently without implicitly resetting the network. */
+    suspend fun stop() = request { Command.Stop(it) }
+
+    /** Safely schedules a stimulus on the network actor, including while the session is paused. */
+    suspend fun scheduleStimulus(stimulus: ExternalStimulus) =
+        request { Command.ScheduleStimulus(stimulus, it) }
+
+    /**
+     * Schedules a multi-step stimulus relative to the network clock.
+     * The actor assigns the current tick when it processes the command, so callers
+     * do not need to read a potentially conflated observation frame.
+     */
+    suspend fun scheduleStimulusForNextStep(
+        id: String,
+        targetNeuronIds: Set<String>,
+        currentNanoAmps: Double,
+        durationSteps: Int = 1,
+    ) {
+        val template = ExternalStimulus(
+            id = id,
+            targetNeuronIds = targetNeuronIds,
+            currentNanoAmps = currentNanoAmps,
+            startTick = 0L,
+            durationSteps = durationSteps,
+        )
+        request { Command.ScheduleStimulusForNextStep(template, it) }
+    }
+
+    /**
+     * Queues immediate one-step currents for the next simulation step.
+     * Multiple submissions targeting the same neuron before a step are summed.
+     */
+    suspend fun submitExternalCurrents(currentsNanoAmps: Map<String, Double>) {
+        require(currentsNanoAmps.values.all { it.isFinite() }) {
+            "All submitted currents must be finite."
+        }
+        request { Command.SubmitCurrents(currentsNanoAmps.toMap(), it) }
+    }
+
+    /** Stops the actor and releases its command channel. The caller still owns [scope]. */
+    suspend fun close() = closeMutex.withLock {
+        if (!actorJob.isCompleted && mutableStatus.value != SimulationStatus.FAILED) {
+            try {
+                request { Command.Shutdown(it) }
+            } catch (_: ClosedSendChannelException) {
+                // The actor completed between the state check and command submission.
+            } catch (error: IllegalStateException) {
+                if (!actorJob.isCompleted) throw error
+                // A failed actor may complete a pending shutdown request exceptionally.
+            }
+        }
+        actorJob.join()
+    }
+
+    private suspend fun request(command: (CompletableDeferred<Unit>) -> Command) {
+        val reply = CompletableDeferred<Unit>()
+        commands.send(command(reply))
+        reply.await()
+    }
+
+    private suspend fun runActor() {
+        var running = false
+        var pendingCurrents: MutableMap<String, Double> = linkedMapOf()
+        var windowStartedAtNanos = System.nanoTime()
+        var windowStepCount = 0
+        var windowSpikeCount = 0
+        var totalStepDurationNanos = 0L
+        var maximumStepDurationNanos = 0L
+        val windowSpikeEvents = mutableListOf<SpikeEvent>()
+
+        fun mergeCurrents(currents: Map<String, Double>): String? {
+            val unknownNeuron = currents.keys.firstOrNull { !network.containsNeuron(it) }
+            if (unknownNeuron != null) return "Unknown neuron '$unknownNeuron' in submitted current input."
+
+            val merged = pendingCurrents.toMutableMap()
+            currents.forEach { (id, current) ->
+                val combined = (merged[id] ?: 0.0) + current
+                if (!combined.isFinite()) {
+                    return "Combined external current for '$id' is not finite."
+                }
+                merged[id] = combined
+            }
+            pendingCurrents = merged
+            return null
+        }
+
+        fun publishWindow() {
+            if (windowStepCount == 0) return
+            val now = System.nanoTime()
+            val elapsedNanos = max(1L, now - windowStartedAtNanos)
+            val elapsedMs = elapsedNanos / 1_000_000.0
+            val simulationDurationMs = windowStepCount * network.deltaTimeMs
+            val nextMetrics = SimulationMetrics(
+                tick = network.tick,
+                simulationTimeMs = network.tick * network.deltaTimeMs,
+                windowDurationMs = elapsedMs,
+                stepsPerSecond = windowStepCount / (elapsedNanos / 1_000_000_000.0),
+                averageStepDurationNanos = totalStepDurationNanos / windowStepCount,
+                maximumStepDurationNanos = maximumStepDurationNanos,
+                spikesInWindow = windowSpikeCount,
+                spikesPerSecond = windowSpikeCount / (elapsedNanos / 1_000_000_000.0),
+                realTimeFactor = simulationDurationMs / elapsedMs,
+            )
+            mutableMetrics.value = nextMetrics
+            mutableFrames.value = SimulationFrame(network.snapshot(), nextMetrics)
+            if (windowSpikeEvents.isNotEmpty()) {
+                mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
+            }
+            windowSpikeEvents.clear()
+            windowStartedAtNanos = now
+            windowStepCount = 0
+            windowSpikeCount = 0
+            totalStepDurationNanos = 0L
+            maximumStepDurationNanos = 0L
+        }
+
+        try {
+            while (true) {
+                if (!running) {
+                    when (val command = commands.receive()) {
+                        is Command.Start -> {
+                            if (mutableStatus.value != SimulationStatus.IDLE) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("Only an idle session can be started."),
+                                )
+                            } else {
+                                running = true
+                                windowStartedAtNanos = System.nanoTime()
+                                mutableStatus.value = SimulationStatus.RUNNING
+                                command.reply.complete(Unit)
+                            }
+                        }
+                        is Command.Pause -> command.reply.complete(Unit)
+                        is Command.Resume -> {
+                            if (mutableStatus.value != SimulationStatus.PAUSED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("Only a paused session can be resumed."),
+                                )
+                            } else {
+                                running = true
+                                windowStartedAtNanos = System.nanoTime()
+                                mutableStatus.value = SimulationStatus.RUNNING
+                                command.reply.complete(Unit)
+                            }
+                        }
+                        is Command.Stop -> {
+                            publishWindow()
+                            mutableStatus.value = SimulationStatus.STOPPED
+                            command.reply.complete(Unit)
+                        }
+                        is Command.ScheduleStimulus -> {
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new stimuli."),
+                                )
+                            } else {
+                                try {
+                                    network.scheduleStimulus(command.stimulus)
+                                    command.reply.complete(Unit)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                        }
+                        is Command.ScheduleStimulusForNextStep -> {
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new stimuli."),
+                                )
+                            } else {
+                                try {
+                                    network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
+                                    command.reply.complete(Unit)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                        }
+                        is Command.SubmitCurrents -> {
+                            if (mutableStatus.value == SimulationStatus.STOPPED) {
+                                command.reply.completeExceptionally(
+                                    IllegalStateException("A stopped session cannot accept new currents."),
+                                )
+                            } else {
+                                val inputError = mergeCurrents(command.currents)
+                                if (inputError == null) {
+                                    command.reply.complete(Unit)
+                                } else {
+                                    command.reply.completeExceptionally(IllegalArgumentException(inputError))
+                                }
+                            }
+                        }
+                        is Command.Shutdown -> {
+                            publishWindow()
+                            if (mutableStatus.value != SimulationStatus.FAILED) {
+                                mutableStatus.value = SimulationStatus.STOPPED
+                            }
+                            command.reply.complete(Unit)
+                            return
+                        }
+                    }
+                } else {
+                    val command = withTimeoutOrNull(config.stepIntervalMs) { commands.receive() }
+                    if (command != null) {
+                        when (command) {
+                            is Command.Start -> command.reply.completeExceptionally(
+                                IllegalStateException("The session is already active."),
+                            )
+                            is Command.Pause -> {
+                                publishWindow()
+                                running = false
+                                mutableStatus.value = SimulationStatus.PAUSED
+                                command.reply.complete(Unit)
+                            }
+                            is Command.Resume -> command.reply.completeExceptionally(
+                                IllegalStateException("The session is already running."),
+                            )
+                            is Command.Stop -> {
+                                publishWindow()
+                                running = false
+                                mutableStatus.value = SimulationStatus.STOPPED
+                                command.reply.complete(Unit)
+                            }
+                            is Command.ScheduleStimulus -> {
+                                try {
+                                    network.scheduleStimulus(command.stimulus)
+                                    command.reply.complete(Unit)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.ScheduleStimulusForNextStep -> {
+                                try {
+                                    network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
+                                    command.reply.complete(Unit)
+                                } catch (cancelled: CancellationException) {
+                                    throw cancelled
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.SubmitCurrents -> {
+                                val inputError = mergeCurrents(command.currents)
+                                if (inputError == null) {
+                                    command.reply.complete(Unit)
+                                } else {
+                                    command.reply.completeExceptionally(IllegalArgumentException(inputError))
+                                }
+                            }
+                            is Command.Shutdown -> {
+                                publishWindow()
+                                running = false
+                                mutableStatus.value = SimulationStatus.STOPPED
+                                command.reply.complete(Unit)
+                                return
+                            }
+                        }
+                    } else {
+                        val currentsForStep = pendingCurrents.toMap()
+                        pendingCurrents.clear()
+                        val startedAt = System.nanoTime()
+                        val snapshot = network.step(currentsForStep)
+                        val durationNanos = max(0L, System.nanoTime() - startedAt)
+
+                        windowStepCount += 1
+                        windowSpikeCount += snapshot.spikesThisStep.size
+                        totalStepDurationNanos += durationNanos
+                        maximumStepDurationNanos = max(maximumStepDurationNanos, durationNanos)
+                        windowSpikeEvents += snapshot.spikesThisStep
+
+                        if (windowStepCount >= config.observationIntervalSteps) {
+                            publishWindow()
+                        }
+                    }
+                }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: Throwable) {
+            running = false
+            mutableFailure.value = error.message ?: error::class.simpleName
+            mutableStatus.value = SimulationStatus.FAILED
+            publishWindow()
+        } finally {
+            commands.close()
+        }
+    }
+}

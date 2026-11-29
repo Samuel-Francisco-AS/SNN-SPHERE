@@ -1,6 +1,6 @@
 # Arquitetura do SNN-SPHERE
 
-**Estado:** linha de base arquitetural para iniciar a implementação.
+**Estado:** arquitetura de referência atualizada com integração Android/Compose e renderer procedural SceneView/Filament.
 
 ## 1. Princípios
 
@@ -21,13 +21,13 @@
 | Android | AndroidX | Plataforma |
 | UI | Jetpack Compose + Material 3 | UI declarativa |
 | Concorrência | Kotlin Coroutines + Flow | Worker e streams |
-| Injeção | Hilt | Composição no app |
+| Injeção | Composição manual inicial; Hilt avaliado futuramente | Sem dependência DI nesta primeira tela |
 | Persistência | Room + DataStore | Dados estruturados e preferências |
 | Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
-| Renderização 3D | Avaliar SceneView/Filament | Gate técnico antes de fixar |
+| Renderização 3D | SceneView 4.18.0 + Google Filament | Adaptador procedural isolado em :feature:entity; ver ADR-0011 |
 | CI | GitHub Actions | Build, testes, lint |
 
-As versões exatas serão fixadas no Version Catalog durante a primeira implementação, após verificar compatibilidade de AGP, Kotlin, Compose, JDK e SDK. Não usar versões flutuantes.
+As versões iniciais de AGP, Kotlin, Compose BOM, Lifecycle e Coroutines estão centralizadas no Version Catalog. A compatibilidade efetiva ainda precisa ser confirmada no gate de build final; não foi executado build nesta etapa.
 
 ## 3. Módulos propostos
 
@@ -35,12 +35,11 @@ As versões exatas serão fixadas no Version Catalog durante a primeira implemen
 SNN-SPHERE/
 ├── app/
 ├── feature/
-│   ├── entity/
-│   └── neural/
+│   └── entity/
 ├── core/
 │   ├── domain/
 │   ├── neural/
-│   ├── data/
+│   ├── data/ (futuro)
 │   └── ui/
 ├── docs/
 └── gradle/
@@ -48,28 +47,24 @@ SNN-SPHERE/
 
 | Módulo | Responsabilidade |
 | --- | --- |
-| :app | Application, Activity, navegação, DI e composição |
+| :app | Application, Activity, serviço Android em primeiro plano, Binder e composição de aplicação |
 | :feature:entity | Tela da entidade, estados visuais e interação |
-| :feature:neural | Inspeção da rede, disparos e métricas |
-| :core:domain | Tipos, contratos, casos de uso e regras |
+| :feature:neural | Inspeção da rede, disparos e métricas (futuro) |
+| :core:domain | Contratos de aplicação e modelos de dashboard independentes da plataforma |
 | :core:neural | Neurônios, sinapses, topologia, engine e scheduler lógico |
 | :core:data | Repositórios, Room e DataStore |
-| :core:ui | Tema, tokens e componentes Compose compartilhados |
+| :core:ui | Tema escuro, paleta e componentes Compose compartilhados |
 
-O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
+O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Estado atual: :app, :feature:entity, :core:ui e :core:domain já possuem estrutura inicial; :core:data e a feature de inspeção permanecem futuras. A composição de dependências é manual no `NeuralSimulationService`, sem Hilt nesta fase. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
 
 ## 4. Direção de dependências
 
 ~~~text
-app ───────────────► feature:entity
- │                  feature:neural
- │                  core:data
- │                  core:domain
+app ───────────────► feature:entity, core:ui, core:domain, core:neural
 feature:entity ────► core:domain, core:ui
-feature:neural ────► core:domain, core:ui
-core:data ─────────► core:domain
-core:neural ───────► contratos/tipos necessários
-core:domain ───────► Kotlin/JVM
+core:domain ───────► Kotlin/JVM + Coroutines
+core:neural ───────► Kotlin/JVM + Coroutines
+core:data (futuro) ► core:domain
 ~~~
 
 Proibido: core:neural importar Compose, Android SDK, Room ou Hilt; domínio importar implementações concretas de UI/banco; UI escrever diretamente nos campos dos neurônios; renderizador controlar o passo temporal; banco ser consultado a cada passo neural.
@@ -90,19 +85,24 @@ Parâmetros configuráveis: potencial de repouso, reset, limiar, constante de te
 
 ### 5.2 Sinapses
 
-Uma sinapse é uma conexão direcionada com peso, atraso opcional e sinal excitatório ou inibitório. Plasticidade como STDP não será habilitada implicitamente na primeira versão.
+A primeira implementação usa sinapses current-based direcionadas. O peso é uma magnitude não negativa em nA; o tipo explícito determina a polaridade: excitatória soma corrente positiva e inibitória soma corrente negativa. Cada conexão mantém uma corrente própria que decai exponencialmente com sua constante de tempo. Atrasos são inteiros em passos, com mínimo de um passo.
+
+Este modelo é uma aproximação computacional, não uma simulação completa de condutância iônica. Plasticidade como STDP não será habilitada implicitamente na primeira versão. Ver ADRs 0005 e 0006.
 
 ### 5.3 Topologia
 
-A configuração de referência terá 200 neurônios. A topologia será configurável e descrita por dados, não embutida na UI. Divisões em grupos sensoriais, processamento e saída são hipóteses experimentais, não arquitetura biologicamente validada.
+A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente.
+
+Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
 
 ### 5.4 Atividade espontânea e estímulos externos
 
-O motor combinará:
-- **Atividade espontânea:** corrente de base, ruído ou processo estocástico controlado por parâmetros e semente.
-- **Estímulos externos:** eventos tipados injetados por uma porta de entrada, com intensidade, duração e origem.
+O motor combina:
+- **Atividade espontânea:** eventos de corrente de fundo tipo Poisson, com probabilidade por passo `p = 1 - exp(-r × Δt)`, taxa de eventos configurável e semente injetável. Cada evento aplica um pulso de um passo; a taxa da fonte não é uma garantia da taxa final de disparos do neurônio.
+- **Estímulos externos imediatos:** correntes por neurônio aplicadas em um passo.
+- **Estímulos externos agendados:** corrente em um ou mais neurônios-alvo, iniciada em tick definido e mantida por duração inteira de passos. Estímulos simultâneos são somados. Para comandos relativos ao próximo passo, `scheduleStimulusForNextStep` deixa o actor atribuir o tick usando o relógio da rede; a UI não calcula ticks a partir de snapshots conflados.
 
-Cada fonte deve poder ser isolada em testes. A UI não altera diretamente o estado de neurônios: estímulos entram pelo contrato do motor.
+O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estados e estímulos, mas não reinicia o RNG; para repetir a sequência, criar nova instância com as mesmas sementes. A UI não altera diretamente neurônios: estímulos entram pela API do motor.
 
 ### 5.5 Tempo e determinismo
 
@@ -121,7 +121,7 @@ Cada fonte deve poder ser isolada em testes. A UI não altera diretamente o esta
 5. Casos de uso transformam saída em modelos para a tela.
 6. UI atualiza esfera e inspeção sem bloquear o worker.
 
-A simulação contínua inicial limita-se à sessão ativa do app. Pausa, retomada e encerramento devem ser explícitos. Não prometer execução permanente em segundo plano.
+A implementação usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo, executa em `Dispatchers.Default` e é o único proprietário do motor. No Android, o `NeuralSimulationService` é o proprietário do scope e do scheduler; a Activity apenas se conecta por Binder. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao serviço Android em primeiro plano, não à Activity nem ao ViewModel. A notificação persistente oferece comando para encerrar; o serviço permanece ativo ao perder foreground e ao desanexar a UI. O Android ainda pode encerrar o processo, e não há restauração persistente do estado neural após morte do processo.
 
 ## 7. Contratos de saída
 
@@ -133,13 +133,13 @@ Preferir estruturas imutáveis:
 
 EntityState é interpretação de sinais computacionais, não evidência de emoção ou experiência subjetiva.
 
-A frequência de publicação deve ser menor ou igual à frequência útil de renderização. Agrupar eventos em janelas evita sobrecarregar Compose.
+A implementação publica `SimulationFrame` (snapshot + métricas) em `StateFlow`, com semântica de valor mais recente/conflado, e lotes de `SpikeEvent` em `SharedFlow` com buffer limitado e descarte dos lotes mais antigos sob pressão. O intervalo de observação é configurável. Métricas incluem duração média/máxima do passo, passos por segundo, spikes por janela, spikes por segundo e fator de tempo real. A frequência de publicação deve ser menor ou igual à frequência útil de renderização. Agrupar eventos em janelas evita sobrecarregar Compose.
 
 ## 8. Interface e identidade
 
 ### Direção visual
 
-Fundo preto, esfera tridimensional escura, olhos azuis preenchidos, boca simples, contraste acessível e animações discretas orientadas a estado.
+Fundo preto e entidade aproximadamente esférica, orgânica e geométrica em equilíbrio, construída com nódulos esféricos e ligações cilíndricas. Dois olhos azuis simples e animados e uma boca minimalista definem sua presença. Pulsos luminosos percorrem ligações; na primeira versão, sua densidade/intensidade é modulada pela atividade agregada da simulação.
 
 ### Referência My-CT
 
@@ -147,11 +147,13 @@ O repositório público [Samuel-Francisco-AS/My-CT](https://github.com/Samuel-Fr
 
 Não copiar a identidade visual dourada/industrial nem componentes de terminal. SNN-SPHERE terá identidade própria em preto e azul.
 
-### Gate de renderização 3D
+### Renderer 3D e identidade neural
 
-A esfera 3D é requisito de produto. Antes de escolher biblioteca, comparar SceneView/Filament e alternativa Compose Canvas, avaliando volume 3D real, tamanho do APK, CPU/GPU, compatibilidade, acessibilidade e manutenção. Não chamar de 3D uma implementação que seja apenas gradiente 2D. Registrar escolha em ADR.
+A decisão aceita no ADR-0011 adota SceneView 4.18.0 sobre Google Filament, mantendo AGP 8.13.2, Kotlin 2.2.20, compileSdk 36 e JVM 17. O renderer procedural está encapsulado em :feature:entity: nódulos esféricos, ligações cilíndricas, olhos azuis independentes, boca minimalista e partículas luminosas limitadas. A distribuição dos nódulos é determinística e orgânica, com silhueta aproximadamente esférica.
 
-Compose cuidará de navegação, controles, textos e overlays; o renderizador será adaptador isolado.
+Compose permanece responsável por layout, controles, textos, métricas, semântica e overlays. O renderer não controla o passo temporal nem importa o motor neural. A primeira versão usa atividade agregada para ajustar densidade/intensidade dos pulsos; a correspondência exata entre SpikeEvent, neurônio e ligação visual ainda é uma evolução explícita, não uma capacidade já entregue.
+
+A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O `NeuralSimulationService` possui o CoroutineScope do scheduler e publica `SimulationController` por Binder; a feature recebe somente `SimulationController` e `SimulationDashboard`. O `SceneView` recebe uma câmera configurada explicitamente no eixo frontal, mirando a origem. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
 
 ## 9. Persistência
 
@@ -167,7 +169,7 @@ Compose cuidará de navegação, controles, textos e overlays; o renderizador se
 
 Medir duração média e percentis do passo, neurônios/sinapses processados, custo de publicação, memória, bateria/temperatura e latência estímulo-resposta. Distinguir métricas técnicas (passos/s, tempo de processamento, eventos coalescidos) de métricas neurais (spikes por janela, taxa por grupo, potencial médio e variância).
 
-Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e recomposição por cada spike.
+Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e recomposição por cada spike. O scheduler limita o buffer de lotes e conflui snapshots; consumidores que precisem de histórico integral exigirão gravação dedicada e limitada. Benchmarks e comportamento sob consumidores lentos permanecem pendentes.
 
 ## 11. Evolução futura
 

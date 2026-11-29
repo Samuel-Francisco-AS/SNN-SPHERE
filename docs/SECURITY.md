@@ -15,7 +15,7 @@ A primeira versão é local e experimental. Não há requisito para contas, back
 
 ## Permissões Android
 
-Evitar permissões desnecessárias. Não solicitar microfone, câmera, localização, contatos, sensores ou arquivos até haver funcionalidade definida, justificativa e consentimento.
+Evitar permissões desnecessárias. O runtime Android declara `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE`, `POST_NOTIFICATIONS` e `WAKE_LOCK`. O serviço é promovido a foreground apenas quando o usuário inicia a simulação; um partial wake lock é mantido somente no estado RUNNING e liberado em pausa, stop, falha ou destruição. Isso permite continuar a computação com a tela desligada, mas pode aumentar o consumo de bateria. O tipo `specialUse` requer justificativa e revisão das políticas/declarações da Google Play antes de distribuição. Não solicitar microfone, câmera, localização, contatos, sensores ou arquivos até haver funcionalidade definida, justificativa e consentimento.
 
 ## Rede e dependências
 

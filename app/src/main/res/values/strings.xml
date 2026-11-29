@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="neural_service_description">Mantém a simulação neural iniciada pelo usuário ativa em segundo plano, com notificação persistente e comando explícito para encerrar.</string>
+</resources>

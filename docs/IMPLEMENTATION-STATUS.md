@@ -1,0 +1,192 @@
+# Estado da implementação
+
+**Atualizado:** 2026-11-29  
+**Branch:** feat/neural-core-foundation  
+**Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
+
+## Entregue nesta branch
+
+- Estrutura Gradle Kotlin/JVM, Version Catalog e Gradle Wrapper oficial 8.14 (scripts POSIX/Windows, JAR e distribuição fixada).
+- Módulo isolado :core:neural, sem dependência de Android ou Compose.
+- Neurônio LIF com parâmetros validados, snapshots imutáveis e integração exponencial exata para corrente constante durante o passo.
+- Sinapses direcionadas excitatórias/inibitórias, peso como magnitude não negativa, atraso inteiro e corrente por conexão com decaimento exponencial.
+- Rede de passo fixo com corrente de base, entradas externas imediatas, fila causal de spikes, snapshots e reset.
+- Gerador de atividade espontânea tipo Poisson por neurônio, taxa de eventos configurável, pulso em nA e semente injetável.
+- Estímulos externos agendados por tick, com conjunto de neurônios-alvo, corrente e duração em passos; estímulos simultâneos somam suas correntes.
+- Fábrica Network200Factory: 200 neurônios por padrão, proporção 80/20 excitatória/inibitória, conectividade direcionada aleatória esparsa, sem autoconexões e sementes reproduzíveis independentes.
+- Scheduler contínuo SimulationScheduler baseado em Kotlin Coroutines, fora do Android e da UI.
+- Actor único em `Dispatchers.Default` como proprietário da rede: todos os passos e comandos são serializados, respeitando o contrato single-thread-confined do motor; o `CoroutineScope` externo controla seu ciclo de vida.
+- Estados de sessão IDLE, RUNNING, PAUSED, STOPPED e FAILED; pause/resume preservam o estado neural e o tick; stop é terminal e não reseta implicitamente a rede.
+- Entrada de estímulos agendados e correntes imediatas por canal de comandos limitado (capacidade padrão 256, configurável), com contrapressão aos produtores. Correntes imediatas acumuladas antes do próximo passo são somadas.
+- API `scheduleStimulusForNextStep`: o actor atribui o tick de início usando o relógio real da rede ao processar o comando, evitando agendamento no passado quando o snapshot observado está conflado.
+- Observação por StateFlow: frames com snapshot e métricas publicados em intervalo configurável, com semântica de valor mais recente/conflado.
+- Observação de spikes por SharedFlow em lotes, com buffer limitado e descarte dos lotes mais antigos quando consumidores não acompanham a produção.
+- Métricas técnicas e neurais: duração média/máxima do passo, passos por segundo, spikes por janela, spikes por segundo e fator de tempo real.
+- Dependência kotlinx-coroutines-core adicionada ao módulo :core:neural.
+- ADRs 0007, 0008 e 0009 registram atividade espontânea, estímulos, topologia e runtime/observabilidade.
+- Workflow neural-core.yml permanece exclusivamente manual (workflow_dispatch). Não foi disparado CI nesta etapa.
+- Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
+- Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
+- Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
+- Renderer visual minimalista em `:feature:entity`, implementado com Compose Canvas: dois olhos como barras arredondadas azul neon, sem pupilas, íris ou reflexos anatômicos; brilho suave, olhar horizontal discreto e piscadas. A boca permanece como sorriso neon; a atividade neural altera somente sua curvatura de forma muito sutil, sem abertura brusca. A geometria neural, conexões e partículas foram removidas após feedback de avaliação no Moto G06.
+- A face minimalista não depende de OpenGL ES 3.0 nem de runtime 3D externo.
+- A curvatura discreta do sorriso e a intensidade do brilho respondem à atividade agregada; o início da sessão não deforma o rosto e não há mapeamento individual de SpikeEvents para elementos visuais.
+- Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
+- Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento e mantém um partial wake lock somente enquanto a sessão está RUNNING; pausa, stop, falha ou destruição do serviço liberam o lock.
+- Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
+- Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
+- ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra historicamente a tentativa SceneView/Filament, substituída pela face minimalista.
+
+## Parâmetros padrão da rede de referência
+
+| Parâmetro | Valor |
+| --- | ---: |
+| Neurônios | 200 |
+| Excitatórios | 160 (80%) |
+| Inibitórios | 40 (20%) |
+| Probabilidade de conexão direcionada | 0,08 |
+| Passo temporal simulado | 1 ms |
+| Taxa de eventos espontâneos por neurônio | 2 Hz |
+| Pulso espontâneo | 32 nA |
+| Peso sináptico | 1,5 nA |
+| Atraso sináptico | 1 passo |
+| Decaimento sináptico | 5 ms |
+| Intervalo de observação padrão | 10 passos |
+| Intervalo de cadência de parede padrão | 1 ms |
+
+A quantidade de sinapses depende da semente e da amostragem. A cadência de parede não altera o passo temporal simulado: ela determina o ritmo de execução em tempo real, e o fator de tempo real é medido separadamente.
+
+## Semântica e limites conhecidos
+
+- A probabilidade de pelo menos um evento espontâneo em um passo é p = 1 - exp(-r × Δt), com r em eventos/ms. Cada evento aplica um pulso de corrente de um passo. A taxa da fonte não garante a taxa final de disparos.
+- Para reprodutibilidade, manter a mesma semente, parâmetros e ordem estável de IDs. reset() não reinicia o RNG.
+- Estímulos agendados usam ticks inteiros e duração em passos; estímulos simultâneos são somados.
+- A topologia de 200 neurônios é experimental, não um microcircuito biologicamente validado nem uma arquitetura cognitiva.
+- O modelo sináptico é current-based simplificado, não uma simulação completa por condutância.
+- O scheduler recebe CoroutineScope externo. No Android, o serviço é responsável pelo scope e chama `close()` ao encerrar explicitamente a sessão; `onDestroy()` cancela o scope se o Android destruir o serviço/processo.
+- StateFlow conflui snapshots intermediários intencionalmente. SharedFlow tem buffer limitado e pode descartar lotes antigos sob pressão; não é um registro histórico integral. Ao terminar o Actor, comandos pendentes recebem falha explícita; close() é serializado e idempotente.
+- Stop encerra a sessão sem resetar a rede. Uma nova sessão após STOPPED requer uma nova instância de scheduler (e, para reiniciar a dinâmica desde o início, uma nova rede).
+- O scheduler não tenta recuperar atraso com rajadas de passos. O intervalo de cadência é uma política de parede separada do tempo simulado.
+- A rotina de decaimento ainda percorre todas as sinapses a cada passo; benchmarks são necessários antes de escalar.
+
+## Validação — histórico e estado atual
+
+Registro de 2026-11-29 no Fedora 44:
+
+- Clone SSH da branch `feat/neural-core-foundation` realizado no commit `0fb5bdd`; working tree estava limpa e sincronizada.
+- Ambiente identificado: Fedora 44 x86_64, OpenJDK 21.0.10 em `/opt/android-studio/jbr`, Android SDK em `/home/sam/Android/Sdk`, Platform 36, Build Tools 36.0.0, Platform Tools e Command-line Tools. Licenças SDK aceitas.
+- Gradle Wrapper 8.14 baixado e iniciado com JDK 21.
+- `./gradlew projects` terminou com `BUILD SUCCESSFUL` e reconheceu os módulos `:app`, `:core:domain`, `:core:neural`, `:core:ui` e `:feature:entity` (além do agrupador `:feature`).
+- Primeira tentativa de `./gradlew :core:domain:test :core:neural:test` foi bloqueada pela ausência da toolchain JDK 17. O Fedora 44 não encontrou `java-17-openjdk-devel` nos repositórios habilitados; foi instalado Eclipse Temurin JDK 17.0.21.1+2 pelo repositório oficial Adoptium.
+- `./gradlew -q javaToolchains` confirmou Temurin JDK 17 e JetBrains JDK 21; Gradle permaneceu executando no JDK 21.
+- Segunda tentativa de `./gradlew :core:domain:test :core:neural:test` avançou até `:core:neural:compileKotlin` e encontrou incompatibilidade entre `MutableMap<String, Double>` e `LinkedHashMap<String, Double>` em `SimulationScheduler.kt:221`.
+- Correção remota aplicada: `pendingCurrents` agora tem tipo explícito `MutableMap<String, Double>`, mantendo `linkedMapOf()` como implementação inicial. Commit `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. Após sincronizar a correção, a suíte avançou até a execução dos testes: 18 testes concluídos, 1 falha em `zeroInputDecaysTowardRestingPotential`. A investigação mostrou que o caso iniciava em 0 mV, acima do limiar de -55 mV, e portanto disparava legitimamente. O teste foi corrigido para iniciar em -60 mV e verificar decaimento sub-limiar; commit `b4db04388d9c324a2928ab0a6caf7b0a051bba9b`. A reexecução ainda está pendente.
+
+**Estado:** toolchain resolvida; correção de compilação e ajuste do cenário LIF sincronizados; execução local de `./gradlew :core:domain:test :core:neural:test` concluída com `BUILD SUCCESSFUL`. A suíte JVM global, build Android e testes no dispositivo continuam pendentes. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+
+Histórico: antes da validação final, APK, benchmark e teste físico estavam pendentes. A atualização de 2026-11-29 abaixo registra a validação de build/testes e o teste manual de lifecycle no Moto G06. Nenhum benchmark de desempenho/consumo foi realizado. GitHub Actions não foi acionado.
+
+A validação completa fica concentrada na etapa final, no Fedora, em torno da geração do APK:
+
+1. **Antes da compilação:** revisar dependências/SDK/JDK, executar testes unitários e de integração do core, validar estados do scheduler, backpressure, sementes, estímulos e topologia.
+2. **Durante a compilação:** acompanhar a compilação Gradle do APK, warnings, erros de empacotamento, tamanho e dependências incluídas.
+3. **Após a compilação:** instalar no Moto G06 e validar inicialização, execução contínua, pause/resume/stop, resposta a estímulos, estabilidade, responsividade, consumo, comportamento térmico e efeito do partial wake lock com tela ligada/desligada.
+4. Registrar resultados, problemas e correções em documentação antes de considerar a etapa concluída.
+
+O workflow do GitHub Actions continua manual. Não acionar a CI sem autorização expressa e sem confirmação de disponibilidade de cota.
+
+## Limites operacionais e pendências estruturais
+
+- O serviço usa o tipo Android `specialUse` com notificação persistente e `WAKE_LOCK` parcial durante execução ativa. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.
+- `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.
+- O serviço é criado/bindado enquanto a Activity está visível e é promovido a foreground quando o usuário inicia a simulação; depois disso mantém o runtime ativo mesmo após a Activity ser encerrada. O encerramento explícito está disponível na interface e na notificação.
+- O Wrapper 8.14 está versionado; a primeira execução e a compatibilidade efetiva ainda precisam ser validadas no Fedora.
+- A câmera é posicionada a 3 unidades no eixo Z e orientada para a origem; enquadramento real ainda depende de validação visual no Moto G06.
+
+## Ainda não implementado
+
+- Testes automatizados específicos para atividade espontânea, topologia e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas, close, cancelamento do escopo e falha do Actor) e de estímulos (soma simultânea, overflow e duração), ainda aguardando execução no Fedora.
+- Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
+- Tornar perceptíveis no Moto G06 os movimentos laterais do olhar e a modulação sutil do sorriso; a face neon básica e o brilho já foram aprovados visualmente. Uma representação 3D é uma possibilidade futura, não requisito da validação atual.
+- Persistência e experimentos salvos.
+- Benchmarks de desempenho, consumo e memória.
+- Validação física no Moto G06.
+
+## Próximas etapas
+
+1. Completar navegação, inspeção neural e apresentação de métricas com acessibilidade.
+2. Refinar a percepção dos movimentos de olhar e da expressão facial no Moto G06.
+3. Avaliar desempenho, memória, consumo de bateria e comportamento térmico em execução prolongada.
+4. Revisar a elegibilidade e as declarações do serviço foreground antes de eventual distribuição pela Google Play.
+
+
+### Atualização — testes core aprovados no Fedora 44 (2026-11-29)
+
+O usuário executou `./gradlew :core:domain:test :core:neural:test` no clone Fedora 44 e reportou `BUILD SUCCESSFUL in 2s`, com 6 tarefas acionáveis (2 executadas e 4 `UP-TO-DATE`). Registrar como aprovação das tarefas de teste dos dois módulos. A saída resumida não apresenta contagem total de testes, portanto não inferir quantidade. Próximos gates: revisar/ampliar cobertura de scheduler e estímulos, executar `./gradlew test`, depois compilar APK e validar no Moto G06. GitHub Actions permanece manual e não foi acionado.
+
+
+### Atualização — revisão do scheduler e estímulos (2026-11-29)
+
+Foram corrigidos os riscos de fila ilimitada, respostas de comandos pendentes após término do Actor, fechamento concorrente e captura indevida de cancelamento como erro comum. A fila agora tem capacidade padrão 256 e configurável. Foram adicionados testes para pausa/retomada, acumulação de correntes imediatas, encerramento idempotente, soma de estímulos simultâneos e duração de estímulo. As alterações estão na branch remota, mas ainda não foram compiladas nem executadas no Fedora. Portanto, o resultado anterior de BUILD SUCCESSFUL cobre somente a versão anterior dos testes; não deve ser usado como aprovação desta nova revisão.
+
+### Validação Fedora 44 — 2026-11-29
+
+Os testes JVM de `:core:domain` e `:core:neural` passaram. A execução de `./gradlew test` identificou ausência de `android.useAndroidX=true` em `gradle.properties`; a configuração foi corrigida na branch. A validação global permanece pendente de reexecução no Fedora.
+
+### Validação global de testes — 2026-11-29
+
+No Fedora 44, após a correção `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s (117 actionable tasks: 49 executed, 12 from cache, 56 up-to-date). Testes globais aprovados. Build APK e validação em dispositivo ainda pendentes.
+
+
+## Revisão visual após primeira instalação — 2026-11-29
+
+O usuário instalou e abriu a primeira APK no Moto G06. Feedback observado: a entidade parecia desorganizada, não formava uma esfera reconhecível e aparentava estar chapada na tela. Por decisão explícita do usuário, a representação foi simplificada: remover nódulos, conexões, partículas e geometria procedural; manter apenas olhos e boca.
+
+A implementação substituta usou Compose Canvas, sem SceneView/Filament. A primeira versão 2D de olhos com pupilas e reflexos também foi rejeitada pelo usuário por não corresponder à identidade desejada; ela foi substituída pela revisão neon registrada abaixo.
+
+**Validação pendente:** compilar e executar `./gradlew test` e `./gradlew assembleDebug` no Fedora, instalar a nova APK no Moto G06 e avaliar escala, centralização, animações e legibilidade. O feedback positivo/negativo da versão anterior não deve ser confundido com validação da nova implementação.\n\n### Recriação da identidade visual — face digital neon (2026-11-29)\n\nPor solicitação do usuário, a face foi recriada para comunicar um personagem digital simples e expressivo, sem tentar representar um rosto humano realista. Em `SphereFace`, os olhos agora são duas barras arredondadas azul neon, sem pupilas, íris ou reflexos; a boca é um traço curvo luminoso que pode assumir uma abertura arredondada. O brilho pulsa suavemente, os olhos fazem um deslocamento horizontal discreto e piscam em intervalos longos. A curvatura e abertura da boca e a intensidade do brilho são moduladas pela atividade agregada e pelo estado RUNNING. A tela identifica a linguagem visual como FACE NEON / EXPRESSÃO DIGITAL.\n\nA alteração está commitada na branch remota. Ainda não houve execução de testes, build APK ou validação física desta revisão. Próximos gates no Fedora: `./gradlew test` e `./gradlew assembleDebug`; depois instalar no Moto G06 e avaliar proporção, brilho, animações, legibilidade e comportamento em repouso/atividade. GitHub Actions permanece manual e não foi acionado.\n\n\n### Ajuste de luminosidade e animação facial — 2026-11-29\n\nApós avaliação do usuário, o brilho anterior foi considerado apagado e a transição de início da sessão foi percebida como uma careta de dor. `SphereFace` foi ajustado para um ciano mais saturado (`#00E5FF`), núcleo luminoso claro e três camadas de halo mais fortes nos olhos e na boca. A boca não abre mais em função da taxa de disparos: permanece um sorriso e sua curvatura varia em faixa estreita e suavizada com a atividade agregada. O início da sessão altera gradualmente apenas a intensidade luminosa, sem deformar olhos ou boca. O olhar foi desacelerado e a piscada ficou mais espaçada e menos profunda.\n\nEsta revisão foi enviada à branch remota, mas ainda aguarda `./gradlew test`, `./gradlew assembleDebug` e avaliação visual no Moto G06. GitHub Actions permanece manual e não foi acionado.\n
+
+## Validação no Moto G06 — face neon e sessão em segundo plano (2026-11-29)
+
+Resultados reportados pelo usuário após sincronização, testes, compilação e instalação da revisão atual:
+
+- **Visual:** aprovado; o brilho e a composição da face neon foram considerados bons.
+- **Animações:** piscadas dos olhos percebidas. Não foram percebidos movimentos laterais do olhar nem mudanças sutis da curvatura do sorriso. Esses efeitos não devem ser considerados validados e ficam como refinamento visual pendente.
+- **Lifecycle em segundo plano:** aprovado no teste manual. O usuário iniciou a sessão, saiu da tela/aplicação e permaneceu fora por algum tempo. A notificação persistente do SNN-SPHERE permaneceu na área de notificações. Ao retornar, o tick estava maior e havia disparos, indicando que a simulação continuou avançando durante a ausência da Activity.
+- **Encerramento explícito:** aprovado no teste manual; o comando de encerramento terminou a atividade/sessão.
+
+A observação confirma continuidade enquanto o processo Android e o serviço permanecem vivos; não comprova sobrevivência à morte do processo pelo Android, reinicialização do aparelho ou persistência/restauração do estado neural. Não foi realizado benchmark de CPU, memória, bateria ou temperatura. A implementação não deve ser descrita como tendo animações faciais completas: somente o piscar foi visualmente confirmado.
+
+O usuário também reportou build e testes na etapa de validação. A saída exata dos comandos não foi reproduzida nesta atualização; registrar a validação funcional manual acima separadamente de qualquer alegação quantitativa de build/testes. GitHub Actions continua manual e não foi acionado.
+
+
+### Observação de desempenho no Moto G06 — 2026-11-29
+
+Durante a validação manual da configuração padrão de 200 neurônios, o usuário observou que o indicador **Tempo real** chegou no máximo a aproximadamente **0,18×** durante o período observado. Isso equivale, naquele intervalo, a cerca de 18% da velocidade temporal simulada em relação ao relógio de parede. O valor é um relato de observação da interface, não um benchmark controlado nem uma caracterização estável do desempenho máximo do dispositivo.
+
+A configuração de referência permanece em 200 neurônios. Não foi realizado teste com quantidades maiores, nem profiling de CPU, alocação de memória, custo por passo, consumo energético ou temperatura. A medição não permite atribuir a causa a um componente específico.
+
+**Investigação futura prioritária antes de escalar a rede:** instrumentar separadamente o tempo do passo neural, percorrimento/atualização de sinapses, construção de snapshots, espera/recepção de comandos e publicação das métricas; então otimizar com medições comparáveis. A inspeção estática atual sugere pontos a medir — espera do Actor com timeout de 1 ms, percurso de sinapses e criação de snapshots —, mas ainda não demonstra qual deles domina o custo. Preservar a semântica de passo fixo e não descartar ticks para aparentar maior velocidade.
+
+
+## Registro de visão — entidade digital emergente (2026-11-29)
+
+Foi consolidada com o usuário uma direção de longo prazo para evoluir a Sphere em uma entidade digital persistente, semelhante a um “tamagotchi inteligente”. A visão completa, exemplos, hipóteses técnicas, riscos, experimentos e distinção entre implementado e futuro estão em [docs/ENTITY-VISION.md](ENTITY-VISION.md).
+
+Decisões conceituais confirmadas:
+- Uma rede neural central e identidade individual por Sphere, compartilhada entre atividades. Adaptadores específicos podem traduzir percepção, ações e avaliação de cada atividade, sem criar uma rede independente por brinquedo.
+- Personalidade como padrões comportamentais emergentes e modificáveis, influenciados por arquitetura, histórico, memória, estado interno, ambiente e consequências.
+- Autonomia elevada dentro do habitat; o usuário pode adicionar/remover objetos, configurar affordances, dificuldade e consequências, além de oferecer dicas e demonstrações.
+- O usuário pode calibrar recompensas diferentes para resultados e estratégias — conclusão, rapidez, demora, número de tentativas, persistência, pedido de ajuda, trapaça, dano ou quebra — sem prescrever diretamente cada ação.
+- Tendências como persistência, resiliência operacional, curiosidade, cautela, impulsividade, busca de ajuda, exploração de regras e intensidade de ação devem poder mudar com experiências futuras.
+- A Sphere poderá desenvolver comportamentos extremos, destrutivos ou orientados a trapacear dentro do habitat, se as ações e consequências forem habilitadas. A fronteira externa de segurança permanece independente do sistema de recompensa.
+- Dicas e “ensinar X vezes” serão intervenções abstratas que podem fornecer informação, exemplos ou demonstrações para problemas computacionais adequados à atividade; não pressupõem que uma rede pequena aprenda habilidades humanas completas como leitura.
+- Mensagens e indicadores devem derivar de eventos e variáveis computacionais registrados, sem inventar monólogos ou alegar sentimentos subjetivos.
+
+Possibilidades técnicas para pesquisa, ainda não implementadas: STDP, homeostase, aprendizado modulado por recompensa, atribuição de crédito, memória episódica/associativa, motivação intrínseca/extrínseca, estados afetivos computacionais, curiosidade, aprendizagem por demonstração, seleção de ações e generalização entre tarefas.
+
+A autonomia quando o usuário não está olhando é desejada. A continuidade atual em segundo plano foi validada enquanto o serviço/processo Android permanece vivo; simulação offline e restauração após morte do processo ainda exigem persistência e política próprias. Não afirmar que a entidade já progride enquanto o processo está encerrado.
+
+O usuário deseja investigar uma rede de 1.000 neurônios no futuro. Isso não é capacidade validada. A observação de aproximadamente 0,18× com 200 neurônios no Moto G06 permanece dado observacional, não benchmark; profiling e benchmark devem preceder a expansão.
+
+**Estado:** registro documental e ADR-0012 criados. Nenhuma funcionalidade neural, atividade, memória, recompensa, motivação, personalidade ou autonomia adicional foi implementada por esta atualização. Nenhum teste/build foi executado nesta alteração exclusivamente documental. GitHub Actions permanece manual e não foi acionado.
