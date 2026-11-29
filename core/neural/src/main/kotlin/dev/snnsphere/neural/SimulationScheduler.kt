@@ -101,7 +101,7 @@ class SimulationScheduler(
         ) : Command
         data class SubmitCurrents(
             val currents: Map<String, Double>,
-            val reply: CompletableDeferred<Unit>,
+            override val reply: CompletableDeferred<Unit>,
         ) : Command
         data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
     }
