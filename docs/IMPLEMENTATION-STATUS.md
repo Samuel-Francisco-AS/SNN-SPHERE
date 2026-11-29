@@ -206,3 +206,12 @@ A inspeção estática identificou construção de um snapshot completo (incluin
 Após o resultado no Moto G06 permanecer entre aproximadamente 0,08× e 0,18×, foi adicionada instrumentação opcional na branch `perf/neural-step-hot-path`. O profiling detalha entrega/ativação, geração espontânea, agregação de estímulos, integração neural, decaimento sináptico, limpeza, espera do scheduler, construção de snapshots e custo não atribuído. A build debug ativa a coleta e exibe médias por tick em microssegundos; a configuração padrão do scheduler e builds release mantêm a coleta desligada. A instrumentação não altera a dinâmica neural nem a cadência do scheduler.
 
 **Validação pendente:** executar testes, build debug e inspecionar o painel no Moto G06. Os valores coletados são diagnósticos e não substituem benchmark controlado. Alocações e pausas de GC ainda não são medidas diretamente.
+
+
+### Pré-cálculo dos fatores de decaimento sináptico — 2026-11-29
+
+Na branch `perf/neural-step-hot-path`, foi removido o cálculo de `exp(-deltaTimeMs / decayTimeConstantMs)` do caminho executado a cada tick. O fator agora é pré-calculado em `addSynapse()` e armazenado por ID; o decaimento percorre os fatores armazenados e multiplica a corrente correspondente. A implementação aproveita que o passo da rede e a constante de decaimento da sinapse são imutáveis. Inclusão de sinapses após a criação da rede continua suportada, com cálculo do fator no momento da inclusão; `reset()` limpa correntes, mas mantém os fatores válidos.
+
+Foi adicionado teste de regressão para a evolução da corrente sináptica após a entrega e nos passos seguintes. A otimização preserva a equação de decaimento e não modifica scheduler, integração LIF, topologia, pesos ou parâmetros.
+
+**Validação pendente:** os testes/build não foram executados por esta alteração remota. O próximo passo é executar `./gradlew :core:domain:test :core:neural:test` e `./gradlew test` no Fedora, corrigir qualquer regressão e então gerar a APK para medir novamente o profiling no Moto G06. Comparar principalmente **Decaimento sináptico**, **Passo neural total** e **Tempo real**, sob condições térmicas e energéticas semelhantes. Não há ganho de desempenho confirmado até essa medição.
