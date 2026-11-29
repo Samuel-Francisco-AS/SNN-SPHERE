@@ -31,8 +31,8 @@ class LifNeuron(
 
     /**
      * Advances by [deltaTimeMs] and returns a snapshot for public callers.
-     * The network hot path uses [advanceAndReportSpike] to avoid allocating a
-     * result and snapshot for every neuron on every tick.
+     * The network hot path uses [advanceAndReportSpikeWithPrecomputedDecay] to avoid
+     * recalculating the fixed-step exponential for every neuron on every tick.
      */
     fun step(
         deltaTimeMs: Double,
@@ -43,13 +43,40 @@ class LifNeuron(
     }
 
     /**
-     * Internal allocation-light integration path. State transitions and numerical
-     * behavior intentionally match [step]; only the per-step result/snapshot objects
-     * are omitted. Callers can inspect [hasFired] or the returned Boolean.
+     * Internal general-duration path. It retains support for arbitrary step durations
+     * and computes the exact exponential for the active portion of the step.
      */
     internal fun advanceAndReportSpike(
         deltaTimeMs: Double,
         inputCurrentNanoAmps: Double,
+    ): Boolean = advance(
+        deltaTimeMs = deltaTimeMs,
+        inputCurrentNanoAmps = inputCurrentNanoAmps,
+        fullStepDecayFactor = 0.0,
+        usePrecomputedFullStepDecay = false,
+    )
+
+    /**
+     * Network-only fixed-step path. The factor was calculated once when the neuron
+     * entered a network with an immutable deltaTimeMs. If refractoriness ends partway
+     * through this tick, the partial active duration still uses the exact exponential.
+     */
+    internal fun advanceAndReportSpikeWithPrecomputedDecay(
+        deltaTimeMs: Double,
+        inputCurrentNanoAmps: Double,
+        fullStepDecayFactor: Double,
+    ): Boolean = advance(
+        deltaTimeMs = deltaTimeMs,
+        inputCurrentNanoAmps = inputCurrentNanoAmps,
+        fullStepDecayFactor = fullStepDecayFactor,
+        usePrecomputedFullStepDecay = true,
+    )
+
+    private fun advance(
+        deltaTimeMs: Double,
+        inputCurrentNanoAmps: Double,
+        fullStepDecayFactor: Double,
+        usePrecomputedFullStepDecay: Boolean,
     ): Boolean {
         require(deltaTimeMs.isFinite() && deltaTimeMs > 0.0) {
             "Simulation step must be finite and greater than zero."
@@ -75,7 +102,11 @@ class LifNeuron(
         val equilibriumPotentialMv =
             parameters.restingPotentialMv +
                 parameters.membraneResistanceMegaOhms * inputCurrentNanoAmps
-        val decay = exp(-activeDurationMs / parameters.membraneTimeConstantMs)
+        val decay = if (usePrecomputedFullStepDecay && activeDurationMs == deltaTimeMs) {
+            fullStepDecayFactor
+        } else {
+            exp(-activeDurationMs / parameters.membraneTimeConstantMs)
+        }
         membranePotentialMv =
             equilibriumPotentialMv +
                 (membranePotentialMv - equilibriumPotentialMv) * decay
