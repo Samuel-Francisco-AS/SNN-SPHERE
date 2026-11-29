@@ -214,3 +214,31 @@ Implementação enviada à branch `perf/neural-step-hot-path`:
 - [ ] Benchmark sustentado no Moto G06 com 200 neurônios.
 
 A implementação foi feita remotamente via GitHub. Nenhum comando Gradle, compilação, teste ou benchmark foi executado nesta etapa. Não há ganho de desempenho confirmado. A meta de 0,50× sustentado permanece pendente até validação física.
+
+
+## 6. Validação Fedora e capturas posteriores à implementação — 2026-11-29
+
+### Validação automatizada
+
+O usuário sincronizou a branch por fast-forward até `7deabbe` e confirmou sucesso em todas as etapas:
+- `./gradlew :core:domain:test :core:neural:test` — `BUILD SUCCESSFUL`.
+- `./gradlew test` — `BUILD SUCCESSFUL`.
+- `./gradlew assembleDebug` — `BUILD SUCCESSFUL`.
+
+### Três capturas curtas no Moto G06
+
+| Captura | RTF | Tick | Passo neural | Integração | Entrega | Espontânea | Agregação | Decaimento | Limpeza | Scheduler | Snapshot | Coordenação |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1 | 0,38× | 31.003 | 794,0 | 720,9 | 16,5 | 21,7 | 2,2 | 9,2 | 3,9 | 1.833,3 | 16,5 | 20,8 |
+| 2 | 0,54× | 43.776 | 1.689,3 | 1.612,6 | 12,2 | 22,1 | 3,6 | 10,5 | 5,2 | 0,0 | 80,2 | 80,6 |
+| 3 | 0,97× | 30.572 | 749,5 | 688,9 | 9,5 | 22,2 | 1,8 | 8,2 | 3,7 | 185,5 | 65,5 | 26,2 |
+
+Todos os tempos estão em microssegundos. A integração corresponde a aproximadamente 90,8%, 95,5% e 91,9% do passo neural. O passo neural da captura 2 foi aproximadamente 2,2 vezes o das capturas 1 e 3. A espera do scheduler oscilou fortemente (1.833,3; 0,0; 185,5 µs), enquanto snapshot e coordenação também variaram.
+
+### Interpretação e limites
+
+Os dados confirmam que a integração LIF continua sendo a maior parcela do trabalho computacional interno. Entretanto, o RTF não acompanha apenas o tempo do passo neural: espera do scheduler, snapshot e coordenação também fazem parte do ciclo observado. A dispersão entre as três capturas é compatível com variação de escalonamento/frequência/condições do dispositivo, mas essas causas não foram isoladas e não devem ser tratadas como diagnóstico confirmado.
+
+A sensação de regressão relatada pelo usuário é legítima e deve permanecer registrada. Ainda assim, a amostra é pequena e não controlada; não permite concluir que a implementação regrediu em relação à anterior. A mediana das três capturas é 0,54×, mas isso não equivale a uma medição sustentada.
+
+**Estado:** testes core, suíte global e APK passaram no Fedora. Benchmark sustentado de 5–10 minutos em condições controladas e profiling de CPU/GC/temperatura ainda não foram realizados. A meta de 0,50× sustentado permanece sem confirmação. Conforme decisão do usuário, esta continua sendo a última rodada de otimização planejada; não fazer novas mudanças no hot path sem nova decisão explícita baseada em evidência.
