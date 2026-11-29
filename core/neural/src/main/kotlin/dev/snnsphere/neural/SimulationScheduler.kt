@@ -232,6 +232,7 @@ class SimulationScheduler(
         var totalStepDurationNanos = 0L
         var maximumStepDurationNanos = 0L
         val windowSpikeEvents = mutableListOf<SpikeEvent>()
+        var lastStepSpikes: List<SpikeEvent> = emptyList()
 
         fun mergeCurrents(currents: Map<String, Double>): String? {
             val unknownNeuron = currents.keys.firstOrNull { !network.containsNeuron(it) }
@@ -267,7 +268,7 @@ class SimulationScheduler(
                 realTimeFactor = simulationDurationMs / elapsedMs,
             )
             mutableMetrics.value = nextMetrics
-            mutableFrames.value = SimulationFrame(network.snapshot(), nextMetrics)
+            mutableFrames.value = SimulationFrame(network.snapshot(lastStepSpikes), nextMetrics)
             if (windowSpikeEvents.isNotEmpty()) {
                 mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
             }
@@ -430,14 +431,15 @@ class SimulationScheduler(
                         val currentsForStep = pendingCurrents.toMap()
                         pendingCurrents.clear()
                         val startedAt = System.nanoTime()
-                        val snapshot = network.step(currentsForStep)
+                        val spikes = network.advanceStep(currentsForStep)
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
 
                         windowStepCount += 1
-                        windowSpikeCount += snapshot.spikesThisStep.size
+                        windowSpikeCount += spikes.size
                         totalStepDurationNanos += durationNanos
                         maximumStepDurationNanos = max(maximumStepDurationNanos, durationNanos)
-                        windowSpikeEvents += snapshot.spikesThisStep
+                        lastStepSpikes = spikes
+                        windowSpikeEvents += spikes
 
                         if (windowStepCount >= config.observationIntervalSteps) {
                             publishWindow()
