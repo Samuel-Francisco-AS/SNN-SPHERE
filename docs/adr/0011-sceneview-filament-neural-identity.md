@@ -14,7 +14,7 @@ O projeto utiliza AGP 8.13.2, Kotlin 2.2.20, compileSdk 36 e JVM 17. A atualiza�
 
 Adotar **SceneView 4.18.0 sobre Google Filament** como integração 3D inicial no Android. SceneView oferece composição declarativa com Jetpack Compose, nós geométricos procedurais e gestão de recursos Filament, preservando o controle direto do motor gráfico sem espalhar APIs da biblioteca pelo aplicativo.
 
-A integração ficará encapsulada em `:feature:entity`, no componente `SphereFace` e em sua camada de rendering. Não será criado um novo módulo apenas para este primeiro renderer.
+A integração ficará encapsulada em `:feature:entity`, no componente `SphereFace` e em sua camada de rendering. A câmera é fornecida explicitamente pelo componente, posicionada no eixo frontal a 3 unidades da origem e orientada para o centro da entidade. Não será criado um novo módulo apenas para este primeiro renderer.
 
 A primeira composição procedural usa 42 nódulos visuais abstratos (não um mapeamento 1:1 dos 200 neurônios) e conexões em distribuição esférica determinística, olhos azuis independentes, boca minimalista, animação de olhar/piscar e partículas luminosas não iluminadas em quantidade limitada que percorrem conexões. A densidade visual e a intensidade dos pulsos respondem à atividade agregada recebida pela interface.
 
@@ -30,7 +30,7 @@ Compose continua responsável por layout, controles, métricas, semântica e ace
 
 ## Consequências
 
-- SceneView 4.18.0 é fixado no Version Catalog; a toolchain Android existente permanece inalterada. O app declara OpenGL ES 3.0 como requisito de hardware para a renderização Filament.
+- SceneView 4.18.0 é fixado no Version Catalog; os módulos Kotlin/JVM do core usam toolchain/bytecode JVM 17, alinhados aos módulos Android. O JDK usado para executar Gradle/AGP é uma decisão separada. O app declara OpenGL ES 3.0 como requisito de hardware para a renderização Filament.
 - A geometria procedural permite iterar a identidade sem depender de um arquivo GLB externo.
 - Materiais e recursos Filament precisam ter ciclo de vida explícito e ser liberados com a composição.
 - O número de nódulos, conexões e partículas deve permanecer limitado e parametrizado até avaliação no Moto G06.
