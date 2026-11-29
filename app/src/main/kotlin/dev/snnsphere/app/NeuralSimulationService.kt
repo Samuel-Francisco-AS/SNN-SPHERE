@@ -15,6 +15,7 @@ import android.os.PowerManager
 import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
@@ -145,7 +146,11 @@ class NeuralSimulationService : Service() {
         private val onStopped: () -> Unit,
     ) : SimulationController {
         private val network = Network200Factory.create(seed = 20261129L).network
-        private val scheduler = SimulationScheduler(network = network, scope = scope)
+        private val scheduler = SimulationScheduler(
+            network = network,
+            scope = scope,
+            config = dev.snnsphere.neural.SimulationSchedulerConfig(profilingEnabled = BuildConfig.DEBUG),
+        )
         private val stimulusSequence = AtomicLong(0L)
 
         override val dashboard: StateFlow<SimulationDashboard> = combine(
@@ -161,6 +166,19 @@ class NeuralSimulationService : Service() {
                 spikesPerSecond = frame.metrics.spikesPerSecond,
                 realTimeFactor = frame.metrics.realTimeFactor,
                 averageStepDurationNanos = frame.metrics.averageStepDurationNanos,
+                performanceProfile = SimulationPerformanceProfile(
+                    enabled = frame.metrics.profilingEnabled,
+                    totalStepNanos = frame.metrics.averageStepDurationNanos,
+                    deliveryAndActivationNanos = frame.metrics.averageDeliveryAndActivationNanos,
+                    spontaneousGenerationNanos = frame.metrics.averageSpontaneousGenerationNanos,
+                    stimulusAggregationNanos = frame.metrics.averageStimulusAggregationNanos,
+                    neuronIntegrationNanos = frame.metrics.averageNeuronIntegrationNanos,
+                    synapseDecayNanos = frame.metrics.averageSynapseDecayNanos,
+                    cleanupNanos = frame.metrics.averageCleanupNanos,
+                    schedulerWaitNanos = frame.metrics.averageSchedulerWaitNanos,
+                    snapshotBuildNanos = frame.metrics.averageSnapshotBuildNanos,
+                    unattributedNanos = frame.metrics.averageUnattributedNanos,
+                ),
                 failureMessage = failure,
             )
         }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))

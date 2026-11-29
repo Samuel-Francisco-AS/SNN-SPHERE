@@ -137,4 +137,31 @@ class SimulationSchedulerTest {
             SimulationSchedulerConfig(commandBufferCapacity = 0)
         }
     }
+
+    @Test
+    fun profilingPublishesPerStepMeasurementsWhenEnabled() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+            config = SimulationSchedulerConfig(
+                stepIntervalMs = 1L,
+                observationIntervalSteps = 2,
+                profilingEnabled = true,
+            ),
+        )
+
+        try {
+            scheduler.start()
+            val metrics = withTimeout(2_000L) { scheduler.metrics.first { it.tick >= 2L } }
+            assertTrue(metrics.profilingEnabled)
+            assertTrue(metrics.averageStepDurationNanos >= 0L)
+            assertTrue(metrics.averageNeuronIntegrationNanos >= 0L)
+            assertTrue(metrics.averageSchedulerWaitNanos >= 0L)
+            assertTrue(metrics.averageSnapshotBuildNanos >= 0L)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
 }

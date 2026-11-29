@@ -190,3 +190,116 @@ A autonomia quando o usuário não está olhando é desejada. A continuidade atu
 O usuário deseja investigar uma rede de 1.000 neurônios no futuro. Isso não é capacidade validada. A observação de aproximadamente 0,18× com 200 neurônios no Moto G06 permanece dado observacional, não benchmark; profiling e benchmark devem preceder a expansão.
 
 **Estado:** registro documental e ADR-0012 criados. Nenhuma funcionalidade neural, atividade, memória, recompensa, motivação, personalidade ou autonomia adicional foi implementada por esta atualização. Nenhum teste/build foi executado nesta alteração exclusivamente documental. GitHub Actions permanece manual e não foi acionado.
+
+
+## Investigação de desempenho — 2026-11-29
+
+A meta definida com o usuário é atingir pelo menos **0,50× de tempo real sustentado no Moto G06**, mantendo 200 neurônios e a dinâmica neural atual. Não aumentar a rede nem adicionar funcionalidades antes desse gate. A observação anterior de aproximadamente 0,18× permanece não controlada e não deve ser tratada como baseline estatístico.
+
+A inspeção estática identificou construção de um snapshot completo (incluindo um objeto por neurônio) em cada chamada de `SpikingNeuralNetwork.step()`, embora o scheduler publique snapshots somente a cada 10 passos por padrão. Na branch `perf/neural-step-hot-path`, o scheduler passa a usar `advanceStep()` para obter apenas os spikes e materializar o snapshot completo no limite da janela de observação. O contrato público de `step()` permanece inalterado. Foi adicionado teste de equivalência de spikes, tick e estado dos neurônios.
+
+**Estado:** implementação e teste adicionados na branch; testes ainda não executados. Não há medição pós-otimização nem ganho de desempenho confirmado. O protocolo, os critérios e as hipóteses adicionais estão em [PERFORMANCE.md](PERFORMANCE.md). Próximo gate: sincronizar a branch no Fedora, executar testes core e globais, gerar APK e realizar benchmark controlado no Moto G06.
+
+
+### Instrumentação de profiling — 2026-11-29
+
+Após o resultado no Moto G06 permanecer entre aproximadamente 0,08× e 0,18×, foi adicionada instrumentação opcional na branch `perf/neural-step-hot-path`. O profiling detalha entrega/ativação, geração espontânea, agregação de estímulos, integração neural, decaimento sináptico, limpeza, espera do scheduler, construção de snapshots e custo não atribuído. A build debug ativa a coleta e exibe médias por tick em microssegundos; a configuração padrão do scheduler e builds release mantêm a coleta desligada. A instrumentação não altera a dinâmica neural nem a cadência do scheduler.
+
+**Validação pendente:** executar testes, build debug e inspecionar o painel no Moto G06. Os valores coletados são diagnósticos e não substituem benchmark controlado. Alocações e pausas de GC ainda não são medidas diretamente.
+
+
+### Pré-cálculo dos fatores de decaimento sináptico — 2026-11-29
+
+Na branch `perf/neural-step-hot-path`, foi removido o cálculo de `exp(-deltaTimeMs / decayTimeConstantMs)` do caminho executado a cada tick. O fator agora é pré-calculado em `addSynapse()` e armazenado por ID; o decaimento percorre os fatores armazenados e multiplica a corrente correspondente. A implementação aproveita que o passo da rede e a constante de decaimento da sinapse são imutáveis. Inclusão de sinapses após a criação da rede continua suportada, com cálculo do fator no momento da inclusão; `reset()` limpa correntes, mas mantém os fatores válidos.
+
+Foi adicionado teste de regressão para a evolução da corrente sináptica após a entrega e nos passos seguintes. A otimização preserva a equação de decaimento e não modifica scheduler, integração LIF, topologia, pesos ou parâmetros.
+
+**Validação pendente:** os testes/build não foram executados por esta alteração remota. O próximo passo é executar `./gradlew :core:domain:test :core:neural:test` e `./gradlew test` no Fedora, corrigir qualquer regressão e então gerar a APK para medir novamente o profiling no Moto G06. Comparar principalmente **Decaimento sináptico**, **Passo neural total** e **Tempo real**, sob condições térmicas e energéticas semelhantes. Não há ganho de desempenho confirmado até essa medição.
+
+
+### Investigação estática de desempenho — integração LIF, sinapses e scheduler (2026-11-29)
+
+Relatório dedicado criado em `docs/PERFORMANCE-INVESTIGATION-2026-11-29.md`. A inspeção identificou: (1) alocações de `NeuronStepResult` e `NeuronSnapshot` por neurônio/tick ainda presentes no hot path, apesar da remoção dos snapshots completos intermediários; (2) acessos a mapas por IDs textuais na agregação e no decaimento de correntes sinápticas; (3) timeout de 1 ms aguardado após cada tick, em vez de temporização por deadline absoluto. Também foi registrada a oportunidade de pré-calcular o fator exponencial de membrana para o caminho de passo fixo, com tratamento explícito do fim de refratariedade.
+
+O relatório separa fatos estáticos de hipóteses de desempenho, apresenta as capturas rápidas recentes (0,09× baixa e 0,19× alta), riscos, prioridades e testes de equivalência necessários. **Nenhuma otimização de código foi implementada nesta investigação e nenhum benchmark controlado foi executado.** A meta de 0,50× sustentado no Moto G06 permanece pendente. Próxima etapa recomendada: implementar uma única otimização por vez, começando pelo hot path LIF sem snapshots descartáveis, e validar no Fedora antes de medir novamente no aparelho.
+
+
+### Otimizações LIF e scheduler implementadas (2026-11-29)
+
+- [x] Caminho interno `LifNeuron.advanceAndReportSpike()` sem materialização de resultado/snapshot por neurônio/tick; API pública preservada.
+- [x] `SpikingNeuralNetwork.advanceStep()` migrado para o caminho interno de baixo overhead.
+- [x] Scheduler alterado para deadlines monotônicos, espera apenas do tempo restante e reancoragem após ticks atrasados para evitar catch-up bursts.
+- [x] Teste de equivalência entre API pública e caminho interno do LIF, incluindo transições refratárias.
+- [ ] Testes Gradle no Fedora.
+- [ ] Build APK debug.
+- [ ] Benchmark controlado no Moto G06 e confirmação por profiler de alocações/GC.
+
+Commits remotos: `b0c96b0`, `54ec5e3`, `52d5458`, `afdf311`. Nenhuma validação Gradle/build/benchmark foi executada nesta etapa remota. O relatório técnico dedicado foi atualizado com a implementação e as limitações.
+### Nova investigação analítica do decaimento sináptico — 2026-11-29
+
+O usuário reportou novas capturas curtas no Moto G06: 0,11× (baixa) e 0,36× (alta). O decaimento sináptico foi a maior fase nas duas capturas: 6.854,8 µs na baixa e 1.159,2 µs na alta. A espera do scheduler apareceu como 0,0 µs. A inspeção estática confirmou que o decaimento percorre todas as sinapses e faz consultas/atualizações em mapas indexados por IDs textuais; a integração e as entregas pendentes também usam IDs textuais no hot path.
+
+A variação de quase 5,9× entre as capturas não pode ser atribuída à quantidade de correntes ativas, pois o loop de decaimento percorre a topologia inteira a cada tick. Variações de CPU, preempção, GC, frequência e temperatura são hipóteses ainda não verificadas. A direção candidata para uma etapa posterior é indexação inteira e arrays primitivos, mas nenhuma alteração de código foi realizada nesta investigação.
+
+Relatório técnico atualizado em [PERFORMANCE-INVESTIGATION-2026-11-29.md](PERFORMANCE-INVESTIGATION-2026-11-29.md). **Pendente:** profiling sustentado/Perfetto, testes e benchmark controlado; a meta de 0,50× não foi atingida.
+### Implementação — armazenamento sináptico indexado (2026-11-29)
+
+Implementada na branch `perf/neural-step-hot-path` a substituição dos mapas de correntes/fatores por `DoubleArray`, com índices inteiros estáveis para sinapses, adjacências e entregas pendentes. Os buffers crescem geometricamente para suportar sinapses adicionadas durante a execução. A ordem de soma e entrega foi preservada. Teste adicionado para crescimento além da capacidade inicial e inclusão dinâmica de 40 sinapses.
+
+**Ainda pendente:** testes Gradle no Fedora, build APK debug e benchmark/profiling no Moto G06. Nenhum desses comandos foi executado nesta implementação remota; ganho de desempenho não confirmado. Meta de 0,50× sustentado permanece aberta.
+
+
+### Investigação da última rodada de otimização — 2026-11-29
+
+Após o usuário validar testes/build e atualizar a APK, duas capturas curtas no Moto G06 registraram RTF de **0,46×** (baixa) e **0,88×** (alta). A integração neural foi a maior fase: 1.355,7 µs e 932,4 µs, aproximadamente 84,5% e 85,6% do passo neural. O decaimento sináptico caiu para 19,0 µs e 11,3 µs. As capturas não são benchmark sustentado e não fecham a meta de 0,50×.
+
+Foi concluída inspeção estática em quatro frentes: exponencial repetida no caminho LIF; lookups por ID e mapas transitórios de correntes no percurso de neurônios; alocações por tick e necessidade de medir GC; invariantes de precisão numérica e determinismo. As recomendações são pré-calcular o fator LIF de passo completo com fallback exato para refratariedade parcial, usar índices/buffers primitivos de correntes, eliminar mapas transitórios e criar lista de spikes sob demanda, preservando a ordem de soma e RNG.
+
+Relatório: [docs/PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md](PERFORMANCE-FINAL-OPTIMIZATION-INVESTIGATION-2026-11-29.md).
+
+**Estado:** investigação estática concluída; nenhuma alteração de produção realizada nesta etapa. O usuário definiu esta como a última rodada de otimização antes de iniciar plasticidade. A expansão para 500 neurônios será avaliada posteriormente, pois a expectativa de conexões cresce aproximadamente 6,27× em relação à topologia de 200 neurônios com probabilidade 0,08. A implementação final ainda aguarda decisão/execução; a meta de desempenho sustentado permanece aberta.
+
+
+### Última rodada de otimização do hot path — implementação enviada (2026-11-29)
+
+Implementada na branch `perf/neural-step-hot-path`:
+- [x] Pré-calcular fator exponencial de membrana por neurônio para o passo fixo; manter exponencial exata quando o tick contém somente duração ativa parcial após refratariedade.
+- [x] Atribuir índices inteiros estáveis aos neurônios e percorrer lista ordenada no hot path.
+- [x] Substituir lookups por ID das correntes externas, espontâneas e agendadas por três buffers `DoubleArray` reutilizáveis, com crescimento geométrico.
+- [x] Resolver destinos de estímulos para índices no agendamento e agregar no buffer sem mapa por tick.
+- [x] Adicionar caminho indexado de geração espontânea, preservando a API pública e a sequência RNG seeded.
+- [x] Materializar a lista de spikes somente quando houver disparo.
+- [x] Adicionar testes de equivalência LIF/refratariedade, RNG e inclusão dinâmica de neurônios/buffers.
+- [ ] Executar testes core e globais no Fedora.
+- [ ] Executar `assembleDebug`.
+- [ ] Medir alocações/GC com Android Studio Profiler ou Perfetto.
+- [ ] Executar benchmark sustentado no Moto G06 e confirmar a meta de 0,50×.
+
+**Importante:** implementação enviada remotamente; nenhum teste Gradle, build Android ou benchmark foi executado nesta etapa. A meta de desempenho sustentado continua pendente. O usuário definiu esta como a última rodada de otimização antes de iniciar a implementação de plasticidade; expansão para 500 neurônios será avaliada posteriormente.
+
+
+### Validação Fedora e capturas finais da rodada de otimização — 2026-11-29
+
+O usuário sincronizou `perf/neural-step-hot-path` por fast-forward até `7deabbe` e confirmou:
+- [x] `./gradlew :core:domain:test :core:neural:test` — `BUILD SUCCESSFUL`.
+- [x] `./gradlew test` — `BUILD SUCCESSFUL`.
+- [x] `./gradlew assembleDebug` — `BUILD SUCCESSFUL`.
+
+Três capturas curtas no Moto G06 reportaram RTF de **0,38×**, **0,54×** e **0,97×**. O passo neural foi de 794,0 µs, 1.689,3 µs e 749,5 µs; a integração LIF foi de 720,9 µs, 1.612,6 µs e 688,9 µs, representando cerca de 90,8%, 95,5% e 91,9% do passo. A espera do scheduler variou entre 1.833,3 µs, 0,0 µs e 185,5 µs. Snapshot e coordenação também apresentaram variação.
+
+O usuário relatou percepção de regressão, com RTF frequentemente entre 0,40× e 0,55× e picos mais altos. Os dados são compatíveis com variabilidade entre capturas, mas não comprovam regressão: a amostra é curta e não controlada. A mediana observada é 0,54×, sem equivaler a desempenho sustentado. A meta de 0,50× sustentado permanece pendente; profiling de CPU/GC/temperatura e benchmark controlado ainda faltam.
+
+**Decisão de escopo:** manter encerrada a rodada de otimização conforme combinado. Não alterar novamente o hot path sem nova autorização explícita e evidência adicional. Próxima etapa de engenharia após fechar a avaliação: planejamento/implementação da plasticidade sináptica; expansão para 500 neurônios continua posterior.
+
+
+### Encerramento da rodada de otimização — 2026-11-29
+
+- [x] Testes `:core:domain:test :core:neural:test` passaram no Fedora.
+- [x] Suíte global `./gradlew test` passou no Fedora.
+- [x] APK debug `./gradlew assembleDebug` foi construída com sucesso.
+- [x] Três capturas curtas de desempenho no Moto G06 foram registradas em `docs/PERFORMANCE.md` e no relatório final.
+- [x] Rodada de otimização encerrada por decisão do usuário; PR #2 autorizada para merge na `main`.
+- [ ] Meta de 0,50× sustentado: não verificada nesta rodada; não é gate para iniciar plasticidade.
+- [ ] Profiling de GC/CPU/temperatura e benchmark controlado: adiados para futuras rodadas dedicadas de desempenho e estabilidade.
+
+**Próxima prioridade funcional:** projetar e implementar plasticidade sináptica. A expansão da rede será tratada em seguida, com validação específica de escala. Não inferir que os resultados atuais garantem desempenho em topologias maiores.

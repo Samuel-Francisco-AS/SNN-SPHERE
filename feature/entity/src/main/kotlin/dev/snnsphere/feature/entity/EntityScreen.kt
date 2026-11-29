@@ -137,6 +137,10 @@ fun EntityScreen(
             spikesPerSecond = dashboard.spikesPerSecond,
             realTimeFactor = dashboard.realTimeFactor,
         )
+        if (dashboard.performanceProfile.enabled) {
+            Spacer(Modifier.height(12.dp))
+            PerformanceProfilePanel(dashboard.performanceProfile)
+        }
 
         dashboard.failureMessage?.let { failure ->
             Spacer(Modifier.height(10.dp))
@@ -283,6 +287,59 @@ private fun MetricsPanel(
             MetricCell("TICK", tick.toString())
             MetricCell("DISPAROS / s", String.format(Locale.US, "%.1f", spikesPerSecond))
             MetricCell("TEMPO REAL", String.format(Locale.US, "%.2f×", realTimeFactor))
+        }
+    }
+}
+
+@Composable
+private fun PerformanceProfilePanel(profile: dev.snnsphere.domain.SimulationPerformanceProfile) {
+    val rows = listOf(
+        "Passo neural total" to profile.totalStepNanos,
+        "Integração dos neurônios" to profile.neuronIntegrationNanos,
+        "Entrega/ativação" to profile.deliveryAndActivationNanos,
+        "Geração espontânea" to profile.spontaneousGenerationNanos,
+        "Agregação de estímulos" to profile.stimulusAggregationNanos,
+        "Decaimento sináptico" to profile.synapseDecayNanos,
+        "Limpeza de estímulos" to profile.cleanupNanos,
+        "Espera do scheduler" to profile.schedulerWaitNanos,
+        "Construção do snapshot" to profile.snapshotBuildNanos,
+        "Não atribuído / coordenação" to profile.unattributedNanos,
+    )
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF0A1018),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1B2939)),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "PROFILING • MÉDIA POR TICK",
+                color = Color(0xFF65C8E8),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+            )
+            Spacer(Modifier.height(9.dp))
+            rows.forEach { (label, nanos) ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(label, color = Color(0xFF91A2B7), fontSize = 10.sp)
+                    Text(
+                        String.format(Locale.US, "%.1f µs", nanos / 1_000.0),
+                        color = Color(0xFFEAF2FC),
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Medium,
+                    )
+                }
+            }
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "Instrumentação ativa nesta build de depuração; valores são estimativas por janela.",
+                color = Color(0xFF60738A),
+                fontSize = 9.sp,
+            )
         }
     }
 }

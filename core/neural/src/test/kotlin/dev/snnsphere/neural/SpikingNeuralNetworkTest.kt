@@ -180,4 +180,233 @@ class SpikingNeuralNetworkTest {
         assertTrue(third < second, "The current must stop after the configured second step.")
     }
 
+
+    @Test
+    fun advanceStepMatchesPublicStepWithoutRequiringIntermediateSnapshot() {
+        fun createNetwork() = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "connection",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 10.0,
+                    delaySteps = 1,
+                ),
+            )
+        }
+
+        val publicNetwork = createNetwork()
+        val hotPathNetwork = createNetwork()
+
+        repeat(5) {
+            val publicSnapshot = publicNetwork.step()
+            val hotPathSpikes = hotPathNetwork.advanceStep()
+
+            assertEquals(publicSnapshot.spikesThisStep, hotPathSpikes)
+            assertEquals(publicSnapshot.tick, hotPathNetwork.tick)
+            assertEquals(publicSnapshot.neurons, hotPathNetwork.snapshot().neurons)
+        }
+    }
+
+
+    @Test
+    fun synapticCurrentUsesPrecomputedExponentialDecayFactor() {
+        val deltaTimeMs = 1.0
+        val decayTimeConstantMs = 3.0
+        val synapticWeightNanoAmps = 2.0
+        val membraneTimeConstantMs = 1.0
+        val membraneDecay = kotlin.math.exp(-deltaTimeMs / membraneTimeConstantMs)
+        val synapticDecay = kotlin.math.exp(-deltaTimeMs / decayTimeConstantMs)
+        val network = SpikingNeuralNetwork(deltaTimeMs = deltaTimeMs).apply {
+            // Ensure a single deterministic source spike at the first tick.
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
+            addNeuron(
+                LifNeuron(
+                    "target",
+                    parameters = NeuronParameters(
+                        thresholdPotentialMv = 100.0,
+                        membraneTimeConstantMs = membraneTimeConstantMs,
+                        membraneResistanceMegaOhms = 1.0,
+                    ),
+                ),
+            )
+            addSynapse(
+                Synapse(
+                    id = "decay-check",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = synapticWeightNanoAmps,
+                    decayTimeConstantMs = decayTimeConstantMs,
+                ),
+            )
+        }
+
+        network.step() // Source emits; delivery is scheduled for the next tick.
+        val firstDelivery = network.step().neurons.single { it.neuronId == "target" }
+        val expectedAfterFirstDelivery = -70.0 +
+            synapticWeightNanoAmps * (1.0 - membraneDecay)
+        assertEquals(expectedAfterFirstDelivery, firstDelivery.membranePotentialMv, 1e-10)
+
+        // No new source spike arrives on this tick; only the prior trace remains,
+        // multiplied by the precomputed exponential decay factor.
+        val secondDelivery = network.step().neurons.single { it.neuronId == "target" }
+        val decayedCurrent = synapticWeightNanoAmps * synapticDecay
+        val expectedAfterDecay = -70.0 +
+            (expectedAfterFirstDelivery + 70.0 - decayedCurrent) * membraneDecay +
+            decayedCurrent
+        assertEquals(expectedAfterDecay, secondDelivery.membranePotentialMv, 1e-10)
+    }
+
+    @Test
+    fun allocationLightLifAdvanceMatchesPublicStepAcrossRefractoryTransitions() {
+        val parameters = NeuronParameters(
+            thresholdPotentialMv = -60.0,
+            membraneTimeConstantMs = 2.0,
+            membraneResistanceMegaOhms = 10.0,
+            refractoryPeriodMs = 1.5,
+        )
+        val publicNeuron = LifNeuron("public", parameters)
+        val hotPathNeuron = LifNeuron("hot-path", parameters)
+        val inputs = listOf(2.0, 2.0, 2.0, 0.0, 0.0, 2.0, 2.0)
+
+        inputs.forEach { current ->
+            val publicResult = publicNeuron.step(1.0, current)
+            val hotPathSpike = hotPathNeuron.advanceAndReportSpike(1.0, current)
+
+            assertEquals(publicResult.spikeEmitted, hotPathSpike)
+            assertEquals(publicNeuron.membranePotentialMv, hotPathNeuron.membranePotentialMv)
+            assertEquals(publicNeuron.refractoryRemainingMs, hotPathNeuron.refractoryRemainingMs)
+            assertEquals(publicNeuron.hasFired, hotPathNeuron.hasFired)
+        }
+    }
+
+    @Test
+    fun profilingCollectsNonNegativePhaseDurations() {
+        val network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) }
+        val profile = NeuralStepProfile()
+
+        network.advanceStep(profile = profile)
+
+        assertTrue(profile.deliveryAndActivationNanos >= 0L)
+        assertTrue(profile.spontaneousGenerationNanos >= 0L)
+        assertTrue(profile.stimulusAggregationNanos >= 0L)
+        assertTrue(profile.neuronIntegrationNanos >= 0L)
+        assertTrue(profile.synapseDecayNanos >= 0L)
+        assertTrue(profile.cleanupNanos >= 0L)
+    }
+
+
+    @Test
+    fun indexedSynapseBuffersGrowAndSupportSynapsesAddedDuringSimulation() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(
+            LifNeuron(
+                "source",
+                parameters = NeuronParameters(
+                    thresholdPotentialMv = -69.0,
+                    membraneTimeConstantMs = 20.0,
+                    membraneResistanceMegaOhms = 10.0,
+                ),
+            ),
+        )
+        network.addNeuron(
+            LifNeuron(
+                "target",
+                parameters = NeuronParameters(
+                    thresholdPotentialMv = 1_000.0,
+                    membraneTimeConstantMs = 20.0,
+                    membraneResistanceMegaOhms = 10.0,
+                ),
+            ),
+        )
+
+        network.step()
+        repeat(40) { index ->
+            network.addSynapse(
+                Synapse(
+                    id = "dynamic-$index",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 10.0,
+                    delaySteps = 1,
+                    decayTimeConstantMs = 5.0,
+                ),
+            )
+        }
+        assertEquals(40, network.synapseCount)
+
+        val sourceStep = network.step(mapOf("source" to 100.0))
+        assertTrue(sourceStep.spikesThisStep.any { it.neuronId == "source" })
+
+        val targetStep = network.step()
+        val actualPotential = targetStep.neurons.single { it.neuronId == "target" }
+            .membranePotentialMv
+        val membraneDecay = kotlin.math.exp(-1.0 / 20.0)
+        val expectedPotential = -70.0 + 400.0 * 10.0 * (1.0 - membraneDecay)
+
+        assertEquals(expectedPotential, actualPotential, 1e-9)
+    }
+
+
+    @Test
+    fun indexedCurrentBuffersSupportNeuronsAddedDuringSimulation() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("initial"))
+        network.step()
+
+        repeat(20) { index ->
+            network.addNeuron(LifNeuron("late-$index"))
+        }
+        network.scheduleStimulus(
+            ExternalStimulus(
+                id = "late-target",
+                targetNeuronIds = setOf("late-19"),
+                currentNanoAmps = 1.0,
+                startTick = network.tick,
+            ),
+        )
+
+        val result = network.step(mapOf("late-19" to 0.5))
+        val target = result.neurons.single { it.neuronId == "late-19" }
+        val expected = -55.0 + (-70.0 - -55.0) * kotlin.math.exp(-1.0 / 20.0)
+
+        assertEquals(expected, target.membranePotentialMv, 1e-10)
+        assertEquals(-70.0, result.neurons.single { it.neuronId == "initial" }.membranePotentialMv)
+    }
+
+    @Test
+    fun indexedSpontaneousGenerationMatchesPublicSeededMapApi() {
+        val neuronIds = (0 until 200).map { "neuron-$it" }
+        val publicGenerator = SpontaneousActivityGenerator(
+            seed = 8128L,
+            eventRateHz = 500.0,
+            pulseCurrentNanoAmps = 17.0,
+        )
+        val indexedGenerator = SpontaneousActivityGenerator(
+            seed = 8128L,
+            eventRateHz = 500.0,
+            pulseCurrentNanoAmps = 17.0,
+        )
+        val buffer = DoubleArray(neuronIds.size)
+
+        repeat(12) {
+            val expected = publicGenerator.generate(neuronIds, deltaTimeMs = 1.0)
+            buffer.fill(0.0)
+            indexedGenerator.generateInto(
+                neuronIds = neuronIds,
+                deltaTimeMs = 1.0,
+                destination = buffer,
+            )
+
+            neuronIds.forEachIndexed { index, neuronId ->
+                assertEquals(expected[neuronId] ?: 0.0, buffer[index])
+            }
+        }
+    }
+
 }

@@ -30,7 +30,7 @@ enum class SimulationStatus {
 
 /** Runtime pacing and observation policy. */
 data class SimulationSchedulerConfig(
-    /** Wall-clock delay between completed simulation steps. */
+    /** Minimum wall-clock interval between simulation-step start deadlines. */
     val stepIntervalMs: Long = 1L,
     /** Publish the latest snapshot and aggregated metrics after this many steps. */
     val observationIntervalSteps: Int = 10,
@@ -38,6 +38,8 @@ data class SimulationSchedulerConfig(
     val spikeBatchBufferCapacity: Int = 64,
     /** Maximum number of pending commands before producers experience backpressure. */
     val commandBufferCapacity: Int = 256,
+    /** Detailed timing collection; disabled by default to avoid measurement overhead. */
+    val profilingEnabled: Boolean = false,
 ) {
     init {
         require(stepIntervalMs >= 1L) { "Step interval must be at least one millisecond." }
@@ -59,6 +61,16 @@ data class SimulationMetrics(
     val spikesPerSecond: Double,
     /** Simulated milliseconds divided by elapsed wall-clock milliseconds. */
     val realTimeFactor: Double,
+    val profilingEnabled: Boolean = false,
+    val averageDeliveryAndActivationNanos: Long = 0L,
+    val averageSpontaneousGenerationNanos: Long = 0L,
+    val averageStimulusAggregationNanos: Long = 0L,
+    val averageNeuronIntegrationNanos: Long = 0L,
+    val averageSynapseDecayNanos: Long = 0L,
+    val averageCleanupNanos: Long = 0L,
+    val averageSchedulerWaitNanos: Long = 0L,
+    val averageSnapshotBuildNanos: Long = 0L,
+    val averageUnattributedNanos: Long = 0L,
 )
 
 /** Consistent snapshot/metrics pair published to observers. */
@@ -124,6 +136,7 @@ class SimulationScheduler(
         spikesInWindow = 0,
         spikesPerSecond = 0.0,
         realTimeFactor = 0.0,
+        profilingEnabled = config.profilingEnabled,
     )
     private val mutableMetrics = MutableStateFlow(initialMetrics)
     val metrics: StateFlow<SimulationMetrics> = mutableMetrics.asStateFlow()
@@ -225,13 +238,25 @@ class SimulationScheduler(
 
     private suspend fun runActor() {
         var running = false
+        val stepIntervalNanos = config.stepIntervalMs * 1_000_000L
+        var nextStepDeadlineNanos = 0L
         var pendingCurrents: MutableMap<String, Double> = linkedMapOf()
         var windowStartedAtNanos = System.nanoTime()
         var windowStepCount = 0
         var windowSpikeCount = 0
         var totalStepDurationNanos = 0L
         var maximumStepDurationNanos = 0L
+        val stepProfile = if (config.profilingEnabled) NeuralStepProfile() else null
+        var deliveryAndActivationNanos = 0L
+        var spontaneousGenerationNanos = 0L
+        var stimulusAggregationNanos = 0L
+        var neuronIntegrationNanos = 0L
+        var synapseDecayNanos = 0L
+        var cleanupNanos = 0L
+        var schedulerWaitNanos = 0L
+        var snapshotBuildNanos = 0L
         val windowSpikeEvents = mutableListOf<SpikeEvent>()
+        var lastStepSpikes: List<SpikeEvent> = emptyList()
 
         fun mergeCurrents(currents: Map<String, Double>): String? {
             val unknownNeuron = currents.keys.firstOrNull { !network.containsNeuron(it) }
@@ -251,10 +276,15 @@ class SimulationScheduler(
 
         fun publishWindow() {
             if (windowStepCount == 0) return
+            val simulationDurationMs = windowStepCount * network.deltaTimeMs
+            val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
+            val nextSnapshot = network.snapshot(lastStepSpikes)
+            if (config.profilingEnabled) snapshotBuildNanos += System.nanoTime() - snapshotStartedAt
             val now = System.nanoTime()
             val elapsedNanos = max(1L, now - windowStartedAtNanos)
             val elapsedMs = elapsedNanos / 1_000_000.0
-            val simulationDurationMs = windowStepCount * network.deltaTimeMs
+            val divisor = max(1, windowStepCount)
+            val unattributedNanos = max(0L, elapsedNanos - totalStepDurationNanos - schedulerWaitNanos - snapshotBuildNanos)
             val nextMetrics = SimulationMetrics(
                 tick = network.tick,
                 simulationTimeMs = network.tick * network.deltaTimeMs,
@@ -265,18 +295,36 @@ class SimulationScheduler(
                 spikesInWindow = windowSpikeCount,
                 spikesPerSecond = windowSpikeCount / (elapsedNanos / 1_000_000_000.0),
                 realTimeFactor = simulationDurationMs / elapsedMs,
+                profilingEnabled = config.profilingEnabled,
+                averageDeliveryAndActivationNanos = if (config.profilingEnabled) deliveryAndActivationNanos / divisor else 0L,
+                averageSpontaneousGenerationNanos = if (config.profilingEnabled) spontaneousGenerationNanos / divisor else 0L,
+                averageStimulusAggregationNanos = if (config.profilingEnabled) stimulusAggregationNanos / divisor else 0L,
+                averageNeuronIntegrationNanos = if (config.profilingEnabled) neuronIntegrationNanos / divisor else 0L,
+                averageSynapseDecayNanos = if (config.profilingEnabled) synapseDecayNanos / divisor else 0L,
+                averageCleanupNanos = if (config.profilingEnabled) cleanupNanos / divisor else 0L,
+                averageSchedulerWaitNanos = if (config.profilingEnabled) schedulerWaitNanos / divisor else 0L,
+                averageSnapshotBuildNanos = if (config.profilingEnabled) snapshotBuildNanos / divisor else 0L,
+                averageUnattributedNanos = if (config.profilingEnabled) unattributedNanos / divisor else 0L,
             )
             mutableMetrics.value = nextMetrics
-            mutableFrames.value = SimulationFrame(network.snapshot(), nextMetrics)
+            mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics)
             if (windowSpikeEvents.isNotEmpty()) {
                 mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
             }
             windowSpikeEvents.clear()
-            windowStartedAtNanos = now
+            windowStartedAtNanos = System.nanoTime()
             windowStepCount = 0
             windowSpikeCount = 0
             totalStepDurationNanos = 0L
             maximumStepDurationNanos = 0L
+            deliveryAndActivationNanos = 0L
+            spontaneousGenerationNanos = 0L
+            stimulusAggregationNanos = 0L
+            neuronIntegrationNanos = 0L
+            synapseDecayNanos = 0L
+            cleanupNanos = 0L
+            schedulerWaitNanos = 0L
+            snapshotBuildNanos = 0L
         }
 
         try {
@@ -291,6 +339,7 @@ class SimulationScheduler(
                             } else {
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
+                                nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
                                 mutableStatus.value = SimulationStatus.RUNNING
                                 command.reply.complete(Unit)
                             }
@@ -304,6 +353,7 @@ class SimulationScheduler(
                             } else {
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
+                                nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
                                 mutableStatus.value = SimulationStatus.RUNNING
                                 command.reply.complete(Unit)
                             }
@@ -369,7 +419,27 @@ class SimulationScheduler(
                         }
                     }
                 } else {
-                    val command = withTimeoutOrNull(config.stepIntervalMs) { commands.receive() }
+                    val nowNanos = System.nanoTime()
+                    val remainingNanos = nextStepDeadlineNanos - nowNanos
+                    val waitStartedAt = if (config.profilingEnabled && remainingNanos > 0L) {
+                        System.nanoTime()
+                    } else {
+                        0L
+                    }
+                    val command = if (remainingNanos > 0L) {
+                        // withTimeoutOrNull uses millisecond precision; round up so we never
+                        // intentionally wake before the monotonic deadline.
+                        val waitMillis = max(1L, (remainingNanos + 999_999L) / 1_000_000L)
+                        withTimeoutOrNull(waitMillis) { commands.receive() }
+                    } else {
+                        // Once overdue, service an already queued command first; otherwise
+                        // run one tick immediately. The next deadline is rebased from that
+                        // tick's actual start, preventing catch-up bursts.
+                        commands.tryReceive().getOrNull()
+                    }
+                    if (config.profilingEnabled && waitStartedAt != 0L) {
+                        schedulerWaitNanos += System.nanoTime() - waitStartedAt
+                    }
                     if (command != null) {
                         when (command) {
                             is Command.Start -> command.reply.completeExceptionally(
@@ -429,15 +499,26 @@ class SimulationScheduler(
                     } else {
                         val currentsForStep = pendingCurrents.toMap()
                         pendingCurrents.clear()
+                        stepProfile?.reset()
                         val startedAt = System.nanoTime()
-                        val snapshot = network.step(currentsForStep)
+                        val spikes = network.advanceStep(currentsForStep, stepProfile)
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
+                        nextStepDeadlineNanos = startedAt + stepIntervalNanos
+                        if (stepProfile != null) {
+                            deliveryAndActivationNanos += stepProfile.deliveryAndActivationNanos
+                            spontaneousGenerationNanos += stepProfile.spontaneousGenerationNanos
+                            stimulusAggregationNanos += stepProfile.stimulusAggregationNanos
+                            neuronIntegrationNanos += stepProfile.neuronIntegrationNanos
+                            synapseDecayNanos += stepProfile.synapseDecayNanos
+                            cleanupNanos += stepProfile.cleanupNanos
+                        }
 
                         windowStepCount += 1
-                        windowSpikeCount += snapshot.spikesThisStep.size
+                        windowSpikeCount += spikes.size
                         totalStepDurationNanos += durationNanos
                         maximumStepDurationNanos = max(maximumStepDurationNanos, durationNanos)
-                        windowSpikeEvents += snapshot.spikesThisStep
+                        lastStepSpikes = spikes
+                        windowSpikeEvents += spikes
 
                         if (windowStepCount >= config.observationIntervalSteps) {
                             publishWindow()

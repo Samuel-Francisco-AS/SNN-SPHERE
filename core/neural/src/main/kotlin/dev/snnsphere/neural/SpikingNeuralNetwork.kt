@@ -19,18 +19,35 @@ class SpikingNeuralNetwork(
     private data class NeuronNode(
         val neuron: LifNeuron,
         val baselineCurrentNanoAmps: Double,
+        val fullStepDecayFactor: Double,
+        val outgoingSynapseIndices: MutableList<Int> = mutableListOf(),
+        val incomingSynapseIndices: MutableList<Int> = mutableListOf(),
     )
 
-    private data class PendingDelivery(val synapseId: String)
+    private data class PendingDelivery(val synapseIndex: Int)
+
+    private data class IndexedStimulus(
+        val targetNeuronIndices: IntArray,
+        val currentNanoAmps: Double,
+        val endTickExclusive: Long,
+    )
 
     private val neurons = linkedMapOf<String, NeuronNode>()
-    private val synapses = linkedMapOf<String, Synapse>()
-    private val outgoingSynapses = mutableMapOf<String, MutableList<Synapse>>()
-    private val incomingSynapses = mutableMapOf<String, MutableList<Synapse>>()
-    private val synapticCurrents = mutableMapOf<String, Double>()
+    private val neuronIndicesById = mutableMapOf<String, Int>()
+    private val neuronNodes = mutableListOf<NeuronNode>()
+    private val neuronIdsInOrder = mutableListOf<String>()
+    private var externalCurrentBuffer = DoubleArray(16)
+    private var spontaneousCurrentBuffer = DoubleArray(16)
+    private var scheduledCurrentBuffer = DoubleArray(16)
+
+    // String IDs remain at API boundaries; the simulation hot path uses stable integer indices.
+    private val synapseIds = mutableSetOf<String>()
+    private val synapsesByIndex = mutableListOf<Synapse>()
+    private var synapticCurrents = DoubleArray(16)
+    private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
-    private val scheduledStimuli = sortedMapOf<Long, MutableList<ExternalStimulus>>()
-    private val activeStimuli = mutableListOf<ExternalStimulus>()
+    private val scheduledStimuli = sortedMapOf<Long, MutableList<IndexedStimulus>>()
+    private val activeStimuli = mutableListOf<IndexedStimulus>()
     private val stimulusIds = mutableSetOf<String>()
 
     var tick: Long = 0L
@@ -42,8 +59,8 @@ class SpikingNeuralNetwork(
         }
     }
 
-    val neuronCount: Int get() = neurons.size
-    val synapseCount: Int get() = synapses.size
+    val neuronCount: Int get() = neuronNodes.size
+    val synapseCount: Int get() = synapsesByIndex.size
 
     /** Returns whether this network contains the given neuron id. */
     fun containsNeuron(neuronId: String): Boolean = neurons.containsKey(neuronId)
@@ -53,11 +70,22 @@ class SpikingNeuralNetwork(
         require(!neurons.containsKey(neuron.id)) {
             "A neuron with id '${neuron.id}' already exists."
         }
-        neurons[neuron.id] = NeuronNode(neuron, baselineCurrentNanoAmps)
+
+        val neuronIndex = neuronNodes.size
+        ensureNeuronCapacity(neuronIndex + 1)
+        val node = NeuronNode(
+            neuron = neuron,
+            baselineCurrentNanoAmps = baselineCurrentNanoAmps,
+            fullStepDecayFactor = exp(-deltaTimeMs / neuron.parameters.membraneTimeConstantMs),
+        )
+        neurons[neuron.id] = node
+        neuronIndicesById[neuron.id] = neuronIndex
+        neuronNodes += node
+        neuronIdsInOrder += neuron.id
     }
 
     fun addSynapse(synapse: Synapse) {
-        require(!synapses.containsKey(synapse.id)) {
+        require(synapse.id !in synapseIds) {
             "A synapse with id '${synapse.id}' already exists."
         }
         require(neurons.containsKey(synapse.sourceNeuronId)) {
@@ -67,10 +95,14 @@ class SpikingNeuralNetwork(
             "Unknown target neuron '${synapse.targetNeuronId}'."
         }
 
-        synapses[synapse.id] = synapse
-        outgoingSynapses.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapse)
-        incomingSynapses.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapse)
-        synapticCurrents[synapse.id] = 0.0
+        val synapseIndex = synapsesByIndex.size
+        ensureSynapseCapacity(synapseIndex + 1)
+        synapseIds += synapse.id
+        synapsesByIndex += synapse
+        neurons.getValue(synapse.sourceNeuronId).outgoingSynapseIndices += synapseIndex
+        neurons.getValue(synapse.targetNeuronId).incomingSynapseIndices += synapseIndex
+        synapticCurrents[synapseIndex] = 0.0
+        synapticDecayFactors[synapseIndex] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
     }
 
     /** Schedules a stimulus. Its first active tick cannot be earlier than the current tick. */
@@ -78,15 +110,25 @@ class SpikingNeuralNetwork(
         require(stimulus.startTick >= tick) {
             "Stimulus cannot be scheduled in the past (current tick: $tick)."
         }
+        val targetIndices = IntArray(stimulus.targetNeuronIds.size)
+        var targetPosition = 0
         stimulus.targetNeuronIds.forEach { neuronId ->
-            require(neurons.containsKey(neuronId)) {
+            val neuronIndex = neuronIndicesById[neuronId]
+            require(neuronIndex != null) {
                 "Unknown target neuron '$neuronId' in stimulus '${stimulus.id}'."
             }
+            targetIndices[targetPosition++] = neuronIndex
         }
         require(stimulusIds.add(stimulus.id)) {
             "A stimulus with id '${stimulus.id}' has already been scheduled."
         }
-        scheduledStimuli.getOrPut(stimulus.startTick) { mutableListOf() }.add(stimulus)
+        scheduledStimuli.getOrPut(stimulus.startTick) { mutableListOf() }.add(
+            IndexedStimulus(
+                targetNeuronIndices = targetIndices,
+                currentNanoAmps = stimulus.currentNanoAmps,
+                endTickExclusive = stimulus.endTickExclusive,
+            ),
+        )
     }
 
     /**
@@ -96,64 +138,122 @@ class SpikingNeuralNetwork(
     fun step(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
     ): NetworkSnapshot {
+        val spikes = advanceStep(externalCurrentsNanoAmps)
+        return snapshot(spikes)
+    }
+
+    /**
+     * Advances the network without materializing a full neuron snapshot.
+     * The scheduler uses this hot-path API and publishes snapshots only at observation
+     * boundaries. The public [step] method retains its complete snapshot contract.
+     */
+    internal fun advanceStep(
+        externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
+        profile: NeuralStepProfile? = null,
+    ): List<SpikeEvent> {
+        val neuronCount = neuronNodes.size
+        externalCurrentBuffer.fill(0.0, 0, neuronCount)
+        spontaneousCurrentBuffer.fill(0.0, 0, neuronCount)
+        scheduledCurrentBuffer.fill(0.0, 0, neuronCount)
+
         externalCurrentsNanoAmps.forEach { (neuronId, current) ->
-            require(neurons.containsKey(neuronId)) {
+            val neuronIndex = neuronIndicesById[neuronId]
+            require(neuronIndex != null) {
                 "Unknown neuron '$neuronId' in external input."
             }
             require(current.isFinite()) {
                 "External current for '$neuronId' must be finite."
             }
+            externalCurrentBuffer[neuronIndex] = current
         }
 
+        var phaseStartedAt = if (profile != null) System.nanoTime() else 0L
         deliverArrivalsForCurrentTick()
         activateStimuliForCurrentTick()
+        if (profile != null) {
+            profile.deliveryAndActivationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
 
-        val spontaneousCurrents = spontaneousActivityGenerator?.generate(
-            neuronIds = neurons.keys,
+        spontaneousActivityGenerator?.generateInto(
+            neuronIds = neuronIdsInOrder,
             deltaTimeMs = deltaTimeMs,
-        ).orEmpty()
-        val scheduledCurrents = aggregateStimulusCurrents()
-        val spikes = mutableListOf<SpikeEvent>()
+            destination = spontaneousCurrentBuffer,
+        )
+        if (profile != null) {
+            profile.spontaneousGenerationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
+        aggregateStimulusCurrents()
+        if (profile != null) {
+            profile.stimulusAggregationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
+
+        var spikes: MutableList<SpikeEvent>? = null
         val nextTick = tick + 1L
         val currentTimeMs = tick * deltaTimeMs
 
-        neurons.values.forEach { node ->
+        for (nodeIndex in 0 until neuronCount) {
+            val node = neuronNodes[nodeIndex]
             val neuron = node.neuron
-            val synapticCurrent = incomingSynapses[neuron.id].orEmpty()
-                .sumOf { synapticCurrents.getValue(it.id) }
+            var synapticCurrent = 0.0
+            for (incomingPosition in node.incomingSynapseIndices.indices) {
+                val synapseIndex = node.incomingSynapseIndices[incomingPosition]
+                synapticCurrent += synapticCurrents[synapseIndex]
+            }
             val totalCurrent = node.baselineCurrentNanoAmps +
-                (externalCurrentsNanoAmps[neuron.id] ?: 0.0) +
-                (spontaneousCurrents[neuron.id] ?: 0.0) +
-                (scheduledCurrents[neuron.id] ?: 0.0) +
+                externalCurrentBuffer[nodeIndex] +
+                spontaneousCurrentBuffer[nodeIndex] +
+                scheduledCurrentBuffer[nodeIndex] +
                 synapticCurrent
 
-            val result = neuron.step(deltaTimeMs, totalCurrent)
-            if (result.spikeEmitted) {
-                spikes += SpikeEvent(
+            val spikeEmitted = neuron.advanceAndReportSpikeWithPrecomputedDecay(
+                deltaTimeMs = deltaTimeMs,
+                inputCurrentNanoAmps = totalCurrent,
+                fullStepDecayFactor = node.fullStepDecayFactor,
+            )
+            if (spikeEmitted) {
+                val spikeList = spikes ?: mutableListOf<SpikeEvent>().also { spikes = it }
+                spikeList += SpikeEvent(
                     neuronId = neuron.id,
                     simulationTimeMs = currentTimeMs + deltaTimeMs,
                     tick = nextTick,
                 )
-                outgoingSynapses[neuron.id].orEmpty().forEach { synapse ->
+                for (outgoingPosition in node.outgoingSynapseIndices.indices) {
+                    val synapseIndex = node.outgoingSynapseIndices[outgoingPosition]
+                    val synapse = synapsesByIndex[synapseIndex]
                     val deliveryTick = nextTick + synapse.delaySteps - 1L
                     pendingDeliveries.getOrPut(deliveryTick) { mutableListOf() }
-                        .add(PendingDelivery(synapse.id))
+                        .add(PendingDelivery(synapseIndex))
                 }
             }
         }
 
+        if (profile != null) {
+            profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         decaySynapticCurrents()
+        if (profile != null) {
+            profile.synapseDecayNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         activeStimuli.removeAll { it.endTickExclusive <= nextTick }
+        if (profile != null) profile.cleanupNanos += System.nanoTime() - phaseStartedAt
         tick = nextTick
-        return snapshot(spikes)
+        return spikes ?: emptyList()
     }
 
     fun snapshot(): NetworkSnapshot = snapshot(emptyList())
 
     /** Resets neural state, queues, stimuli and simulation time; RNG sequence is not rewound. */
     fun reset() {
-        neurons.values.forEach { it.neuron.reset() }
-        synapses.keys.forEach { synapticCurrents[it] = 0.0 }
+        neuronNodes.forEach { it.neuron.reset() }
+        synapticCurrents.fill(0.0, 0, synapsesByIndex.size)
+        externalCurrentBuffer.fill(0.0, 0, neuronNodes.size)
+        spontaneousCurrentBuffer.fill(0.0, 0, neuronNodes.size)
+        scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         pendingDeliveries.clear()
         scheduledStimuli.clear()
         activeStimuli.clear()
@@ -164,9 +264,9 @@ class SpikingNeuralNetwork(
     private fun deliverArrivalsForCurrentTick() {
         val arrivals = pendingDeliveries.remove(tick).orEmpty()
         arrivals.forEach { delivery ->
-            val synapse = synapses.getValue(delivery.synapseId)
-            synapticCurrents[synapse.id] =
-                synapticCurrents.getValue(synapse.id) + synapse.signedWeightNanoAmps
+            val synapseIndex = delivery.synapseIndex
+            synapticCurrents[synapseIndex] +=
+                synapsesByIndex[synapseIndex].signedWeightNanoAmps
         }
     }
 
@@ -174,29 +274,47 @@ class SpikingNeuralNetwork(
         activeStimuli += scheduledStimuli.remove(tick).orEmpty()
     }
 
-    private fun aggregateStimulusCurrents(): Map<String, Double> = buildMap {
+    private fun aggregateStimulusCurrents() {
         activeStimuli.forEach { stimulus ->
-            stimulus.targetNeuronIds.forEach { neuronId ->
-                val combined = (get(neuronId) ?: 0.0) + stimulus.currentNanoAmps
+            stimulus.targetNeuronIndices.forEach { neuronIndex ->
+                val combined = scheduledCurrentBuffer[neuronIndex] + stimulus.currentNanoAmps
                 require(combined.isFinite()) {
-                    "Combined scheduled stimulus current for '$neuronId' is not finite."
+                    "Combined scheduled stimulus current for '${neuronIdsInOrder[neuronIndex]}' is not finite."
                 }
-                put(neuronId, combined)
+                scheduledCurrentBuffer[neuronIndex] = combined
             }
         }
     }
 
     private fun decaySynapticCurrents() {
-        synapses.values.forEach { synapse ->
-            val decay = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
-            synapticCurrents[synapse.id] = synapticCurrents.getValue(synapse.id) * decay
+        for (synapseIndex in synapsesByIndex.indices) {
+            synapticCurrents[synapseIndex] *= synapticDecayFactors[synapseIndex]
         }
     }
 
-    private fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
+    /** Grows primitive neuron buffers geometrically; additions stay outside the tick hot path. */
+    private fun ensureNeuronCapacity(requiredCapacity: Int) {
+        if (requiredCapacity <= externalCurrentBuffer.size) return
+        var newCapacity = externalCurrentBuffer.size.coerceAtLeast(1)
+        while (newCapacity < requiredCapacity) newCapacity *= 2
+        externalCurrentBuffer = externalCurrentBuffer.copyOf(newCapacity)
+        spontaneousCurrentBuffer = spontaneousCurrentBuffer.copyOf(newCapacity)
+        scheduledCurrentBuffer = scheduledCurrentBuffer.copyOf(newCapacity)
+    }
+
+    /** Grows primitive synapse buffers geometrically; additions stay outside the tick hot path. */
+    private fun ensureSynapseCapacity(requiredCapacity: Int) {
+        if (requiredCapacity <= synapticCurrents.size) return
+        var newCapacity = synapticCurrents.size.coerceAtLeast(1)
+        while (newCapacity < requiredCapacity) newCapacity *= 2
+        synapticCurrents = synapticCurrents.copyOf(newCapacity)
+        synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
+    }
+
+    internal fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
         tick = tick,
         simulationTimeMs = tick * deltaTimeMs,
-        neurons = neurons.values.map { it.neuron.snapshot() },
+        neurons = neuronNodes.map { it.neuron.snapshot() },
         spikesThisStep = spikes.toList(),
     )
 }

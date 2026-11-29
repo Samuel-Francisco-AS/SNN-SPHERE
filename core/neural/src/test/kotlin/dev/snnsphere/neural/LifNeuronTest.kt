@@ -98,4 +98,33 @@ class LifNeuronTest {
             NeuronParameters(membraneTimeConstantMs = 0.0)
         }
     }
+
+    @Test
+    fun precomputedFullStepDecayMatchesExactIntegrationAcrossRefractoryTransitions() {
+        val parameters = NeuronParameters(
+            thresholdPotentialMv = -60.0,
+            membraneTimeConstantMs = 2.0,
+            membraneResistanceMegaOhms = 10.0,
+            refractoryPeriodMs = 1.5,
+        )
+        val exactNeuron = LifNeuron("exact", parameters)
+        val cachedNeuron = LifNeuron("cached", parameters)
+        val fullStepDecay = exp(-1.0 / parameters.membraneTimeConstantMs)
+        val inputs = listOf(2.0, 2.0, 2.0, 2.0, 2.0, 0.0, 2.0, 2.0)
+
+        inputs.forEach { current ->
+            val exactSpike = exactNeuron.advanceAndReportSpike(1.0, current)
+            val cachedSpike = cachedNeuron.advanceAndReportSpikeWithPrecomputedDecay(
+                deltaTimeMs = 1.0,
+                inputCurrentNanoAmps = current,
+                fullStepDecayFactor = fullStepDecay,
+            )
+
+            assertEquals(exactSpike, cachedSpike)
+            assertEquals(exactNeuron.membranePotentialMv, cachedNeuron.membranePotentialMv)
+            assertEquals(exactNeuron.refractoryRemainingMs, cachedNeuron.refractoryRemainingMs)
+            assertEquals(exactNeuron.hasFired, cachedNeuron.hasFired)
+        }
+    }
+
 }
