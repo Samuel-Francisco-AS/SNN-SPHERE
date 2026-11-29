@@ -157,8 +157,11 @@ class NeuralSimulationService : Service() {
             try {
                 scheduler.stop()
             } finally {
-                scheduler.close()
-                onStopped()
+                try {
+                    scheduler.close()
+                } finally {
+                    onStopped()
+                }
             }
         }
 
