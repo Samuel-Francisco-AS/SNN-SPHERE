@@ -27,7 +27,7 @@
 | Renderização 3D | Avaliar SceneView/Filament | Gate técnico antes de fixar |
 | CI | GitHub Actions | Build, testes, lint |
 
-As versões exatas serão fixadas no Version Catalog durante a primeira implementação, após verificar compatibilidade de AGP, Kotlin, Compose, JDK e SDK. Não usar versões flutuantes.
+As versões iniciais de AGP, Kotlin, Compose BOM, Lifecycle e Coroutines estão centralizadas no Version Catalog. A compatibilidade efetiva ainda precisa ser confirmada no gate de build final; não foi executado build nesta etapa.
 
 ## 3. Módulos propostos
 
@@ -35,12 +35,11 @@ As versões exatas serão fixadas no Version Catalog durante a primeira implemen
 SNN-SPHERE/
 ├── app/
 ├── feature/
-│   ├── entity/
-│   └── neural/
+│   └── entity/
 ├── core/
 │   ├── domain/
 │   ├── neural/
-│   ├── data/
+│   ├── data/ (futuro)
 │   └── ui/
 ├── docs/
 └── gradle/
@@ -50,26 +49,22 @@ SNN-SPHERE/
 | --- | --- |
 | :app | Application, Activity, navegação, DI e composição |
 | :feature:entity | Tela da entidade, estados visuais e interação |
-| :feature:neural | Inspeção da rede, disparos e métricas |
-| :core:domain | Tipos, contratos, casos de uso e regras |
+| :feature:neural | Inspeção da rede, disparos e métricas (futuro) |
+| :core:domain | Contratos de aplicação e modelos de dashboard independentes da plataforma |
 | :core:neural | Neurônios, sinapses, topologia, engine e scheduler lógico |
 | :core:data | Repositórios, Room e DataStore |
-| :core:ui | Tema, tokens e componentes Compose compartilhados |
+| :core:ui | Tema escuro, paleta e componentes Compose compartilhados |
 
-O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
+O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Estado atual: :app, :feature:entity, :core:ui e :core:domain já possuem estrutura inicial; :core:data e a feature de inspeção permanecem futuras. A composição de dependências é manual no ViewModel hospedeiro, sem Hilt nesta fase. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
 
 ## 4. Direção de dependências
 
 ~~~text
-app ───────────────► feature:entity
- │                  feature:neural
- │                  core:data
- │                  core:domain
+app ───────────────► feature:entity, core:ui, core:domain, core:neural
 feature:entity ────► core:domain, core:ui
-feature:neural ────► core:domain, core:ui
-core:data ─────────► core:domain
-core:neural ───────► contratos/tipos necessários
-core:domain ───────► Kotlin/JVM
+core:domain ───────► Kotlin/JVM + Coroutines
+core:neural ───────► Kotlin/JVM + Coroutines
+core:data (futuro) ► core:domain
 ~~~
 
 Proibido: core:neural importar Compose, Android SDK, Room ou Hilt; domínio importar implementações concretas de UI/banco; UI escrever diretamente nos campos dos neurônios; renderizador controlar o passo temporal; banco ser consultado a cada passo neural.
@@ -156,7 +151,7 @@ Não copiar a identidade visual dourada/industrial nem componentes de terminal. 
 
 A esfera 3D é requisito de produto. Antes de escolher biblioteca, comparar SceneView/Filament e alternativa Compose Canvas, avaliando volume 3D real, tamanho do APK, CPU/GPU, compatibilidade, acessibilidade e manutenção. Não chamar de 3D uma implementação que seja apenas gradiente 2D. Registrar escolha em ADR.
 
-Compose cuidará de navegação, controles, textos e overlays; o renderizador será adaptador isolado.
+Compose cuida da tela inicial, controles, textos e overlays. A primeira tela contém uma ilustração volumétrica Canvas, com gradientes, reflexos e movimento sutil; ela não é renderização 3D real. O renderizador 3D permanece como adaptador isolado e depende de decisão comparativa posterior. O host ViewModel da Activity possui o CoroutineScope do scheduler; a feature recebe somente SimulationController e SimulationDashboard. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
 
 ## 9. Persistência
 
