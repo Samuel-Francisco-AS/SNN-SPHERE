@@ -20,7 +20,7 @@ class SpontaneousActivityGenerator(
 
     init {
         require(eventRateHz.isFinite() && eventRateHz >= 0.0) {
-            "Spontaneous firing rate must be finite and non-negative."
+            "Spontaneous event rate must be finite and non-negative."
         }
         require(pulseCurrentNanoAmps.isFinite() && pulseCurrentNanoAmps >= 0.0) {
             "Spontaneous pulse current must be finite and non-negative."
