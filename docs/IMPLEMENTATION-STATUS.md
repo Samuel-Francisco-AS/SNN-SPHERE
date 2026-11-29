@@ -6,7 +6,7 @@
 
 ## Entregue nesta branch
 
-- Estrutura Gradle Kotlin/JVM e Version Catalog.
+- Estrutura Gradle Kotlin/JVM, Version Catalog e Gradle Wrapper oficial 8.14 (scripts POSIX/Windows, JAR e distribuição fixada).
 - Módulo isolado :core:neural, sem dependência de Android ou Compose.
 - Neurônio LIF com parâmetros validados, snapshots imutáveis e integração exponencial exata para corrente constante durante o passo.
 - Sinapses direcionadas excitatórias/inibitórias, peso como magnitude não negativa, atraso inteiro e corrente por conexão com decaimento exponencial.
@@ -83,7 +83,7 @@ A validação completa fica concentrada na etapa final, no Fedora, em torno da g
 
 O workflow do GitHub Actions continua manual. Não acionar a CI sem autorização expressa e sem confirmação de disponibilidade de cota.
 
-## Limites operacionais e pendências estruturais\n\n- O serviço usa o tipo Android `specialUse` com notificação persistente. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.\n- `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.\n- O serviço é iniciado ao abrir o app e mantém o runtime disponível mesmo após a Activity ser encerrada; o encerramento explícito está disponível na interface e na notificação.\n- O Gradle Wrapper completo ainda não foi adicionado; continua pendente obter os scripts e o JAR oficiais e fixar Gradle 8.14.\n- A câmera é posicionada a 3 unidades no eixo Z e orientada para a origem; enquadramento real ainda depende de validação visual no Moto G06.\n\n## Ainda não implementado
+## Limites operacionais e pendências estruturais\n\n- O serviço usa o tipo Android `specialUse` com notificação persistente. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.\n- `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.\n- O serviço é iniciado ao abrir o app e mantém o runtime disponível mesmo após a Activity ser encerrada; o encerramento explícito está disponível na interface e na notificação.\n- O Wrapper 8.14 está versionado; a primeira execução e a compatibilidade efetiva ainda precisam ser validadas no Fedora.\n- A câmera é posicionada a 3 unidades no eixo Z e orientada para a origem; enquadramento real ainda depende de validação visual no Moto G06.\n\n## Ainda não implementado
 
 - Testes automatizados específicos para atividade espontânea, estímulos, topologia, scheduler e observabilidade.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
