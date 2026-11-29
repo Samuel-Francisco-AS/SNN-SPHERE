@@ -82,3 +82,14 @@ My-CT foi consultado como referência de organização de tema, componentes, nav
 ### Atualização da validação LIF — 2026-11-29
 
 Após sincronizar a correção de tipos do scheduler, os testes core avançaram até a execução: 18 testes concluídos e uma falha em `LifNeuronTest.zeroInputDecaysTowardRestingPotential`. A causa foi a fixture do teste iniciar em 0 mV, acima do limiar padrão de -55 mV; o modelo disparava corretamente, enquanto o teste esperava apenas decaimento. O teste foi corrigido para iniciar em -60 mV e comparar com `-70.0 + 10.0 * exp(-1.0)`. Nenhuma regra de produção do neurônio foi alterada. Commit remoto: `b4db04388d9c324a2928ab0a6caf7b0a051bba9b`. Reexecutar `./gradlew :core:domain:test :core:neural:test` no Fedora antes de avançar para build Android; não declarar os testes aprovados até obter o resultado.
+
+
+### Resultado confirmado — testes JVM core (2026-11-29)
+
+O usuário repetiu no Fedora 44:
+
+```bash
+./gradlew :core:domain:test :core:neural:test
+```
+
+Resultado reportado: `BUILD SUCCESSFUL in 2s`; 6 tarefas acionáveis, 2 executadas e 4 `UP-TO-DATE`. As tarefas de teste de `:core:domain` e `:core:neural` passaram. A saída resumida não exibe a contagem de testes; não registrar uma contagem presumida. Antes da build Android, revisar cobertura de scheduler, correntes externas, estímulos simultâneos, pause/resume, encerramento, falhas e backpressure; em seguida executar a suíte JVM global aplicável. APK e dispositivo permanecem gates posteriores.
