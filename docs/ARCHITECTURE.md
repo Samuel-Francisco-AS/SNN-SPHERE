@@ -55,7 +55,7 @@ SNN-SPHERE/
 | :core:data | Repositórios, Room e DataStore |
 | :core:ui | Tema escuro, paleta e componentes Compose compartilhados |
 
-O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Estado atual: :app, :feature:entity, :core:ui e :core:domain já possuem estrutura inicial; :core:data e a feature de inspeção permanecem futuras. A composição de dependências é manual no ViewModel hospedeiro, sem Hilt nesta fase. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
+O módulo :core:neural deve ser uma biblioteca Kotlin/JVM sem plugin Android. Estado atual: :app, :feature:entity, :core:ui e :core:domain já possuem estrutura inicial; :core:data e a feature de inspeção permanecem futuras. A composição de dependências é manual no `NeuralSimulationService`, sem Hilt nesta fase. Evitar dependência circular: tipos fundamentais podem residir no domínio ou em um pequeno módulo comum. Não criar módulos adicionais apenas por antecipação.
 
 ## 4. Direção de dependências
 
@@ -121,7 +121,7 @@ O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estado
 5. Casos de uso transformam saída em modelos para a tela.
 6. UI atualiza esfera e inspeção sem bloquear o worker.
 
-A implementação inicial usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo, executa em `Dispatchers.Default` e é o único proprietário do motor. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao chamador. A simulação contínua inicial limita-se à sessão ativa do app. Não prometer execução permanente em segundo plano.
+A implementação usa `SimulationScheduler`, um actor baseado em Coroutines que recebe `CoroutineScope` externo, executa em `Dispatchers.Default` e é o único proprietário do motor. No Android, o `NeuralSimulationService` é o proprietário do scope e do scheduler; a Activity apenas se conecta por Binder. Estados: IDLE, RUNNING, PAUSED, STOPPED e FAILED. Pausa preserva o estado; retomada continua do mesmo tick; stop encerra a sessão sem reset implícito; `close()` encerra o actor. A cadência de parede é configurável e não há rajadas para recuperar atraso. O ciclo de vida do scope pertence ao serviço Android em primeiro plano, não à Activity nem ao ViewModel. A notificação persistente oferece comando para encerrar; o serviço permanece ativo ao perder foreground e ao desanexar a UI. O Android ainda pode encerrar o processo, e não há restauração persistente do estado neural após morte do processo.
 
 ## 7. Contratos de saída
 
@@ -153,7 +153,7 @@ A decisão aceita no ADR-0011 adota SceneView 4.18.0 sobre Google Filament, mant
 
 Compose permanece responsável por layout, controles, textos, métricas, semântica e overlays. O renderer não controla o passo temporal nem importa o motor neural. A primeira versão usa atividade agregada para ajustar densidade/intensidade dos pulsos; a correspondência exata entre SpikeEvent, neurônio e ligação visual ainda é uma evolução explícita, não uma capacidade já entregue.
 
-A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O host ViewModel da Activity possui o CoroutineScope do scheduler; a feature recebe somente SimulationController e SimulationDashboard. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
+A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O `NeuralSimulationService` possui o CoroutineScope do scheduler e publica `SimulationController` por Binder; a feature recebe somente `SimulationController` e `SimulationDashboard`. O `SceneView` recebe uma câmera configurada explicitamente no eixo frontal, mirando a origem. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
 
 ## 9. Persistência
 
