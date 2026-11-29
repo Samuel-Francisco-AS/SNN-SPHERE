@@ -274,13 +274,13 @@ class SimulationScheduler(
 
         fun publishWindow() {
             if (windowStepCount == 0) return
-            val now = System.nanoTime()
-            val elapsedNanos = max(1L, now - windowStartedAtNanos)
-            val elapsedMs = elapsedNanos / 1_000_000.0
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
             val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
             val nextSnapshot = network.snapshot(lastStepSpikes)
             if (config.profilingEnabled) snapshotBuildNanos += System.nanoTime() - snapshotStartedAt
+            val now = System.nanoTime()
+            val elapsedNanos = max(1L, now - windowStartedAtNanos)
+            val elapsedMs = elapsedNanos / 1_000_000.0
             val divisor = max(1, windowStepCount)
             val unattributedNanos = max(0L, elapsedNanos - totalStepDurationNanos - schedulerWaitNanos - snapshotBuildNanos)
             val nextMetrics = SimulationMetrics(
@@ -310,7 +310,7 @@ class SimulationScheduler(
                 mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
             }
             windowSpikeEvents.clear()
-            windowStartedAtNanos = now
+            windowStartedAtNanos = System.nanoTime()
             windowStepCount = 0
             windowSpikeCount = 0
             totalStepDurationNanos = 0L
