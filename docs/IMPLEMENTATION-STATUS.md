@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; primeira configuração Gradle validada no Fedora 44; testes core aguardam instalação da toolchain JDK 17.
+**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; Fedora 44 e toolchains JDK 17/21 detectados; correção de tipagem em `SimulationScheduler` aplicada remotamente, aguardando sincronização e reexecução dos testes.
 
 ## Entregue nesta branch
 
@@ -78,9 +78,12 @@ Registro de 2026-11-29 no Fedora 44:
 - Ambiente identificado: Fedora 44 x86_64, OpenJDK 21.0.10 em `/opt/android-studio/jbr`, Android SDK em `/home/sam/Android/Sdk`, Platform 36, Build Tools 36.0.0, Platform Tools e Command-line Tools. Licenças SDK aceitas.
 - Gradle Wrapper 8.14 baixado e iniciado com JDK 21.
 - `./gradlew projects` terminou com `BUILD SUCCESSFUL` e reconheceu os módulos `:app`, `:core:domain`, `:core:neural`, `:core:ui` e `:feature:entity` (além do agrupador `:feature`).
-- Primeira tentativa de `./gradlew :core:domain:test :core:neural:test` falhou antes da compilação: Gradle não encontrou JDK 17 para satisfazer `jvmToolchain(17)` dos módulos core. Nenhum teste foi executado nessa tentativa.
+- Primeira tentativa de `./gradlew :core:domain:test :core:neural:test` foi bloqueada pela ausência da toolchain JDK 17. O Fedora 44 não encontrou `java-17-openjdk-devel` nos repositórios habilitados; foi instalado Eclipse Temurin JDK 17.0.21.1+2 pelo repositório oficial Adoptium.
+- `./gradlew -q javaToolchains` confirmou Temurin JDK 17 e JetBrains JDK 21; Gradle permaneceu executando no JDK 21.
+- Segunda tentativa de `./gradlew :core:domain:test :core:neural:test` avançou até `:core:neural:compileKotlin` e encontrou incompatibilidade entre `MutableMap<String, Double>` e `LinkedHashMap<String, Double>` em `SimulationScheduler.kt:221`.
+- Correção remota aplicada: `pendingCurrents` agora tem tipo explícito `MutableMap<String, Double>`, mantendo `linkedMapOf()` como implementação inicial. Commit `4d0b4c303355daa0639c91eb1709873ac9f4eb8e`. A repetição local apresentada depois ocorreu antes de sincronizar essa alteração; portanto, ainda não valida a correção.
 
-**Diagnóstico:** bloqueio do ambiente Fedora, não defeito de código demonstrado. Manter a toolchain 17 para preservar o bytecode esperado; instalar `java-17-openjdk-devel`, confirmar com `./gradlew -q javaToolchains` e repetir os testes. O Gradle pode continuar executando no JDK 21. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+**Estado:** toolchain resolvida; erro de compilação corrigido no remoto, mas testes ainda pendentes. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
 
 Nenhum APK foi compilado/instalado, nenhum benchmark ou teste físico foi realizado e GitHub Actions não foi acionado. Não declarar testes ou build aprovados.
 
