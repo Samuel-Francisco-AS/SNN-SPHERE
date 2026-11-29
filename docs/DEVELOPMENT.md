@@ -112,3 +112,7 @@ Somente após aprovação, executar ./gradlew test. A validação Android, APK e
 - `./gradlew :core:domain:test :core:neural:test`: **BUILD SUCCESSFUL** após as correções de Actor/Scheduler.
 - `./gradlew test`: bloqueado na configuração Android porque `android.useAndroidX` não estava habilitado; a propriedade foi adicionada ao `gradle.properties` (`android.useAndroidX=true`). Reexecutar `./gradlew test` para validar a correção.
 - Nenhuma GitHub Action foi acionada.
+
+### Suíte global de testes aprovada — Fedora 44 (2026-11-29)
+
+Após habilitar `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s: 117 actionable tasks (49 executadas, 12 do cache e 56 up-to-date). A validação global de testes está aprovada para esta revisão. Próximo gate: `./gradlew assembleDebug`; instalação e validação em dispositivo permanecem pendentes.
