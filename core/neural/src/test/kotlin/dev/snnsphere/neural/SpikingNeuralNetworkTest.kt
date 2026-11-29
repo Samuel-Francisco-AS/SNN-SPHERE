@@ -184,8 +184,7 @@ class SpikingNeuralNetworkTest {
     @Test
     fun advanceStepMatchesPublicStepWithoutRequiringIntermediateSnapshot() {
         fun createNetwork() = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
-            // Ensure a single deterministic source spike at the first tick.
-            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
             addNeuron(LifNeuron("target"))
             addSynapse(
                 Synapse(
@@ -222,7 +221,8 @@ class SpikingNeuralNetworkTest {
         val membraneDecay = kotlin.math.exp(-deltaTimeMs / membraneTimeConstantMs)
         val synapticDecay = kotlin.math.exp(-deltaTimeMs / decayTimeConstantMs)
         val network = SpikingNeuralNetwork(deltaTimeMs = deltaTimeMs).apply {
-            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            // Ensure a single deterministic source spike at the first tick.
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
             addNeuron(
                 LifNeuron(
                     "target",
