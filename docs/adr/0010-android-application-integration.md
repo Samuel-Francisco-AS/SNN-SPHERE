@@ -15,7 +15,7 @@ O motor neural e o scheduler já existem como Kotlin/JVM puro. A aplicação And
 - A feature recebe apenas o contrato de domínio e projeta seu estado por ViewModel/StateFlow.
 - Não introduzir Hilt, Room, navegação ou permissões ainda: composição manual é suficiente para uma tela inicial e evita dependências prematuras.
 - Centralizar tokens de tema escuro e componentes visuais reutilizáveis em `:core:ui`.
-- A tela inicial usa uma ilustração volumétrica leve em Compose Canvas. Isso não é apresentado como renderização 3D real; a escolha de renderer GPU permanece condicionada ao ADR-0004.
+- A primeira tela foi inicialmente implementada com uma ilustração provisória em Compose Canvas. A renderização real foi selecionada posteriormente no ADR-0011 e permanece isolada em :feature:entity, sem alterar os contratos de domínio aqui definidos.
 
 ## Alternativas consideradas
 
@@ -29,5 +29,5 @@ O motor neural e o scheduler já existem como Kotlin/JVM puro. A aplicação And
 - A interface pode ser desenvolvida sem conhecer neurônios, sinapses ou detalhes do scheduler.
 - O adaptador de aplicação concentra a criação da rede e a conversão de métricas para um modelo de apresentação.
 - A sessão inicial vive enquanto a Activity/processo permanece ativo; execução garantida em segundo plano não está incluída.
-- O protótipo visual é leve e independente de renderer externo, mas ainda não satisfaz o gate de esfera 3D real.
+- O desenho inicial em Canvas foi substituído pelo renderer procedural SceneView/Filament definido no ADR-0011; a fronteira de domínio e o ciclo de vida do scheduler permanecem inalterados.
 - Build, testes e avaliação visual em dispositivo permanecem pendentes para a etapa final no Fedora/Moto G06.
