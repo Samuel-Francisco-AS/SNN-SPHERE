@@ -166,9 +166,51 @@ Antes de declarar 500 como configuração suportada, medir RTF, tempo de integra
 - [x] Identificar mapas e listas transitórias no hot path.
 - [x] Definir invariantes numéricos e determinísticos.
 - [x] Registrar as capturas mais recentes do usuário.
-- [ ] Implementar a última rodada de otimização.
+- [x] Implementar a última rodada de otimização na branch `perf/neural-step-hot-path`.
 - [ ] Executar testes core, suíte global e build APK no Fedora.
 - [ ] Medir alocações/GC com Profiler ou Perfetto.
 - [ ] Executar benchmark sustentado no Moto G06 e avaliar a meta de 0,50×.
 
-Esta é uma investigação estática e de desenho. Nenhuma alteração de código de produção, teste Gradle ou benchmark foi executado nesta etapa.
+A investigação original foi estática; a implementação subsequente está registrada na seção 5. Não foram executados testes Gradle, build Android ou benchmark remoto.
+
+
+## 5. Implementação da última rodada — 2026-11-29
+
+Implementação enviada à branch `perf/neural-step-hot-path`:
+
+### 5.1 Fator LIF de passo fixo
+
+- `SpikingNeuralNetwork.addNeuron()` pré-calcula `exp(-deltaTimeMs / membraneTimeConstantMs)` por neurônio.
+- O hot path da rede chama `advanceAndReportSpikeWithPrecomputedDecay()` e reutiliza o fator quando a duração ativa corresponde ao tick completo.
+- Quando a refratariedade termina dentro do tick, a duração parcial continua usando `exp(-activeDurationMs / tau)` exato.
+- O caminho geral de `LifNeuron.step()`/integração interna sem cache continua aceitando durações arbitrárias.
+
+### 5.2 Índices de neurônios e buffers
+
+- Índices estáveis são atribuídos na ordem de `addNeuron()`; o mapa ID→índice fica nas fronteiras de API.
+- O loop principal percorre uma lista ordenada de nós e lê correntes externas, espontâneas e agendadas em três `DoubleArray` reutilizáveis.
+- Buffers crescem geometricamente quando novos neurônios são adicionados, inclusive após o início da simulação.
+- Estímulos agendados convertem IDs de destino em índices uma única vez ao serem agendados. A agregação preserva a ordem de estímulos e a ordem de destinos, além da validação de correntes não finitas.
+
+### 5.3 RNG e alocações
+
+- `SpontaneousActivityGenerator.generateInto()` preenche diretamente o buffer indexado sem criar mapa por tick.
+- A API pública `generate()` permanece disponível e mantém a sequência de chamadas ao RNG; teste compara os dois caminhos com seeds idênticas.
+- A lista de spikes é criada somente no primeiro disparo do tick; quando não há spikes, retorna-se a lista vazia compartilhada.
+- Eventos e entregas que escapam do tick continuam com propriedade/vida útil própria; não foi introduzido pool de objetos.
+
+### 5.4 Testes adicionados
+
+- Equivalência do fator LIF pré-calculado em passos completos e transições refratárias, incluindo duração parcial.
+- Crescimento dos buffers de neurônios e inclusão dinâmica após o primeiro tick, com corrente externa e estímulo simultâneo.
+- Equivalência da geração espontânea indexada com a API pública para 200 IDs e sequência seeded ao longo de 12 passos.
+
+### 5.5 Validação pendente
+
+- [ ] `./gradlew :core:domain:test :core:neural:test`
+- [ ] `./gradlew test`
+- [ ] `./gradlew assembleDebug`
+- [ ] Profiling de alocações/GC com Android Studio Profiler ou Perfetto.
+- [ ] Benchmark sustentado no Moto G06 com 200 neurônios.
+
+A implementação foi feita remotamente via GitHub. Nenhum comando Gradle, compilação, teste ou benchmark foi executado nesta etapa. Não há ganho de desempenho confirmado. A meta de 0,50× sustentado permanece pendente até validação física.
