@@ -1,0 +1,29 @@
+# Documentação
+
+Esta pasta é a fonte de referência para decisões técnicas e requisitos.
+
+## Documentos
+
+- [Arquitetura](ARCHITECTURE.md)
+- [Requisitos](REQUIREMENTS.md)
+- [Roadmap](ROADMAP.md)
+- [Desenvolvimento](DEVELOPMENT.md)
+- [Segurança e privacidade](SECURITY.md)
+- [Glossário](GLOSSARY.md)
+- [ADRs](adr/README.md)
+
+## Estado documental
+
+Os documentos descrevem a linha de base para iniciar o projeto, não uma implementação existente. Itens futuros devem permanecer identificados como planejados até haver código, testes e evidências correspondentes.
+
+## Governança
+
+Use um Architecture Decision Record (ADR) quando uma escolha tiver impacto duradouro em módulos, runtime, modelo neural, persistência, renderização, interoperabilidade ou distribuição.
+
+Cada ADR deve conter contexto, decisão, alternativas, consequências e estado. Requisitos novos devem atualizar REQUIREMENTS.md e, quando alterarem o escopo, ROADMAP.md.
+
+## Convenções
+
+- ADRs: NNNN-titulo-curto.md, numeração sequencial.
+- Datas: ISO 8601 (YYYY-MM-DD).
+- Explicitar unidades e escalas; não misturar tempo biológico simulado com tempo real do dispositivo.
