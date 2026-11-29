@@ -41,13 +41,19 @@ Gate: sessão longa sem vazamentos conhecidos, UI responsiva, consumo medido e n
 
 ## Fase 4 — Aplicativo base e tela neural
 
-Entregáveis: tema preto/azul, navegação, tela neural, controles, componentes acessíveis e testes UI.
+**Estado: integração Android inicial e tela da entidade implementadas; build, testes e aceite visual adiados para a etapa final.**
+
+Entregáveis implementados: módulos :app, :feature:entity, :core:ui e :core:domain; Activity Compose; tema preto/azul; controlador de sessão; projeção do estado por ViewModel/StateFlow; controles de iniciar, pausar, retomar, encerrar e enviar estímulo; painel inicial de métricas.
+
+Pendências: navegação entre telas, feature de inspeção neural, testes UI/acessibilidade e validação em dispositivo.
 
 Gate: estados correspondem a dados reais; inspeção não interfere; validação em dispositivo.
 
 ## Fase 5 — Esfera 3D e entidade
 
-Entregáveis: protótipo comparativo de renderização, ADR de biblioteca, esfera 3D com olhos/boca, estados visuais e animações leves.
+**Estado: ilustração volumétrica provisória em Compose Canvas; renderizador 3D real ainda não selecionado.**
+
+Entregáveis: comparação SceneView/Filament e alternativas, ADR de biblioteca, esfera 3D real com olhos/boca, estados visuais e animações leves.
 
 Gate: volume 3D verificável, fluidez/consumo medidos, compatibilidade/fallback e revisão visual/acessibilidade.
 
