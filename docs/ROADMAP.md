@@ -1,0 +1,67 @@
+# Roadmap
+
+Cada fase termina com artefato verificável e critérios de saída. Não há datas prometidas.
+
+## Fase 0 — Fundação documental
+**Estado: concluída.**
+
+Entregáveis: visão, requisitos, arquitetura modular, ADRs, política de desenvolvimento e segurança.
+
+Gate: documentação coerente e suficiente para iniciar protótipo.
+
+## Fase 1 — Repositório e neurônio mínimo
+
+Entregáveis:
+- projeto Gradle Kotlin DSL e Version Catalog;
+- módulos Android/Compose e Kotlin/JVM;
+- pipeline básico de build/testes;
+- tipos mínimos para neurônio, sinapse, spike e tempo;
+- implementação isolada de um neurônio LIF;
+- testes matemáticos e de borda.
+
+Gate: build reproduzível; core testável sem Android; resultados determinísticos; unidades e convenções documentadas.
+
+## Fase 2 — Rede de referência
+
+Entregáveis: topologia configurável de 200 neurônios, sinapses excitatórias/inibitórias, propagação de eventos, atividade espontânea, entrada de estímulos e métricas.
+
+Gate: testes de integração; atividade espontânea reproduzível; resposta mensurável a estímulos; benchmark de referência.
+
+## Fase 3 — Runtime e observabilidade
+
+Entregáveis: scheduler contínuo fora da main thread, estados da sessão, pause/resume/stop, snapshots/eventos com backpressure e métricas.
+
+Gate: sessão longa sem vazamentos conhecidos, UI responsiva, consumo medido e navegação sem reinício acidental.
+
+## Fase 4 — Aplicativo base e tela neural
+
+Entregáveis: tema preto/azul, navegação, tela neural, controles, componentes acessíveis e testes UI.
+
+Gate: estados correspondem a dados reais; inspeção não interfere; validação em dispositivo.
+
+## Fase 5 — Esfera 3D e entidade
+
+Entregáveis: protótipo comparativo de renderização, ADR de biblioteca, esfera 3D com olhos/boca, estados visuais e animações leves.
+
+Gate: volume 3D verificável, fluidez/consumo medidos, compatibilidade/fallback e revisão visual/acessibilidade.
+
+## Fase 6 — Persistência e refinamento
+
+Entregáveis: armazenamento de configurações/experimentos, histórico resumido opcional, importação/exportação versionada se validada e ferramentas de diagnóstico.
+
+Gate: migrações testadas, formatos versionados e motor desacoplado do banco.
+
+## Futuro — expansão baseada em evidências
+
+STDP, novos modelos, topologias dinâmicas, maior escala, sensores, visualização 3D da topologia, execução desktop e experimentos offline são possibilidades, não compromissos.
+
+## Prioridade técnica
+
+1. Correção matemática e determinismo.
+2. Isolamento e testabilidade.
+3. Responsividade e controle do runtime.
+4. Observabilidade.
+5. Interface e renderização.
+6. Persistência e extensões.
+
+A prioridade evita que a apresentação esconda um motor incorreto ou impossível de testar.
