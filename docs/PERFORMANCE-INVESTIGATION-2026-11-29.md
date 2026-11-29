@@ -217,3 +217,41 @@ Para cada mudança:
 - [ ] Executar benchmark controlado e confirmar ganhos por área.
 
 **Conclusão:** a maior oportunidade imediata no LIF é eliminar os snapshots individuais descartáveis; nas sinapses, remover mapas/IDs textuais do hot path; no scheduler, deixar de adicionar um timeout completo após cada tick e passar a usar deadlines absolutos. Essas três mudanças atacam fontes diferentes de custo e devem ser implementadas e medidas isoladamente.
+
+
+## 9. Implementação das otimizações LIF e scheduler — 2026-11-29
+
+**Commits de implementação:** `b0c96b0` (LIF), `54ec5e3` (integração da rede), `52d5458` (scheduler).  
+**Teste de equivalência adicionado:** `afdf311`.
+
+### 9.1 LIF sem alocações descartáveis
+
+- `LifNeuron` agora expõe internamente `advanceAndReportSpike(deltaTimeMs, inputCurrentNanoAmps): Boolean`.
+- O método atualiza os mesmos campos, aplica a mesma equação exponencial, limiar e período refratário e retorna somente se houve disparo.
+- `SpikingNeuralNetwork.advanceStep()` usa esse caminho e não cria `NeuronStepResult` nem `NeuronSnapshot` para cada neurônio/tick.
+- A API pública `LifNeuron.step()` preserva o contrato e continua retornando `NeuronStepResult` com snapshot.
+- Foi adicionado teste que compara passo público e caminho interno ao longo de uma sequência que atravessa disparo e refratariedade.
+
+### 9.2 Scheduler por deadline monotônico
+
+- O scheduler mantém um deadline monotônico usando `System.nanoTime()`.
+- Start e Resume definem o primeiro deadline para um intervalo à frente.
+- A espera usa apenas o tempo restante até o deadline, arredondado para cima à precisão de milissegundos de `withTimeoutOrNull`.
+- Quando o deadline já passou, o Actor verifica primeiro um comando já enfileirado; se não houver, inicia um tick imediatamente, sem acrescentar outro intervalo completo.
+- O deadline seguinte é calculado a partir do início real do tick recém-iniciado. Se um tick exceder o período, o próximo pode iniciar imediatamente, mas o deadline subsequente é reancorado ao início real desse tick, evitando rajadas de catch-up.
+- Pause, Stop, Shutdown e comandos de estímulo/corrente continuam sendo recebidos pelo mesmo Actor. A métrica de espera passa a acumular apenas o tempo efetivamente gasto aguardando antes do deadline, em vez de todo o intervalo de timeout quando o Actor já está atrasado.
+- A configuração `stepIntervalMs` agora é documentada como intervalo mínimo entre deadlines/inícios de passos, não como atraso pós-conclusão.
+
+### 9.3 Validação pendente
+
+A implementação e o teste foram enviados à branch remota. **Nenhum teste Gradle, build Android ou benchmark de aparelho foi executado por esta alteração remota.** Validar no Fedora:
+```bash
+./gradlew :core:domain:test :core:neural:test
+./gradlew test
+./gradlew assembleDebug
+```
+Depois, medir no Moto G06 com o mesmo protocolo do baseline. Comparar especialmente alocações/GC, integração LIF, tempo real e espera efetiva do scheduler. O profiling atual não prova a quantidade de objetos removidos; usar Android Studio Profiler/Perfetto para confirmar.
+
+### 9.4 Nota de interpretação
+
+O pacing por deadline remove a espera pós-tick redundante quando o processamento já ultrapassou o deadline. Não reduz o custo de CPU de um tick. Com passos mais rápidos que o intervalo configurado, continua havendo espera para respeitar o pacing. A meta de 0,50× sustentado permanece sujeita à medição real.
