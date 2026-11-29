@@ -129,3 +129,36 @@ O Gradle Wrapper 8.14 iniciou corretamente no JDK 21 e `./gradlew projects` conc
 Este resultado não demonstra falha nas fontes nem incompatibilidade do Gradle. A decisão é preservar `jvmToolchain(17)` e instalar `java-17-openjdk-devel` no Fedora; o Gradle pode continuar sendo executado pelo JDK 21. Após confirmar a descoberta com `./gradlew -q javaToolchains`, repetir os testes core.
 
 **Estado após esta tentativa:** Wrapper e configuração dos projetos validados; testes JVM ainda não executados; build Android, APK, instalação, benchmark e validação no Moto G06 ainda pendentes. Nenhuma GitHub Action foi acionada. O registro operacional completo está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+
+
+---
+
+## Revisão de cobertura do scheduler e estímulos — 2026-11-29
+
+A revisão foi retomada sobre a branch feat/neural-core-foundation, após a aprovação informada dos testes core no Fedora 44. Foram inspecionados estaticamente SimulationScheduler, SpikingNeuralNetwork, ExternalStimulus, LifNeuron, o controlador de domínio e os testes existentes.
+
+### Achados e correções aplicadas
+
+1. **Fila de comandos sem limite — corrigido.** O scheduler usava Channel.UNLIMITED, permitindo crescimento de memória sem limite caso produtores superassem o ritmo do Actor. A fila agora tem capacidade configurável (commandBufferCapacity, padrão 256); produtores aguardam espaço quando cheia. O buffer de spikes já era limitado e continua com política DROP_OLDEST.
+2. **Respostas pendentes durante encerramento/cancelamento — corrigido.** Comandos carregam a referência à resposta no contrato selado. Quando o Actor termina, o canal é fechado e todos os comandos ainda enfileirados recebem falha explícita, em vez de permanecerem aguardando indefinidamente.
+3. **Fechamento concorrente — corrigido.** close() é serializado com Mutex, tornando chamadas repetidas/concomitantes seguras e aguardando o término do Actor.
+4. **Cancelamento capturado como erro comum — corrigido.** Os caminhos de agendamento de estímulos agora propagam CancellationException, em vez de convertê-la em falha recuperável de comando.
+5. **Cobertura adicionada.** SimulationSchedulerTest cobre pause/resume preservando o tick, soma de correntes imediatas submetidas durante a pausa, fechamento idempotente e validação da capacidade da fila. SpikingNeuralNetworkTest cobre soma de estímulos agendados simultâneos e aplicação exata da duração em passos.
+
+### Comportamentos confirmados por leitura estática
+
+- Correntes imediatas são validadas e somadas por neurônio antes do próximo passo; overflow na soma é rejeitado sem substituir o acumulado anterior.
+- Estímulos usam intervalo de ticks [startTick, endTickExclusive); estímulos simultâneos são agregados no mesmo passo.
+- Pause não avança o relógio e mantém correntes pendentes, estímulos, entregas sinápticas e estado dos neurônios.
+- Resume retoma a mesma rede e o mesmo tick.
+- Stop é terminal para a sessão; close() libera o Actor. A rede não é resetada implicitamente.
+- Snapshots usam StateFlow conflado; lotes de spikes usam buffer limitado com descarte dos mais antigos. Essa política é intencional e não equivale a um histórico integral.
+- Falhas em network.step() levam o scheduler a FAILED; cancelamento do escopo interrompe o Actor.
+
+### Limites que permanecem
+
+- Os testes adicionados ainda **não foram executados** nesta revisão. É necessário sincronizar a branch no Fedora e rodar primeiro ./gradlew :core:domain:test :core:neural:test.
+- Não foi introduzido teste determinístico para sobrecarga sustentada da fila, falha forçada durante um passo ou integração Android instrumentada.
+- A revisão não substitui execução real; build Android, renderer, foreground service, wake lock, consumo e Moto G06 permanecem pendentes.
+
+**Estado desta revisão:** correções e testes foram gravados na branch remota. A validação de compilação e execução dos novos testes está pendente no Fedora. GitHub Actions não foi acionado; PR #1 permanece Draft e sem merge.
