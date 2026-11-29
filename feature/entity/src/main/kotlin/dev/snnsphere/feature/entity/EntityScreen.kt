@@ -69,7 +69,7 @@ fun EntityScreen(
                     letterSpacing = 2.6.sp,
                 )
                 Text(
-                    "NEURAL ENTITY INTERFACE",
+                    "ENTIDADE NEURAL / FILAMENT",
                     color = Color(0xFF66778C),
                     fontSize = 9.sp,
                     letterSpacing = 1.7.sp,
@@ -103,13 +103,20 @@ fun EntityScreen(
         )
 
         Text(
-            "SPHERE",
+            "SNN / SPHERE",
             color = Color(0xFFEAF2FC),
             fontSize = 22.sp,
             fontWeight = FontWeight.Light,
             letterSpacing = 8.sp,
         )
         Spacer(Modifier.height(5.dp))
+        Text(
+            "NÓDULOS  •  CONEXÕES  •  PULSOS VISUAIS",
+            color = Color(0xFF5D9CCB),
+            fontSize = 8.sp,
+            letterSpacing = 1.5.sp,
+        )
+        Spacer(Modifier.height(8.dp))
         Text(
             when (dashboard.status) {
                 SessionStatus.RUNNING -> "ATIVIDADE NEURAL EM CURSO"
