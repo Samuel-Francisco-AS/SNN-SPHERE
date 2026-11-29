@@ -129,6 +129,16 @@ fun EntityScreen(
             realTimeFactor = dashboard.realTimeFactor,
         )
 
+        dashboard.failureMessage?.let { failure ->
+            Spacer(Modifier.height(10.dp))
+            Text(
+                failure,
+                color = Color(0xFFFF9EAA),
+                fontSize = 11.sp,
+                textAlign = TextAlign.Center,
+            )
+        }
+
         Spacer(Modifier.height(22.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
