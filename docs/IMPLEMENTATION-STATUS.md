@@ -158,3 +158,12 @@ Resultados reportados pelo usuário após sincronização, testes, compilação 
 A observação confirma continuidade enquanto o processo Android e o serviço permanecem vivos; não comprova sobrevivência à morte do processo pelo Android, reinicialização do aparelho ou persistência/restauração do estado neural. Não foi realizado benchmark de CPU, memória, bateria ou temperatura. A implementação não deve ser descrita como tendo animações faciais completas: somente o piscar foi visualmente confirmado.
 
 O usuário também reportou build e testes na etapa de validação. A saída exata dos comandos não foi reproduzida nesta atualização; registrar a validação funcional manual acima separadamente de qualquer alegação quantitativa de build/testes. GitHub Actions continua manual e não foi acionado.
+
+
+### Observação de desempenho no Moto G06 — 2026-11-29
+
+Durante a validação manual da configuração padrão de 200 neurônios, o usuário observou que o indicador **Tempo real** chegou no máximo a aproximadamente **0,18×** durante o período observado. Isso equivale, naquele intervalo, a cerca de 18% da velocidade temporal simulada em relação ao relógio de parede. O valor é um relato de observação da interface, não um benchmark controlado nem uma caracterização estável do desempenho máximo do dispositivo.
+
+A configuração de referência permanece em 200 neurônios. Não foi realizado teste com quantidades maiores, nem profiling de CPU, alocação de memória, custo por passo, consumo energético ou temperatura. A medição não permite atribuir a causa a um componente específico.
+
+**Investigação futura prioritária antes de escalar a rede:** instrumentar separadamente o tempo do passo neural, percorrimento/atualização de sinapses, construção de snapshots, espera/recepção de comandos e publicação das métricas; então otimizar com medições comparáveis. A inspeção estática atual sugere pontos a medir — espera do Actor com timeout de 1 ms, percurso de sinapses e criação de snapshots —, mas ainda não demonstra qual deles domina o custo. Preservar a semântica de passo fixo e não descartar ticks para aparentar maior velocidade.
