@@ -111,3 +111,13 @@ Principais achados estáticos:
 - O Actor aguarda `withTimeoutOrNull(stepIntervalMs)` antes de cada tick. O timeout padrão de 1 ms é pós-processamento, não deadline absoluto; a espera medida inclui timeout/despertar/despacho. Recomenda-se investigar pacing por deadline sem espera redundante, preservando responsividade e ausência de catch-up bursts.
 
 As capturas rápidas mais recentes do Moto G06 registraram 0,09× (baixa) e 0,19× (alta), com passo neural de 8.448,6 µs e 3.087,8 µs, respectivamente. São observações diagnósticas não controladas, não benchmark sustentado. Nenhuma otimização adicional foi implementada por esta investigação; a meta de 0,50× permanece não atingida.
+
+
+## Otimizações LIF e scheduler implementadas — 2026-11-29
+
+Implementadas na branch `perf/neural-step-hot-path`:
+- O caminho interno de `LifNeuron` retorna somente o booleano de disparo, evitando alocar `NeuronStepResult` e `NeuronSnapshot` por neurônio/tick. A API pública `step()` mantém seu contrato.
+- `SimulationScheduler` passou a usar deadlines baseados em `System.nanoTime()`, aguardando somente o tempo restante. Se o processamento ultrapassar o deadline, o próximo tick pode começar sem um novo timeout completo; o deadline é reancorado no início real do tick para impedir catch-up bursts.
+- O profiling da espera agora representa tempo efetivamente aguardado até o deadline, não o tempo de processamento já excedente.
+
+Teste de equivalência LIF adicionado para comparar o caminho público e o interno através de disparo e refratariedade. Validação Gradle, APK e benchmark Moto G06 ainda pendentes. Detalhes e comandos em [relatório de investigação](PERFORMANCE-INVESTIGATION-2026-11-29.md).
