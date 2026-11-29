@@ -15,7 +15,7 @@
 - Estímulos externos agendados por tick, com conjunto de neurônios-alvo, corrente e duração em passos; estímulos simultâneos somam suas correntes.
 - Fábrica Network200Factory: 200 neurônios por padrão, proporção 80/20 excitatória/inibitória, conectividade direcionada aleatória esparsa, sem autoconexões e sementes reproduzíveis independentes.
 - Scheduler contínuo SimulationScheduler baseado em Kotlin Coroutines, fora do Android e da UI.
-- Actor único como proprietário da rede: todos os passos e comandos são serializados, respeitando o contrato single-thread-confined do motor.
+- Actor único em `Dispatchers.Default` como proprietário da rede: todos os passos e comandos são serializados, respeitando o contrato single-thread-confined do motor; o `CoroutineScope` externo controla seu ciclo de vida.
 - Estados de sessão IDLE, RUNNING, PAUSED, STOPPED e FAILED; pause/resume preservam o estado neural e o tick; stop é terminal e não reseta implicitamente a rede.
 - Entrada de estímulos agendados e correntes imediatas por canal de comandos. Correntes imediatas acumuladas antes do próximo passo são somadas.
 - Observação por StateFlow: frames com snapshot e métricas publicados em intervalo configurável, com semântica de valor mais recente/conflado.
