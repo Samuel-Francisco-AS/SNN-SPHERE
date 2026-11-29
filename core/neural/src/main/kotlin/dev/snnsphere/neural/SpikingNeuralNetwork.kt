@@ -107,6 +107,7 @@ class SpikingNeuralNetwork(
      */
     internal fun advanceStep(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
+        profile: NeuralStepProfile? = null,
     ): List<SpikeEvent> {
         externalCurrentsNanoAmps.forEach { (neuronId, current) ->
             require(neurons.containsKey(neuronId)) {
@@ -117,14 +118,27 @@ class SpikingNeuralNetwork(
             }
         }
 
+        var phaseStartedAt = if (profile != null) System.nanoTime() else 0L
         deliverArrivalsForCurrentTick()
         activateStimuliForCurrentTick()
+        if (profile != null) {
+            profile.deliveryAndActivationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
 
         val spontaneousCurrents = spontaneousActivityGenerator?.generate(
             neuronIds = neurons.keys,
             deltaTimeMs = deltaTimeMs,
         ).orEmpty()
+        if (profile != null) {
+            profile.spontaneousGenerationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         val scheduledCurrents = aggregateStimulusCurrents()
+        if (profile != null) {
+            profile.stimulusAggregationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         val spikes = mutableListOf<SpikeEvent>()
         val nextTick = tick + 1L
         val currentTimeMs = tick * deltaTimeMs
@@ -154,8 +168,17 @@ class SpikingNeuralNetwork(
             }
         }
 
+        if (profile != null) {
+            profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         decaySynapticCurrents()
+        if (profile != null) {
+            profile.synapseDecayNanos += System.nanoTime() - phaseStartedAt
+            phaseStartedAt = System.nanoTime()
+        }
         activeStimuli.removeAll { it.endTickExclusive <= nextTick }
+        if (profile != null) profile.cleanupNanos += System.nanoTime() - phaseStartedAt
         tick = nextTick
         return spikes
     }
