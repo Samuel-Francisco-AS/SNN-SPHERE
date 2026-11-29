@@ -100,7 +100,7 @@ Esta é uma topologia experimental de engenharia, não um microcircuito biologic
 O motor combina:
 - **Atividade espontânea:** eventos de corrente de fundo tipo Poisson, com probabilidade por passo `p = 1 - exp(-r × Δt)`, taxa de eventos configurável e semente injetável. Cada evento aplica um pulso de um passo; a taxa da fonte não é uma garantia da taxa final de disparos do neurônio.
 - **Estímulos externos imediatos:** correntes por neurônio aplicadas em um passo.
-- **Estímulos externos agendados:** corrente em um ou mais neurônios-alvo, iniciada em tick definido e mantida por duração inteira de passos. Estímulos simultâneos são somados.
+- **Estímulos externos agendados:** corrente em um ou mais neurônios-alvo, iniciada em tick definido e mantida por duração inteira de passos. Estímulos simultâneos são somados. Para comandos relativos ao próximo passo, `scheduleStimulusForNextStep` deixa o actor atribuir o tick usando o relógio da rede; a UI não calcula ticks a partir de snapshots conflados.
 
 O RNG da atividade é separado do RNG da topologia. O reset da rede limpa estados e estímulos, mas não reinicia o RNG; para repetir a sequência, criar nova instância com as mesmas sementes. A UI não altera diretamente neurônios: estímulos entram pela API do motor.
 
