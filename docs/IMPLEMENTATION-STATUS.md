@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** a face foi recriada como personagem digital minimalista em azul neon, sem anatomia realista: olhos em barras luminosas, boca em traço expressivo, brilho neon intenso, olhar sutil e piscadas suaves. A boca e a intensidade luminosa respondem à atividade agregada da SNN. A implementação está no remoto e aguarda build e avaliação visual no Moto G06.
+**Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
 
 ## Entregue nesta branch
 
@@ -69,7 +69,7 @@ A quantidade de sinapses depende da semente e da amostragem. A cadência de pare
 - O scheduler não tenta recuperar atraso com rajadas de passos. O intervalo de cadência é uma política de parede separada do tempo simulado.
 - A rotina de decaimento ainda percorre todas as sinapses a cada passo; benchmarks são necessários antes de escalar.
 
-## Validação — em andamento, ainda não aprovada
+## Validação — histórico e estado atual
 
 Registro de 2026-11-29 no Fedora 44:
 
@@ -84,7 +84,7 @@ Registro de 2026-11-29 no Fedora 44:
 
 **Estado:** toolchain resolvida; correção de compilação e ajuste do cenário LIF sincronizados; execução local de `./gradlew :core:domain:test :core:neural:test` concluída com `BUILD SUCCESSFUL`. A suíte JVM global, build Android e testes no dispositivo continuam pendentes. Nenhum teste aprovado, APK, benchmark ou validação física pode ser declarado. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
 
-Nenhum APK foi compilado/instalado, nenhum benchmark ou teste físico foi realizado e GitHub Actions não foi acionado. Não declarar testes ou build aprovados.
+Histórico: antes da validação final, APK, benchmark e teste físico estavam pendentes. A atualização de 2026-11-29 abaixo registra a validação de build/testes e o teste manual de lifecycle no Moto G06. Nenhum benchmark de desempenho/consumo foi realizado. GitHub Actions não foi acionado.
 
 A validação completa fica concentrada na etapa final, no Fedora, em torno da geração do APK:
 
@@ -144,3 +144,16 @@ O usuário instalou e abriu a primeira APK no Moto G06. Feedback observado: a en
 A implementação substituta usou Compose Canvas, sem SceneView/Filament. A primeira versão 2D de olhos com pupilas e reflexos também foi rejeitada pelo usuário por não corresponder à identidade desejada; ela foi substituída pela revisão neon registrada abaixo.
 
 **Validação pendente:** compilar e executar `./gradlew test` e `./gradlew assembleDebug` no Fedora, instalar a nova APK no Moto G06 e avaliar escala, centralização, animações e legibilidade. O feedback positivo/negativo da versão anterior não deve ser confundido com validação da nova implementação.\n\n### Recriação da identidade visual — face digital neon (2026-11-29)\n\nPor solicitação do usuário, a face foi recriada para comunicar um personagem digital simples e expressivo, sem tentar representar um rosto humano realista. Em `SphereFace`, os olhos agora são duas barras arredondadas azul neon, sem pupilas, íris ou reflexos; a boca é um traço curvo luminoso que pode assumir uma abertura arredondada. O brilho pulsa suavemente, os olhos fazem um deslocamento horizontal discreto e piscam em intervalos longos. A curvatura e abertura da boca e a intensidade do brilho são moduladas pela atividade agregada e pelo estado RUNNING. A tela identifica a linguagem visual como FACE NEON / EXPRESSÃO DIGITAL.\n\nA alteração está commitada na branch remota. Ainda não houve execução de testes, build APK ou validação física desta revisão. Próximos gates no Fedora: `./gradlew test` e `./gradlew assembleDebug`; depois instalar no Moto G06 e avaliar proporção, brilho, animações, legibilidade e comportamento em repouso/atividade. GitHub Actions permanece manual e não foi acionado.\n\n\n### Ajuste de luminosidade e animação facial — 2026-11-29\n\nApós avaliação do usuário, o brilho anterior foi considerado apagado e a transição de início da sessão foi percebida como uma careta de dor. `SphereFace` foi ajustado para um ciano mais saturado (`#00E5FF`), núcleo luminoso claro e três camadas de halo mais fortes nos olhos e na boca. A boca não abre mais em função da taxa de disparos: permanece um sorriso e sua curvatura varia em faixa estreita e suavizada com a atividade agregada. O início da sessão altera gradualmente apenas a intensidade luminosa, sem deformar olhos ou boca. O olhar foi desacelerado e a piscada ficou mais espaçada e menos profunda.\n\nEsta revisão foi enviada à branch remota, mas ainda aguarda `./gradlew test`, `./gradlew assembleDebug` e avaliação visual no Moto G06. GitHub Actions permanece manual e não foi acionado.\n
+
+## Validação no Moto G06 — face neon e sessão em segundo plano (2026-11-29)
+
+Resultados reportados pelo usuário após sincronização, testes, compilação e instalação da revisão atual:
+
+- **Visual:** aprovado; o brilho e a composição da face neon foram considerados bons.
+- **Animações:** piscadas dos olhos percebidas. Não foram percebidos movimentos laterais do olhar nem mudanças sutis da curvatura do sorriso. Esses efeitos não devem ser considerados validados e ficam como refinamento visual pendente.
+- **Lifecycle em segundo plano:** aprovado no teste manual. O usuário iniciou a sessão, saiu da tela/aplicação e permaneceu fora por algum tempo. A notificação persistente do SNN-SPHERE permaneceu na área de notificações. Ao retornar, o tick estava maior e havia disparos, indicando que a simulação continuou avançando durante a ausência da Activity.
+- **Encerramento explícito:** aprovado no teste manual; o comando de encerramento terminou a atividade/sessão.
+
+A observação confirma continuidade enquanto o processo Android e o serviço permanecem vivos; não comprova sobrevivência à morte do processo pelo Android, reinicialização do aparelho ou persistência/restauração do estado neural. Não foi realizado benchmark de CPU, memória, bateria ou temperatura. A implementação não deve ser descrita como tendo animações faciais completas: somente o piscar foi visualmente confirmado.
+
+O usuário também reportou build e testes na etapa de validação. A saída exata dos comandos não foi reproduzida nesta atualização; registrar a validação funcional manual acima separadamente de qualquer alegação quantitativa de build/testes. GitHub Actions continua manual e não foi acionado.
