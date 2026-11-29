@@ -77,3 +77,8 @@ Branches focadas; commits descritivos; documentação/testes na mesma mudança; 
 ## Referência visual
 
 My-CT foi consultado como referência de organização de tema, componentes, navegação e Compose. SNN-SPHERE reutilizará princípios, não identidade ou dependências automaticamente. Ver ARCHITECTURE.md.
+
+
+### Atualização da validação LIF — 2026-11-29
+
+Após sincronizar a correção de tipos do scheduler, os testes core avançaram até a execução: 18 testes concluídos e uma falha em `LifNeuronTest.zeroInputDecaysTowardRestingPotential`. A causa foi a fixture do teste iniciar em 0 mV, acima do limiar padrão de -55 mV; o modelo disparava corretamente, enquanto o teste esperava apenas decaimento. O teste foi corrigido para iniciar em -60 mV e comparar com `-70.0 + 10.0 * exp(-1.0)`. Nenhuma regra de produção do neurônio foi alterada. Commit remoto: `b4db04388d9c324a2928ab0a6caf7b0a051bba9b`. Reexecutar `./gradlew :core:domain:test :core:neural:test` no Fedora antes de avançar para build Android; não declarar os testes aprovados até obter o resultado.
