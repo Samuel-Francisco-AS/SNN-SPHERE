@@ -242,3 +242,8 @@ O usuário reportou novas capturas curtas no Moto G06: 0,11× (baixa) e 0,36× (
 A variação de quase 5,9× entre as capturas não pode ser atribuída à quantidade de correntes ativas, pois o loop de decaimento percorre a topologia inteira a cada tick. Variações de CPU, preempção, GC, frequência e temperatura são hipóteses ainda não verificadas. A direção candidata para uma etapa posterior é indexação inteira e arrays primitivos, mas nenhuma alteração de código foi realizada nesta investigação.
 
 Relatório técnico atualizado em [PERFORMANCE-INVESTIGATION-2026-11-29.md](PERFORMANCE-INVESTIGATION-2026-11-29.md). **Pendente:** profiling sustentado/Perfetto, testes e benchmark controlado; a meta de 0,50× não foi atingida.
+### Implementação — armazenamento sináptico indexado (2026-11-29)
+
+Implementada na branch `perf/neural-step-hot-path` a substituição dos mapas de correntes/fatores por `DoubleArray`, com índices inteiros estáveis para sinapses, adjacências e entregas pendentes. Os buffers crescem geometricamente para suportar sinapses adicionadas durante a execução. A ordem de soma e entrega foi preservada. Teste adicionado para crescimento além da capacidade inicial e inclusão dinâmica de 40 sinapses.
+
+**Ainda pendente:** testes Gradle no Fedora, build APK debug e benchmark/profiling no Moto G06. Nenhum desses comandos foi executado nesta implementação remota; ganho de desempenho não confirmado. Meta de 0,50× sustentado permanece aberta.
