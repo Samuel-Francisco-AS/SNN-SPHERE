@@ -15,7 +15,7 @@ A primeira versão é local e experimental. Não há requisito para contas, back
 
 ## Permissões Android
 
-Evitar permissões desnecessárias. Não solicitar microfone, câmera, localização, contatos, sensores ou arquivos até haver funcionalidade definida, justificativa e consentimento.
+Evitar permissões desnecessárias. O runtime Android declara `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_SPECIAL_USE` e `POST_NOTIFICATIONS` para manter a simulação iniciada pelo usuário visível e controlável em segundo plano. O tipo `specialUse` requer justificativa e revisão das políticas/declarações da Google Play antes de distribuição. Não solicitar microfone, câmera, localização, contatos, sensores ou arquivos até haver funcionalidade definida, justificativa e consentimento.
 
 ## Rede e dependências
 
