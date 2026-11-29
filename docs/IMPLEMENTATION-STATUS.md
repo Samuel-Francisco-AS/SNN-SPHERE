@@ -28,7 +28,9 @@
 - Módulo :core:domain com SimulationController, SessionStatus e SimulationDashboard, sem dependência Android.
 - Módulo :core:ui com tema escuro e paleta preta/azul compartilhada.
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
-- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos, conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas emissivas em quantidade limitada.\n- Materiais PBR e não iluminados com ciclo de vida ligado à composição.\n- Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
+- Renderer procedural inicial com SceneView 4.18.0 sobre Google Filament, encapsulado em :feature:entity: 42 nódulos esféricos, conexões cilíndricas determinísticas, dois olhos azuis com olhar/piscar, boca minimalista e partículas emissivas em quantidade limitada.
+- Materiais PBR e não iluminados com ciclo de vida ligado à composição.
+- Pulsos visuais modulados pela atividade agregada da simulação; ainda não há associação individual de cada SpikeEvent a uma sinapse gráfica.
 - Módulo :app com Activity Compose e adaptador AndroidSimulationController ligando Network200Factory e SimulationScheduler ao contrato de domínio.
 - Lifecycle do scheduler vinculado ao viewModelScope de SimulationHostViewModel; a tela não possui nem altera diretamente a rede.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
