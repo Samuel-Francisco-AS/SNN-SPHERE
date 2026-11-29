@@ -30,7 +30,7 @@ enum class SimulationStatus {
 
 /** Runtime pacing and observation policy. */
 data class SimulationSchedulerConfig(
-    /** Wall-clock delay between completed simulation steps. */
+    /** Minimum wall-clock interval between simulation-step start deadlines. */
     val stepIntervalMs: Long = 1L,
     /** Publish the latest snapshot and aggregated metrics after this many steps. */
     val observationIntervalSteps: Int = 10,
@@ -238,6 +238,8 @@ class SimulationScheduler(
 
     private suspend fun runActor() {
         var running = false
+        val stepIntervalNanos = config.stepIntervalMs * 1_000_000L
+        var nextStepDeadlineNanos = 0L
         var pendingCurrents: MutableMap<String, Double> = linkedMapOf()
         var windowStartedAtNanos = System.nanoTime()
         var windowStepCount = 0
@@ -337,6 +339,7 @@ class SimulationScheduler(
                             } else {
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
+                                nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
                                 mutableStatus.value = SimulationStatus.RUNNING
                                 command.reply.complete(Unit)
                             }
@@ -350,6 +353,7 @@ class SimulationScheduler(
                             } else {
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
+                                nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
                                 mutableStatus.value = SimulationStatus.RUNNING
                                 command.reply.complete(Unit)
                             }
@@ -415,9 +419,27 @@ class SimulationScheduler(
                         }
                     }
                 } else {
-                    val waitStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
-                    val command = withTimeoutOrNull(config.stepIntervalMs) { commands.receive() }
-                    if (config.profilingEnabled) schedulerWaitNanos += System.nanoTime() - waitStartedAt
+                    val nowNanos = System.nanoTime()
+                    val remainingNanos = nextStepDeadlineNanos - nowNanos
+                    val waitStartedAt = if (config.profilingEnabled && remainingNanos > 0L) {
+                        System.nanoTime()
+                    } else {
+                        0L
+                    }
+                    val command = if (remainingNanos > 0L) {
+                        // withTimeoutOrNull uses millisecond precision; round up so we never
+                        // intentionally wake before the monotonic deadline.
+                        val waitMillis = max(1L, (remainingNanos + 999_999L) / 1_000_000L)
+                        withTimeoutOrNull(waitMillis) { commands.receive() }
+                    } else {
+                        // Once overdue, service an already queued command first; otherwise
+                        // run one tick immediately. The next deadline is rebased from that
+                        // tick's actual start, preventing catch-up bursts.
+                        commands.tryReceive().getOrNull()
+                    }
+                    if (config.profilingEnabled && waitStartedAt != 0L) {
+                        schedulerWaitNanos += System.nanoTime() - waitStartedAt
+                    }
                     if (command != null) {
                         when (command) {
                             is Command.Start -> command.reply.completeExceptionally(
@@ -481,6 +503,7 @@ class SimulationScheduler(
                         val startedAt = System.nanoTime()
                         val spikes = network.advanceStep(currentsForStep, stepProfile)
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
+                        nextStepDeadlineNanos = startedAt + stepIntervalNanos
                         if (stepProfile != null) {
                             deliveryAndActivationNanos += stepProfile.deliveryAndActivationNanos
                             spontaneousGenerationNanos += stepProfile.spontaneousGenerationNanos
