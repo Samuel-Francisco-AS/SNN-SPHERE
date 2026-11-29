@@ -11,7 +11,9 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0005](0005-current-based-synaptic-dynamics.md) | Dinâmica sináptica current-based | Aceito |
 | [0006](0006-network-step-and-event-ordering.md) | Passo da rede e ordenação causal de eventos | Aceito |
 | [0007](0007-stochastic-background-and-external-stimuli.md) | Atividade espontânea semeada e estímulos externos | Aceito |
-| [0008](0008-reference-network-topology.md) | Topologia inicial configurável de 200 neurônios | Aceito |\n| [0009](0009-continuous-scheduler-and-observability.md) | Scheduler contínuo e observabilidade do runtime | Aceito |\n| [0010](0010-android-application-integration.md) | Fronteiras de domínio e integração Android/Compose | Aceito |
+| [0008](0008-reference-network-topology.md) | Topologia inicial configurável de 200 neurônios | Aceito |
+| [0009](0009-continuous-scheduler-and-observability.md) | Scheduler contínuo e observabilidade do runtime | Aceito |
+| [0010](0010-android-application-integration.md) | Fronteiras de domínio e integração Android/Compose | Aceito |
 
 ## Modelo
 
