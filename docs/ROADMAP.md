@@ -43,7 +43,7 @@ Gate: sessão longa sem vazamentos conhecidos, UI responsiva, consumo medido e n
 
 **Estado: integração Android inicial e tela da entidade implementadas; build, testes e aceite visual adiados para a etapa final.**
 
-Entregáveis implementados: módulos :app, :feature:entity, :core:ui e :core:domain; Activity Compose; tema preto/azul; controlador de sessão; projeção do estado por ViewModel/StateFlow; controles de iniciar, pausar, retomar, encerrar e enviar estímulo; painel inicial de métricas.
+Entregáveis implementados: módulos :app, :feature:entity, :core:ui e :core:domain; Activity Compose; tema preto/azul; serviço Android em primeiro plano proprietário do scheduler e da rede; conexão Binder; projeção do estado por ViewModel/StateFlow; controles de iniciar, pausar, retomar, encerrar e enviar estímulo; painel inicial de métricas.
 
 Pendências: navegação entre telas, feature de inspeção neural, testes UI/acessibilidade e validação em dispositivo.
 
