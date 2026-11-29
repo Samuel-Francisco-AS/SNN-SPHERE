@@ -1,0 +1,25 @@
+# Glossário
+
+- **SNN:** Spiking Neural Network; rede neural que comunica informação por eventos discretos chamados spikes.
+- **Spike:** evento de disparo emitido quando a dinâmica do neurônio alcança sua condição de disparo.
+- **LIF:** Leaky Integrate-and-Fire; modelo que integra entradas no potencial, apresenta vazamento temporal e dispara ao atingir limiar.
+- **Potencial de membrana:** variável de estado que representa integração temporal das entradas.
+- **Limiar:** condição que provoca um spike.
+- **Reset:** regra aplicada ao potencial após disparo.
+- **Período refratário:** intervalo após disparo em que o neurônio não pode ou tem capacidade reduzida de disparar.
+- **Sinapse:** conexão direcionada que transmite influência entre neurônios.
+- **Excitatória:** sinapse cujo efeito aumenta a tendência de disparo do receptor.
+- **Inibitória:** sinapse cujo efeito reduz a tendência de disparo do receptor.
+- **Topologia:** conjunto de neurônios, grupos e conexões.
+- **Atividade espontânea:** atividade gerada por fontes internas modeladas, sem depender de estímulo externo naquele instante.
+- **Estímulo externo:** entrada fornecida por fonte fora do motor.
+- **Passo de simulação:** intervalo discreto processado em uma iteração.
+- **Tempo simulado:** tempo representado pelo modelo neural.
+- **Wall-clock:** tempo real medido pelo dispositivo.
+- **Scheduler:** componente que agenda passos de simulação.
+- **Snapshot:** representação imutável/agregada do estado em determinado instante.
+- **Backpressure:** política para limitar ou coalescer dados quando consumidor não acompanha a publicação.
+- **STDP:** Spike-Timing-Dependent Plasticity; família de regras em que alteração de peso depende do tempo relativo entre spikes.
+- **Entity State:** interpretação de sinais do motor para orientar apresentação visual.
+- **Renderer:** componente que transforma estado visual em elementos de tela.
+- **ADR:** Architecture Decision Record; registro de contexto, decisão e consequências arquiteturais.
