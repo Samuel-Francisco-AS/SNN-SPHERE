@@ -1,0 +1,97 @@
+package dev.snnsphere.neural
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class SimulationSchedulerTest {
+    @Test
+    fun pauseAndResumePreserveSimulationClock() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+            config = SimulationSchedulerConfig(stepIntervalMs = 2, observationIntervalSteps = 1),
+        )
+
+        try {
+            scheduler.start()
+            withTimeout(2_000) { scheduler.frames.first { it.snapshot.tick >= 3L } }
+            scheduler.pause()
+            val pausedTick = scheduler.frames.value.snapshot.tick
+
+            kotlinx.coroutines.delay(30)
+            assertEquals(pausedTick, scheduler.frames.value.snapshot.tick)
+            assertEquals(SimulationStatus.PAUSED, scheduler.status.value)
+
+            scheduler.resume()
+            withTimeout(2_000) { scheduler.frames.first { it.snapshot.tick > pausedTick } }
+            scheduler.pause()
+            assertTrue(scheduler.frames.value.snapshot.tick > pausedTick)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun simultaneousExternalCurrentsAreSummedBeforeTheNextStep() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("target")) }
+        val scheduler = SimulationScheduler(
+            network = network,
+            scope = scope,
+            config = SimulationSchedulerConfig(stepIntervalMs = 2, observationIntervalSteps = 1),
+        )
+
+        try {
+            scheduler.start()
+            scheduler.pause()
+            scheduler.submitExternalCurrents(mapOf("target" to 0.8))
+            scheduler.submitExternalCurrents(mapOf("target" to 0.8))
+
+            val spike = async(start = CoroutineStart.UNDISPATCHED) {
+                withTimeout(2_000) {
+                    scheduler.spikeBatches.first { batch -> batch.any { it.neuronId == "target" } }
+                }
+            }
+            scheduler.resume()
+            assertTrue(spike.await().any { it.neuronId == "target" })
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun closeIsIdempotentAndRejectsFurtherCommands() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+        )
+
+        scheduler.close()
+        scheduler.close()
+        assertEquals(SimulationStatus.STOPPED, scheduler.status.value)
+        assertFailsWith<IllegalStateException> { scheduler.start() }
+        scope.cancel()
+    }
+
+    @Test
+    fun commandBufferCapacityMustBePositive() {
+        assertFailsWith<IllegalArgumentException> {
+            SimulationSchedulerConfig(commandBufferCapacity = 0)
+        }
+    }
+}

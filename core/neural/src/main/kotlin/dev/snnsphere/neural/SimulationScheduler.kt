@@ -6,7 +6,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
-import kotlinx.coroutines.channels.ClosedSendChannelException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,8 +14,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.sync.Mutex
-import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.max
 
@@ -37,14 +34,11 @@ data class SimulationSchedulerConfig(
     val observationIntervalSteps: Int = 10,
     /** Number of spike batches retained for slow collectors before oldest batches are dropped. */
     val spikeBatchBufferCapacity: Int = 64,
-    /** Maximum number of pending commands before producers experience backpressure. */
-    val commandBufferCapacity: Int = 256,
 ) {
     init {
         require(stepIntervalMs >= 1L) { "Step interval must be at least one millisecond." }
         require(observationIntervalSteps >= 1) { "Observation interval must be at least one step." }
         require(spikeBatchBufferCapacity >= 1) { "Spike batch buffer capacity must be positive." }
-        require(commandBufferCapacity >= 1) { "Command buffer capacity must be positive." }
     }
 }
 
@@ -86,28 +80,26 @@ class SimulationScheduler(
     private val config: SimulationSchedulerConfig = SimulationSchedulerConfig(),
 ) {
     private sealed interface Command {
-        val reply: CompletableDeferred<Unit>
-        data class Start(override val reply: CompletableDeferred<Unit>) : Command
-        data class Pause(override val reply: CompletableDeferred<Unit>) : Command
-        data class Resume(override val reply: CompletableDeferred<Unit>) : Command
-        data class Stop(override val reply: CompletableDeferred<Unit>) : Command
+        data class Start(val reply: CompletableDeferred<Unit>) : Command
+        data class Pause(val reply: CompletableDeferred<Unit>) : Command
+        data class Resume(val reply: CompletableDeferred<Unit>) : Command
+        data class Stop(val reply: CompletableDeferred<Unit>) : Command
         data class ScheduleStimulus(
             val stimulus: ExternalStimulus,
-            override val reply: CompletableDeferred<Unit>,
+            val reply: CompletableDeferred<Unit>,
         ) : Command
         data class ScheduleStimulusForNextStep(
             val stimulus: ExternalStimulus,
-            override val reply: CompletableDeferred<Unit>,
+            val reply: CompletableDeferred<Unit>,
         ) : Command
         data class SubmitCurrents(
             val currents: Map<String, Double>,
-            override val reply: CompletableDeferred<Unit>,
+            val reply: CompletableDeferred<Unit>,
         ) : Command
-        data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
+        data class Shutdown(val reply: CompletableDeferred<Unit>) : Command
     }
 
-    private val commands = Channel<Command>(config.commandBufferCapacity)
-    private val closeMutex = Mutex()
+    private val commands = Channel<Command>(Channel.UNLIMITED)
 
     private val mutableStatus = MutableStateFlow(SimulationStatus.IDLE)
     val status: StateFlow<SimulationStatus> = mutableStatus.asStateFlow()
@@ -141,19 +133,7 @@ class SimulationScheduler(
     )
     val spikeBatches: SharedFlow<List<SpikeEvent>> = mutableSpikeBatches.asSharedFlow()
 
-    private val actorJob: Job = scope.launch(Dispatchers.Default) { runActor() }.also { job ->
-        job.invokeOnCompletion { cause ->
-            val terminalError = IllegalStateException(
-                "The simulation actor is no longer available.",
-                cause,
-            )
-            commands.close(terminalError)
-            while (true) {
-                val pending = commands.tryReceive().getOrNull() ?: break
-                pending.reply.completeExceptionally(terminalError)
-            }
-        }
-    }
+    private val actorJob: Job = scope.launch(Dispatchers.Default) { runActor() }
 
     /** Starts an idle session. Use [resume] after pausing. */
     suspend fun start() = request { Command.Start(it) }
@@ -204,14 +184,9 @@ class SimulationScheduler(
     }
 
     /** Stops the actor and releases its command channel. The caller still owns [scope]. */
-    suspend fun close() = closeMutex.withLock {
-        if (!actorJob.isCompleted) {
-            try {
-                request { Command.Shutdown(it) }
-            } catch (_: ClosedSendChannelException) {
-                // The actor completed between the state check and command submission.
-            }
-        }
+    suspend fun close() {
+        if (actorJob.isCompleted) return
+        request { Command.Shutdown(it) }
         actorJob.join()
     }
 
@@ -320,9 +295,7 @@ class SimulationScheduler(
                                 try {
                                     network.scheduleStimulus(command.stimulus)
                                     command.reply.complete(Unit)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
+                                } catch (error: Throwable) {
                                     command.reply.completeExceptionally(error)
                                 }
                             }
@@ -336,9 +309,7 @@ class SimulationScheduler(
                                 try {
                                     network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
                                     command.reply.complete(Unit)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
+                                } catch (error: Throwable) {
                                     command.reply.completeExceptionally(error)
                                 }
                             }
@@ -392,9 +363,7 @@ class SimulationScheduler(
                                 try {
                                     network.scheduleStimulus(command.stimulus)
                                     command.reply.complete(Unit)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
+                                } catch (error: Throwable) {
                                     command.reply.completeExceptionally(error)
                                 }
                             }
@@ -402,9 +371,7 @@ class SimulationScheduler(
                                 try {
                                     network.scheduleStimulus(command.stimulus.copy(startTick = network.tick))
                                     command.reply.complete(Unit)
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (error: Exception) {
+                                } catch (error: Throwable) {
                                     command.reply.completeExceptionally(error)
                                 }
                             }

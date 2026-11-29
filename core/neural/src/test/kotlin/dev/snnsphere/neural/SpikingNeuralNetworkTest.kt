@@ -128,4 +128,42 @@ class SpikingNeuralNetworkTest {
             )
         }
     }
+    @Test
+    fun simultaneousScheduledStimuliAreSummed() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("target"))
+        network.scheduleStimulus(
+            ExternalStimulus("stimulus-a", setOf("target"), 0.8, startTick = 0L),
+        )
+        network.scheduleStimulus(
+            ExternalStimulus("stimulus-b", setOf("target"), 0.8, startTick = 0L),
+        )
+
+        val result = network.step()
+
+        assertTrue(result.spikesThisStep.any { it.neuronId == "target" })
+    }
+
+    @Test
+    fun scheduledStimulusRemainsActiveForExactlyItsConfiguredDuration() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("target"))
+        network.scheduleStimulus(
+            ExternalStimulus(
+                id = "two-step",
+                targetNeuronIds = setOf("target"),
+                currentNanoAmps = 0.1,
+                startTick = 0L,
+                durationSteps = 2,
+            ),
+        )
+
+        val first = network.step().neurons.single().membranePotentialMv
+        val second = network.step().neurons.single().membranePotentialMv
+        val third = network.step().neurons.single().membranePotentialMv
+
+        assertTrue(second < first, "The second active step must continue depolarizing the neuron.")
+        assertTrue(third > second, "The current must stop after the configured second step.")
+    }
+
 }
