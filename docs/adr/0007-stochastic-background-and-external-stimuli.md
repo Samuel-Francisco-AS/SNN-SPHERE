@@ -25,4 +25,4 @@ A rede precisa combinar atividade espontânea e respostas a estímulos sem acopl
 
 ## Consequências
 
-O mecanismo é determinístico quando semeado, mas a atividade resultante é estocástica. A aproximação não pretende reproduzir integralmente fontes biológicas de ruído. A taxa é expressa em Hz e o pulso em nA.
+O mecanismo é determinístico quando semeado, mas a atividade resultante é estocástica. A aproximação não pretende reproduzir integralmente fontes biológicas de ruído. A taxa de eventos da fonte é expressa em Hz e o pulso em nA; ela não garante a taxa final de disparos, que também depende do estado do neurônio, período refratário e entradas sinápticas.
