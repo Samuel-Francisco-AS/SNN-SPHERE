@@ -1,6 +1,6 @@
 # Arquitetura do SNN-SPHERE
 
-**Estado:** linha de base arquitetural para iniciar a implementação.
+**Estado:** arquitetura de referência atualizada com a primeira integração Android/Compose.
 
 ## 1. Princípios
 
