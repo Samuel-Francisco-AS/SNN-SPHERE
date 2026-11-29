@@ -317,7 +317,41 @@ Antes de uma refatoração ampla, a instrumentação deve separar (ou permitir m
 - [x] Identificar que a variação baixa/alta não é explicada pela quantidade de sinapses ativas.
 - [x] Registrar a direção candidata de índices inteiros/arrays primitivos e os requisitos de equivalência.
 - [ ] Medir subfases sinápticas e variabilidade com amostras sustentadas e condições controladas.
-- [ ] Implementar uma alteração isolada somente após a próxima etapa de medição/revisão.
-- [ ] Reexecutar testes, build e benchmark após eventual implementação.
+- [x] Implementar a primeira etapa de indexação sináptica (detalhes na seção 11).
+- [ ] Reexecutar testes, build e benchmark após a implementação.
 
-**Nenhum código de produção foi alterado nesta investigação.** A atualização é analítica/documental. Os testes e a build não foram executados nesta etapa. A meta de 0,50× sustentado permanece não atingida; 0,36× é a melhor captura curta reportada até agora, não resultado de aceite.
+A investigação original foi analítica; a implementação subsequente está documentada na seção 11. Os testes e a build ainda não foram executados. A meta de 0,50× sustentado permanece não atingida; 0,36× é a melhor captura curta anterior, não resultado de aceite.
+## 11. Implementação de armazenamento sináptico indexado — 2026-11-29
+
+A pedido do usuário, foi implementada na branch `perf/neural-step-hot-path` a primeira etapa da refatoração de sinapses identificada na seção 10.4. O objetivo é remover buscas por IDs textuais dos loops de decaimento, integração de correntes sinápticas e entrega de spikes.
+
+### 11.1 Alterações
+
+- Cada sinapse recebe um índice inteiro estável na ordem de inclusão, armazenado em `synapsesByIndex`.
+- Correntes e fatores de decaimento passam a ser armazenados em `DoubleArray`.
+- Os buffers crescem geometricamente em `addSynapse()`, evitando cópia a cada inclusão e mantendo suporte à topologia dinâmica.
+- As listas de adjacência de entrada/saída armazenam índices inteiros em vez de objetos `Synapse`.
+- `PendingDelivery` carrega o índice da sinapse; a entrega resolve o objeto por acesso indexado, sem consulta por String.
+- A agregação de correntes de entrada percorre os índices na ordem original de inclusão e soma os valores do array.
+- O decaimento percorre os índices sequencialmente e multiplica corrente pelo fator pré-calculado.
+- `reset()` zera a faixa utilizada do array, preservando topologia e fatores.
+
+O mapa de sinapses por ID permanece na fronteira de configuração para rejeitar IDs duplicados e preservar validações existentes. IDs textuais continuam presentes nas APIs, snapshots e estruturas de estímulos; o escopo desta alteração é o hot path sináptico.
+
+### 11.2 Compatibilidade e teste adicionado
+
+Foi adicionado `indexedSynapseBuffersGrowAndSupportSynapsesAddedDuringSimulation`: inicia a rede, adiciona 40 sinapses depois do primeiro tick (forçando crescimento além da capacidade inicial), provoca um spike e verifica a resposta do alvo com a soma esperada das 40 correntes. Os testes existentes cobrem propagação excitatória/inibitória, atraso, reset e decaimento exponencial.
+
+A ordem das sinapses nas adjacências e a ordem da soma foram preservadas. A sequência de entregas por tick continua sendo a mesma; somente a representação interna do identificador mudou.
+
+### 11.3 Validação pendente e cautelas
+
+- [x] Substituir mapas de corrente/fator por arrays primitivos indexados.
+- [x] Indexar adjacências e entregas pendentes.
+- [x] Crescimento geométrico para inclusão dinâmica de sinapses.
+- [x] Adicionar teste de crescimento e inclusão após o início da simulação.
+- [ ] Executar testes core e globais no Fedora.
+- [ ] Executar `assembleDebug`.
+- [ ] Medir no Moto G06, incluindo decaimento, integração, fator de tempo real e memória/GC.
+
+**Nenhum teste Gradle, build Android ou benchmark foi executado remotamente.** Não há ganho quantitativo confirmado. A meta permanece 0,50× sustentado com 200 neurônios. Após sincronizar, validar primeiro com `./gradlew :core:domain:test :core:neural:test`, depois `./gradlew test` e `./gradlew assembleDebug`; somente então instalar e medir no aparelho.
