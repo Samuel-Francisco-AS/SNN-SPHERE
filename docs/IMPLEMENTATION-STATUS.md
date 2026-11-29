@@ -107,7 +107,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 - Testes automatizados específicos para atividade espontânea, topologia e sobrecarga sustentada ainda não foram implementados. Foram adicionados testes de scheduler (pause/resume, correntes acumuladas, close, cancelamento do escopo e falha do Actor) e de estímulos (soma simultânea, overflow e duração), ainda aguardando execução no Fedora.
 - Navegação e feature de inspeção neural; agregações especializadas por população/grupo.
-- Compilação e validação visual da face neon no Moto G06; evolução futura de uma representação 3D.
+- Tornar perceptíveis no Moto G06 os movimentos laterais do olhar e a modulação sutil do sorriso; a face neon básica e o brilho já foram aprovados visualmente. Uma representação 3D é uma possibilidade futura, não requisito da validação atual.
 - Persistência e experimentos salvos.
 - Benchmarks de desempenho, consumo e memória.
 - Validação física no Moto G06.
@@ -115,8 +115,9 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 ## Próximas etapas
 
 1. Completar navegação, inspeção neural e apresentação de métricas com acessibilidade.
-2. Refinar lifecycle do serviço, tratamento de falhas, notificação e encerramento.
-3. Na etapa final, executar a validação automatizada no Fedora e o ciclo de compilação/instalação/avaliação no Moto G06.
+2. Refinar a percepção dos movimentos de olhar e da expressão facial no Moto G06.
+3. Avaliar desempenho, memória, consumo de bateria e comportamento térmico em execução prolongada.
+4. Revisar a elegibilidade e as declarações do serviço foreground antes de eventual distribuição pela Google Play.
 
 
 ### Atualização — testes core aprovados no Fedora 44 (2026-11-29)
