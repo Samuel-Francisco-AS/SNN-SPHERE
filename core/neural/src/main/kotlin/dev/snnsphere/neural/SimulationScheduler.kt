@@ -180,6 +180,22 @@ class SimulationScheduler(
         var maximumStepDurationNanos = 0L
         val windowSpikeEvents = mutableListOf<SpikeEvent>()
 
+        fun mergeCurrents(currents: Map<String, Double>): String? {
+            val unknownNeuron = currents.keys.firstOrNull { !network.containsNeuron(it) }
+            if (unknownNeuron != null) return "Unknown neuron '$unknownNeuron' in submitted current input."
+
+            val merged = pendingCurrents.toMutableMap()
+            currents.forEach { (id, current) ->
+                val combined = (merged[id] ?: 0.0) + current
+                if (!combined.isFinite()) {
+                    return "Combined external current for '$id' is not finite."
+                }
+                merged[id] = combined
+            }
+            pendingCurrents = merged
+            return null
+        }
+
         fun publishWindow() {
             if (windowStepCount == 0) return
             val now = System.nanoTime()
@@ -264,10 +280,12 @@ class SimulationScheduler(
                                     IllegalStateException("A stopped session cannot accept new currents."),
                                 )
                             } else {
-                                command.currents.forEach { (id, current) ->
-                                    pendingCurrents[id] = (pendingCurrents[id] ?: 0.0) + current
+                                val inputError = mergeCurrents(command.currents)
+                                if (inputError == null) {
+                                    command.reply.complete(Unit)
+                                } else {
+                                    command.reply.completeExceptionally(IllegalArgumentException(inputError))
                                 }
-                                command.reply.complete(Unit)
                             }
                         }
                         is Command.Shutdown -> {
@@ -310,10 +328,12 @@ class SimulationScheduler(
                                 }
                             }
                             is Command.SubmitCurrents -> {
-                                command.currents.forEach { (id, current) ->
-                                    pendingCurrents[id] = (pendingCurrents[id] ?: 0.0) + current
+                                val inputError = mergeCurrents(command.currents)
+                                if (inputError == null) {
+                                    command.reply.complete(Unit)
+                                } else {
+                                    command.reply.completeExceptionally(IllegalArgumentException(inputError))
                                 }
-                                command.reply.complete(Unit)
                             }
                             is Command.Shutdown -> {
                                 publishWindow()
