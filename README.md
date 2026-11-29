@@ -35,6 +35,7 @@ As tendências comportamentais deverão ser modificáveis e emergir do históric
 - [Visão da entidade emergente](docs/ENTITY-VISION.md) — habitat, autonomia, memória, motivação, aprendizado, recompensas configuráveis, tendências, atividades e roadmap conceitual.
 - [Requisitos](docs/REQUIREMENTS.md) — escopo funcional, qualidade e critérios de aceite.
 - [Roadmap](docs/ROADMAP.md) — fases de construção e gates de validação.
+- [Desempenho](docs/PERFORMANCE.md) — meta de 0,50×, hipóteses de gargalo e protocolo de benchmark no Moto G06.
 - [Desenvolvimento](docs/DEVELOPMENT.md) — stack, ambiente, convenções e testes.
 - [Segurança e privacidade](docs/SECURITY.md) — dados, permissões, logs e limites.
 - [Glossário](docs/GLOSSARY.md) — conceitos usados no projeto.
