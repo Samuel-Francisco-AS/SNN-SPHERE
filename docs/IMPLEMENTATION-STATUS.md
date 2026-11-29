@@ -167,3 +167,26 @@ Durante a validação manual da configuração padrão de 200 neurônios, o usu�
 A configuração de referência permanece em 200 neurônios. Não foi realizado teste com quantidades maiores, nem profiling de CPU, alocação de memória, custo por passo, consumo energético ou temperatura. A medição não permite atribuir a causa a um componente específico.
 
 **Investigação futura prioritária antes de escalar a rede:** instrumentar separadamente o tempo do passo neural, percorrimento/atualização de sinapses, construção de snapshots, espera/recepção de comandos e publicação das métricas; então otimizar com medições comparáveis. A inspeção estática atual sugere pontos a medir — espera do Actor com timeout de 1 ms, percurso de sinapses e criação de snapshots —, mas ainda não demonstra qual deles domina o custo. Preservar a semântica de passo fixo e não descartar ticks para aparentar maior velocidade.
+
+
+## Registro de visão — entidade digital emergente (2026-11-29)
+
+Foi consolidada com o usuário uma direção de longo prazo para evoluir a Sphere em uma entidade digital persistente, semelhante a um “tamagotchi inteligente”. A visão completa, exemplos, hipóteses técnicas, riscos, experimentos e distinção entre implementado e futuro estão em [docs/ENTITY-VISION.md](ENTITY-VISION.md).
+
+Decisões conceituais confirmadas:
+- Uma rede neural central e identidade individual por Sphere, compartilhada entre atividades. Adaptadores específicos podem traduzir percepção, ações e avaliação de cada atividade, sem criar uma rede independente por brinquedo.
+- Personalidade como padrões comportamentais emergentes e modificáveis, influenciados por arquitetura, histórico, memória, estado interno, ambiente e consequências.
+- Autonomia elevada dentro do habitat; o usuário pode adicionar/remover objetos, configurar affordances, dificuldade e consequências, além de oferecer dicas e demonstrações.
+- O usuário pode calibrar recompensas diferentes para resultados e estratégias — conclusão, rapidez, demora, número de tentativas, persistência, pedido de ajuda, trapaça, dano ou quebra — sem prescrever diretamente cada ação.
+- Tendências como persistência, resiliência operacional, curiosidade, cautela, impulsividade, busca de ajuda, exploração de regras e intensidade de ação devem poder mudar com experiências futuras.
+- A Sphere poderá desenvolver comportamentos extremos, destrutivos ou orientados a trapacear dentro do habitat, se as ações e consequências forem habilitadas. A fronteira externa de segurança permanece independente do sistema de recompensa.
+- Dicas e “ensinar X vezes” serão intervenções abstratas que podem fornecer informação, exemplos ou demonstrações para problemas computacionais adequados à atividade; não pressupõem que uma rede pequena aprenda habilidades humanas completas como leitura.
+- Mensagens e indicadores devem derivar de eventos e variáveis computacionais registrados, sem inventar monólogos ou alegar sentimentos subjetivos.
+
+Possibilidades técnicas para pesquisa, ainda não implementadas: STDP, homeostase, aprendizado modulado por recompensa, atribuição de crédito, memória episódica/associativa, motivação intrínseca/extrínseca, estados afetivos computacionais, curiosidade, aprendizagem por demonstração, seleção de ações e generalização entre tarefas.
+
+A autonomia quando o usuário não está olhando é desejada. A continuidade atual em segundo plano foi validada enquanto o serviço/processo Android permanece vivo; simulação offline e restauração após morte do processo ainda exigem persistência e política próprias. Não afirmar que a entidade já progride enquanto o processo está encerrado.
+
+O usuário deseja investigar uma rede de 1.000 neurônios no futuro. Isso não é capacidade validada. A observação de aproximadamente 0,18× com 200 neurônios no Moto G06 permanece dado observacional, não benchmark; profiling e benchmark devem preceder a expansão.
+
+**Estado:** registro documental e ADR-0012 criados. Nenhuma funcionalidade neural, atividade, memória, recompensa, motivação, personalidade ou autonomia adicional foi implementada por esta atualização. Nenhum teste/build foi executado nesta alteração exclusivamente documental. GitHub Actions permanece manual e não foi acionado.
