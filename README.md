@@ -2,11 +2,11 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade 3D procedural usa SceneView/Filament; navegação e inspeção neural continuam pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
+> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade visual está em revisão após a primeira instalação no Moto G06; a versão atual passa a exibir apenas olhos e boca animados em Compose, enquanto navegação e inspeção neural continuam pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
-A identidade visual aprovada é uma estrutura neural aproximadamente esférica, orgânica e procedural, composta por nódulos e ligações 3D, dois olhos azuis animados e pulsos luminosos. A integração inicial usa SceneView 4.18.0 sobre Google Filament, encapsulada em :feature:entity. Os pulsos desta primeira etapa respondem à atividade agregada; o mapeamento individual de SpikeEvents para conexões visuais permanece como evolução. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
+A direção visual atual é minimalista: apenas dois olhos azuis expressivos e uma boca, desenhados em Compose Canvas. Olhar, piscadas, brilho e abertura da boca são animados; a atividade neural agregada modula a expressão. A antiga composição procedural de nódulos, conexões e partículas foi removida após a primeira avaliação no Moto G06. A reconstrução de uma esfera 3D fica suspensa até que exista uma proposta visual validada. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
 
 ## Objetivos iniciais
 
@@ -19,7 +19,7 @@ A identidade visual aprovada é uma estrutura neural aproximadamente esférica, 
 
 ## Visão da primeira versão
 
-1. **Entidade:** esfera tridimensional escura, olhos azuis preenchidos e boca simples.
+1. **Entidade:** rosto minimalista sobre fundo escuro, com olhos azuis animados e boca expressiva.
 2. **Atividade:** sessão neural mantida por serviço Android em primeiro plano, inclusive quando a Activity não está visível.
 3. **Dinâmica:** atividade espontânea e estímulos externos coexistem.
 4. **Inspeção:** visualização de disparos e estados neurais sem bloquear a simulação.
@@ -57,4 +57,4 @@ A licença do SNN-SPHERE ainda não foi definida. Não presuma que a licença do
 
 ## Próximos passos
 
-Os próximos passos são refinar a correspondência entre eventos neurais reais e pulsos visuais, concluir navegação/inspeção neural e validar o renderer no gate final. A validação automatizada no Fedora, a compilação do APK e a avaliação física no Moto G06 ficam reservadas à etapa final.
+Os próximos passos são validar a nova expressão minimalista no Moto G06, concluir navegação/inspeção neural e decidir posteriormente como retomar uma representação volumétrica. A validação automatizada no Fedora e a compilação do APK permanecem gates obrigatórios para esta revisão.
