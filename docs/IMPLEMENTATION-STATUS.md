@@ -132,3 +132,7 @@ Foram corrigidos os riscos de fila ilimitada, respostas de comandos pendentes ap
 ### Validação Fedora 44 — 2026-11-29
 
 Os testes JVM de `:core:domain` e `:core:neural` passaram. A execução de `./gradlew test` identificou ausência de `android.useAndroidX=true` em `gradle.properties`; a configuração foi corrigida na branch. A validação global permanece pendente de reexecução no Fedora.
+
+### Validação global de testes — 2026-11-29
+
+No Fedora 44, após a correção `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s (117 actionable tasks: 49 executed, 12 from cache, 56 up-to-date). Testes globais aprovados. Build APK e validação em dispositivo ainda pendentes.
