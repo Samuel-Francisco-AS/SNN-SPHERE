@@ -276,3 +276,17 @@ Implementada na branch `perf/neural-step-hot-path`:
 - [ ] Executar benchmark sustentado no Moto G06 e confirmar a meta de 0,50×.
 
 **Importante:** implementação enviada remotamente; nenhum teste Gradle, build Android ou benchmark foi executado nesta etapa. A meta de desempenho sustentado continua pendente. O usuário definiu esta como a última rodada de otimização antes de iniciar a implementação de plasticidade; expansão para 500 neurônios será avaliada posteriormente.
+
+
+### Validação Fedora e capturas finais da rodada de otimização — 2026-11-29
+
+O usuário sincronizou `perf/neural-step-hot-path` por fast-forward até `7deabbe` e confirmou:
+- [x] `./gradlew :core:domain:test :core:neural:test` — `BUILD SUCCESSFUL`.
+- [x] `./gradlew test` — `BUILD SUCCESSFUL`.
+- [x] `./gradlew assembleDebug` — `BUILD SUCCESSFUL`.
+
+Três capturas curtas no Moto G06 reportaram RTF de **0,38×**, **0,54×** e **0,97×**. O passo neural foi de 794,0 µs, 1.689,3 µs e 749,5 µs; a integração LIF foi de 720,9 µs, 1.612,6 µs e 688,9 µs, representando cerca de 90,8%, 95,5% e 91,9% do passo. A espera do scheduler variou entre 1.833,3 µs, 0,0 µs e 185,5 µs. Snapshot e coordenação também apresentaram variação.
+
+O usuário relatou percepção de regressão, com RTF frequentemente entre 0,40× e 0,55× e picos mais altos. Os dados são compatíveis com variabilidade entre capturas, mas não comprovam regressão: a amostra é curta e não controlada. A mediana observada é 0,54×, sem equivaler a desempenho sustentado. A meta de 0,50× sustentado permanece pendente; profiling de CPU/GC/temperatura e benchmark controlado ainda faltam.
+
+**Decisão de escopo:** manter encerrada a rodada de otimização conforme combinado. Não alterar novamente o hot path sem nova autorização explícita e evidência adicional. Próxima etapa de engenharia após fechar a avaliação: planejamento/implementação da plasticidade sináptica; expansão para 500 neurônios continua posterior.
