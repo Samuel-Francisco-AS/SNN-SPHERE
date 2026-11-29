@@ -1,100 +1,83 @@
 package dev.snnsphere.app
 
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
 import android.os.Bundle
+import android.os.IBinder
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
-import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
-import androidx.lifecycle.ViewModel
-import androidx.lifecycle.ViewModelProvider
-import androidx.lifecycle.viewModelScope
-import dev.snnsphere.domain.SessionStatus
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.core.content.ContextCompat
 import dev.snnsphere.domain.SimulationController
-import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.feature.entity.EntityRoute
-import dev.snnsphere.neural.Network200Factory
-import dev.snnsphere.neural.SimulationScheduler
-import dev.snnsphere.neural.SimulationStatus
 import dev.snnsphere.ui.theme.SphereTheme
-import kotlinx.coroutines.CoroutineScope
-import java.util.concurrent.atomic.AtomicLong
-import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.stateIn
 
 class MainActivity : ComponentActivity() {
+    private val controllerState = androidx.compose.runtime.mutableStateOf<SimulationController?>(null)
+    private var bound = false
+
+    private val connection = object : ServiceConnection {
+        override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
+            controllerState.value = (binder as? NeuralSimulationService.LocalBinder)?.controller
+        }
+        override fun onServiceDisconnected(name: ComponentName?) {
+            controllerState.value = null
+        }
+        override fun onBindingDied(name: ComponentName?) {
+            controllerState.value = null
+            bound = false
+        }
+        override fun onNullBinding(name: ComponentName?) {
+            controllerState.value = null
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
         )
-        val host = ViewModelProvider(this)[SimulationHostViewModel::class.java]
+        // The foreground service owns the neural session, not the Activity lifecycle.
+        ContextCompat.startForegroundService(this, Intent(this, NeuralSimulationService::class.java))
         setContent {
             SphereTheme {
-                EntityRoute(controller = host.controller)
+                val controller = controllerState.value
+                if (controller != null) {
+                    EntityRoute(controller = controller)
+                } else {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Color(0xFF55B8FF))
+                    }
+                }
             }
         }
     }
-}
 
-/** Activity-retained composition root; viewModelScope owns the scheduler lifecycle. */
-class SimulationHostViewModel : ViewModel() {
-    val controller: SimulationController = AndroidSimulationController(viewModelScope)
-}
-
-private class AndroidSimulationController(
-    scope: CoroutineScope,
-) : SimulationController {
-    private val network = Network200Factory.create(seed = 20261129L).network
-    private val scheduler = SimulationScheduler(network = network, scope = scope)
-    private val stimulusSequence = AtomicLong(0L)
-
-    override val dashboard: StateFlow<SimulationDashboard> = combine(
-        scheduler.status,
-        scheduler.frames,
-        scheduler.failure,
-    ) { status, frame, failure ->
-        val neural = frame.snapshot
-        SimulationDashboard(
-            status = status.toDomainStatus(),
-            tick = neural.tick,
-            simulationTimeMs = neural.simulationTimeMs,
-            neuronCount = neural.totalNeuronCount,
-            firingNeuronCount = neural.firingNeuronCount,
-            spikesPerSecond = frame.metrics.spikesPerSecond,
-            realTimeFactor = frame.metrics.realTimeFactor,
-            averageStepDurationNanos = frame.metrics.averageStepDurationNanos,
-            failureMessage = failure,
-        )
-    }.stateIn(
-        scope = scope,
-        started = SharingStarted.WhileSubscribed(stopTimeoutMillis = 5_000),
-        initialValue = SimulationDashboard(neuronCount = network.neuronCount),
-    )
-
-    override suspend fun start() = scheduler.start()
-    override suspend fun pause() = scheduler.pause()
-    override suspend fun resume() = scheduler.resume()
-    override suspend fun stop() = scheduler.stop()
-
-    override suspend fun stimulate() {
-        val sequence = stimulusSequence.incrementAndGet()
-        val neuronId = "neuron-" + (sequence % network.neuronCount).toString().padStart(3, '0')
-        scheduler.scheduleStimulusForNextStep(
-            id = "touch-$sequence",
-            targetNeuronIds = setOf(neuronId),
-            currentNanoAmps = 64.0,
-            durationSteps = 8,
+    override fun onStart() {
+        super.onStart()
+        bound = bindService(
+            Intent(this, NeuralSimulationService::class.java),
+            connection,
+            Context.BIND_AUTO_CREATE,
         )
     }
-}
 
-private fun SimulationStatus.toDomainStatus(): SessionStatus = when (this) {
-    SimulationStatus.IDLE -> SessionStatus.IDLE
-    SimulationStatus.RUNNING -> SessionStatus.RUNNING
-    SimulationStatus.PAUSED -> SessionStatus.PAUSED
-    SimulationStatus.STOPPED -> SessionStatus.STOPPED
-    SimulationStatus.FAILED -> SessionStatus.FAILED
+    override fun onStop() {
+        if (bound) {
+            unbindService(connection)
+            bound = false
+        }
+        controllerState.value = null
+        super.onStop()
+    }
 }
