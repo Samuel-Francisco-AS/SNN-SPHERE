@@ -121,3 +121,12 @@ Implementadas na branch `perf/neural-step-hot-path`:
 - O profiling da espera agora representa tempo efetivamente aguardado até o deadline, não o tempo de processamento já excedente.
 
 Teste de equivalência LIF adicionado para comparar o caminho público e o interno através de disparo e refratariedade. Validação Gradle, APK e benchmark Moto G06 ainda pendentes. Detalhes e comandos em [relatório de investigação](PERFORMANCE-INVESTIGATION-2026-11-29.md).
+## Novas capturas e investigação sináptica — 2026-11-29
+
+O usuário reportou duas capturas curtas no Moto G06 após atualizar o app: **0,11×** na baixa e **0,36×** na alta. Na captura alta, o passo neural foi 2.752,5 µs; na baixa, 8.721,2 µs. O decaimento sináptico mediu 1.159,2 µs (alta) e 6.854,8 µs (baixa), representando aproximadamente 42,1% e 78,6% do passo neural, respectivamente. A espera do scheduler foi exibida como 0,0 µs nas duas capturas, coerente com a remoção da espera redundante após deadlines vencidos.
+
+**Interpretação:** o decaimento é agora o maior alvo visível, mas a diferença de quase 5,9× entre baixa e alta não pode ser explicada pela quantidade de correntes ativas: o código atual percorre todas as sinapses em todo tick, independentemente de a corrente ser zero. A topologia permanece fixa durante a sessão. Variações de CPU/frequência, preempção, GC, aquecimento e duração curta da amostra podem contaminar o tempo medido dentro da fase; sem Perfetto, dados de GC/CPU e amostras sustentadas, a causa da variação não está confirmada.
+
+A inspeção estática encontrou duas consultas/atualizações de mapas por ID textual no decaimento (`synapticDecayFactors` e `synapticCurrents`). A integração também consulta correntes por ID em cada conexão de entrada, e entregas pendentes carregam IDs textuais. A direção candidata é atribuir índices inteiros estáveis às sinapses e usar arrays primitivos para correntes/fatores e adjacências indexadas, preservando inclusão dinâmica, ordenação das somas e semântica dos eventos. Essa refatoração ainda não foi implementada.
+
+Capturas completas, análise de variabilidade, riscos e plano estão em [PERFORMANCE-INVESTIGATION-2026-11-29.md](PERFORMANCE-INVESTIGATION-2026-11-29.md). São observações curtas, não benchmark controlado. **A meta de 0,50× sustentado continua pendente.**
