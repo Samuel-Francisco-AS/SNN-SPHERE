@@ -15,7 +15,7 @@ O motor neural será biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17.
 
 ## Ambiente
 
-Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper ainda não foi adicionado: `gradlew`, `gradlew.bat`, `gradle-wrapper.properties` e o JAR ainda são um bloqueio de reprodutibilidade. Não declarar comando validado sem execução real.
+Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper oficial 8.14 está versionado (`gradlew`, `gradlew.bat`, `gradle-wrapper.properties` e JAR). A primeira execução ainda deverá validar download, permissões e integridade no Fedora. Não declarar comando validado sem execução real.
 
 ## Convenções
 
@@ -43,7 +43,7 @@ Registrar dispositivo, SO, parâmetros, neurônios, sinapses, passo e duração.
 
 ## Comandos esperados
 
-Os módulos Android e JVM já existem, mas o Gradle Wrapper ainda não foi incluído e nenhum comando de build foi executado. Depois de adicionar e revisar o Wrapper 8.14, os comandos da etapa final no Fedora serão:
+Os módulos Android e JVM já existem, e o Gradle Wrapper 8.14 está incluído. Nenhum comando de build foi executado. Os comandos da etapa final no Fedora serão:
 
 ~~~bash
 gradle projects
