@@ -33,7 +33,7 @@
 - Lifecycle do scheduler vinculado ao viewModelScope de SimulationHostViewModel; a tela não possui nem altera diretamente a rede.
 - Comando de estímulo da interface agenda corrente externa de 64 nA por 8 passos em um neurônio-alvo.
 - Version Catalog ampliado com AGP, plugins Kotlin/Android/Compose, Compose BOM, Activity, Lifecycle e Coroutines; compileSdk/targetSdk 36 e minSdk 26 definidos.
-- ADR 0010 registra fronteiras da integração Android, composição manual inicial e limite da ilustração Canvas.
+- ADR 0010 registra fronteiras da integração Android e composição manual inicial; ADR 0011 registra SceneView/Filament e a identidade neural procedural.
 
 ## Parâmetros padrão da rede de referência
 
