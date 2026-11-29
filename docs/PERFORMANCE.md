@@ -74,7 +74,7 @@ Fases medidas dentro de cada tick:
 - decaimento das correntes sinápticas;
 - limpeza de estímulos expirados.
 
-O scheduler também mede espera pelo próximo comando/timeout e construção do snapshot. A parcela não atribuída é calculada como o tempo da janela menos o tempo do passo neural, espera e construção do snapshot; agrega coordenação, publicação de métricas, despacho e outros custos não isolados. Não deve ser interpretada como medição pura da UI.
+O scheduler também mede espera pelo próximo comando/timeout e construção do snapshot. A parcela não atribuída é calculada como o tempo da janela menos o tempo do passo neural, espera e construção do snapshot; agrega coordenação por tick, processamento de comandos, preparação de coleções e outros custos não isolados. A emissão final dos StateFlows e dos lotes de spikes ocorre depois do fechamento da janela e não é isolada neste primeiro corte. Não interprete essa parcela como medição pura da UI.
 
 Os tempos são acumulados por janela e apresentados como média por tick em microssegundos. A instrumentação usa `System.nanoTime()` apenas quando habilitada e reutiliza o acumulador por passo. O perfil é diagnóstico, não benchmark final: comparar resultados instrumentados e não instrumentados e manter as mesmas condições térmicas/energéticas. Alocações e pausas de GC ainda não são medidas diretamente; isso exige Android Studio Profiler/Perfetto.
 
