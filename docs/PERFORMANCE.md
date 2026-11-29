@@ -152,3 +152,17 @@ A inspeção estática identificou quatro frentes:
 4. **Precisão/determinismo:** preservar equação, ordem de soma, iteração, RNG, ticks, atrasos, refratariedade e eventos de spike. Não usar Float, aproximações exponenciais ou paralelização com redução em ordem variável.
 
 A investigação não alterou código de produção. A recomendação é implementar uma última rodada coerente reunindo esses pontos, validar no Fedora e executar benchmark sustentado no Moto G06 com 200 neurônios. Depois dela, encerrar a rodada de performance e avançar para o projeto de plasticidade. A expansão para 500 neurônios será um experimento posterior: com conectividade dirigida de 0,08, a expectativa aproximada sobe de 3.184 para 19.960 sinapses (cerca de 6,27×), portanto o resultado com 200 neurônios não garante desempenho equivalente em 500.
+
+
+## Última rodada de otimização implementada — 2026-11-29
+
+Implementada na branch `perf/neural-step-hot-path`:
+- Pré-cálculo do fator exponencial LIF por neurônio para o passo fixo da rede; duração ativa parcial após refratariedade continua usando exponencial exata.
+- Índices estáveis de neurônios e buffers reutilizáveis `DoubleArray` para correntes externas, espontâneas e agendadas; crescimento geométrico suporta inclusão dinâmica.
+- Geração espontânea escreve diretamente no buffer indexado, sem mapa temporário por tick; a API pública baseada em Map foi mantida.
+- Estímulos resolvem IDs para índices ao serem agendados e agregam correntes no buffer reutilizável, preservando ordem e validação de overflow.
+- Lista de spikes é materializada apenas quando ocorre o primeiro disparo do tick.
+
+Testes adicionados para equivalência LIF em transições refratárias, equivalência do RNG seeded entre APIs pública/indexada e expansão de buffers de neurônios com estímulo/corrente externa. A implementação preserva Double, ordem de soma, ordem de iteração e chamadas RNG.
+
+**Validação pendente:** testes core, suíte global, APK, profiling de alocações/GC e benchmark sustentado no Moto G06. A alteração foi enviada remotamente; nenhum Gradle/build/teste/benchmark foi executado nesta etapa. A meta de 0,50× sustentado permanece pendente. Esta é a última rodada de otimização prevista antes da etapa de plasticidade.
