@@ -64,7 +64,7 @@ Os módulos Android e JVM já existem, e o Gradle Wrapper 8.14 está incluído. 
 ./gradlew assembleDebug
 ~~~
 
-Os comandos acima são alvos de validação, não resultados globalmente aprovados. O Wrapper e a configuração dos projetos já foram iniciados com sucesso no Fedora; os testes core ainda aguardam a instalação/detecção do JDK 17. Avançar em etapas e registrar os resultados reais.
+Os comandos acima são alvos de validação, não resultados globalmente aprovados. O Wrapper, a configuração dos projetos e a detecção das toolchains JDK 17/21 já foram confirmados no Fedora. A primeira compilação revelou um erro de tipagem no scheduler, corrigido no remoto; sincronizar o clone e repetir os testes core antes de avançar. Registrar os resultados reais.
 
 ## Política de dependências
 
