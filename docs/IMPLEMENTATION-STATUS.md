@@ -190,3 +190,12 @@ A autonomia quando o usuário não está olhando é desejada. A continuidade atu
 O usuário deseja investigar uma rede de 1.000 neurônios no futuro. Isso não é capacidade validada. A observação de aproximadamente 0,18× com 200 neurônios no Moto G06 permanece dado observacional, não benchmark; profiling e benchmark devem preceder a expansão.
 
 **Estado:** registro documental e ADR-0012 criados. Nenhuma funcionalidade neural, atividade, memória, recompensa, motivação, personalidade ou autonomia adicional foi implementada por esta atualização. Nenhum teste/build foi executado nesta alteração exclusivamente documental. GitHub Actions permanece manual e não foi acionado.
+
+
+## Investigação de desempenho — 2026-11-29
+
+A meta definida com o usuário é atingir pelo menos **0,50× de tempo real sustentado no Moto G06**, mantendo 200 neurônios e a dinâmica neural atual. Não aumentar a rede nem adicionar funcionalidades antes desse gate. A observação anterior de aproximadamente 0,18× permanece não controlada e não deve ser tratada como baseline estatístico.
+
+A inspeção estática identificou construção de um snapshot completo (incluindo um objeto por neurônio) em cada chamada de `SpikingNeuralNetwork.step()`, embora o scheduler publique snapshots somente a cada 10 passos por padrão. Na branch `perf/neural-step-hot-path`, o scheduler passa a usar `advanceStep()` para obter apenas os spikes e materializar o snapshot completo no limite da janela de observação. O contrato público de `step()` permanece inalterado. Foi adicionado teste de equivalência de spikes, tick e estado dos neurônios.
+
+**Estado:** implementação e teste adicionados na branch; testes ainda não executados. Não há medição pós-otimização nem ganho de desempenho confirmado. O protocolo, os critérios e as hipóteses adicionais estão em [PERFORMANCE.md](PERFORMANCE.md). Próximo gate: sincronizar a branch no Fedora, executar testes core e globais, gerar APK e realizar benchmark controlado no Moto G06.
