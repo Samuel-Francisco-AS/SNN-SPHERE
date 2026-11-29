@@ -1,10 +1,9 @@
 name: Neural Core CI
 
+# Manual only while GitHub Actions minutes are unavailable.
+# Run from the Actions tab after local validation is available on Fedora.
 on:
-  push:
-    branches: [main, "feat/**"]
-  pull_request:
-    branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
