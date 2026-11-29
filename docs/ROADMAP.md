@@ -11,6 +11,8 @@ Gate: documentação coerente e suficiente para iniciar protótipo.
 
 ## Fase 1 — Repositório e neurônio mínimo
 
+**Estado: fundação LIF/rede básica implementada; validação local pendente no Fedora.**
+
 Entregáveis:
 - projeto Gradle Kotlin DSL e Version Catalog;
 - módulos Android/Compose e Kotlin/JVM;
@@ -22,6 +24,8 @@ Entregáveis:
 Gate: build reproduzível; core testável sem Android; resultados determinísticos; unidades e convenções documentadas.
 
 ## Fase 2 — Rede de referência
+
+**Estado: implementação inicial de topologia 200, atividade estocástica e estímulos concluída; testes/benchmarks pendentes no Fedora.**
 
 Entregáveis: topologia configurável de 200 neurônios, sinapses excitatórias/inibitórias, propagação de eventos, atividade espontânea semeada e entrada de estímulos agendados. Métricas e benchmarks permanecem pendentes.
 
