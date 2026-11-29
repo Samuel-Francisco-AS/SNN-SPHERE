@@ -20,7 +20,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.core.content.ContextCompat
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.feature.entity.EntityRoute
 import dev.snnsphere.ui.theme.SphereTheme
