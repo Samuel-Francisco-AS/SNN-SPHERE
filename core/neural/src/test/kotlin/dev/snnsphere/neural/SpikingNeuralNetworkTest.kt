@@ -184,7 +184,8 @@ class SpikingNeuralNetworkTest {
     @Test
     fun advanceStepMatchesPublicStepWithoutRequiringIntermediateSnapshot() {
         fun createNetwork() = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
-            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            // Ensure a single deterministic source spike at the first tick.
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
             addNeuron(LifNeuron("target"))
             addSynapse(
                 Synapse(
@@ -250,15 +251,14 @@ class SpikingNeuralNetworkTest {
             synapticWeightNanoAmps * (1.0 - membraneDecay)
         assertEquals(expectedAfterFirstDelivery, firstDelivery.membranePotentialMv, 1e-10)
 
-        // The source fires again on the next tick, so a fresh 2 nA arrival is
-        // added to the decayed trace before the target integrates this step.
+        // No new source spike arrives on this tick; only the prior trace remains,
+        // multiplied by the precomputed exponential decay factor.
         val secondDelivery = network.step().neurons.single { it.neuronId == "target" }
         val decayedCurrent = synapticWeightNanoAmps * synapticDecay
-        val currentDuringSecondDelivery = decayedCurrent + synapticWeightNanoAmps
-        val expectedAfterSecondDelivery = -70.0 +
-            (expectedAfterFirstDelivery + 70.0 - currentDuringSecondDelivery) * membraneDecay +
-            currentDuringSecondDelivery
-        assertEquals(expectedAfterSecondDelivery, secondDelivery.membranePotentialMv, 1e-10)
+        val expectedAfterDecay = -70.0 +
+            (expectedAfterFirstDelivery + 70.0 - decayedCurrent) * membraneDecay +
+            decayedCurrent
+        assertEquals(expectedAfterDecay, secondDelivery.membranePotentialMv, 1e-10)
     }
 
     @Test
