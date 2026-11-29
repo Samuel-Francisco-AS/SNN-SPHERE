@@ -13,13 +13,13 @@ import kotlin.random.Random
  */
 class SpontaneousActivityGenerator(
     seed: Long,
-    val firingRateHz: Double = 2.0,
+    val eventRateHz: Double = 2.0,
     val pulseCurrentNanoAmps: Double = 32.0,
 ) {
     private val random = Random(seed)
 
     init {
-        require(firingRateHz.isFinite() && firingRateHz >= 0.0) {
+        require(eventRateHz.isFinite() && eventRateHz >= 0.0) {
             "Spontaneous firing rate must be finite and non-negative."
         }
         require(pulseCurrentNanoAmps.isFinite() && pulseCurrentNanoAmps >= 0.0) {
@@ -31,9 +31,9 @@ class SpontaneousActivityGenerator(
         require(deltaTimeMs.isFinite() && deltaTimeMs > 0.0) {
             "Simulation step must be finite and greater than zero."
         }
-        if (firingRateHz == 0.0 || pulseCurrentNanoAmps == 0.0) return emptyMap()
+        if (eventRateHz == 0.0 || pulseCurrentNanoAmps == 0.0) return emptyMap()
 
-        val eventProbability = 1.0 - exp(-firingRateHz * deltaTimeMs / 1000.0)
+        val eventProbability = 1.0 - exp(-eventRateHz * deltaTimeMs / 1000.0)
         return buildMap {
             neuronIds.forEach { neuronId ->
                 require(neuronId.isNotBlank()) { "Neuron ids must not be blank." }
