@@ -1,6 +1,6 @@
 # Requisitos do SNN-SPHERE
 
-**Estado:** baseline inicial para orientar a primeira implementação.
+**Estado:** requisitos atualizados com execução neural persistente em segundo plano por serviço Android em primeiro plano.
 
 ## 1. Objetivo
 
@@ -25,7 +25,7 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 - **FR-SNN-007:** usar passo temporal fixo e explícito.
 - **FR-SNN-008:** permitir fonte aleatória injetável e semente determinística.
 - **FR-SNN-009:** não executar processamento neural na main thread.
-- **FR-SNN-010:** executar continuamente enquanto a sessão do app estiver ativa, conforme política de lifecycle.
+- **FR-SNN-010:** manter a simulação ativa em segundo plano enquanto o processo e o serviço Android em primeiro plano permanecerem ativos, independentemente do ciclo de vida da Activity.
 
 ### Inspeção
 - **FR-VIS-001:** oferecer tela para visualizar atividade dos neurônios.
@@ -38,7 +38,7 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 - **FR-CTL-001:** estados explícitos: não iniciada, inicializando, em execução, pausada, encerrando e erro.
 - **FR-CTL-002:** permitir pausar, retomar e encerrar.
 - **FR-CTL-003:** tratar lifecycle sem vazamento de coroutine/worker.
-- **FR-CTL-004:** não prometer execução contínua com app fechado ou após reboot.
+- **FR-CTL-004:** manter serviço em primeiro plano com notificação persistente e comando explícito para encerrar; não prometer recuperação de estado após morte do processo ou reboot.
 
 ### Dados
 - **FR-DAT-001:** separar preferências de dados estruturados.
@@ -94,7 +94,7 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 
 ## 6. Fora do escopo inicial
 
-Consciência/senciência; chatbot generativo; sensores sem requisito e consentimento; execução persistente em background; nuvem, contas e backend; STDP habilitada por padrão; garantia de escala para milhares de neurônios antes de benchmark; simulação biologicamente fiel de cérebro humano.
+Consciência/senciência; chatbot generativo; sensores sem requisito e consentimento; recuperação persistente da sessão após morte do processo ou reboot; nuvem, contas e backend; STDP habilitada por padrão; garantia de escala para milhares de neurônios antes de benchmark; simulação biologicamente fiel de cérebro humano.
 
 ## 7. Relato de conclusão
 
