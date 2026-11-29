@@ -183,3 +183,10 @@ Três capturas curtas após a última implementação registraram:
 A integração representou aproximadamente 90,8%, 95,5% e 91,9% do passo neural. O custo das demais fases internas permaneceu baixo. O RTF variou bastante entre as capturas; a captura 2 também teve passo neural cerca de 2,2× maior que as outras. A espera do scheduler variou de 0 a 1.833,3 µs, portanto o RTF end-to-end não deve ser interpretado somente a partir do tempo de integração.
 
 **Conclusão provisória:** há sinal de variabilidade significativa, mas três capturas curtas não comprovam regressão nem confirmam desempenho sustentado. A meta de 0,50× sustentado permanece pendente. Não foi realizado profiling de GC/CPU/temperatura. Manter o escopo de otimização encerrado conforme decisão do usuário; qualquer nova alteração no hot path exige decisão explícita e evidência de benchmark controlado.
+
+
+## Encerramento da rodada de otimização — 2026-11-29
+
+Por decisão do usuário, a rodada de otimização foi encerrada sem exigir benchmark sustentado adicional nesta fase. A prioridade do projeto passa a ser implementar plasticidade sináptica e, em seguida, evoluir a escala da rede. O desempenho e a estabilidade serão retomados em rodadas futuras dedicadas, com benchmarks controlados.
+
+Estado final desta rodada: testes core, suíte global e `assembleDebug` passaram no Fedora; três capturas curtas no Moto G06 registraram RTF de 0,38×, 0,54× e 0,97×. Esses dados não comprovam regressão nem desempenho sustentado. A meta histórica de 0,50× sustentado fica **não concluída/não verificada nesta rodada**, e não deve bloquear o início das próximas funcionalidades. As futuras otimizações deverão partir de novas medições, sem presumir que a atual implementação é o limite de desempenho.
