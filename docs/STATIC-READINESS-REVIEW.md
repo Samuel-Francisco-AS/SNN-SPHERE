@@ -100,3 +100,19 @@ Esses pontos não são todos bloqueios de compilação, mas precisam ser reconci
 ## Limites desta revisão
 
 Esta revisão não é prova de compilação nem de funcionamento. A ausência de erros identificados por leitura estática não substitui compilador Kotlin, Gradle, testes automatizados ou execução em hardware. Nenhuma dessas validações foi realizada nesta auditoria.
+
+
+---
+
+## Atualização após correções estruturais — 2026-11-29
+
+A revisão acima é um registro histórico do estado no commit analisado. As seguintes correções foram posteriormente aplicadas na mesma branch, sem executar Gradle, testes, build, benchmark, instalação, validação física ou Actions:
+
+- **Gradle Wrapper:** adicionados os scripts oficiais POSIX/Windows, o JAR oficial correspondente ao Gradle 8.14 e `gradle-wrapper.properties` apontando para a distribuição 8.14. A primeira execução ainda precisa ser validada no Fedora.
+- **Toolchain:** `:core:neural` e `:core:domain` passaram a declarar `jvmToolchain(17)`, alinhando o bytecode do core aos módulos Android. O JDK de execução do Gradle/AGP continua sendo uma questão distinta.
+- **Câmera:** `SphereFace` passou a fornecer uma câmera explícita, posicionada em Z=3 e orientada para a origem. O enquadramento visual permanece sem confirmação em dispositivo.
+- **Runtime Android:** a propriedade do scheduler saiu do `viewModelScope` e passou para `NeuralSimulationService`, com `CoroutineScope` próprio, Binder para a Activity, serviço em primeiro plano, notificação persistente e ação de encerramento. O actor é fechado no stop explícito. O serviço usa `START_NOT_STICKY`: se o Android matar o processo, a sessão em memória termina e não é restaurada.
+- **Política Android:** foi declarado o tipo de serviço `specialUse` para computação neural contínua iniciada pelo usuário. Antes de distribuição pela Google Play, será necessário revisar os requisitos de declaração, elegibilidade e aprovação desse tipo de serviço.
+- **Documentação:** README, arquitetura, desenvolvimento, estado da implementação e ADRs foram reconciliados com o renderer, serviço e Wrapper.
+
+**Parecer atualizado:** os três bloqueios estruturais inicialmente identificados (Wrapper ausente, divergência de bytecode e câmera não configurada) foram tratados no código/configuração. Isso não equivale a prontidão comprovada para build: a compilação, a execução do serviço em segundo plano, a notificação, o renderer e a compatibilidade do Moto G06 ainda dependem da etapa de validação no Fedora e no aparelho.
