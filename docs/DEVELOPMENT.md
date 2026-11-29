@@ -99,7 +99,7 @@ Resultado reportado: `BUILD SUCCESSFUL in 2s`; 6 tarefas acionáveis, 2 executad
 
 A revisão estática identificou e corrigiu a fila ilimitada de comandos do scheduler, a possibilidade de respostas pendentes sem conclusão após o término do Actor, a falta de serialização de chamadas concorrentes a close() e o tratamento incorreto de CancellationException nos comandos de estímulo. A fila agora usa capacidade configurável (padrão 256), com contrapressão aos produtores. O término do Actor fecha o canal e conclui excepcionalmente comandos ainda pendentes.
 
-Foram adicionados testes em SimulationSchedulerTest para pause/resume sem perda do tick, soma de correntes submetidas durante a pausa, fechamento idempotente e validação de capacidade; e em SpikingNeuralNetworkTest para soma de estímulos simultâneos e duração exata do estímulo. **Esses novos testes ainda precisam ser executados no Fedora.** Após sincronizar a branch, executar:
+Foram adicionados testes em SimulationSchedulerTest para pause/resume sem perda do tick, soma de correntes submetidas durante a pausa, fechamento idempotente, cancelamento do escopo proprietário, falha do Actor e validação de capacidade; e em SpikingNeuralNetworkTest para soma de estímulos simultâneos, rejeição de overflow na corrente agregada e duração exata do estímulo. As fixtures de disparo usam 16 nA por estímulo para superar o limiar em um passo de 1 ms, considerando a integração exponencial do LIF. **Esses novos testes ainda precisam ser executados no Fedora.** Após sincronizar a branch, executar:
 
 ~~~bash
 ./gradlew :core:domain:test :core:neural:test
