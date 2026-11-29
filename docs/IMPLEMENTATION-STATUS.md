@@ -235,3 +235,10 @@ O relatório separa fatos estáticos de hipóteses de desempenho, apresenta as c
 - [ ] Benchmark controlado no Moto G06 e confirmação por profiler de alocações/GC.
 
 Commits remotos: `b0c96b0`, `54ec5e3`, `52d5458`, `afdf311`. Nenhuma validação Gradle/build/benchmark foi executada nesta etapa remota. O relatório técnico dedicado foi atualizado com a implementação e as limitações.
+### Nova investigação analítica do decaimento sináptico — 2026-11-29
+
+O usuário reportou novas capturas curtas no Moto G06: 0,11× (baixa) e 0,36× (alta). O decaimento sináptico foi a maior fase nas duas capturas: 6.854,8 µs na baixa e 1.159,2 µs na alta. A espera do scheduler apareceu como 0,0 µs. A inspeção estática confirmou que o decaimento percorre todas as sinapses e faz consultas/atualizações em mapas indexados por IDs textuais; a integração e as entregas pendentes também usam IDs textuais no hot path.
+
+A variação de quase 5,9× entre as capturas não pode ser atribuída à quantidade de correntes ativas, pois o loop de decaimento percorre a topologia inteira a cada tick. Variações de CPU, preempção, GC, frequência e temperatura são hipóteses ainda não verificadas. A direção candidata para uma etapa posterior é indexação inteira e arrays primitivos, mas nenhuma alteração de código foi realizada nesta investigação.
+
+Relatório técnico atualizado em [PERFORMANCE-INVESTIGATION-2026-11-29.md](PERFORMANCE-INVESTIGATION-2026-11-29.md). **Pendente:** profiling sustentado/Perfetto, testes e benchmark controlado; a meta de 0,50× não foi atingida.
