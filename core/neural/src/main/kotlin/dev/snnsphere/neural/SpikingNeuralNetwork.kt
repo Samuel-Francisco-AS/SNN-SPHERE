@@ -28,6 +28,7 @@ class SpikingNeuralNetwork(
     private val outgoingSynapses = mutableMapOf<String, MutableList<Synapse>>()
     private val incomingSynapses = mutableMapOf<String, MutableList<Synapse>>()
     private val synapticCurrents = mutableMapOf<String, Double>()
+    private val synapticDecayFactors = mutableMapOf<String, Double>()
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
     private val scheduledStimuli = sortedMapOf<Long, MutableList<ExternalStimulus>>()
     private val activeStimuli = mutableListOf<ExternalStimulus>()
@@ -71,6 +72,7 @@ class SpikingNeuralNetwork(
         outgoingSynapses.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapse)
         incomingSynapses.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapse)
         synapticCurrents[synapse.id] = 0.0
+        synapticDecayFactors[synapse.id] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
     }
 
     /** Schedules a stimulus. Its first active tick cannot be earlier than the current tick. */
@@ -222,9 +224,8 @@ class SpikingNeuralNetwork(
     }
 
     private fun decaySynapticCurrents() {
-        synapses.values.forEach { synapse ->
-            val decay = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
-            synapticCurrents[synapse.id] = synapticCurrents.getValue(synapse.id) * decay
+        synapticDecayFactors.forEach { (synapseId, decayFactor) ->
+            synapticCurrents[synapseId] = synapticCurrents.getValue(synapseId) * decayFactor
         }
     }
 
