@@ -290,3 +290,16 @@ Três capturas curtas no Moto G06 reportaram RTF de **0,38×**, **0,54×** e **0
 O usuário relatou percepção de regressão, com RTF frequentemente entre 0,40× e 0,55× e picos mais altos. Os dados são compatíveis com variabilidade entre capturas, mas não comprovam regressão: a amostra é curta e não controlada. A mediana observada é 0,54×, sem equivaler a desempenho sustentado. A meta de 0,50× sustentado permanece pendente; profiling de CPU/GC/temperatura e benchmark controlado ainda faltam.
 
 **Decisão de escopo:** manter encerrada a rodada de otimização conforme combinado. Não alterar novamente o hot path sem nova autorização explícita e evidência adicional. Próxima etapa de engenharia após fechar a avaliação: planejamento/implementação da plasticidade sináptica; expansão para 500 neurônios continua posterior.
+
+
+### Encerramento da rodada de otimização — 2026-11-29
+
+- [x] Testes `:core:domain:test :core:neural:test` passaram no Fedora.
+- [x] Suíte global `./gradlew test` passou no Fedora.
+- [x] APK debug `./gradlew assembleDebug` foi construída com sucesso.
+- [x] Três capturas curtas de desempenho no Moto G06 foram registradas em `docs/PERFORMANCE.md` e no relatório final.
+- [x] Rodada de otimização encerrada por decisão do usuário; PR #2 autorizada para merge na `main`.
+- [ ] Meta de 0,50× sustentado: não verificada nesta rodada; não é gate para iniciar plasticidade.
+- [ ] Profiling de GC/CPU/temperatura e benchmark controlado: adiados para futuras rodadas dedicadas de desempenho e estabilidade.
+
+**Próxima prioridade funcional:** projetar e implementar plasticidade sináptica. A expansão da rede será tratada em seguida, com validação específica de escala. Não inferir que os resultados atuais garantem desempenho em topologias maiores.
