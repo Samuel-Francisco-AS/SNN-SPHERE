@@ -40,6 +40,7 @@ A execução em segundo plano é mantida por um serviço Android em primeiro pla
 - [Segurança e privacidade](docs/SECURITY.md) — dados, permissões, logs e limites.
 - [Glossário](docs/GLOSSARY.md) — conceitos usados no projeto.
 - [ADRs](docs/adr/README.md) — decisões arquiteturais e justificativas.
+- [Revisão estática de prontidão](docs/STATIC-READINESS-REVIEW.md) — auditoria e registro das correções estruturais.
 
 ## Princípios
 
