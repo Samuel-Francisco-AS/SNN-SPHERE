@@ -160,12 +160,18 @@ fun EntityScreen(
                     modifier = Modifier.weight(1f).height(52.dp),
                     shape = RoundedCornerShape(16.dp),
                 ) { Text("Retomar", fontWeight = FontWeight.SemiBold) }
-                SessionStatus.STOPPED, SessionStatus.FAILED -> Button(
+                SessionStatus.STOPPED -> Button(
                     onClick = onStart,
                     modifier = Modifier.weight(1f).height(52.dp),
                     enabled = false,
                     shape = RoundedCornerShape(16.dp),
-                ) { Text("Nova sessão indisponível") }
+                ) { Text("Sessão encerrada") }
+                SessionStatus.FAILED -> Button(
+                    onClick = onStart,
+                    modifier = Modifier.weight(1f).height(52.dp),
+                    enabled = false,
+                    shape = RoundedCornerShape(16.dp),
+                ) { Text("Simulação interrompida") }
             }
             OutlinedButton(
                 onClick = onStimulate,
@@ -230,7 +236,13 @@ private fun StatusPill(status: SessionStatus) {
             Box(Modifier.size(6.dp).background(color, CircleShape))
             Spacer(Modifier.size(7.dp))
             Text(
-                status.name,
+                when (status) {
+                    SessionStatus.IDLE -> "AGUARDANDO"
+                    SessionStatus.RUNNING -> "ATIVA"
+                    SessionStatus.PAUSED -> "PAUSADA"
+                    SessionStatus.STOPPED -> "ENCERRADA"
+                    SessionStatus.FAILED -> "FALHA"
+                },
                 color = color,
                 fontSize = 9.sp,
                 letterSpacing = 1.sp,
