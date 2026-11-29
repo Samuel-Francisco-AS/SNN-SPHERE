@@ -2,11 +2,11 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade visual está em revisão após a primeira instalação no Moto G06; a versão atual passa a exibir apenas olhos e boca animados em Compose, enquanto navegação e inspeção neural continuam pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
+> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade visual está em revisão após a primeira instalação no Moto G06; a versão atual exibe uma face digital minimalista azul neon — olhos em barras luminosas e boca em traço expressivo — enquanto navegação e inspeção neural continuam pendentes. Testes, build de validação e avaliação física foram deliberadamente adiados para a etapa final no Fedora e Moto G06. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
-A direção visual atual é minimalista: apenas dois olhos azuis expressivos e uma boca, desenhados em Compose Canvas. Olhar, piscadas, brilho e abertura da boca são animados; a atividade neural agregada modula a expressão. A antiga composição procedural de nódulos, conexões e partículas foi removida após a primeira avaliação no Moto G06. A reconstrução de uma esfera 3D fica suspensa até que exista uma proposta visual validada. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
+A direção visual atual é a de um personagem digital minimalista, sem realismo anatômico: dois olhos como barras arredondadas azul neon e uma boca curva também neon, desenhados em Compose Canvas. Olhar sutil, piscadas e brilho são animados; a curvatura e abertura da boca respondem à atividade neural agregada. A antiga composição procedural de nódulos, conexões e partículas foi removida após a primeira avaliação no Moto G06. A reconstrução de uma esfera 3D fica suspensa até que exista uma proposta visual validada. A rede combinará atividade espontânea com respostas a estímulos externos. O aplicativo exibirá a entidade e uma visualização de sua atividade neural.
 
 ## Objetivos iniciais
 
@@ -14,12 +14,12 @@ A direção visual atual é minimalista: apenas dois olhos azuis expressivos e u
 - Usar neurônios LIF (Leaky Integrate-and-Fire), com sinapses excitatórias e inibitórias.
 - Combinar atividade espontânea e estímulos externos.
 - Manter o motor neural independente do Android, da renderização e da persistência.
-- Apresentar uma entidade em esfera 3D, com estados visuais derivados de sinais do sistema.
+- Apresentar uma entidade digital expressiva, com estados visuais derivados de sinais do sistema; uma representação volumétrica 3D permanece como possibilidade futura.
 - Disponibilizar uma tela de inspeção para observar neurônios, disparos, conexões e métricas.
 
 ## Visão da primeira versão
 
-1. **Entidade:** rosto minimalista sobre fundo escuro, com olhos azuis animados e boca expressiva.
+1. **Entidade:** personagem digital minimalista sobre fundo escuro, com olhos e boca azul neon animados.
 2. **Atividade:** sessão neural mantida por serviço Android em primeiro plano, inclusive quando a Activity não está visível.
 3. **Dinâmica:** atividade espontânea e estímulos externos coexistem.
 4. **Inspeção:** visualização de disparos e estados neurais sem bloquear a simulação.
