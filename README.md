@@ -2,7 +2,7 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: documentação publicada; primeira fundação Kotlin/JVM do motor neural em desenvolvimento na branch `feat/neural-core-foundation`. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
+> Estado: fundação Kotlin/JVM, rede LIF current-based, atividade espontânea semeada, estímulos externos e fábrica da rede de referência com 200 neurônios implementados na branch `feat/neural-core-foundation`. Testes dos recursos novos e validação local estão adiados até o ambiente Fedora. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente será um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
