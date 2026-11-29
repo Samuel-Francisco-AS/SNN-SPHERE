@@ -17,7 +17,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -250,6 +249,7 @@ private fun MetricsPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             MetricCell("NEURÔNIOS", if (neurons == 0) "—" else neurons.toString())
+            MetricCell("TICK", tick.toString())
             MetricCell("DISPAROS / s", String.format(Locale.US, "%.1f", spikesPerSecond))
             MetricCell("TEMPO REAL", String.format(Locale.US, "%.2f×", realTimeFactor))
         }
@@ -259,7 +259,7 @@ private fun MetricsPanel(
 @Composable
 private fun MetricCell(label: String, value: String) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, color = Color(0xFFEAF2FC), fontSize = 19.sp, fontWeight = FontWeight.Medium)
+        Text(value, color = Color(0xFFEAF2FC), fontSize = 16.sp, fontWeight = FontWeight.Medium)
         Spacer(Modifier.height(4.dp))
         Text(label, color = Color(0xFF71839A), fontSize = 8.sp, letterSpacing = 1.sp)
     }
