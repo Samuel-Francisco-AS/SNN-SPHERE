@@ -3,6 +3,7 @@ package dev.snnsphere.neural
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
@@ -128,7 +129,7 @@ class SimulationScheduler(
     )
     val spikeBatches: SharedFlow<List<SpikeEvent>> = mutableSpikeBatches.asSharedFlow()
 
-    private val actorJob: Job = scope.launch { runActor() }
+    private val actorJob: Job = scope.launch(Dispatchers.Default) { runActor() }
 
     /** Starts an idle session. Use [resume] after pausing. */
     suspend fun start() = request { Command.Start(it) }
