@@ -294,6 +294,7 @@ private fun MetricsPanel(
 @Composable
 private fun PerformanceProfilePanel(profile: dev.snnsphere.domain.SimulationPerformanceProfile) {
     val rows = listOf(
+        "Passo neural total" to profile.totalStepNanos,
         "Integração dos neurônios" to profile.neuronIntegrationNanos,
         "Entrega/ativação" to profile.deliveryAndActivationNanos,
         "Geração espontânea" to profile.spontaneousGenerationNanos,
