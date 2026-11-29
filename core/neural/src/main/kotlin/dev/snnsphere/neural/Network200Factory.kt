@@ -34,7 +34,7 @@ object Network200Factory {
         synapseWeightNanoAmps: Double = 1.5,
         synapseDelaySteps: Int = 1,
         synapseDecayTimeConstantMs: Double = 5.0,
-        spontaneousFiringRateHz: Double = 2.0,
+        spontaneousEventRateHz: Double = 2.0,
         spontaneousPulseCurrentNanoAmps: Double = 32.0,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
@@ -65,7 +65,7 @@ object Network200Factory {
         val activitySeed = seed xor ACTIVITY_SEED_SALT
         val activityGenerator = SpontaneousActivityGenerator(
             seed = activitySeed,
-            firingRateHz = spontaneousFiringRateHz,
+            eventRateHz = spontaneousEventRateHz,
             pulseCurrentNanoAmps = spontaneousPulseCurrentNanoAmps,
         )
         val network = SpikingNeuralNetwork(
