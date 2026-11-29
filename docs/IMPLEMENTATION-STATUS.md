@@ -128,3 +128,7 @@ O usuário executou `./gradlew :core:domain:test :core:neural:test` no clone Fed
 ### Atualização — revisão do scheduler e estímulos (2026-11-29)
 
 Foram corrigidos os riscos de fila ilimitada, respostas de comandos pendentes após término do Actor, fechamento concorrente e captura indevida de cancelamento como erro comum. A fila agora tem capacidade padrão 256 e configurável. Foram adicionados testes para pausa/retomada, acumulação de correntes imediatas, encerramento idempotente, soma de estímulos simultâneos e duração de estímulo. As alterações estão na branch remota, mas ainda não foram compiladas nem executadas no Fedora. Portanto, o resultado anterior de BUILD SUCCESSFUL cobre somente a versão anterior dos testes; não deve ser usado como aprovação desta nova revisão.
+
+### Validação Fedora 44 — 2026-11-29
+
+Os testes JVM de `:core:domain` e `:core:neural` passaram. A execução de `./gradlew test` identificou ausência de `android.useAndroidX=true` em `gradle.properties`; a configuração foi corrigida na branch. A validação global permanece pendente de reexecução no Fedora.
