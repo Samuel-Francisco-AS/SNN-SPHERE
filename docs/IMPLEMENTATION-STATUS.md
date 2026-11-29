@@ -30,7 +30,6 @@
 - Módulo :feature:entity com EntityViewModel, factory, rota Compose, tela inicial, estados de sessão e controles.
 - Renderer visual minimalista em `:feature:entity`, implementado com Compose Canvas: dois olhos como barras arredondadas azul neon, sem pupilas, íris ou reflexos anatômicos; brilho suave, olhar horizontal discreto e piscadas. A boca é um traço neon curvo que se transforma em abertura arredondada com atividade. A geometria neural, conexões e partículas foram removidas após feedback de avaliação no Moto G06.
 - A face minimalista não depende de OpenGL ES 3.0 nem de runtime 3D externo.
-- Materiais PBR e não iluminados com ciclo de vida ligado à composição.
 - A abertura da boca, a curvatura do sorriso e a intensidade do brilho respondem à atividade agregada; não há mapeamento individual de SpikeEvents para elementos visuais.
 - Módulo :app com Activity Compose conectada por Binder ao `NeuralSimulationService`; o serviço cria e possui a rede, o scheduler e o `CoroutineScope` em `Dispatchers.Default`.
 - Ciclo de vida do scheduler vinculado ao serviço Android em primeiro plano, não ao ciclo de vida da Activity/ViewModel; o serviço publica notificação persistente com ação explícita de encerramento e mantém um partial wake lock somente enquanto a sessão está RUNNING; pausa, stop, falha ou destruição do serviço liberam o lock.
