@@ -16,7 +16,7 @@ Adotar **SceneView 4.18.0 sobre Google Filament** como integração 3D inicial n
 
 A integração ficará encapsulada em `:feature:entity`, no componente `SphereFace` e em sua camada de rendering. Não será criado um novo módulo apenas para este primeiro renderer.
 
-A primeira composição procedural usa nódulos e conexões em distribuição esférica determinística, olhos azuis independentes, boca minimalista, animação de olhar/piscar e partículas emissivas limitadas que percorrem conexões. A densidade visual e a intensidade dos pulsos respondem à atividade agregada recebida pela interface.
+A primeira composição procedural usa 42 nódulos visuais abstratos (não um mapeamento 1:1 dos 200 neurônios) e conexões em distribuição esférica determinística, olhos azuis independentes, boca minimalista, animação de olhar/piscar e partículas luminosas não iluminadas em quantidade limitada que percorrem conexões. A densidade visual e a intensidade dos pulsos respondem à atividade agregada recebida pela interface.
 
 A implementação inicial **não afirma ainda mapear cada SpikeEvent real a uma sinapse visual específica**. Essa correspondência exige expor eventos/identificadores por um contrato de apresentação apropriado no domínio, sem permitir que a UI acesse o motor diretamente. A implementação deve deixar esse limite explícito até essa integração.
 
