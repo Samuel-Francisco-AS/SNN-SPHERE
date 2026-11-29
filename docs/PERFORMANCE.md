@@ -27,7 +27,7 @@ A descrição de PR #1 também registrou ausência de benchmark controlado e pro
 O caminho de execução de `SpikingNeuralNetwork.step()` materializava `NetworkSnapshot` e um `NeuronSnapshot` por neurônio em todos os passos. O scheduler precisava dos spikes a cada passo, mas só publicava o snapshot completo a cada janela de observação (padrão: 10 passos). Essa construção intermediária era trabalho descartável no caminho crítico.
 
 Outros candidatos que ainda precisam de medição:
-- Percurso de todas as sinapses e recálculo de `exp(-dt / tau)` em cada passo.
+- Percurso de todas as sinapses para decair as correntes; o recálculo de `exp(-dt / tau)` por sinapse/tick foi removido nesta revisão.
 - Mapas temporários para atividade espontânea e estímulos agendados.
 - Consultas de mapas/listas para correntes sinápticas de cada neurônio.
 - Custo de publicação de frames e lotes de spikes.
@@ -85,3 +85,16 @@ Os tempos são acumulados por janela e apresentados como média por tick em micr
 3. Instrumentar os custos internos e a publicação, sem deixar instrumentação cara ativa no perfil normal.
 4. Otimizar o gargalo medido, preservando o modelo.
 5. Repetir o protocolo completo. Só depois de atingir e documentar 0,50× considerar aumento de neurônios ou novas funcionalidades.
+
+
+## Pré-cálculo do decaimento sináptico — 2026-11-29
+
+Na branch `perf/neural-step-hot-path`, cada sinapse recebe um fator de decaimento calculado uma única vez durante `addSynapse()`:
+
+`factor = exp(-deltaTimeMs / decayTimeConstantMs)`
+
+A cada tick, o motor apenas multiplica a corrente sináptica pelo fator armazenado. Como `deltaTimeMs` é imutável na instância da rede e `Synapse.decayTimeConstantMs` é imutável, o fator permanece válido durante toda a vida daquela sinapse. Sinapses adicionadas posteriormente também recebem seu próprio fator no momento da inclusão. O reset zera as correntes sem descartar os fatores, pois a topologia e os parâmetros não mudam.
+
+A equação e a ordem de atualização da corrente permanecem as mesmas; a exponencial foi deslocada do caminho quente para a configuração da sinapse. Foi adicionado teste de regressão que verifica a resposta do neurônio-alvo após a entrega e o decaimento em passos sucessivos.
+
+**Escopo deliberadamente limitado:** o scheduler e a integração LIF não foram alterados. O objetivo é isolar o impacto dessa remoção de chamadas repetidas a `exp()`. A alteração ainda precisa passar pelos testes no Fedora e por nova medição instrumentada no Moto G06. Nenhum ganho foi presumido ou declarado.
