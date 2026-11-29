@@ -176,8 +176,8 @@ class SpikingNeuralNetworkTest {
         val second = network.step().neurons.single().membranePotentialMv
         val third = network.step().neurons.single().membranePotentialMv
 
-        assertTrue(second < first, "The second active step must continue depolarizing the neuron.")
-        assertTrue(third > second, "The current must stop after the configured second step.")
+        assertTrue(second > first, "The second active step must continue depolarizing the neuron.")
+        assertTrue(third < second, "The current must stop after the configured second step.")
     }
 
 }
