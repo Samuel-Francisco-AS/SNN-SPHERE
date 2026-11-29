@@ -90,7 +90,9 @@ Parâmetros configuráveis: potencial de repouso, reset, limiar, constante de te
 
 ### 5.2 Sinapses
 
-Uma sinapse é uma conexão direcionada com peso, atraso opcional e sinal excitatório ou inibitório. Plasticidade como STDP não será habilitada implicitamente na primeira versão.
+A primeira implementação usa sinapses current-based direcionadas. O peso é uma magnitude não negativa em nA; o tipo explícito determina a polaridade: excitatória soma corrente positiva e inibitória soma corrente negativa. Cada conexão mantém uma corrente própria que decai exponencialmente com sua constante de tempo. Atrasos são inteiros em passos, com mínimo de um passo.
+
+Este modelo é uma aproximação computacional, não uma simulação completa de condutância iônica. Plasticidade como STDP não será habilitada implicitamente na primeira versão. Ver ADRs 0005 e 0006.
 
 ### 5.3 Topologia
 
