@@ -11,7 +11,7 @@ O motor neural e o scheduler existem como Kotlin/JVM puro. A aplicação Android
 
 - Adotar módulos `:app`, `:core:ui`, `:feature:entity` e `:core:domain`; manter `:core:neural` como Kotlin/JVM.
 - Expor `SimulationController` e `SimulationDashboard` como API de aplicação independente de Android.
-- Fazer o `NeuralSimulationService` compor `Network200Factory` e `SimulationScheduler`; o serviço é proprietário do `CoroutineScope` e do actor.
+- Fazer o `NeuralSimulationService` compor `Network200Factory` e `SimulationScheduler`; o serviço é proprietário do `CoroutineScope` e do actor. Enquanto a Activity está visível, ele é bound; ao receber o comando Start, é promovido a foreground e passa a sobreviver ao unbind da Activity.
 - Executar o serviço como foreground service Android do tipo `specialUse`, com notificação persistente e ação explícita para encerrar a sessão.
 - A Activity conecta-se ao serviço por Binder e pode ser destruída/recriada ou desanexada sem encerrar o scheduler.
 - A feature recebe apenas o contrato de domínio e projeta seu estado por ViewModel/StateFlow; a UI não acessa a rede diretamente.
