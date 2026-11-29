@@ -11,6 +11,7 @@ import android.graphics.drawable.Icon
 import android.os.Binder
 import android.os.Build
 import android.os.IBinder
+import android.os.PowerManager
 import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
@@ -43,6 +44,7 @@ class NeuralSimulationService : Service() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private lateinit var simulationController: AndroidSimulationController
     private lateinit var notificationManager: NotificationManager
+    private lateinit var cpuWakeLock: PowerManager.WakeLock
     @Volatile private var isShuttingDown = false
     @Volatile private var isForeground = false
     private val foregroundReady = CompletableDeferred<Unit>()
@@ -50,6 +52,9 @@ class NeuralSimulationService : Service() {
     override fun onCreate() {
         super.onCreate()
         notificationManager = getSystemService(NotificationManager::class.java)
+        cpuWakeLock = getSystemService(PowerManager::class.java)
+            .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "$packageName:NeuralSimulation")
+            .apply { setReferenceCounted(false) }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             notificationManager.createNotificationChannel(
                 NotificationChannel(CHANNEL_ID, "SNN-SPHERE — simulação neural", NotificationManager.IMPORTANCE_LOW).apply {
@@ -62,6 +67,7 @@ class NeuralSimulationService : Service() {
             isShuttingDown = true
             isForeground = false
             android.os.Handler(mainLooper).post {
+                if (cpuWakeLock.isHeld) cpuWakeLock.release()
                 stopForeground(STOP_FOREGROUND_REMOVE)
                 notificationManager.cancel(NOTIFICATION_ID)
                 stopSelf()
@@ -88,6 +94,7 @@ class NeuralSimulationService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
+        if (cpuWakeLock.isHeld) cpuWakeLock.release()
         serviceScope.cancel()
         super.onDestroy()
     }
@@ -117,6 +124,11 @@ class NeuralSimulationService : Service() {
 
     private fun publishNotification(status: SessionStatus) {
         if (isShuttingDown || !isForeground) return
+        if (status == SessionStatus.RUNNING) {
+            if (!cpuWakeLock.isHeld) cpuWakeLock.acquire()
+        } else if (cpuWakeLock.isHeld) {
+            cpuWakeLock.release()
+        }
         val message = when (status) {
             SessionStatus.RUNNING -> "Rede neural ativa em segundo plano"
             SessionStatus.PAUSED -> "Simulação pausada — sessão preservada"
