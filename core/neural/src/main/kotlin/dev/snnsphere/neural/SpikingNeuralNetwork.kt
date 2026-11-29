@@ -45,6 +45,9 @@ class SpikingNeuralNetwork(
     val neuronCount: Int get() = neurons.size
     val synapseCount: Int get() = synapses.size
 
+    /** Returns whether this network contains the given neuron id. */
+    fun containsNeuron(neuronId: String): Boolean = neurons.containsKey(neuronId)
+
     fun addNeuron(neuron: LifNeuron, baselineCurrentNanoAmps: Double = 0.0) {
         require(baselineCurrentNanoAmps.isFinite()) { "Baseline current must be finite." }
         require(!neurons.containsKey(neuron.id)) {
