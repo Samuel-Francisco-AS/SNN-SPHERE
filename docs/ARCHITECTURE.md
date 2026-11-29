@@ -139,7 +139,7 @@ A implementação publica `SimulationFrame` (snapshot + métricas) em `StateFlow
 
 ### Direção visual
 
-Fundo preto, esfera tridimensional escura, olhos azuis preenchidos, boca simples, contraste acessível e animações discretas orientadas a estado.
+Fundo preto e entidade aproximadamente esférica, orgânica e geométrica em equilíbrio, construída com nódulos esféricos e ligações cilíndricas. Dois olhos azuis simples e animados e uma boca minimalista definem sua presença. Pulsos luminosos percorrem ligações; na primeira versão, sua densidade/intensidade é modulada pela atividade agregada da simulação.
 
 ### Referência My-CT
 
@@ -147,11 +147,13 @@ O repositório público [Samuel-Francisco-AS/My-CT](https://github.com/Samuel-Fr
 
 Não copiar a identidade visual dourada/industrial nem componentes de terminal. SNN-SPHERE terá identidade própria em preto e azul.
 
-### Gate de renderização 3D
+### Renderer 3D e identidade neural
 
-A esfera 3D é requisito de produto. Antes de escolher biblioteca, comparar SceneView/Filament e alternativa Compose Canvas, avaliando volume 3D real, tamanho do APK, CPU/GPU, compatibilidade, acessibilidade e manutenção. Não chamar de 3D uma implementação que seja apenas gradiente 2D. Registrar escolha em ADR.
+A decisão aceita no ADR-0011 adota SceneView 4.18.0 sobre Google Filament, mantendo AGP 8.13.2, Kotlin 2.2.20, compileSdk 36 e JVM 17. O renderer procedural está encapsulado em :feature:entity: nódulos esféricos, ligações cilíndricas, olhos azuis independentes, boca minimalista e partículas luminosas limitadas. A distribuição dos nódulos é determinística e orgânica, com silhueta aproximadamente esférica.
 
-Compose cuida da tela inicial, controles, textos e overlays. A primeira tela contém uma ilustração volumétrica Canvas, com gradientes, reflexos e movimento sutil; ela não é renderização 3D real. O renderizador 3D permanece como adaptador isolado e depende de decisão comparativa posterior. O host ViewModel da Activity possui o CoroutineScope do scheduler; a feature recebe somente SimulationController e SimulationDashboard. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
+Compose permanece responsável por layout, controles, textos, métricas, semântica e overlays. O renderer não controla o passo temporal nem importa o motor neural. A primeira versão usa atividade agregada para ajustar densidade/intensidade dos pulsos; a correspondência exata entre SpikeEvent, neurônio e ligação visual ainda é uma evolução explícita, não uma capacidade já entregue.
+
+A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O host ViewModel da Activity possui o CoroutineScope do scheduler; a feature recebe somente SimulationController e SimulationDashboard. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
 
 ## 9. Persistência
 
