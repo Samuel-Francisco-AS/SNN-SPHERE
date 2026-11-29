@@ -155,8 +155,8 @@ class SpikingNeuralNetwork(
                 (scheduledCurrents[neuron.id] ?: 0.0) +
                 synapticCurrent
 
-            val result = neuron.step(deltaTimeMs, totalCurrent)
-            if (result.spikeEmitted) {
+            val spikeEmitted = neuron.advanceAndReportSpike(deltaTimeMs, totalCurrent)
+            if (spikeEmitted) {
                 spikes += SpikeEvent(
                     neuronId = neuron.id,
                     simulationTimeMs = currentTimeMs + deltaTimeMs,
