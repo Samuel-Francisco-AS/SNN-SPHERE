@@ -16,6 +16,7 @@ O motor já executa passos discretos e precisa de uma camada de runtime que avan
 - Pausa preserva o estado neural, fila de spikes, estímulos agendados e relógio simulado. Retomada continua do mesmo tick.
 - Stop é terminal para a sessão e não reinicia nem limpa implicitamente a rede. `close()` encerra o actor; o chamador também deve cancelar o scope que possui.
 - Estímulos e correntes imediatas são encaminhados por canal de comandos; correntes imediatas acumuladas antes do passo são somadas.
+- A API `scheduleStimulusForNextStep` atribui o tick atual dentro do actor ao processar o comando. Consumidores não precisam derivar o tick de snapshots conflados, evitando agendamento acidental no passado.
 - A cadência de parede é configurável e separada do tempo simulado. O scheduler não tenta recuperar atraso com rajadas de passos.
 - Snapshots e métricas são publicados juntos em `StateFlow`, com semântica de valor mais recente/conflado.
 - Lotes de spikes são publicados em `SharedFlow` com buffer limitado e descarte dos lotes mais antigos quando consumidores não acompanham a produção.
