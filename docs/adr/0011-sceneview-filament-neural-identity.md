@@ -30,7 +30,7 @@ Compose continua responsável por layout, controles, métricas, semântica e ace
 
 ## Consequências
 
-- SceneView 4.18.0 é fixado no Version Catalog; a toolchain Android existente permanece inalterada.
+- SceneView 4.18.0 é fixado no Version Catalog; a toolchain Android existente permanece inalterada. O app declara OpenGL ES 3.0 como requisito de hardware para a renderização Filament.
 - A geometria procedural permite iterar a identidade sem depender de um arquivo GLB externo.
 - Materiais e recursos Filament precisam ter ciclo de vida explícito e ser liberados com a composição.
 - O número de nódulos, conexões e partículas deve permanecer limitado e parametrizado até avaliação no Moto G06.
