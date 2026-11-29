@@ -98,3 +98,16 @@ A cada tick, o motor apenas multiplica a corrente sináptica pelo fator armazena
 A equação e a ordem de atualização da corrente permanecem as mesmas; a exponencial foi deslocada do caminho quente para a configuração da sinapse. Foi adicionado teste de regressão que verifica a resposta do neurônio-alvo após a entrega e o decaimento em passos sucessivos.
 
 **Escopo deliberadamente limitado:** o scheduler e a integração LIF não foram alterados. O objetivo é isolar o impacto dessa remoção de chamadas repetidas a `exp()`. A alteração ainda precisa passar pelos testes no Fedora e por nova medição instrumentada no Moto G06. Nenhum ganho foi presumido ou declarado.
+
+
+## Investigação integrada do hot path — 2026-11-29
+
+Foi realizada inspeção estática de `LifNeuron`, integração e armazenamento sináptico em `SpikingNeuralNetwork`, e temporização do Actor em `SimulationScheduler`. O relatório dedicado [docs/PERFORMANCE-INVESTIGATION-2026-11-29.md](PERFORMANCE-INVESTIGATION-2026-11-29.md) registra os achados, evidências, limitações, riscos, prioridades e plano de validação.
+
+Principais achados estáticos:
+- `LifNeuron.step()` cria um `NeuronStepResult` e um `NeuronSnapshot` por neurônio/tick, embora o hot path da rede só use o booleano de disparo. O snapshot completo da rede já havia sido removido do caminho de cada tick, mas essas alocações individuais permanecem.
+- A integração calcula `exp()` por neurônio/tick; os parâmetros são imutáveis, mas o caminho público aceita duração variável e o cruzamento de refratariedade pode exigir duração parcial.
+- A agregação de correntes de entrada e o decaimento percorrem conexões/sinapses usando mapas indexados por IDs textuais e valores `Double`, candidatos a arrays primitivos e índices inteiros.
+- O Actor aguarda `withTimeoutOrNull(stepIntervalMs)` antes de cada tick. O timeout padrão de 1 ms é pós-processamento, não deadline absoluto; a espera medida inclui timeout/despertar/despacho. Recomenda-se investigar pacing por deadline sem espera redundante, preservando responsividade e ausência de catch-up bursts.
+
+As capturas rápidas mais recentes do Moto G06 registraram 0,09× (baixa) e 0,19× (alta), com passo neural de 8.448,6 µs e 3.087,8 µs, respectivamente. São observações diagnósticas não controladas, não benchmark sustentado. Nenhuma otimização adicional foi implementada por esta investigação; a meta de 0,50× permanece não atingida.
