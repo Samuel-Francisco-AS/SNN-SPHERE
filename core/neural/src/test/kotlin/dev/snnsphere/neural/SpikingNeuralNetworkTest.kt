@@ -352,4 +352,61 @@ class SpikingNeuralNetworkTest {
         assertEquals(expectedPotential, actualPotential, 1e-9)
     }
 
+
+    @Test
+    fun indexedCurrentBuffersSupportNeuronsAddedDuringSimulation() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("initial"))
+        network.step()
+
+        repeat(20) { index ->
+            network.addNeuron(LifNeuron("late-$index"))
+        }
+        network.scheduleStimulus(
+            ExternalStimulus(
+                id = "late-target",
+                targetNeuronIds = setOf("late-19"),
+                currentNanoAmps = 1.0,
+                startTick = network.tick,
+            ),
+        )
+
+        val result = network.step(mapOf("late-19" to 0.5))
+        val target = result.neurons.single { it.neuronId == "late-19" }
+        val expected = -55.0 + (-70.0 - -55.0) * kotlin.math.exp(-1.0 / 20.0)
+
+        assertEquals(expected, target.membranePotentialMv, 1e-10)
+        assertEquals(-70.0, result.neurons.single { it.neuronId == "initial" }.membranePotentialMv)
+    }
+
+    @Test
+    fun indexedSpontaneousGenerationMatchesPublicSeededMapApi() {
+        val neuronIds = (0 until 200).map { "neuron-$it" }
+        val publicGenerator = SpontaneousActivityGenerator(
+            seed = 8128L,
+            eventRateHz = 500.0,
+            pulseCurrentNanoAmps = 17.0,
+        )
+        val indexedGenerator = SpontaneousActivityGenerator(
+            seed = 8128L,
+            eventRateHz = 500.0,
+            pulseCurrentNanoAmps = 17.0,
+        )
+        val buffer = DoubleArray(neuronIds.size)
+
+        repeat(12) {
+            val expected = publicGenerator.generate(neuronIds, deltaTimeMs = 1.0)
+            buffer.fill(0.0)
+            indexedGenerator.generateInto(
+                neuronIds = neuronIds,
+                deltaTimeMs = 1.0,
+                destination = buffer,
+            )
+
+            neuronIds.forEachIndexed { index, neuronId ->
+                assertEquals(expected[neuronId] ?: 0.0, buffer[index])
+            }
+        }
+    }
+
 }
