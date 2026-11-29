@@ -87,7 +87,7 @@ O workflow do GitHub Actions continua manual. Não acionar a CI sem autorizaçã
 
 - O serviço usa o tipo Android `specialUse` com notificação persistente. A elegibilidade e declaração exigidas pela política de distribuição da Google Play precisam ser revisadas antes de publicação nessa loja.
 - `START_NOT_STICKY` evita prometer reinício automático: morte do processo pelo Android encerra a sessão em memória, sem recuperação do tick, RNG ou estado da rede.
-- O serviço é iniciado ao abrir o app e mantém o runtime disponível mesmo após a Activity ser encerrada; o encerramento explícito está disponível na interface e na notificação.
+- O serviço é criado/bindado enquanto a Activity está visível e é promovido a foreground quando o usuário inicia a simulação; depois disso mantém o runtime ativo mesmo após a Activity ser encerrada. O encerramento explícito está disponível na interface e na notificação.
 - O Wrapper 8.14 está versionado; a primeira execução e a compatibilidade efetiva ainda precisam ser validadas no Fedora.
 - A câmera é posicionada a 3 unidades no eixo Z e orientada para a origem; enquadramento real ainda depende de validação visual no Moto G06.
 
