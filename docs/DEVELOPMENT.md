@@ -11,11 +11,11 @@
 - JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.\n- SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
 - GitHub Actions para validação contínua.
 
-O motor neural será biblioteca Kotlin/JVM pura. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
+O motor neural será biblioteca Kotlin/JVM pura, com bytecode alinhado a JVM 17. O runtime Gradle/AGP pode exigir JDK 17 ou 21 conforme a matriz de compatibilidade. Versões iniciais estão fixadas no Version Catalog: Kotlin 2.2.20, AGP 8.13.2, Compose BOM 2025.10.00, Lifecycle 2.9.4 e Coroutines 1.10.2. O app declara compileSdk/targetSdk 36 e minSdk 26. A compatibilidade efetiva ainda não foi validada por build; não copiar automaticamente versões do My-CT.
 
 ## Ambiente
 
-Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper ainda não foi adicionado. Não declarar comando validado sem execução real.
+Registrar JDK, Gradle, AGP, Kotlin, compileSdk/targetSdk/minSdk, Compose/Material e dependências. O Gradle Wrapper ainda não foi adicionado: `gradlew`, `gradlew.bat`, `gradle-wrapper.properties` e o JAR ainda são um bloqueio de reprodutibilidade. Não declarar comando validado sem execução real.
 
 ## Convenções
 
@@ -43,7 +43,7 @@ Registrar dispositivo, SO, parâmetros, neurônios, sinapses, passo e duração.
 
 ## Comandos esperados
 
-Os módulos Android e JVM já existem, mas o Gradle Wrapper ainda não foi incluído e nenhum comando de build foi executado. Os alvos da etapa final no Fedora serão, após a criação/definição do Wrapper e revisão do ambiente:
+Os módulos Android e JVM já existem, mas o Gradle Wrapper ainda não foi incluído e nenhum comando de build foi executado. Depois de adicionar e revisar o Wrapper 8.14, os comandos da etapa final no Fedora serão:
 
 ~~~bash
 gradle projects
