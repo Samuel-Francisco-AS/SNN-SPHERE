@@ -15,10 +15,10 @@ data class ExternalStimulus(
         }
         require(currentNanoAmps.isFinite()) { "Stimulus current must be finite." }
         require(startTick >= 0L) { "Stimulus start tick must be non-negative." }
+        require(durationSteps >= 1) { "Stimulus duration must be at least one step." }
         require(startTick <= Long.MAX_VALUE - durationSteps) {
             "Stimulus end tick exceeds the supported simulation clock range."
         }
-        require(durationSteps >= 1) { "Stimulus duration must be at least one step." }
     }
 
     val endTickExclusive: Long
