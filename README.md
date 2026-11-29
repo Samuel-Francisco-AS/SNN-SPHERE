@@ -56,4 +56,4 @@ A licença do SNN-SPHERE ainda não foi definida. Não presuma que a licença do
 
 ## Próximos passos
 
-A próxima etapa será revisar a arquitetura e iniciar uma fundação compilável: estrutura Gradle, módulos com contratos mínimos, testes e um primeiro neurônio LIF isolado. A rede completa e a esfera 3D serão desenvolvidas em incrementos verificáveis.
+A próxima etapa é validar no Fedora a fundação neural e os recursos da rede de 200 neurônios, acrescentando testes para aleatoriedade semeada, estímulos e topologia. Depois virão scheduler contínuo, observabilidade e integração Android; a esfera 3D permanece após os gates técnicos.
