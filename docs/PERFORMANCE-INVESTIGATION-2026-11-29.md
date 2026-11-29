@@ -255,3 +255,69 @@ Depois, medir no Moto G06 com o mesmo protocolo do baseline. Comparar especialme
 ### 9.4 Nota de interpretação
 
 O pacing por deadline remove a espera pós-tick redundante quando o processamento já ultrapassou o deadline. Não reduz o custo de CPU de um tick. Com passos mais rápidos que o intervalo configurado, continua havendo espera para respeitar o pacing. A meta de 0,50× sustentado permanece sujeita à medição real.
+## 10. Análise das novas capturas do Moto G06 — 2026-11-29
+
+O usuário atualizou o aplicativo e reportou duas capturas curtas, mantendo a configuração de referência. Valores informados:
+
+| Métrica | Captura baixa | Captura alta |
+|---|---:|---:|
+| Fator de tempo real | 0,11× | 0,36× |
+| Passo neural total | 8.721,2 µs | 2.752,5 µs |
+| Integração dos neurônios | 1.712,4 µs | 1.419,2 µs |
+| Entrega/ativação | 19,3 µs | 42,6 µs |
+| Geração espontânea | 90,2 µs | 90,4 µs |
+| Agregação de estímulos | 9,2 µs | 8,2 µs |
+| Decaimento sináptico | 6.854,8 µs | 1.159,2 µs |
+| Limpeza de estímulos | 16,9 µs | 17,4 µs |
+| Espera do scheduler | 0,0 µs | 0,0 µs |
+| Construção do snapshot | 86,1 µs | 9,2 µs |
+| Não atribuído/coordenação | 131,1 µs | 51,1 µs |
+
+As capturas são curtas e observacionais; não constituem benchmark controlado nem permitem inferir desempenho sustentado. Comparadas às capturas rápidas anteriores (0,09× baixa e 0,19× alta), mostram avanço observado, especialmente na captura alta. A captura alta é aproximadamente 89,5% superior a 0,19×; a baixa é aproximadamente 22,2% superior a 0,09×. Não misturar essas comparações com o antigo baseline de 0,08×/0,18×, pois as condições e versões não foram controladas.
+
+### 10.1 Leitura do perfil
+
+O decaimento representa aproximadamente 78,6% do passo neural na captura baixa e 42,1% na alta. A integração LIF está em 1,42–1,71 ms; portanto, a próxima investigação deve priorizar o caminho sináptico, não uma nova alteração LIF.
+
+A espera do scheduler em 0,0 µs nas duas capturas é coerente com a alteração por deadline: quando o processamento já ultrapassa o deadline, não se adiciona uma espera pós-tick completa. O valor zero é uma média arredondada/exibida e não significa custo total nulo do Actor, despacho de comandos ou publicação.
+
+### 10.2 Fato estático: custo estrutural do decaimento
+
+Em `SpikingNeuralNetwork`, o decaimento atual percorre todos os elementos de `synapticDecayFactors`. Para cada sinapse, usa o ID textual para consultar `synapticCurrents` e depois atualizar o mesmo mapa. São, portanto, duas estruturas de mapa indexadas por `String` no hot path, além do percurso de todas as sinapses. Os valores `Double` são armazenados por coleções genéricas e podem envolver boxing/unboxing na JVM.
+
+O número de iterações é determinado pela topologia, não pela quantidade de correntes efetivamente ativas: o método visita todas as sinapses em todo tick, inclusive correntes iguais a zero. A fábrica de referência usa 200 neurônios e probabilidade de conexão de 0,08, com auto-conexões excluídas; isso corresponde a cerca de 3.184 sinapses esperadas, mas a contagem real depende da semente e deve ser registrada pelo app/teste, não presumida.
+
+A integração também percorre as listas de entrada por neurônio e faz uma consulta de mapa por ID de sinapse para somar correntes. A entrega de spikes usa IDs textuais em `PendingDelivery`, depois resolve sinapse e corrente novamente por mapas. Isso sugere que o custo sináptico está distribuído entre decaimento, agregação de correntes recebidas e entrega pendente; a instrumentação atual separa decaimento e integração, mas não separa os subcustos internos da fase sináptica.
+
+### 10.3 Por que baixa e alta diferem tanto?
+
+A topologia e a quantidade de sinapses não mudam entre ticks de uma mesma instância da rede. Além disso, `decaySynapticCurrents()` percorre todas as entradas independentemente da atividade. Portanto, a diferença de 6.854,8 µs para 1.159,2 µs (aproximadamente 5,9×) não é explicada, por si só, por haver mais ou menos correntes ativas.
+
+As medições de fase usam tempo decorrido com `System.nanoTime()`; uma pausa de GC, preempção pelo sistema, migração/contenda de CPU, frequência dinâmica do processador ou aquecimento pode ser contabilizada dentro da fase que estava em execução. A duração curta das capturas também pode amplificar efeitos de aquecimento/JIT e variação entre janelas. Essas são hipóteses plausíveis, não causas confirmadas. Não há dados de Perfetto, CPU, frequência, GC ou temperatura que permitam escolher entre elas.
+
+O fato de a fase de integração também variar (1.712,4 µs contra 1.419,2 µs), embora menos, reforça que a comparação baixa/alta não deve ser interpretada como mudança na quantidade de trabalho lógico sem uma medição repetida e controlada.
+
+### 10.4 Próxima hipótese de otimização
+
+A oportunidade estrutural mais forte é substituir os mapas por ID no caminho quente por índices inteiros e armazenamento primitivo:
+- atribuir um índice estável a cada sinapse em `addSynapse()`;
+- armazenar correntes e fatores em `DoubleArray` (com crescimento controlado para suportar inclusão dinâmica);
+- armazenar adjacências de entrada/saída como índices de sinapse, não referências que exigem nova resolução textual;
+- representar entregas pendentes por índice inteiro;
+- manter o mapa `synapseId -> index` apenas nas fronteiras de API/configuração, fora dos loops por tick.
+
+Isso é uma direção de projeto, não implementação aprovada. Exige preservar a ordem de soma das correntes, a ordem de entrega, o atraso, a inclusão dinâmica de sinapses, reset e a equivalência determinística de spikes/estados. Alterar a ordem de soma em ponto flutuante pode produzir pequenas diferenças numéricas e precisa de teste explícito.
+
+Antes de uma refatoração ampla, a instrumentação deve separar (ou permitir medir isoladamente) o custo de decaimento puro, soma de correntes de entrada e entrega de eventos. Uma alternativa é um microbenchmark JVM controlado do método com topologia fixa, complementado por Perfetto/Android Studio Profiler no dispositivo.
+
+### 10.5 Decisão e estado
+
+- [x] Inspecionar estaticamente o caminho de decaimento e seus acessos a mapas.
+- [x] Registrar as duas novas capturas e suas limitações.
+- [x] Identificar que a variação baixa/alta não é explicada pela quantidade de sinapses ativas.
+- [x] Registrar a direção candidata de índices inteiros/arrays primitivos e os requisitos de equivalência.
+- [ ] Medir subfases sinápticas e variabilidade com amostras sustentadas e condições controladas.
+- [ ] Implementar uma alteração isolada somente após a próxima etapa de medição/revisão.
+- [ ] Reexecutar testes, build e benchmark após eventual implementação.
+
+**Nenhum código de produção foi alterado nesta investigação.** A atualização é analítica/documental. Os testes e a build não foram executados nesta etapa. A meta de 0,50× sustentado permanece não atingida; 0,36× é a melhor captura curta reportada até agora, não resultado de aceite.
