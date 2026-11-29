@@ -30,13 +30,27 @@ class LifNeuron(
     }
 
     /**
-     * Advances by deltaTimeMs under a constant inputCurrentNanoAmps.
-     * Absolute simulation timestamps are assigned by the network engine.
+     * Advances by [deltaTimeMs] and returns a snapshot for public callers.
+     * The network hot path uses [advanceAndReportSpike] to avoid allocating a
+     * result and snapshot for every neuron on every tick.
      */
     fun step(
         deltaTimeMs: Double,
         inputCurrentNanoAmps: Double,
     ): NeuronStepResult {
+        val spikeEmitted = advanceAndReportSpike(deltaTimeMs, inputCurrentNanoAmps)
+        return NeuronStepResult(snapshot = snapshot(), spikeEmitted = spikeEmitted)
+    }
+
+    /**
+     * Internal allocation-light integration path. State transitions and numerical
+     * behavior intentionally match [step]; only the per-step result/snapshot objects
+     * are omitted. Callers can inspect [hasFired] or the returned Boolean.
+     */
+    internal fun advanceAndReportSpike(
+        deltaTimeMs: Double,
+        inputCurrentNanoAmps: Double,
+    ): Boolean {
         require(deltaTimeMs.isFinite() && deltaTimeMs > 0.0) {
             "Simulation step must be finite and greater than zero."
         }
@@ -48,7 +62,7 @@ class LifNeuron(
             if (deltaTimeMs <= refractoryRemainingMs) {
                 refractoryRemainingMs -= deltaTimeMs
                 membranePotentialMv = parameters.resetPotentialMv
-                return result(spikeEmitted = false)
+                return false
             }
             val remainingRefractoryMs = refractoryRemainingMs
             refractoryRemainingMs = 0.0
@@ -72,7 +86,7 @@ class LifNeuron(
             hasFired = true
         }
 
-        return result(spikeEmitted = hasFired)
+        return hasFired
     }
 
     fun reset() {
@@ -87,7 +101,4 @@ class LifNeuron(
         refractoryRemainingMs = refractoryRemainingMs,
         hasFired = hasFired,
     )
-
-    private fun result(spikeEmitted: Boolean) =
-        NeuronStepResult(snapshot = snapshot(), spikeEmitted = spikeEmitted)
 }
