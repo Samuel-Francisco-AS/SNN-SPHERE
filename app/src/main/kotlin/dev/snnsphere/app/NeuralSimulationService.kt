@@ -94,6 +94,7 @@ class NeuralSimulationService : Service() {
     override fun onBind(intent: Intent?): IBinder = binder
 
     override fun onDestroy() {
+        if (!foregroundReady.isCompleted) foregroundReady.cancel()
         if (cpuWakeLock.isHeld) cpuWakeLock.release()
         serviceScope.cancel()
         super.onDestroy()
