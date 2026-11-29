@@ -8,6 +8,10 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0002](0002-initial-neural-model.md) | LIF, rede de referência de 200 neurônios e fontes combinadas | Aceito |
 | [0003](0003-android-ui-and-visual-identity.md) | Android Compose, identidade preta/azul e referência My-CT | Aceito |
 | [0004](0004-three-dimensional-rendering-evaluation.md) | Gate técnico para seleção do renderizador 3D | Aceito |
+| [0005](0005-current-based-synaptic-dynamics.md) | Dinâmica sináptica current-based | Aceito |
+| [0006](0006-network-step-and-event-ordering.md) | Passo da rede e ordenação causal de eventos | Aceito |
+| [0007](0007-stochastic-background-and-external-stimuli.md) | Atividade espontânea semeada e estímulos externos | Aceito |
+| [0008](0008-reference-network-topology.md) | Topologia inicial configurável de 200 neurônios | Aceito |
 
 ## Modelo
 
