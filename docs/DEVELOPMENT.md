@@ -117,3 +117,20 @@ Somente após aprovação, executar ./gradlew test. A validação Android, APK e
 
 Após habilitar `android.useAndroidX=true`, `./gradlew test` concluiu com **BUILD SUCCESSFUL** em 21s: 117 actionable tasks (49 executadas, 12 do cache e 56 up-to-date). A validação global de testes está aprovada para esta revisão. Próximo gate: `./gradlew assembleDebug`; instalação e validação em dispositivo permanecem pendentes.
 \n\n### Identidade visual da entidade — 2026-11-29\n\nA face ativa usa somente formas neon simples, sem anatomia realista: duas barras arredondadas para os olhos e uma curva para a boca. Brilho, olhar, piscada e resposta da boca são animações Compose Canvas; a atividade neural agregada modula brilho e expressão. A revisão ainda precisa passar por `./gradlew test`, `./gradlew assembleDebug` e avaliação no Moto G06.\n
+
+## Métricas exibidas na entidade
+
+O painel da entidade apresenta quatro medidas que não devem ser confundidas:
+
+- **Tick:** contador inteiro de passos discretos executados pela rede. Na configuração padrão, cada passo representa 1 ms de tempo simulado. O tempo simulado acumulado é `tick × deltaTimeMs`. Tick não é um contador de frames da interface nem de milissegundos de relógio do Android.
+- **Disparos / s:** taxa de spikes observada na janela de métricas mais recente, calculada como a quantidade de eventos de disparo nessa janela dividida pelo tempo de parede decorrido na mesma janela. É uma taxa instantânea/aproximada, não o total histórico de disparos e nem a taxa espontânea configurada por neurônio.
+- **Tempo real:** fator adimensional `tempo simulado / tempo de parede`, calculado por janela. Valor 1,00× indica que 1 segundo simulado avançou por segundo real; acima de 1× a simulação avança mais rápido que o relógio; abaixo de 1× avança mais devagar. A cadência de parede e o custo computacional podem fazer esse valor variar.
+- **Neurônios:** quantidade de unidades neuronais na rede, não quantidade de neurônios que dispararam na janela.
+
+As métricas são publicadas em janelas de observação; portanto, disparos/s e tempo real podem oscilar entre atualizações. O tick e o tempo simulado acumulado são contadores do progresso da rede.
+
+### Validação manual no Moto G06 — 2026-11-29
+
+O usuário aprovou visualmente a face neon. No comportamento animado, percebeu as piscadas, mas não percebeu movimentos laterais do olhar ou variação do sorriso; esses dois efeitos permanecem pendentes de refinamento.
+
+O teste manual de lifecycle foi bem-sucedido: a sessão foi iniciada, a aplicação foi deixada em segundo plano, a notificação persistente permaneceu visível e, ao retornar, o tick estava maior e havia disparos. O encerramento explícito também terminou a sessão. Isso valida continuidade enquanto o processo/serviço permanece vivo, não recuperação após morte do processo ou reinicialização. Benchmarks de CPU, memória, bateria e temperatura não foram executados.
