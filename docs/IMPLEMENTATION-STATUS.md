@@ -199,3 +199,10 @@ A meta definida com o usuário é atingir pelo menos **0,50× de tempo real sust
 A inspeção estática identificou construção de um snapshot completo (incluindo um objeto por neurônio) em cada chamada de `SpikingNeuralNetwork.step()`, embora o scheduler publique snapshots somente a cada 10 passos por padrão. Na branch `perf/neural-step-hot-path`, o scheduler passa a usar `advanceStep()` para obter apenas os spikes e materializar o snapshot completo no limite da janela de observação. O contrato público de `step()` permanece inalterado. Foi adicionado teste de equivalência de spikes, tick e estado dos neurônios.
 
 **Estado:** implementação e teste adicionados na branch; testes ainda não executados. Não há medição pós-otimização nem ganho de desempenho confirmado. O protocolo, os critérios e as hipóteses adicionais estão em [PERFORMANCE.md](PERFORMANCE.md). Próximo gate: sincronizar a branch no Fedora, executar testes core e globais, gerar APK e realizar benchmark controlado no Moto G06.
+
+
+### Instrumentação de profiling — 2026-11-29
+
+Após o resultado no Moto G06 permanecer entre aproximadamente 0,08× e 0,18×, foi adicionada instrumentação opcional na branch `perf/neural-step-hot-path`. O profiling detalha entrega/ativação, geração espontânea, agregação de estímulos, integração neural, decaimento sináptico, limpeza, espera do scheduler, construção de snapshots e custo não atribuído. A build debug ativa a coleta e exibe médias por tick em microssegundos; a configuração padrão do scheduler e builds release mantêm a coleta desligada. A instrumentação não altera a dinâmica neural nem a cadência do scheduler.
+
+**Validação pendente:** executar testes, build debug e inspecionar o painel no Moto G06. Os valores coletados são diagnósticos e não substituem benchmark controlado. Alocações e pausas de GC ainda não são medidas diretamente.
