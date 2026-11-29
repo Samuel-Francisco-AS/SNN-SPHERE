@@ -25,14 +25,13 @@ import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import kotlin.math.abs
 
 /**
  * Minimal neon face for the neural entity.
  *
- * The face deliberately avoids human anatomy: eyes are simple luminous bars
- * and the mouth is a single expressive neon line. Motion is intentionally
- * restrained so the entity feels present without competing with the SNN data.
+ * Expression is intentionally friendly and stable when a session starts.
+ * Neural activity modulates light and a very small smile variation; it never
+ * forces the mouth open or squashes the eyes.
  */
 @Composable
 fun SphereFace(
@@ -42,15 +41,15 @@ fun SphereFace(
 ) {
     val transition = rememberInfiniteTransition(label = "neon-entity-face")
     val gaze by transition.animateFloat(
-        initialValue = -0.035f,
-        targetValue = 0.035f,
-        animationSpec = infiniteRepeatable(tween(5200), RepeatMode.Reverse),
+        initialValue = -0.025f,
+        targetValue = 0.025f,
+        animationSpec = infiniteRepeatable(tween(6800), RepeatMode.Reverse),
         label = "face-gaze",
     )
     val glow by transition.animateFloat(
-        initialValue = 0.72f,
+        initialValue = 0.88f,
         targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(2400), RepeatMode.Reverse),
+        animationSpec = infiniteRepeatable(tween(2100), RepeatMode.Reverse),
         label = "neon-glow",
     )
     val blink by transition.animateFloat(
@@ -58,37 +57,35 @@ fun SphereFace(
         targetValue = 1f,
         animationSpec = infiniteRepeatable(
             animation = keyframes {
-                durationMillis = 5600
+                durationMillis = 7200
                 0f at 0
-                0f at 4550
-                1f at 4650
-                0f at 4750
-                0f at 5600
+                0f at 6100
+                1f at 6200
+                0f at 6340
+                0f at 7200
             },
         ),
         label = "face-blink",
     )
 
-    val blinkAmount = if (blink < 0.02f) {
-        0f
-    } else {
-        (1f - abs(blink - 0.5f) * 2f).coerceIn(0f, 1f)
-    }
-    val eyeScaleY = 1f - blinkAmount * 0.96f
+    val blinkAmount = blink.coerceIn(0f, 1f)
+    val eyeScaleY = 1f - blinkAmount * 0.82f
     val normalizedActivity = activity.coerceIn(0f, 1f)
-    val mouthOpenTarget = if (isRunning) {
-        0.025f + normalizedActivity * 0.17f
-    } else {
-        0.025f
-    }
-    val mouthOpen by animateFloatAsState(
-        targetValue = mouthOpenTarget,
-        animationSpec = tween(durationMillis = 520),
-        label = "mouth-response",
+    val runningGlow by animateFloatAsState(
+        targetValue = if (isRunning) 1f else 0.92f,
+        animationSpec = tween(durationMillis = 1100),
+        label = "session-glow",
+    )
+    val smileDepth by animateFloatAsState(
+        targetValue = 0.135f + normalizedActivity * 0.025f,
+        animationSpec = tween(durationMillis = 900),
+        label = "activity-smile",
     )
 
-    val neon = Color(0xFF35DFFF)
-    val neonHighlight = Color(0xFFB4F6FF)
+    // Saturated cyan core with a stronger halo: the light should read as neon,
+    // not as a muted blue shape.
+    val neon = Color(0xFF00E5FF)
+    val neonCore = Color(0xFFBDFBFF)
     val background = Color(0xFF03080F)
 
     Box(
@@ -109,7 +106,8 @@ fun SphereFace(
                 Offset(center.x - eyeGap + eyeOffset, center.y - unit * 0.13f),
                 Offset(center.x + eyeGap + eyeOffset, center.y - unit * 0.13f),
             )
-            val glowAlpha = (glow * (0.78f + normalizedActivity * 0.22f)).coerceIn(0f, 1f)
+            val light = (glow * runningGlow * (0.92f + normalizedActivity * 0.08f))
+                .coerceIn(0f, 1f)
 
             eyeCenters.forEach { eyeCenter ->
                 val eyeTopLeft = Offset(
@@ -124,94 +122,76 @@ fun SphereFace(
                     scaleY = eyeScaleY,
                     pivot = eyeCenter,
                 ) {
-                    // Soft halo, two restrained bloom layers, then the crisp neon core.
+                    // Three visible bloom layers around a bright, solid neon core.
                     drawRoundRect(
-                        color = neon.copy(alpha = 0.10f * glowAlpha),
+                        color = neon.copy(alpha = 0.20f * light),
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
-                        style = Stroke(width = 24.dp.toPx()),
+                        style = Stroke(width = 38.dp.toPx()),
                     )
                     drawRoundRect(
-                        color = neon.copy(alpha = 0.22f * glowAlpha),
+                        color = neon.copy(alpha = 0.34f * light),
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
-                        style = Stroke(width = 12.dp.toPx()),
+                        style = Stroke(width = 22.dp.toPx()),
                     )
                     drawRoundRect(
-                        color = neon.copy(alpha = 0.92f * glowAlpha),
+                        color = neon.copy(alpha = 0.62f * light),
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
+                        style = Stroke(width = 10.dp.toPx()),
+                    )
+                    drawRoundRect(
+                        color = neon.copy(alpha = light),
+                        topLeft = eyeTopLeft,
+                        size = eyeSize,
+                        cornerRadius = eyeRadius,
+                    )
+                    drawRoundRect(
+                        color = neonCore.copy(alpha = 0.92f * light),
+                        topLeft = Offset(eyeTopLeft.x + eyeWidth * 0.08f, eyeTopLeft.y + eyeHeight * 0.36f),
+                        size = Size(eyeWidth * 0.84f, eyeHeight * 0.28f),
+                        cornerRadius = CornerRadius(eyeHeight * 0.14f),
                     )
                 }
             }
 
+            // The mouth remains a soft smile. Neural activity only changes its
+            // curvature slightly, avoiding the abrupt open-mouth grimace.
             val mouthCenter = Offset(center.x, center.y + unit * 0.62f)
             val mouthWidth = unit * 0.55f
-            if (mouthOpen > 0.095f) {
-                val openingHeight = unit * mouthOpen.coerceIn(0.095f, 0.20f)
-                val mouthTopLeft = Offset(
-                    mouthCenter.x - mouthWidth * 0.5f,
-                    mouthCenter.y - openingHeight * 0.5f,
-                )
-                val mouthSize = Size(mouthWidth, openingHeight)
-                val mouthRadius = CornerRadius(openingHeight * 0.5f)
-
-                drawRoundRect(
-                    color = neon.copy(alpha = 0.13f * glowAlpha),
-                    topLeft = mouthTopLeft,
-                    size = mouthSize,
-                    cornerRadius = mouthRadius,
-                    style = Stroke(width = 18.dp.toPx()),
-                )
-                drawRoundRect(
-                    color = neon.copy(alpha = 0.30f * glowAlpha),
-                    topLeft = mouthTopLeft,
-                    size = mouthSize,
-                    cornerRadius = mouthRadius,
-                    style = Stroke(width = 9.dp.toPx()),
-                )
-                drawRoundRect(
-                    color = background,
-                    topLeft = mouthTopLeft,
-                    size = mouthSize,
-                    cornerRadius = mouthRadius,
-                )
-                drawRoundRect(
-                    color = neon.copy(alpha = glowAlpha),
-                    topLeft = mouthTopLeft,
-                    size = mouthSize,
-                    cornerRadius = mouthRadius,
-                    style = Stroke(width = 4.dp.toPx()),
-                )
-            } else {
-                val smile = Path().apply {
-                    moveTo(mouthCenter.x - mouthWidth * 0.5f, mouthCenter.y)
-                    quadraticTo(
-                        mouthCenter.x,
-                        mouthCenter.y + unit * (0.15f - normalizedActivity * 0.07f),
-                        mouthCenter.x + mouthWidth * 0.5f,
-                        mouthCenter.y,
-                    )
-                }
-                drawPath(
-                    path = smile,
-                    color = neon.copy(alpha = 0.14f * glowAlpha),
-                    style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round),
-                )
-                drawPath(
-                    path = smile,
-                    color = neon.copy(alpha = 0.34f * glowAlpha),
-                    style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round),
-                )
-                drawPath(
-                    path = smile,
-                    color = neonHighlight.copy(alpha = glowAlpha),
-                    style = Stroke(width = 4.dp.toPx(), cap = StrokeCap.Round),
+            val smile = Path().apply {
+                moveTo(mouthCenter.x - mouthWidth * 0.5f, mouthCenter.y)
+                quadraticTo(
+                    mouthCenter.x,
+                    mouthCenter.y + unit * smileDepth,
+                    mouthCenter.x + mouthWidth * 0.5f,
+                    mouthCenter.y,
                 )
             }
+            drawPath(
+                path = smile,
+                color = neon.copy(alpha = 0.20f * light),
+                style = Stroke(width = 34.dp.toPx(), cap = StrokeCap.Round),
+            )
+            drawPath(
+                path = smile,
+                color = neon.copy(alpha = 0.38f * light),
+                style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round),
+            )
+            drawPath(
+                path = smile,
+                color = neon.copy(alpha = 0.72f * light),
+                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round),
+            )
+            drawPath(
+                path = smile,
+                color = neonCore.copy(alpha = light),
+                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round),
+            )
         }
     }
 }
