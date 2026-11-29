@@ -2,7 +2,7 @@
 
 **Atualizado:** 2026-11-29  
 **Branch:** feat/neural-core-foundation  
-**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; validação final pendente.
+**Última revisão:** serviço Android em primeiro plano assumiu a propriedade do actor/scheduler; câmera Filament configurada explicitamente; bytecode core alinhado a JVM 17; primeira configuração Gradle validada no Fedora 44; testes core aguardam instalação da toolchain JDK 17.
 
 ## Entregue nesta branch
 
@@ -70,9 +70,19 @@ A quantidade de sinapses depende da semente e da amostragem. A cadência de pare
 - O scheduler não tenta recuperar atraso com rajadas de passos. O intervalo de cadência é uma política de parede separada do tempo simulado.
 - A rotina de decaimento ainda percorre todas as sinapses a cada passo; benchmarks são necessários antes de escalar.
 
-## Validação — deliberadamente adiada
+## Validação — em andamento, ainda não aprovada
 
-Conforme decisão do projeto, **nenhum teste automatizado, build de validação ou CI foi executado nesta etapa**. Não declarar a compilação ou os testes como aprovados.
+Registro de 2026-11-29 no Fedora 44:
+
+- Clone SSH da branch `feat/neural-core-foundation` realizado no commit `0fb5bdd`; working tree estava limpa e sincronizada.
+- Ambiente identificado: Fedora 44 x86_64, OpenJDK 21.0.10 em `/opt/android-studio/jbr`, Android SDK em `/home/sam/Android/Sdk`, Platform 36, Build Tools 36.0.0, Platform Tools e Command-line Tools. Licenças SDK aceitas.
+- Gradle Wrapper 8.14 baixado e iniciado com JDK 21.
+- `./gradlew projects` terminou com `BUILD SUCCESSFUL` e reconheceu os módulos `:app`, `:core:domain`, `:core:neural`, `:core:ui` e `:feature:entity` (além do agrupador `:feature`).
+- Primeira tentativa de `./gradlew :core:domain:test :core:neural:test` falhou antes da compilação: Gradle não encontrou JDK 17 para satisfazer `jvmToolchain(17)` dos módulos core. Nenhum teste foi executado nessa tentativa.
+
+**Diagnóstico:** bloqueio do ambiente Fedora, não defeito de código demonstrado. Manter a toolchain 17 para preservar o bytecode esperado; instalar `java-17-openjdk-devel`, confirmar com `./gradlew -q javaToolchains` e repetir os testes. O Gradle pode continuar executando no JDK 21. O registro detalhado está em [docs/validation/FEDORA-44-2026-11-29.md](validation/FEDORA-44-2026-11-29.md).
+
+Nenhum APK foi compilado/instalado, nenhum benchmark ou teste físico foi realizado e GitHub Actions não foi acionado. Não declarar testes ou build aprovados.
 
 A validação completa fica concentrada na etapa final, no Fedora, em torno da geração do APK:
 
