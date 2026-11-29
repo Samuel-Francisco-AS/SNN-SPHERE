@@ -41,31 +41,48 @@ Gate: sessão longa sem vazamentos conhecidos, UI responsiva, consumo medido e n
 
 ## Fase 4 — Aplicativo base e tela neural
 
-**Estado: integração Android inicial e tela da entidade implementadas; build, testes e aceite visual adiados para a etapa final.**
+**Estado: integração Android inicial e tela da entidade implementadas; testes globais reportados como aprovados e ciclo de vida validado manualmente no Moto G06.**
 
-Entregáveis implementados: módulos :app, :feature:entity, :core:ui e :core:domain; Activity Compose; tema preto/azul; serviço Android em primeiro plano proprietário do scheduler e da rede; conexão Binder; projeção do estado por ViewModel/StateFlow; controles de iniciar, pausar, retomar, encerrar e enviar estímulo; painel inicial de métricas.
+Entregáveis implementados: módulos :app, :feature:entity, :core:ui e :core:domain; Activity Compose; tema preto/azul; serviço Android em primeiro plano proprietário do scheduler e da rede; conexão Binder; projeção do estado por ViewModel/StateFlow; controles de sessão e painel inicial de métricas.
 
-Pendências: navegação entre telas, feature de inspeção neural, testes UI/acessibilidade e validação em dispositivo.
+Pendências: navegação entre telas, feature de inspeção neural, testes UI/acessibilidade e benchmarks em dispositivo.
 
 Gate: estados correspondem a dados reais; inspeção não interfere; validação em dispositivo.
 
-## Fase 5 — Esfera 3D e entidade
+## Fase 5 — Identidade visual e entidade
 
-**Estado: identidade visual aprovada e primeira implementação procedural com SceneView/Filament adicionada; validação de build e dispositivo pendente.**
+**Estado: face digital neon minimalista implementada e aprovada visualmente em sua composição no Moto G06.**
 
-Entregáveis nesta iteração: ADR-0011 aceita; SceneView 4.18.0 sobre Google Filament; esfera procedural de nódulos e ligações, olhos azuis com animação de olhar/piscar, boca minimalista e partículas luminosas limitadas. Pulsos modulados pela atividade agregada.
+A face atual usa Compose Canvas. Piscadas foram percebidas no teste manual; movimentos laterais do olhar e variações sutis do sorriso ainda não foram confirmados como perceptíveis. A proposta anterior SceneView/Filament foi substituída pela representação minimalista.
 
-Pendências/gate: validar volume 3D, ciclo de vida e materiais no build final; medir fluidez, memória, CPU/GPU, consumo e temperatura no Moto G06; implementar correspondência individual de SpikeEvents com neurônios/conexões; revisar acessibilidade.
+Gate: refinamento de expressividade, acessibilidade e custo de renderização.
 
-## Fase 6 — Persistência e refinamento
+## Fase 6 — Persistência e experimentos
+
+**Estado: futuro.**
 
 Entregáveis: armazenamento de configurações/experimentos, histórico resumido opcional, importação/exportação versionada se validada e ferramentas de diagnóstico.
 
 Gate: migrações testadas, formatos versionados e motor desacoplado do banco.
 
-## Futuro — expansão baseada em evidências
+## Futuro — entidade digital emergente
 
-STDP, novos modelos, topologias dinâmicas, maior escala, sensores, visualização 3D da topologia, execução desktop e experimentos offline são possibilidades, não compromissos.
+A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION.md) e [ADR-0012](adr/0012-emergent-entity-and-shared-neural-identity.md). Não há implementação dessas capacidades ainda.
+
+Possíveis etapas, sujeitas a protótipos e ADRs específicos:
+
+1. Profiling e benchmark de referência antes de escalar; o usuário deseja explorar 1.000 neurônios, mas a observação de aproximadamente 0,18× em 200 neurônios no Moto G06 exige investigação.
+2. Plasticidade sináptica, incluindo STDP e mecanismos de homeostase.
+3. Aprendizado por recompensa, atribuição de crédito e consequências configuráveis por atividade.
+4. Memória individual e persistência entre sessões.
+5. Habitat com objetos, affordances, atividades simples e níveis de dificuldade.
+6. Estados afetivos computacionais, motivação e tendências comportamentais modificáveis.
+7. Dicas, demonstrações e aprendizado de quando solicitar ajuda.
+8. Generalização entre atividades com uma rede neural central por Sphere.
+9. Painel de eventos/verbalização fundamentado em registros reais.
+10. Autonomia longitudinal e continuidade do habitat, incluindo política explícita para períodos em que o processo não estiver ativo.
+
+Experimentos deverão isolar variáveis e comparar instâncias com condições iniciais equivalentes. STDP isoladamente não é suficiente para garantir aprendizagem de tarefas úteis.
 
 ## Prioridade técnica
 
@@ -73,7 +90,8 @@ STDP, novos modelos, topologias dinâmicas, maior escala, sensores, visualizaç�
 2. Isolamento e testabilidade.
 3. Responsividade e controle do runtime.
 4. Observabilidade.
-5. Interface e renderização.
+5. Desempenho mensurável.
 6. Persistência e extensões.
+7. Interface e renderização.
 
 A prioridade evita que a apresentação esconda um motor incorreto ou impossível de testar.
