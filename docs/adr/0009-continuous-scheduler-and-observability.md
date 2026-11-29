@@ -11,7 +11,7 @@ O motor já executa passos discretos e precisa de uma camada de runtime que avan
 
 - Implementar `SimulationScheduler` em Kotlin/JVM com Kotlin Coroutines.
 - O scheduler recebe um `CoroutineScope` externo; o componente que cria o scheduler é responsável pelo ciclo de vida do scope.
-- Um único actor é proprietário de todas as chamadas à rede, preservando o contrato single-thread-confined.
+- Um único actor é proprietário de todas as chamadas à rede, preservando o contrato single-thread-confined; ele é executado em `Dispatchers.Default`, mesmo que o scope externo carregue outro dispatcher.
 - Estados explícitos: IDLE, RUNNING, PAUSED, STOPPED e FAILED.
 - Pausa preserva o estado neural, fila de spikes, estímulos agendados e relógio simulado. Retomada continua do mesmo tick.
 - Stop é terminal para a sessão e não reinicia nem limpa implicitamente a rede. `close()` encerra o actor; o chamador também deve cancelar o scope que possui.
