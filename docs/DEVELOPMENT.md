@@ -6,7 +6,7 @@
 - Gradle Kotlin DSL e Version Catalog.
 - AndroidX, Jetpack Compose e Material 3.
 - Kotlin Coroutines e Flow.
-- Composição manual no ViewModel hospedeiro nesta primeira tela; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
+- Composição manual no `NeuralSimulationService` hospedeiro; Hilt permanece uma opção futura, caso a quantidade de módulos justifique.
 - Room para dados estruturados e DataStore para preferências.
 - JUnit e kotlinx-coroutines-test; Turbine/MockK quando úteis.\n- SceneView 4.18.0 sobre Google Filament para a entidade 3D, isolado em :feature:entity (ADR-0011).
 - GitHub Actions para validação contínua.
@@ -46,10 +46,10 @@ Registrar dispositivo, SO, parâmetros, neurônios, sinapses, passo e duração.
 Os módulos Android e JVM já existem, e o Gradle Wrapper 8.14 está incluído. Nenhum comando de build foi executado. Os comandos da etapa final no Fedora serão:
 
 ~~~bash
-gradle projects
-gradle test
-gradle lint
-gradle assembleDebug
+./gradlew projects
+./gradlew test
+./gradlew lint
+./gradlew assembleDebug
 ~~~
 
 Os comandos acima são alvos planejados, não resultados validados. Não executar antes do gate final definido no projeto.
