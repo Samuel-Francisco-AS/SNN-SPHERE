@@ -6,6 +6,7 @@ enum class SessionStatus { IDLE, RUNNING, PAUSED, STOPPED, FAILED }
 /** Optional per-step timing breakdown; all values are nanoseconds. */
 data class SimulationPerformanceProfile(
     val enabled: Boolean = false,
+    val totalStepNanos: Long = 0L,
     val deliveryAndActivationNanos: Long = 0L,
     val spontaneousGenerationNanos: Long = 0L,
     val stimulusAggregationNanos: Long = 0L,
