@@ -1,0 +1,71 @@
+# Desempenho e validação de tempo real
+
+**Estado:** investigação iniciada; meta de aceite ainda não atingida.
+**Dispositivo de referência:** Moto G06.
+**Configuração de referência:** 200 neurônios, passo simulado de 1 ms, topologia e parâmetros padrão de `Network200Factory`.
+
+## Objetivo
+
+Atingir fator de tempo real sustentado de pelo menos **0,50×** no Moto G06, mantendo a configuração neural, a precisão numérica, a dinâmica LIF, a propagação sináptica, a atividade espontânea e a semântica de todos os ticks. Não aumentar a quantidade de neurônios nem adicionar funcionalidades antes desse gate.
+
+O fator é:
+
+`tempo simulado avançado / tempo de parede decorrido`.
+
+0,50× significa avançar 500 ms simulados em 1 s de relógio. Não significa 500 passos por segundo quando o passo é 1 ms: nesse caso são 500 passos por segundo de parede.
+
+## Evidência de partida
+
+Em 2026-11-29, o usuário observou aproximadamente **0,18×** no indicador Tempo Real da aplicação, com a configuração padrão de 200 neurônios no Moto G06.
+
+Essa observação não é benchmark controlado. Não há duração de amostra, temperatura, estado de energia, carga de primeiro plano/fundo ou repetição documentados. Portanto, 0,18× é referência observacional, não baseline estatístico nem caracterização do limite do aparelho.
+
+A descrição de PR #1 também registrou ausência de benchmark controlado e profiling antes desta investigação.
+
+## Inspeção estática inicial
+
+O caminho de execução de `SpikingNeuralNetwork.step()` materializava `NetworkSnapshot` e um `NeuronSnapshot` por neurônio em todos os passos. O scheduler precisava dos spikes a cada passo, mas só publicava o snapshot completo a cada janela de observação (padrão: 10 passos). Essa construção intermediária era trabalho descartável no caminho crítico.
+
+Outros candidatos que ainda precisam de medição:
+- Percurso de todas as sinapses e recálculo de `exp(-dt / tau)` em cada passo.
+- Mapas temporários para atividade espontânea e estímulos agendados.
+- Consultas de mapas/listas para correntes sinápticas de cada neurônio.
+- Custo de publicação de frames e lotes de spikes.
+- Espera de parede de 1 ms por ciclo do scheduler, além do tempo de processamento.
+- Custo de CPU/energia/temperatura sob execução sustentada.
+
+Esses itens são hipóteses de profiling, não causas raiz confirmadas.
+
+## Primeira otimização
+
+Na branch `perf/neural-step-hot-path`, o scheduler passa a chamar `advanceStep()`, que executa a dinâmica e retorna somente os spikes do passo, sem construir snapshots completos. O método público `step()` mantém o contrato anterior e continua retornando um snapshot completo. O scheduler materializa o snapshot apenas no limite da janela de observação.
+
+Foi adicionado teste de equivalência entre o caminho público e o caminho interno, comparando spikes, tick e estado de todos os neurônios após cada passo.
+
+**Validação pendente:** testes JVM, suíte global, APK e benchmark físico ainda não foram executados para esta branch. Nenhum ganho de desempenho é alegado.
+
+## Protocolo de benchmark no Moto G06
+
+Manter a mesma APK/configuração entre medições comparadas, mesma semente, mesmos parâmetros e o mesmo modo de tela/execução. Registrar:
+- Modelo/variante do aparelho, versão Android, build/commit e configuração de energia.
+- Estado de tela, foreground/background, temperatura inicial/final e duração.
+- Neurônios e sinapses efetivos, deltaTime, taxa de atividade espontânea, intervalo de observação e cadência do scheduler.
+- Fator de tempo real em janelas, mediana, p10/p90 e tendência ao longo do ensaio.
+- Duração média/máxima do passo neural e custo de publicação.
+- Memória/GC, CPU e, quando disponível, energia/temperatura.
+
+Executar aquecimento e pelo menos três amostras sustentadas de 3 a 5 minutos, com aparelho em condição térmica comparável. Separar:
+1. motor neural isolado (sem UI/observadores);
+2. scheduler com publicação normal;
+3. aplicação completa em primeiro plano;
+4. aplicação em segundo plano, como verificação operacional separada.
+
+O critério de aceite é fator de tempo real mediano **>= 0,50×** no cenário completo, sem perda de ticks, falhas, crescimento contínuo de memória ou degradação térmica inaceitável. Registrar também p10; não esconder quedas sustentadas atrás de uma média.
+
+## Próximos passos
+
+1. Executar testes e confirmar equivalência funcional da primeira otimização.
+2. Medir a nova branch no Moto G06 e comparar com a observação anterior, reconhecendo que a referência de 0,18× não foi controlada.
+3. Instrumentar os custos internos e a publicação, sem deixar instrumentação cara ativa no perfil normal.
+4. Otimizar o gargalo medido, preservando o modelo.
+5. Repetir o protocolo completo. Só depois de atingir e documentar 0,50× considerar aumento de neurônios ou novas funcionalidades.
