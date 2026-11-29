@@ -1,6 +1,7 @@
 package dev.snnsphere.feature.entity
 
 import androidx.lifecycle.ViewModel
+import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
@@ -40,12 +41,16 @@ class EntityViewModel(
 
     private fun dispatch(action: suspend () -> Unit) {
         viewModelScope.launch {
-            runCatching { action() }
-                .onFailure { error ->
-                    mutableState.value = mutableState.value.copy(
-                        actionMessage = error.message ?: "Não foi possível executar a ação.",
-                    )
-                }
+            try {
+                action()
+                mutableState.value = mutableState.value.copy(actionMessage = null)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                mutableState.value = mutableState.value.copy(
+                    actionMessage = error.message ?: "Não foi possível executar a ação.",
+                )
+            }
         }
     }
 }
