@@ -99,7 +99,7 @@ fun SphereFace(
                 Offset(center.x + eyeOffset + gazeOffset, center.y - unit * 0.12f),
             )
 
-            eyeCenters.forEachIndexed { index, eyeCenter ->
+            eyeCenters.forEach { eyeCenter ->
                 val eyeAlpha = (glow * (0.88f + normalizedActivity * 0.12f)).coerceIn(0f, 1f)
                 drawCircle(
                     brush = Brush.radialGradient(
