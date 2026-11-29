@@ -27,6 +27,7 @@ class SpikingNeuralNetwork(
     private val neurons = linkedMapOf<String, NeuronNode>()
     private val synapses = linkedMapOf<String, Synapse>()
     private val outgoingSynapses = mutableMapOf<String, MutableList<Synapse>>()
+    private val incomingSynapses = mutableMapOf<String, MutableList<Synapse>>()
     private val synapticCurrents = mutableMapOf<String, Double>()
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
 
@@ -63,6 +64,7 @@ class SpikingNeuralNetwork(
 
         synapses[synapse.id] = synapse
         outgoingSynapses.getOrPut(synapse.sourceNeuronId) { mutableListOf() }.add(synapse)
+        incomingSynapses.getOrPut(synapse.targetNeuronId) { mutableListOf() }.add(synapse)
         synapticCurrents[synapse.id] = 0.0
     }
 
@@ -90,8 +92,7 @@ class SpikingNeuralNetwork(
 
         neurons.values.forEach { node ->
             val neuron = node.neuron
-            val synapticCurrent = synapses.values.asSequence()
-                .filter { it.targetNeuronId == neuron.id }
+            val synapticCurrent = incomingSynapses[neuron.id].orEmpty()
                 .sumOf { synapticCurrents.getValue(it.id) }
             val externalCurrent = externalCurrentsNanoAmps[neuron.id] ?: 0.0
             val totalCurrent =
