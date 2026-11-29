@@ -14,7 +14,7 @@ import kotlin.random.Random
 class SpontaneousActivityGenerator(
     seed: Long,
     val firingRateHz: Double = 2.0,
-    val pulseCurrentNanoAmps: Double = 18.0,
+    val pulseCurrentNanoAmps: Double = 32.0,
 ) {
     private val random = Random(seed)
 
