@@ -106,3 +106,9 @@ Foram adicionados testes em SimulationSchedulerTest para pause/resume sem perda 
 ~~~
 
 Somente após aprovação, executar ./gradlew test. A validação Android, APK e Moto G06 permanece em gate separado. GitHub Actions continua manual e não foi acionado.
+
+### Fedora 44 — validação completa dos módulos (2026-11-29)
+
+- `./gradlew :core:domain:test :core:neural:test`: **BUILD SUCCESSFUL** após as correções de Actor/Scheduler.
+- `./gradlew test`: bloqueado na configuração Android porque `android.useAndroidX` não estava habilitado; a propriedade foi adicionada ao `gradle.properties` (`android.useAndroidX=true`). Reexecutar `./gradlew test` para validar a correção.
+- Nenhuma GitHub Action foi acionada.
