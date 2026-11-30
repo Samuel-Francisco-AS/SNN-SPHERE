@@ -128,6 +128,12 @@ class SpatialPerceptionEncoderTest {
 
         val leftward = encoder.encode(MotorState(velocityX = -0.006))
         assertTrue(leftward.none { it in ids.drop(40).take(8) })
+
+        val rotating = SpatialPerceptionEncoder(ids)
+        rotating.encode(MotorState(velocityX = 0.21))
+        rotating.reset()
+        val afterCursorReset = rotating.encode(MotorState(velocityX = 0.21))
+        assertEquals((40 until 44).map { ids[it] }.toSet(), afterCursorReset.intersect(ids.drop(40).take(8).toSet()))
     }
 
     @Test
