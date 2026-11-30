@@ -41,6 +41,22 @@ class SensorimotorStructuralAuditTest {
         val meanMotorInhibitoryInDegree: Double,
     )
 
+    private data class SummaryRow(
+        val sensoryChannel: String,
+        val motorPopulation: String,
+        val seedCount: Int,
+        val meanDirectSynapses: Double,
+        val standardDeviationDirectSynapses: Double,
+        val meanReachableAtOneHop: Double,
+        val meanReachableAtTwoHops: Double,
+        val meanReachableAtThreeHops: Double,
+        val meanReachableWithinThreeHops: Double,
+        val meanMotorReachabilityFraction: Double,
+        val meanMotorInDegree: Double,
+        val meanMotorExcitatoryInDegree: Double,
+        val meanMotorInhibitoryInDegree: Double,
+    )
+
     @Test
     fun writesStructuralConnectivityAndThreeHopReachabilityForThirtySeeds() {
         val rows = SEEDS.flatMap(::auditSeed)
@@ -52,11 +68,43 @@ class SensorimotorStructuralAuditTest {
         })
 
         val report = writeReport(rows)
+        val summary = summarize(rows)
+        val summaryReport = writeSummaryReport(summary)
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT=${report.toAbsolutePath()}")
+        println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_SUMMARY=${summaryReport.toAbsolutePath()}")
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_SEEDS=${SEEDS.size}")
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_ROWS=${rows.size}")
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_DIRECT_SYNAPSES_MEAN=${rows.map { it.directSynapses }.average()}")
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_MOTOR_REACHABILITY_3_HOPS_MEAN=${rows.map { it.reachableWithinThreeHops.toDouble() / it.motorNeuronCount }.average()}")
+    }
+
+    private fun summarize(rows: List<AuditRow>): List<SummaryRow> =
+        rows.groupBy { it.sensoryChannel to it.motorPopulation }.map { (key, group) ->
+            val direct = group.map { it.directSynapses.toDouble() }
+            SummaryRow(
+                sensoryChannel = key.first,
+                motorPopulation = key.second,
+                seedCount = group.size,
+                meanDirectSynapses = direct.average(),
+                standardDeviationDirectSynapses = standardDeviation(direct),
+                meanReachableAtOneHop = group.map { it.reachableAtOneHop.toDouble() }.average(),
+                meanReachableAtTwoHops = group.map { it.reachableAtTwoHops.toDouble() }.average(),
+                meanReachableAtThreeHops = group.map { it.reachableAtThreeHops.toDouble() }.average(),
+                meanReachableWithinThreeHops = group.map { it.reachableWithinThreeHops.toDouble() }.average(),
+                meanMotorReachabilityFraction = group.map {
+                    it.reachableWithinThreeHops.toDouble() / it.motorNeuronCount
+                }.average(),
+                meanMotorInDegree = group.map { it.meanMotorInDegree }.average(),
+                meanMotorExcitatoryInDegree = group.map { it.meanMotorExcitatoryInDegree }.average(),
+                meanMotorInhibitoryInDegree = group.map { it.meanMotorInhibitoryInDegree }.average(),
+            )
+        }.sortedWith(compareBy<SummaryRow> { SENSORY_CHANNELS.indexOf(it.sensoryChannel) }
+            .thenBy { MOTOR_POPULATIONS.indexOf(it.motorPopulation) })
+
+    private fun standardDeviation(values: List<Double>): Double {
+        if (values.size < 2) return 0.0
+        val mean = values.average()
+        return kotlin.math.sqrt(values.sumOf { (it - mean) * (it - mean) } / (values.size - 1))
     }
 
     private fun auditSeed(seed: Long): List<AuditRow> {
@@ -208,6 +256,32 @@ class SensorimotorStructuralAuditTest {
         return directory.resolve(REPORT_FILE_NAME).also { Files.writeString(it, report) }
     }
 
+    private fun writeSummaryReport(rows: List<SummaryRow>): Path {
+        val report = buildString {
+            appendLine(
+                "sensory_channel,motor_population,seeds,mean_direct_synapses,sd_direct_synapses," +
+                    "mean_reachable_1_hop,mean_reachable_2_hops,mean_reachable_3_hops," +
+                    "mean_reachable_within_3_hops,mean_motor_reachability_fraction," +
+                    "mean_motor_in_degree,mean_motor_excitatory_in_degree,mean_motor_inhibitory_in_degree",
+            )
+            rows.forEach { row ->
+                appendLine(
+                    listOf(
+                        row.sensoryChannel, row.motorPopulation, row.seedCount,
+                        row.meanDirectSynapses, row.standardDeviationDirectSynapses,
+                        row.meanReachableAtOneHop, row.meanReachableAtTwoHops,
+                        row.meanReachableAtThreeHops, row.meanReachableWithinThreeHops,
+                        row.meanMotorReachabilityFraction, row.meanMotorInDegree,
+                        row.meanMotorExcitatoryInDegree, row.meanMotorInhibitoryInDegree,
+                    ).joinToString(","),
+                )
+            }
+        }
+        val directory = Path.of("build", "reports", "experiments")
+        Files.createDirectories(directory)
+        return directory.resolve(SUMMARY_REPORT_FILE_NAME).also { Files.writeString(it, report) }
+    }
+
     private fun neuronId(index: Int): String = "neuron-" + index.toString().padStart(3, '0')
 
     private companion object {
@@ -216,6 +290,7 @@ class SensorimotorStructuralAuditTest {
         const val SPONTANEOUS_DRIVE_HZ = 2.0
         const val MAX_PATH_LENGTH = 3
         const val REPORT_FILE_NAME = "sensorimotor-structural-audit.csv"
+        const val SUMMARY_REPORT_FILE_NAME = "sensorimotor-structural-audit-summary.csv"
         val SENSORY_CHANNELS = listOf(
             "POSITION_LEFT", "POSITION_RIGHT", "POSITION_TOP", "POSITION_BOTTOM",
             "VELOCITY_LEFT", "VELOCITY_RIGHT", "VELOCITY_UP", "VELOCITY_DOWN",
