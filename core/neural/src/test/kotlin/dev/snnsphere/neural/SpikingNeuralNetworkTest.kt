@@ -409,4 +409,89 @@ class SpikingNeuralNetworkTest {
         }
     }
 
+
+    @Test
+    fun mutableSynapticWeightChangesFutureDeliveryAndSurvivesReset() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "mutable-weight",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 1.0,
+                    delaySteps = 1,
+                ),
+            )
+        }
+
+        network.step() // Source spike schedules delivery for the next tick.
+        network.updateSynapticWeight("mutable-weight", 40.0)
+
+        val state = network.synapseState("mutable-weight")
+        assertEquals(40.0, state.weightNanoAmps)
+        assertEquals(40.0, state.signedWeightNanoAmps)
+
+        val delivery = network.step()
+        assertTrue(delivery.spikesThisStep.any { it.neuronId == "target" })
+
+        network.reset()
+        assertEquals(40.0, network.synapseState("mutable-weight").weightNanoAmps)
+    }
+
+    @Test
+    fun synapseStateReportsInhibitorySignWithoutExposingMutableStorage() {
+        val network = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "inhibitory-state",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.INHIBITORY,
+                    weightNanoAmps = 2.5,
+                ),
+            )
+        }
+
+        val state = network.synapseState("inhibitory-state")
+
+        assertEquals(2.5, state.weightNanoAmps)
+        assertEquals(-2.5, state.signedWeightNanoAmps)
+        assertFailsWith<IllegalArgumentException> {
+            network.synapseState("missing")
+        }
+    }
+
+    @Test
+    fun synapticWeightUpdatesRejectInvalidValuesAndUnknownIds() {
+        val network = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "validated-weight",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 1.0,
+                ),
+            )
+        }
+
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("validated-weight", -1.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("validated-weight", Double.NaN)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("missing", 1.0)
+        }
+        assertEquals(1.0, network.synapseState("validated-weight").weightNanoAmps)
+    }
+
 }
