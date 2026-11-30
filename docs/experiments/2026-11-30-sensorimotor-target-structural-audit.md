@@ -49,4 +49,20 @@ Os três arquivos são escritos em `core/neural/build/reports/experiments/`:
 
 ## Próxima etapa após esta auditoria
 
-Depois de executar e consolidar estes resultados junto às evidências anteriores, a investigação exploratória será encerrada. A etapa seguinte será uma análise integrada orientada a implementação: selecionar mudanças práticas e mínimas no aplicativo, explicitar os mecanismos que cada mudança pretende corrigir e validar o resultado com testes automatizados e observação no dispositivo. Não se presume de antemão que uma nova camada associativa, mudança de decoder ou ajuste de pesos seja necessária; a decisão deve decorrer do conjunto das evidências.
+Depois de executar e consolidar estes resultados junto às evidências anteriores, a investigação exploratória será encerrada. A análise integrada foi concluída em `2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md`. A trilha adotada pelo mantenedor está formalizada em ADR-0026; a investigação exploratória foi encerrada.
+
+
+## Resultados consolidados — 2026-11-30
+
+O mantenedor executou o teste focal e confirmou `BUILD SUCCESSFUL`. Os três CSVs foram publicados em `docs/experiments/data/sensorimotor-target-structural-audit/`.
+
+- O relatório principal contém 11.880 linhas de coorte: 30 seeds × 99 coortes × quatro populações motoras.
+- Considerando os 12 canais com prefixo de oito células (1.440 combinações canal/seed/população motora), a composição média dos alvos foi de 5,59 excitatórios e 2,41 inibitórios.
+- A conectividade direta média foi de 33,82 sinapses excitatórias e 29,06 inibitórias por combinação. A soma estrutural assinada média foi −24,31 nA; 72,85% dos registros foram negativos.
+- Para as coortes causais POSITION_LEFT e POSITION_RIGHT, a soma estrutural assinada média foi negativa em todas as quatro populações motoras. As diferenças pareadas RIGHT−LEFT por população apresentaram intervalos amplos que incluíram zero.
+- A alcançabilidade direta média ficou em torno de 48 dos 101 neurônios por população motora. Caminhos de dois saltos cujo primeiro intermediário já era motor alcançaram cerca de 98–99 endpoints motores; caminhos cujo primeiro intermediário era sensorial alcançaram aproximadamente 25–30. Isso mostra alcance estrutural e recorrência disseminada, não transmissão funcional nem uma camada associativa dedicada.
+- As quatro populações motoras tiveram graus médios de entrada total muito próximos (aproximadamente 38,8–39,0), sem assimetria média clara entre LEFT/RIGHT/UP/DOWN. A dispersão entre neurônios individuais permaneceu relevante.
+
+**Limite:** soma de pesos e contagens de caminhos são propriedades estruturais, não corrente entregue ou resposta causal. Os endpoints podem se sobrepor entre categorias e entre caminhos diferentes; não devem ser somados.
+
+A combinação destas evidências com o teste causal e a observação Android fundamentou a ADR-0026. O próximo trabalho deixou de ser reconhecimento estrutural e passou a ser implementação de papéis explícitos, readout motor tipado e, em seguida, rotas associativas seletivas.
