@@ -52,7 +52,6 @@ class SpikingNeuralNetwork(
     private val synapsesByIndex = mutableListOf<Synapse>()
     private var synapticWeights = DoubleArray(16)
     private var presynapticTraces = DoubleArray(16)
-    private var synapseSourceNeuronIndices = IntArray(16)
     private var synapseTargetNeuronIndices = IntArray(16)
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
@@ -156,7 +155,6 @@ class SpikingNeuralNetwork(
         neurons.getValue(synapse.sourceNeuronId).outgoingSynapseIndices += synapseIndex
         neurons.getValue(synapse.targetNeuronId).incomingSynapseIndices += synapseIndex
         synapticWeights[synapseIndex] = synapse.weightNanoAmps
-        synapseSourceNeuronIndices[synapseIndex] = neuronIndicesById.getValue(synapse.sourceNeuronId)
         synapseTargetNeuronIndices[synapseIndex] = neuronIndicesById.getValue(synapse.targetNeuronId)
         synapticCurrents[synapseIndex] = 0.0
         synapticDecayFactors[synapseIndex] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
@@ -334,7 +332,9 @@ class SpikingNeuralNetwork(
                 SynapseType.EXCITATORY -> weight
                 SynapseType.INHIBITORY -> -weight
             }
-            if (stdpConfig != null) recordStdpPreArrival(synapseIndex)
+            if (stdpConfig != null && synapse.type == SynapseType.EXCITATORY) {
+                recordStdpPreArrival(synapseIndex)
+            }
         }
     }
 
@@ -446,7 +446,6 @@ class SpikingNeuralNetwork(
         while (newCapacity < requiredCapacity) newCapacity *= 2
         synapticWeights = synapticWeights.copyOf(newCapacity)
         presynapticTraces = presynapticTraces.copyOf(newCapacity)
-        synapseSourceNeuronIndices = synapseSourceNeuronIndices.copyOf(newCapacity)
         synapseTargetNeuronIndices = synapseTargetNeuronIndices.copyOf(newCapacity)
         synapticCurrents = synapticCurrents.copyOf(newCapacity)
         synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
