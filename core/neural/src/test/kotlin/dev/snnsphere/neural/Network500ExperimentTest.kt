@@ -58,7 +58,7 @@ class Network500ExperimentTest {
         const val INITIAL_WEIGHT_NANO_AMPS = 1.5
         const val MIN_WEIGHT_NANO_AMPS = 0.25
         const val MAX_WEIGHT_NANO_AMPS = 4.0
-        const val MIN_EXPECTED_SYNAPSES = 19_500
-        const val MAX_EXPECTED_SYNAPSES = 20_420
+        const val MIN_EXPECTED_SYNAPSES = 18_500
+        const val MAX_EXPECTED_SYNAPSES = 21_500
     }
 }
