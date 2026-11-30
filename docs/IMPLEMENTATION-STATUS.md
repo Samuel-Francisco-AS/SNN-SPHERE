@@ -439,3 +439,14 @@ Foi adicionada uma camada de diagnóstico de baixo volume para investigar a repe
 - A instrumentação detalhada não é executada em builds release. Nenhuma política de desvio, alteração de corrente (32 nA), topologia ou regra de aprendizagem foi adicionada.
 
 ADR-0020 registra a decisão. **Validação Gradle e observação no Moto G06 pendentes.** A contagem de estímulos aceitos não prova aplicação efetiva da corrente; spikes sensoriais e atividade motora são campos independentes. Correlação não prova causalidade.
+
+
+## Perfis de dinâmica recorrente — implementação adicionada; validação pendente
+
+- `NetworkDynamicsProfile` foi adicionado ao `:core:neural` com `BASELINE` (parâmetros históricos) e `COMBINED_DAMPING` (candidato derivado da bateria final).
+- `Network200Factory.create(seed, profile, ...)` oferece seleção explícita; a API de baixo nível e o comportamento padrão anterior foram preservados.
+- `NetworkDynamicsProfileTest` compara equivalência de configuração e executa protocolos determinísticos com duas seeds: pulso seguido por drive zero e drives de 0.5/1.25 Hz.
+- O teste exige persistência saturada na baseline, extinção após a janela inicial no perfil combinado e atividade mensurável sem saturação nos dois níveis de drive.
+- O `NeuralSimulationService` continua usando a criação histórica padrão. O perfil combinado não está ativo no Android.
+- STDP, homeostase, modulação por recompensa, corrente sensorial, decoder e política motora permanecem inalterados.
+- ADR-0024 registra a decisão. Validação local do mantenedor, suíte completa e `assembleDebug` pendentes.
