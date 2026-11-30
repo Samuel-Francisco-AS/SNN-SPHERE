@@ -91,7 +91,7 @@ Este modelo é uma aproximação computacional, não uma simulação completa de
 
 ### 5.3 Topologia
 
-A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente.
+A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios, mas aceita população explícita. `LARGE_NETWORK_NEURON_COUNT = 500` identifica a escala experimental em validação; não altera o padrão de produção. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente; em 500 neurônios e 8% de conectividade, o valor esperado é aproximadamente 19.960 conexões. O teste `Network500ExperimentTest` verifica a composição 400/100, a faixa de conexões para uma seed fixa e 300 passos com STDP + homeostase. O teste funcional do core não substitui benchmark de CPU/memória no Moto G06; manter 200 como padrão até cumprir o gate de desempenho.
 
 Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
 
