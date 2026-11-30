@@ -1,11 +1,16 @@
 
 
-## Resultado experimental — saturação sensório-motora no Moto G06 (2026-11-30)
+## Investigação automatizada da saturação — implementação adicionada (2026-11-30)
 
-O usuário forneceu nove amostras do painel DEBUG após a instrumentação da cadeia sensório-motora. Os dados brutos, incluindo recrutamento por canal, tick, posição/velocidade, estímulos aceitos, spikes sensoriais, spikes motores e taxas L/R/U/D, estão preservados em [docs/experiments/2026-11-30-spatial-sensorimotor-saturation.md](experiments/2026-11-30-spatial-sensorimotor-saturation.md).
+Para eliminar a transcrição manual do painel Android, foi adicionado o teste determinístico SpontaneousRecurrentActivityExperimentTest em :core:neural. Ele usa 500 neurônios, seed fixa (91.104), 4.000 passos por cenário e quatro janelas de 1.000 passos. Compara:
 
-**Resultados principais:** o encoder recrutou progressivamente as populações de posição direita/inferior e de borda direita/inferior conforme a Sphere se aproximou de (0.80, 0.80). O ator aceitou estímulos a partir da terceira amostra. Entretanto, a segunda amostra já registrava 30.086 spikes sensoriais com zero estímulos espaciais aceitos e zero recrutamento. As quatro populações motoras atingiram taxas suavizadas próximas de 331–333 Hz, perto do teto teórico de aproximadamente 333.33 Hz imposto pelo passo de 1 ms e refratariedade de 2 ms. Os canais de velocidade permaneceram sem recrutamento, compatível com a quantização de oito neurônios por canal e velocidades pequenas.
+1. Recorrência + drive espontâneo atual (2 Hz por neurônio).
+2. Mesma recorrência + drive reduzido (0,5 Hz).
+3. Mesma recorrência sem drive espontâneo (0 Hz).
+4. Controle sem conexões recorrentes, mantendo drive espontâneo de 2 Hz.
 
-**Conclusão:** o caminho de codificação e aceitação sensorial funciona, mas a influência causal sobre o comportamento motor não foi demonstrada. A atividade basal sensorial e a saturação motora tornam prioritário investigar a dinâmica espontânea/recorrente. A permanência no limite pode ser explicada pela restrição mecânica do motor; não é evidência de evasão neural. Não aumentar os 32 nA, não alterar a topologia e não adicionar política externa de desvio nesta fase.
+O CSV é produzido automaticamente em build/reports/experiments/spontaneous-recurrent-activity.csv no diretório de trabalho do projeto Gradle. O output do teste imprime o caminho absoluto e um resumo por cenário. Métricas por janela: spikes totais, excitatórios e inibitórios; taxas populacional/excitatória/inibitória; fração de neurônios ativos; fração com taxa >=90% do teto refratário teórico; maior taxa individual.
 
-**Próxima etapa aprovada para planejamento:** substituir a transcrição manual de amostras por experimento determinístico Kotlin/JVM, com seed/topologia fixas e relatório CSV/JSON gerado automaticamente. Comparar recorrência com drive espontâneo atual, recorrência sem drive espontâneo e drive espontâneo reduzido; medir distribuição de taxas por neurônio, fração próxima do teto, grupos excitatório/inibitório e evolução por janela. O dispositivo ficará como validação complementar. ADR-0020 registra os limites e a interpretação.
+O cenário sem drive começa em repouso; portanto, silêncio nesse caso não prova que recorrência não amplifique uma atividade iniciada externamente. O controle sem conexões isola o drive externo, mas não representa topologia pareada equivalente. O experimento não mede causalidade sináptica individual, comportamento no Android ou resposta sensório-motora específica. Nenhum parâmetro do runtime Android, corrente de 32 nA, decoder ou política motora foi alterado.
+
+**Validação pendente:** executar o teste focal, inspecionar o CSV gerado e então rodar testes core, suíte completa e assembleDebug. Nenhum resultado numérico automatizado foi presumido. ADR-0021 registra o desenho e os limites.
