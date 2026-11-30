@@ -1,0 +1,68 @@
+package dev.snnsphere.neural
+
+import kotlin.math.roundToInt
+
+/**
+ * Explicit projection policy, kept separate from neuronal dynamics profiles.
+ *
+ * Probabilities define the sensory and associative recurrent pathways. Associative
+ * output uses stratified fixed fan-out per source so every motor population receives
+ * the same number of connections from each associative neuron. This balances the
+ * four output groups structurally without assigning any sensory meaning to a motor
+ * direction.
+ */
+data class NetworkTopologyProfile(
+    val id: String,
+    val sensoryToAssociativeProbability: Double,
+    val associativeExcitatoryRecurrentProbability: Double,
+    val associativeInhibitoryRecurrentProbability: Double,
+    val associativeExcitatoryToMotorProbability: Double,
+    val associativeInhibitoryToMotorProbability: Double,
+) {
+    init {
+        require(id.isNotBlank()) { "Topology profile ID must not be blank." }
+        listOf(
+            sensoryToAssociativeProbability,
+            associativeExcitatoryRecurrentProbability,
+            associativeInhibitoryRecurrentProbability,
+            associativeExcitatoryToMotorProbability,
+            associativeInhibitoryToMotorProbability,
+        ).forEach { probability ->
+            require(probability.isFinite() && probability in 0.0..1.0) {
+                "Topology connection probabilities must be finite and between zero and one."
+            }
+        }
+    }
+
+    internal fun motorFanOutPerSource(
+        sourcePolarity: NeuronPolarity,
+        motorPopulationSize: Int,
+    ): Int {
+        require(motorPopulationSize > 0) { "Motor population must not be empty." }
+        val probability = when (sourcePolarity) {
+            NeuronPolarity.EXCITATORY -> associativeExcitatoryToMotorProbability
+            NeuronPolarity.INHIBITORY -> associativeInhibitoryToMotorProbability
+        }
+        return (probability * motorPopulationSize).roundToInt().coerceIn(0, motorPopulationSize)
+    }
+
+    companion object {
+        /**
+         * Initial balanced sensorimotor circuit:
+         * sensory E -> associative E/I; local associative recurrence; associative
+         * E/I -> each motor output with matched per-source fan-out. No sensory-to-
+         * motor, motor-to-motor, or motor feedback projections are created.
+         *
+         * E/I output fan-out (4 E vs 2 I targets per output) approximately balances
+         * the 1 nA / 2 nA COMBINED_DAMPING source magnitudes at initialization.
+         */
+        val SPHERE_SENSORIMOTOR_V1 = NetworkTopologyProfile(
+            id = "sphere-500-sensorimotor-topology-v1",
+            sensoryToAssociativeProbability = 0.12,
+            associativeExcitatoryRecurrentProbability = 0.06,
+            associativeInhibitoryRecurrentProbability = 0.03,
+            associativeExcitatoryToMotorProbability = 0.15,
+            associativeInhibitoryToMotorProbability = 0.08,
+        )
+    }
+}
