@@ -84,6 +84,6 @@ A etapa 1 foi publicada na branch `feat/neural-plasticity-learning`:
 - caminhos de persistência distintos por perfil e layout versionado;
 - testes para composição, unicidade, determinismo, polaridades e exclusão de IDs não motores no readout.
 
-Commits principais: `7b01b290`, `bc81bb02`, `39c6ffc1`, `bd4438bd`, `1f67b8da`, `dcf2a731`; revisão final de comentário de persistência e asserções de ordenação sensorial: `292698a8`, `0ba4baaa`.
+Commits principais: `7b01b290`, `bc81bb02`, `39c6ffc1`, `bd4438bd`, `1f67b8da`, `dcf2a731`; revisão final de comentário de persistência e asserções de ordenação sensorial: `292698a8`, `0ba4baaa`, `2ade8b33`, `cb39f28f`.
 
 **Status de validação:** testes e build ainda precisam ser executados pelo mantenedor no Fedora 44. Nenhum resultado de compilação ou teste é presumido. A etapa 1 permanece aguardando esse gate antes do smoke test Android.
