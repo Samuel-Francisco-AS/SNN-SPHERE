@@ -132,6 +132,48 @@ class SimulationSchedulerTest {
     }
 
     @Test
+    fun learnedStateExportAndRestoreAreSerializedThroughTheActor() = runBlocking {
+        fun network(initialWeight: Double) = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "source-target",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = initialWeight,
+                ),
+            )
+        }
+
+        val sourceNetwork = network(1.0)
+        sourceNetwork.updateSynapticWeight("source-target", 3.75)
+        val sourceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val sourceScheduler = SimulationScheduler(sourceNetwork, sourceScope)
+        val targetNetwork = network(2.0)
+        val targetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val targetScheduler = SimulationScheduler(targetNetwork, targetScope)
+
+        try {
+            val state = sourceScheduler.exportLearnedState()
+            targetScheduler.restoreLearnedState(state)
+            assertEquals(3.75, targetNetwork.synapseState("source-target").weightNanoAmps)
+
+            targetScheduler.start()
+            withTimeout(2_000) { targetScheduler.frames.first { it.snapshot.tick > 0L } }
+            targetScheduler.pause()
+            val duringSession = targetScheduler.exportLearnedState()
+            assertEquals(3.75, duringSession.synapseWeights.single().weightNanoAmps)
+        } finally {
+            sourceScheduler.close()
+            targetScheduler.close()
+            sourceScope.cancel()
+            targetScope.cancel()
+        }
+    }
+
+    @Test
     fun commandBufferCapacityMustBePositive() {
         assertFailsWith<IllegalArgumentException> {
             SimulationSchedulerConfig(commandBufferCapacity = 0)
