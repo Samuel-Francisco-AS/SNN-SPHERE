@@ -11,7 +11,7 @@ A evidência aponta para amplificação recorrente muito intensa na configuraç�
 **Próxima investigação:** varrer valores intermediários de drive com controles desconectados pareados e testar um pulso externo breve seguido de drive zero para medir persistência/decadência da atividade. A investigação continua no core automatizado, sem exigir transcrição manual do dispositivo. ADR-0021 registra decisão, validação e limites.
 
 
-## Segunda investigação automatizada — limiar e persistência (implementada; validação pendente)
+## Segunda investigação automatizada — limiar e persistência (implementada e validada em 2026-11-30)
 
 Adicionado o teste `RecurrentThresholdAndPersistenceExperimentTest` em `:core:neural`, sem alterar o runtime Android.
 
@@ -21,4 +21,6 @@ Adicionado o teste `RecurrentThresholdAndPersistenceExperimentTest` em `:core:ne
 
 A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.csv` e o protocolo de pulso escreve `build/reports/experiments/recurrent-pulse-persistence.csv`, em arquivos separados para evitar sobrescrita ao executar ambos os testes na mesma tarefa Gradle. Métricas incluem spikes totais e por classe, taxas populacional/excitatória/inibitória, fração ativa, fração próxima do teto e máxima taxa individual. ADR-0022 documenta protocolo e limitações.
 
-**Validação pendente:** executar o teste focal no Fedora 44, inspecionar o CSV e depois executar os testes core, suíte completa e `assembleDebug`. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
+**Resultados:** a faixa de transição ficou delimitada entre 1.25 e 1.50 Hz/neuron nesta configuração. Em 1.50 Hz, a taxa recorrente sobe de 1.476 Hz na primeira janela para 125.884 Hz na segunda e 331.852 Hz na terceira; controles desconectados permanecem próximos ao drive e não saturam. No protocolo de pulso, 100 alvos excitadores recebem o pulso inicial; a rede recorrente permanece em aproximadamente 332 Hz durante os 3 s observados, com toda a população ativa, enquanto o controle desconectado fica em silêncio após a janela inicial. A persistência é real neste protocolo, mas ocorre em saturação extrema. Isso não prova memória funcional, comportamento adaptativo ou validade biológica.
+
+O mantenedor confirmou no Fedora 44 o teste focal, `:core:domain:test :core:neural:test`, a suíte completa (`123 actionable tasks`) e `assembleDebug`, todos com `BUILD SUCCESSFUL`. Os resultados detalhados estão em [relatório da segunda investigação](experiments/2026-11-30-recurrent-threshold-and-persistence.md) e ADR-0022. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
