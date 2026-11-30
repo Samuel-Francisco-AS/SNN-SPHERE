@@ -30,6 +30,9 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -49,6 +52,9 @@ class NeuralSimulationService : Service() {
     @Volatile private var isShuttingDown = false
     @Volatile private var isForeground = false
     private val foregroundReady = CompletableDeferred<Unit>()
+    private val learnedStateStore by lazy {
+        LearnedStateFileStore(File(filesDir, "learned-network-state.bin"))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -155,6 +161,7 @@ class NeuralSimulationService : Service() {
             config = dev.snnsphere.neural.SimulationSchedulerConfig(profilingEnabled = BuildConfig.DEBUG),
         )
         private val stimulusSequence = AtomicLong(0L)
+        private val initialization = CompletableDeferred<Unit>()
 
         override val dashboard: StateFlow<SimulationDashboard> = combine(
             scheduler.status, scheduler.frames, scheduler.failure,
@@ -187,10 +194,36 @@ class NeuralSimulationService : Service() {
         }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))
 
         init {
+            scope.launch {
+                try {
+                    learnedStateStore.read()?.let { scheduler.restoreLearnedState(it) }
+                    initialization.complete(Unit)
+                } catch (error: Throwable) {
+                    initialization.completeExceptionally(error)
+                }
+            }
             scope.launch { dashboard.collect { publishNotification(it.status) } }
+            scope.launch {
+                while (true) {
+                    delay(CHECKPOINT_INTERVAL_MS)
+                    if (scheduler.status.value == SimulationStatus.RUNNING) {
+                        try {
+                            persistLearnedState()
+                        } catch (error: Exception) {
+                            android.util.Log.e(TAG, "Periodic learned-state checkpoint failed.", error)
+                        }
+                    }
+                }
+            }
+        }
+
+        private suspend fun persistLearnedState() {
+            val state = scheduler.exportLearnedState()
+            learnedStateStore.write(state)
         }
 
         override suspend fun start() {
+            initialization.await()
             if (!isForeground) {
                 ContextCompat.startForegroundService(
                     this@NeuralSimulationService,
@@ -201,12 +234,21 @@ class NeuralSimulationService : Service() {
             }
             scheduler.start()
         }
-        override suspend fun pause() = scheduler.pause()
-        override suspend fun resume() = scheduler.resume()
+        override suspend fun pause() {
+            initialization.await()
+            scheduler.pause()
+            persistLearnedState()
+        }
+        override suspend fun resume() {
+            initialization.await()
+            scheduler.resume()
+        }
 
         override suspend fun stop() {
             try {
+                initialization.await()
                 scheduler.stop()
+                persistLearnedState()
             } finally {
                 try {
                     scheduler.close()
@@ -243,5 +285,7 @@ class NeuralSimulationService : Service() {
         private const val OPEN_APP_REQUEST_CODE = 2003
         private const val ACTION_START = "dev.snnsphere.app.action.START_SIMULATION"
         private const val ACTION_STOP = "dev.snnsphere.app.action.STOP_SIMULATION"
+        private const val CHECKPOINT_INTERVAL_MS = 30_000L
+        private const val TAG = "SNN-SPHERE"
     }
 }
