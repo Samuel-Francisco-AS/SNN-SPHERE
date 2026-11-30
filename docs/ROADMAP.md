@@ -149,3 +149,12 @@ A etapa 3 da trilha motora está **validada funcionalmente no Moto G06**. Após 
 **Etapa 4 — percepção espacial (implementação inicial adicionada; validação pendente):** `SpatialPerceptionEncoder` reserva 96 dos 500 neurônios em 12 populações sensoriais de oito células: posição X/Y, velocidade X/Y e proximidade das quatro bordas. Intensidades recrutam de zero a oito neurônios por canal. O serviço Android injeta o estado corporal atual como estímulo externo sustentado por uma janela de passos neurais, sincronizado com os frames do scheduler. Os 96 neurônios sensoriais são excluídos do readout motor direto, mas permanecem conectados à rede recorrente; os demais neurônios formam as populações motoras. O valor sensorial inicial é 32 nA por neurônio recrutado. Não há política de navegação, alvo ou recompensa. ADR-0019 registra a decisão e seus limites.
 
 A implementação sensorial é uma primeira codificação de engenharia, não um modelo biológico validado. **Pendente:** testes focais e suíte Gradle no Fedora, `assembleDebug`, e observação no Moto G06 para verificar se a rede recebe feedback sem instabilidade ou comandos acumulados. O RTF de 0,08×–0,11× permanece registrado; nenhuma otimização de desempenho foi reaberta.
+
+
+## Validação da percepção espacial — 2026-11-30
+
+O mantenedor confirmou no Fedora 44: teste focal `SpatialPerceptionEncoderTest`, testes `:core:domain:test :core:neural:test`, suíte completa `./gradlew test` (123 tarefas) e `./gradlew assembleDebug`, todos com `BUILD SUCCESSFUL`.
+
+No Moto G06, após instalar a APK, a Sphere retornou à posição central inicial, moveu-se novamente na diagonal inferior direita e permaneceu naquele canto durante aproximadamente dez minutos. A posição central após a atualização é esperada: o estado motor ainda é transitório e não é persistido entre recriações da sessão. O smoke test não apresentou falha visível reportada.
+
+**Conclusão limitada:** a integração inicia e executa no dispositivo, mas ainda não há evidência de que a entrada sensorial altere eficazmente a atividade neural ou produza afastamento das bordas. A repetição da direção inferior direita, já observada antes da percepção espacial, reforça a necessidade de instrumentar a cadeia de entrada sensorial, disparos sensoriais e saída motora. Não aumentar a corrente de 32 nA nem adicionar desvio externo antes de obter essas medições. O RTF não foi reportado nesta observação.
