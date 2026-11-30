@@ -330,3 +330,10 @@ Foi adicionada à branch feat/neural-plasticity-learning uma primeira implementa
 - Network200Factory aceita configuração opcional; runtime Android não habilitado.
 
 RewardModulationTest cobre reforço, punição, neutralidade, decaimento, reset, limites e opt-in. **Validação Fedora aprovada pelo usuário em 2026-11-29:** RewardModulationTest, testes core, suíte global (`./gradlew test`) e `./gradlew assembleDebug` concluídos com BUILD SUCCESSFUL.
+
+
+## Snapshot versionado do estado aprendido — 2026-11-29
+
+Foi adicionado ao `:core:neural` o contrato `LearnedNetworkState`, com versão de formato, pesos efetivos identificados por ID, fingerprint estrutural da topologia e checksum SHA-256. `SpikingNeuralNetwork.exportLearnedState()` cria o snapshot; `restoreLearnedState()` valida versão, topologia, integridade, cobertura/unicidade de IDs, valores finitos e limites configurados antes de aplicar os pesos. Entradas inválidas não devem causar restauração parcial.
+
+O snapshot contém apenas aprendizado consolidado (pesos efetivos). Estado transitório, correntes, potenciais, filas, relógio, rastros STDP/homeostase e elegibilidade de recompensa ficam de fora. O motor continua sem I/O. **Validação Gradle/Fedora desta nova etapa pendente.** Ainda não existe armazenamento físico nem recuperação automática após morte do processo; isso será implementado na camada de dados/Android depois da validação deste contrato. Ver ADR-0014.
