@@ -91,11 +91,20 @@ Este modelo é uma aproximação computacional, não uma simulação completa de
 
 ### 5.3 Topologia
 
-A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios, mas aceita população explícita. `LARGE_NETWORK_NEURON_COUNT = 500` identifica a escala experimental em validação; não altera o padrão de produção. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente; em 500 neurônios e 8% de conectividade, o valor esperado é aproximadamente 19.960 conexões. O teste `Network500ExperimentTest` verifica a composição 400/100, a faixa de conexões para uma seed fixa e 300 passos com STDP + homeostase. O teste funcional do core não substitui benchmark de CPU/memória no Moto G06; manter 200 como padrão até cumprir o gate de desempenho.
+A fábrica `Network200Factory` mantém 200 neurônios como padrão genérico, com 80% excitatórios e 20% inibitórios, e preserva a API de construção parametrizável. A escala de 500 neurônios é usada pelo runtime Android como configuração experimental, não como declaração de escala de desempenho validada.
 
-Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
+A conectividade permanece direcionada, aleatória, esparsa e sem autoconexões; topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente. Esta rede é um modelo de engenharia experimental, não um microcircuito biologicamente validado.
 
-A fábrica também expõe perfis nomeados em `NetworkDynamicsProfile`: `BASELINE` reproduz os parâmetros históricos e continua como padrão; `COMBINED_DAMPING` encapsula a combinação experimental de amortecimento registrada em ADR-0023. A seleção é explícita pela sobrecarga `Network200Factory.create(seed, profile, ...)`; a API de parâmetros individuais permanece disponível. Para a validação controlada no Moto G06, o `NeuralSimulationService` seleciona temporariamente `COMBINED_DAMPING`, com armazenamento de pesos isolado por perfil. A seleção ainda é experimental e reversível; sua promoção depende de evidências de atividade e responsividade conforme ADR-0024.
+**Layout de papéis adotado para a Sphere (ADR-0026):** `NetworkPopulationLayout.sphere500()` determina uma atribuição estável de 500 IDs:
+- 96 sensoriais excitatórios, na ordem dos 12 canais espaciais (oito células por canal);
+- quatro populações motoras excitatórias de 28 células (LEFT, RIGHT, UP e DOWN);
+- 292 células reservadas ao núcleo associativo, sendo 142 excitatórias e 150 inibitórias.
+
+O layout mantém 350 células excitatórias e 150 inibitórias, alinhadas à fração de 70% do perfil `COMBINED_DAMPING`. Papéis e polaridades deixam de depender do embaralhamento aleatório do mapa de neurônios. O layout é retornado pela fábrica como IDs agrupados por papel; a composição Android não infere papéis pela ordem incidental de mapas.
+
+**Limite importante:** nesta primeira etapa, o layout atribui papel e polaridade, mas não cria projeções seletivas. As sinapses continuam sendo geradas pelo mecanismo global aleatório do perfil. O nome “núcleo associativo” identifica uma população reservada; sua organização funcional e as rotas sensório-associativas-motoras pertencem à etapa 2.
+
+A fábrica também expõe perfis nomeados em `NetworkDynamicsProfile`: `BASELINE` reproduz os parâmetros históricos e continua como padrão das chamadas genéricas; `COMBINED_DAMPING` encapsula a combinação experimental registrada em ADR-0023. O serviço seleciona explicitamente `COMBINED_DAMPING` para validação. A seleção permanece experimental e reversível.
 
 ### 5.4 Atividade espontânea e estímulos externos
 
@@ -190,24 +199,40 @@ Rastros pré/pós e elegibilidade são mantidos separadamente do mecanismo STDP.
 
 ## Interface neural-motora da Sphere
 
-O SimulationScheduler agrega todos os SpikeEvent de cada janela de observação e os publica em SimulationFrame.spikesInWindow, preservando a serialização de acesso à rede no ator. NeuralMotorDecoder (domínio puro) distribui IDs em quatro populações oponentes, calcula taxas normalizadas por tamanho populacional e aplica suavização exponencial em tempo simulado. Diferenças esquerda/direita e cima/baixo são convertidas em MotorCommand limitado. O serviço Android consome os frames e envia o comando ao SphereMotor; o loop físico de 30 Hz permanece separado da frequência de observação neural.
+O SimulationScheduler agrega todos os SpikeEvent de cada janela de observação e os publica em SimulationFrame.spikesInWindow, preservando a serialização de acesso à rede no ator. `NeuralMotorDecoder` (domínio puro) recebe quatro listas tipadas e explícitas de IDs: LEFT, RIGHT, UP e DOWN. Calcula taxas normalizadas pelo tamanho de cada população, aplica suavização exponencial em tempo simulado e converte diferenças oponentes em `MotorCommand` limitado. IDs sensoriais, associativos ou desconhecidos não participam do readout.
 
-A decodificação atual transforma assimetrias de disparo em movimento, não em objetivos semânticos. Sem percepção espacial, sinal de recompensa ativo e plasticidade habilitada no runtime, não há ainda aprendizagem de navegação nem intenção motora. Ao pausar/encerrar a execução, o decoder é zerado e o comando retorna ao neutro.
+No layout Sphere 500, cada saída contém 28 neurônios excitatórios. O serviço constrói o encoder e o decoder usando os grupos retornados por `Network200Factory`, sem reconstruir papéis pela posição de um mapa. O serviço Android consome os frames e envia o comando ao `SphereMotor`; o loop físico de 30 Hz permanece separado da frequência de observação neural.
+
+A decodificação transforma assimetrias de disparo das populações de saída em movimento, não em objetivos semânticos. Ela não define direção de navegação nem política de afastamento de bordas. Ao pausar/encerrar a execução, o decoder é zerado e o comando retorna ao neutro. Ver ADR-0018 e ADR-0026.
 
 
 ## Feedback de percepção espacial
 
-O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em recrutamento de 12 populações sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas do habitat. Cada população contém oito neurônios; a intensidade normalizada recruta de zero a oito células. Na topologia experimental de 500 neurônios, 96 células são reservadas para percepção e não participam do readout motor direto.
+O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em 12 canais sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas. Cada canal utiliza oito neurônios. No layout Sphere 500, as 96 células sensoriais são explicitamente atribuídas, excitatórias e ordenadas em blocos de oito na mesma ordem dos canais de `SpatialSensoryChannel`. A codificação atual ainda recruta de zero a oito células por canal; seus limites em baixa velocidade estão registrados para correção na etapa 3.
 
-O serviço Android amostra o estado motor mais recente a cada frame neural e agenda um estímulo externo para as células recrutadas. A duração do estímulo corresponde ao número de passos neurais transcorridos desde o frame anterior, de modo que a entrada sensorial acompanha o relógio simulado e não cria um produtor de comandos de alta frequência. As células sensoriais permanecem conectadas às demais por sinapses recorrentes, podendo influenciar a atividade motora indiretamente.
+O serviço Android obtém os IDs sensoriais do layout retornado pela fábrica, sem usar os primeiros elementos de um mapa embaralhado. A cada frame neural, amostra o estado motor e agenda estímulo externo para os IDs recrutados. A duração corresponde aos passos neurais transcorridos desde o frame anterior. As células sensoriais continuam conectadas segundo a topologia global aleatória atual; a existência de papel sensorial não implica que suas projeções sejam seletivas ou que a rota associativa já esteja construída.
 
-A direção de dependências permanece: estado motor → encoder de domínio → estímulo do scheduler → SNN → decoder motor → motor 2D. O encoder não importa o motor neural nem o Android; a SNN não conhece o habitat. A codificação é experimental e não implica navegação ou comportamento aprendido. Ver ADR-0019.
+A direção de dependências permanece: estado motor → encoder de domínio → estímulo do scheduler → SNN → decoder tipado → motor 2D. O encoder não importa o motor neural nem o Android; a SNN não conhece o habitat. A codificação é experimental e não implica navegação ou comportamento aprendido. Ver ADR-0019 e ADR-0026.
 
 
 ## Perfil de dinâmica recorrente no Android — validação experimental
 
 O ponto de composição de `NeuralSimulationService` seleciona explicitamente `NetworkDynamicsProfile.COMBINED_DAMPING` para a rodada de validação no Moto G06. Essa seleção não altera o padrão da `Network200Factory` nem chamadas existentes: `BASELINE` permanece o padrão do core e pode ser restaurado no serviço mudando uma única constante. O perfil selecionado é registrado no Logcat na inicialização do controller.
 
-Os pesos aprendidos são armazenados em arquivos separados por perfil/topologia. `BASELINE` mantém o caminho legado `learned-network-state.bin`; `COMBINED_DAMPING` utiliza `learned-network-state-combined-damping.bin`. Dessa forma, o serviço nunca tenta restaurar pesos cujo fingerprint estrutural pertence ao outro perfil, e a mudança experimental não sobrescreve o estado aprendido baseline. O novo perfil inicia com seus próprios pesos iniciais até acumular e persistir aprendizado compatível.
+Os pesos aprendidos são armazenados em arquivos separados por perfil/topologia. `BASELINE` e `COMBINED_DAMPING` utilizam arquivos dedicados à versão do layout Sphere 500 (`*-sphere500-role-layout-v1.bin`). Os arquivos do layout aleatório anterior permanecem preservados e não são restaurados na nova topologia. Dessa forma, o serviço nunca tenta restaurar pesos cujo fingerprint estrutural pertence ao outro perfil, e a mudança experimental não sobrescreve o estado aprendido baseline. O novo perfil inicia com seus próprios pesos iniciais até acumular e persistir aprendizado compatível.
 
 Essa ativação é temporária e não constitui promoção de configuração. A validação no dispositivo deve verificar atividade sustentada sem saturação, responsividade sensorial e custo de execução antes de qualquer decisão de adoção.
+
+
+## Trilha sensório-motora adotada — 2026-11-30
+
+A análise integrada das auditorias estruturais, do experimento causal e das observações Android levou à adoção da trilha registrada em ADR-0026:
+
+1. **Etapa 1 — papéis e readout explícitos:** atribuição determinística de polaridades e papéis para as 500 células; decoder recebe apenas IDs de quatro populações motoras.
+2. **Etapa 2 — rotas associativas:** organizar projeções sensoriais → núcleo associativo → saídas, com recorrência local e fan-out inicial equilibrado. Não inserir uma política fixa de navegação.
+3. **Etapa 3 — codificação contínua:** preservar sinais de velocidade/intensidade abaixo do limiar atual de recrutamento.
+4. **Etapa 4 — validação offline:** medir padrões por neurônio em múltiplas sementes, além das taxas agregadas.
+5. **Etapa 5 — validação no Moto G06:** observar o circuito fechado após os gates automatizados.
+6. **Etapa 6 — plasticidade gradual:** só habilitar mecanismos de aprendizagem após comprovar transmissão útil e dinâmica estável.
+
+A otimização de RTF permanece em trilha independente. A implementação da etapa 1 não presume que as etapas posteriores estejam concluídas.
