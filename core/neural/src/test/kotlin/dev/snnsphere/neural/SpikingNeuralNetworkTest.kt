@@ -510,11 +510,19 @@ class SpikingNeuralNetworkTest {
             addNeuron(LifNeuron("source"))
             addNeuron(LifNeuron("target"))
             addSynapse(
-                Synapse("causal", "source", "target", SynapseType.EXCITATORY, 1.0),
+                Synapse(
+                    "causal",
+                    "source",
+                    "target",
+                    SynapseType.EXCITATORY,
+                    1.0,
+                    delaySteps = 2,
+                ),
             )
         }
 
         network.step(mapOf("source" to 100.0))
+        network.step() // Configured delay has not elapsed.
         network.step() // Presynaptic spike reaches the synapse.
         network.step(mapOf("target" to 100.0))
 
