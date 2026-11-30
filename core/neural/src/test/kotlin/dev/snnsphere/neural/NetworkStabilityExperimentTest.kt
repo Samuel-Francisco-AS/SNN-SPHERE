@@ -1,7 +1,6 @@
 package dev.snnsphere.neural
 
 import kotlin.test.Test
-import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
@@ -24,7 +23,6 @@ class NetworkStabilityExperimentTest {
         val eventRatesHz = listOf(0.5, 2.0, 8.0)
         val neuronCount = Network200Factory.DEFAULT_NEURON_COUNT
         val steps = 3_000
-        val durationSeconds = steps / 1_000.0
 
         eventRatesHz.forEachIndexed { scenarioIndex, eventRateHz ->
             val seed = 7_301L + scenarioIndex
@@ -73,8 +71,7 @@ class NetworkStabilityExperimentTest {
                 kotlin.math.abs(adaptive.meanWeightNanoAmps - baseline.meanWeightNanoAmps) > WEIGHT_EPSILON,
                 "The adaptive condition did not change any population-level weight statistic: $adaptive",
             )
-            assertEquals(steps / WINDOW_STEPS, adaptive.windowPopulationRatesHz.size)
-            assertEquals(durationSeconds, steps * 1.0 / 1_000.0)
+            assertTrue(adaptive.windowPopulationRatesHz.size == steps / WINDOW_STEPS)
         }
     }
 
