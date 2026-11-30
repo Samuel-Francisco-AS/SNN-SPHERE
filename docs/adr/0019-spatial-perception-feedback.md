@@ -28,7 +28,7 @@ A Sphere já possui estado motor 2D e um decoder que transforma atividade de pop
 ## Consequências e limites
 
 - A SNN passa a receber feedback fechado do estado corporal e do habitat.
-- Os 96 neurônios sensoriais têm atribuições estáveis por ordem da lista de IDs; o restante compõe as quatro populações oponentes do decoder motor.
+- Na implementação original desta ADR, os 96 neurônios sensoriais eram separados do restante da lista, que era distribuído em quatro grupos motores por round-robin. Essa atribuição foi substituída pelo layout explícito de ADR-0026: 96 sensoriais, 112 saídas motoras e 292 células associativas, com polaridades definidas por papel.
 - Os neurônios sensoriais não são desconectados do restante da topologia. A influência sobre movimento depende das sinapses aleatórias existentes e não é garantida nem direcionada.
 - A codificação é uma abstração de engenharia, não um modelo sensorial biologicamente validado.
 - STDP, homeostase e modulação por recompensa continuam desativadas no runtime Android. Aprendizado motor permanece etapa posterior.
