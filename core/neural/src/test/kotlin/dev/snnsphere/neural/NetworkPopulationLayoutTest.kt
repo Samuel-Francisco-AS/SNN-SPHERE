@@ -62,6 +62,12 @@ class NetworkPopulationLayoutTest {
             bundle.neuronPolarities.getValue(it) == NeuronPolarity.EXCITATORY
         })
 
+        assertTrue(bundle.synapses.all { synapse ->
+            val sourceIsExcitatory =
+                bundle.neuronPolarities.getValue(synapse.sourceNeuronId) == NeuronPolarity.EXCITATORY
+            (synapse.type == SynapseType.EXCITATORY) == sourceIsExcitatory
+        })
+
         val motorIds = listOf(
             NetworkNeuronPopulation.MOTOR_LEFT,
             NetworkNeuronPopulation.MOTOR_RIGHT,
