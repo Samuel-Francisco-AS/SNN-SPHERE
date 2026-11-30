@@ -19,6 +19,7 @@ import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.NeuralMotorDecoder
 import dev.snnsphere.domain.NeuralMotorDecoderConfig
+import dev.snnsphere.domain.MotorNeuronPopulations
 import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
@@ -26,6 +27,8 @@ import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.domain.SpatialDiagnostics
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.NetworkDynamicsProfile
+import dev.snnsphere.neural.NetworkNeuronPopulation
+import dev.snnsphere.neural.NetworkPopulationLayout
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
 import androidx.core.content.ContextCompat
@@ -75,8 +78,10 @@ class NeuralSimulationService : Service() {
     // retains the legacy filename so its existing learned state is not orphaned.
     private val learnedStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
-            NetworkDynamicsProfile.BASELINE -> "learned-network-state.bin"
-            NetworkDynamicsProfile.COMBINED_DAMPING -> "learned-network-state-combined-damping.bin"
+            NetworkDynamicsProfile.BASELINE ->
+                "learned-network-state-baseline-sphere500-role-layout-v1.bin"
+            NetworkDynamicsProfile.COMBINED_DAMPING ->
+                "learned-network-state-combined-damping-sphere500-role-layout-v1.bin"
         }
         LearnedStateFileStore(File(filesDir, fileName))
     }
@@ -180,14 +185,21 @@ class NeuralSimulationService : Service() {
             seed = 20261129L,
             profile = selectedDynamicsProfile,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
+            populationLayout = NetworkPopulationLayout.sphere500(),
         )
         private val network = networkBundle.network
-        private val neuronIds = networkBundle.neuronPolarities.keys.toList()
+        private val neuronIds = networkBundle.neuronIds
         private val spatialPerceptionEncoder = SpatialPerceptionEncoder(neuronIds)
-        // Sensory cells are excluded from the direct motor readout. They can still
-        // influence motor populations through the network's recurrent synapses.
+        // The decoder receives only the four explicitly assigned excitatory output groups.
+        // Sensory and associative neurons can influence the network but never count as
+        // direct motor readout, regardless of their activity or polarity.
         private val motorDecoder = NeuralMotorDecoder(
-            neuronIds.filterNot { it in spatialPerceptionEncoder.sensoryNeuronIds },
+            motorNeurons = MotorNeuronPopulations(
+                left = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_LEFT),
+                right = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_RIGHT),
+                up = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_UP),
+                down = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_DOWN),
+            ),
             config = NeuralMotorDecoderConfig(collectPopulationActivity = BuildConfig.DEBUG),
         )
         private val scheduler = SimulationScheduler(
@@ -257,7 +269,8 @@ class NeuralSimulationService : Service() {
             android.util.Log.i(
                 TAG,
                 "Selected network dynamics profile: ${selectedDynamicsProfile.name}; " +
-                    "learned-state file is profile-scoped.",
+                    "population layout: ${networkBundle.populationLayoutId}; " +
+                    "motor output groups: LEFT/RIGHT/UP/DOWN; learned-state file is profile/layout-scoped.",
             )
             scope.launch {
                 try {
