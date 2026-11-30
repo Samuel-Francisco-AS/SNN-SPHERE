@@ -35,10 +35,11 @@ class SensorimotorMultivariateExperimentTest {
                 row.horizontalRateHz.isFinite() && row.verticalRateHz.isFinite() &&
                 row.maxNeuronRateHz.isFinite()
         })
-        assertTrue(observations.filter { it.condition == Condition.QUIET_CENTER }.all { it.targetSamples == 0 })
+        assertTrue(observations.filter { it.condition == Condition.QUIET_CENTER }
+            .all { it.recruitedNeuronSamples == 0 })
         assertTrue(observations.filter {
             it.condition == Condition.SLOW_RIGHT || it.condition == Condition.SLOW_LEFT
-        }.all { it.targetSamples > 0 }) {
+        }.all { it.recruitedNeuronSamples > 0 }) {
             "Pulse-density encoding must preserve low-speed sensory targets over the recording window."
         }
 
@@ -69,13 +70,13 @@ class SensorimotorMultivariateExperimentTest {
         val counts = IntArray(bundle.neuronCount)
         repeat(WARMUP_STEPS) { network.advanceStep() }
 
-        var targetSamples = 0
-        var targetSpikes = 0
+        var recruitedNeuronSamples = 0
+        var targetSpikesOnStimulusSteps = 0
         repeat(RECORDING_STEPS) { sample ->
             val targets = encoder.encode(
                 MotorState(positionX = 0.5, positionY = 0.5, velocityX = condition.velocityX),
             )
-            targetSamples += targets.size
+            recruitedNeuronSamples += targets.size
             if (targets.isNotEmpty()) network.scheduleStimulus(
                 ExternalStimulus(
                     id = "multivariate-$seed-${condition.name}-$sample",
@@ -85,7 +86,7 @@ class SensorimotorMultivariateExperimentTest {
             )
             network.advanceStep().forEach { spike ->
                 indexById[spike.neuronId]?.let { counts[it]++ }
-                if (spike.neuronId in targets) targetSpikes++
+                if (spike.neuronId in targets) targetSpikesOnStimulusSteps++
             }
         }
 
@@ -97,7 +98,7 @@ class SensorimotorMultivariateExperimentTest {
         val individualRates = counts.map { it / seconds }
         val saturated = individualRates.count { it >= SATURATION_RATE_HZ }
         return Observation(
-            seed, condition, targetSamples, targetSpikes, counts, rates,
+            seed, condition, recruitedNeuronSamples, targetSpikesOnStimulusSteps, counts, rates,
             rates.getValue("MOTOR_RIGHT") - rates.getValue("MOTOR_LEFT"),
             rates.getValue("MOTOR_DOWN") - rates.getValue("MOTOR_UP"),
             counts.sum() / (bundle.neuronCount * seconds),
@@ -142,7 +143,7 @@ class SensorimotorMultivariateExperimentTest {
             rows.forEach { row ->
                 val r = row.populationRates
                 appendLine(listOf(
-                    "OBSERVATION", row.seed, row.condition.name, row.targetSamples, row.targetSpikes,
+                    "OBSERVATION", row.seed, row.condition.name, row.recruitedNeuronSamples, row.targetSpikesOnStimulusSteps,
                     r.getValue("SENSORY"), r.getValue("ASSOCIATIVE"), r.getValue("ASSOCIATIVE_E"),
                     r.getValue("ASSOCIATIVE_I"), r.getValue("MOTOR_LEFT"), r.getValue("MOTOR_RIGHT"),
                     r.getValue("MOTOR_UP"), r.getValue("MOTOR_DOWN"), row.horizontalRateHz,
