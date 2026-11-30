@@ -1,13 +1,6 @@
 package dev.snnsphere.domain
 
-/**
- * Encodes the Sphere's current body state into dedicated sensory-neuron populations.
- *
- * Twelve channels represent horizontal/vertical position, horizontal/vertical velocity,
- * and proximity to each habitat boundary. Each channel uses a small population code:
- * stronger signals recruit more neurons in that channel. The encoder does not choose
- * actions and has no dependency on Android or the neural engine.
- */
+/** Stable identifiers for the twelve spatial sensory populations. */
 enum class SpatialSensoryChannel {
     POSITION_LEFT, POSITION_RIGHT, POSITION_TOP, POSITION_BOTTOM,
     VELOCITY_LEFT, VELOCITY_RIGHT, VELOCITY_UP, VELOCITY_DOWN,
@@ -21,6 +14,10 @@ data class SpatialSensoryEncoding(
     val totalRecruited: Int get() = recruitedNeuronIds.size
 }
 
+/**
+ * Encodes the Sphere's body state into dedicated sensory-neuron populations.
+ * The encoder reports recruitment without choosing actions or depending on Android/SNN.
+ */
 class SpatialPerceptionEncoder(
     neuronIds: List<String>,
     private val config: SpatialPerceptionConfig = SpatialPerceptionConfig(),
@@ -48,14 +45,22 @@ class SpatialPerceptionEncoder(
      * An empty set represents neutral input; each recruited neuron receives the
      * same bounded current from the service's single scheduled sensory event.
      */
-    fun encode(state: MotorState): Set<String> = encodeDetailed(state).recruitedNeuronIds
+    fun encode(state: MotorState): Set<String> {
+        val signals = signalsFor(state)
+        return buildSet {
+            SpatialSensoryChannel.entries.forEach { channel ->
+                val recruited = (signals.getValue(channel) * config.neuronsPerChannel)
+                    .toInt()
+                    .coerceIn(0, config.neuronsPerChannel)
+                populations.getValue(channel).take(recruited).forEach(::add)
+            }
+        }
+    }
 
     /** Returns the population recruitment breakdown used for low-rate diagnostics. */
     fun encodeDetailed(state: MotorState): SpatialSensoryEncoding {
-        val margin = config.boundaryMarginFraction
-        val range = config.boundarySensingRange
-        val maxSpeed = config.maximumSpeed
-        val signals = mapOf(
+        val signals = signalsFor(state)
+
             SpatialSensoryChannel.POSITION_LEFT to ((0.5 - state.positionX) * 2.0).coerceIn(0.0, 1.0),
             SpatialSensoryChannel.POSITION_RIGHT to ((state.positionX - 0.5) * 2.0).coerceIn(0.0, 1.0),
             SpatialSensoryChannel.POSITION_TOP to ((0.5 - state.positionY) * 2.0).coerceIn(0.0, 1.0),
@@ -82,6 +87,26 @@ class SpatialPerceptionEncoder(
             }
         }
         return SpatialSensoryEncoding(recruitedIds, recruitedCounts)
+    }
+
+    private fun signalsFor(state: MotorState): Map<SpatialSensoryChannel, Double> {
+        val margin = config.boundaryMarginFraction
+        val range = config.boundarySensingRange
+        val maxSpeed = config.maximumSpeed
+        return mapOf(
+            SpatialSensoryChannel.POSITION_LEFT to ((0.5 - state.positionX) * 2.0).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.POSITION_RIGHT to ((state.positionX - 0.5) * 2.0).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.POSITION_TOP to ((0.5 - state.positionY) * 2.0).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.POSITION_BOTTOM to ((state.positionY - 0.5) * 2.0).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.VELOCITY_LEFT to (-state.velocityX / maxSpeed).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.VELOCITY_RIGHT to (state.velocityX / maxSpeed).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.VELOCITY_UP to (-state.velocityY / maxSpeed).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.VELOCITY_DOWN to (state.velocityY / maxSpeed).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.BOUNDARY_LEFT to (1.0 - (state.positionX - margin) / range).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.BOUNDARY_RIGHT to (1.0 - (1.0 - margin - state.positionX) / range).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.BOUNDARY_TOP to (1.0 - (state.positionY - margin) / range).coerceIn(0.0, 1.0),
+            SpatialSensoryChannel.BOUNDARY_BOTTOM to (1.0 - (1.0 - margin - state.positionY) / range).coerceIn(0.0, 1.0),
+        )
     }
 }
 
