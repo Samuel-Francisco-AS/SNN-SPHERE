@@ -11,7 +11,13 @@ Esta pasta é a fonte de referência para decisões técnicas e requisitos.
 - [Segurança e privacidade](SECURITY.md)
 - [Glossário](GLOSSARY.md)
 - [ADRs](adr/README.md)
+- [Análise integrada sensório-motora e trilha de implementação](experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md)
+- [ADR-0026 — layout explícito de populações](adr/0026-explicit-sensorimotor-population-layout.md)
 - [Revisão estática de prontidão Fedora/Moto G06](STATIC-READINESS-REVIEW.md)
+
+## Prioridade atual — 2026-11-30
+
+A prioridade de implementação é a trilha sensório-motora aprovada em ADR-0026: papéis neuronais explícitos, readout motor tipado, núcleo associativo na etapa seguinte, encoder contínuo, validação causal por neurônio e só depois aprendizagem gradual. A otimização de RTF permanece separada.
 
 ## Estado documental
 
