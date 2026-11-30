@@ -37,7 +37,7 @@ O teste verifica repouso silencioso, recrutamento lento não nulo, ausência de 
 
 - `sensorimotor-transmission-audit-summary.csv`: atividade e balanços por seed, condição e modo de projeção, mais concentração de recrutamento sensorial.
 - `sensorimotor-transmission-audit-distribution.csv`: neurônios ativos, spikes, taxa máxima, percentil 95 e fração de spikes concentrada nos 10% mais ativos, por população.
-- `sensorimotor-transmission-audit-structure.csv`: entradas E/I, soma de peso assinado e projeções sensoriais diretas para cada saída.
+- `sensorimotor-transmission-audit-structure.csv`: entradas E/I, soma de peso assinado e projeções sensoriais diretas para cada saída.\n- `sensorimotor-transmission-audit-directional-contrasts.csv`: contrastes pareados LEFT-input vs RIGHT-input, separados por velocidade, seed e modo de projeção.
 
 A análise estrutural derivada do gerador atual prevê, por população motora, 568 arestas E (142 fontes E × 4 alvos), 300 arestas I (150 fontes I × 2 alvos) e soma de peso assinado de -32 nA (568 × 1 nA − 300 × 2 nA). As quatro populações recebem esses mesmos totais; não há projeção sensorial→motor direta. O teste verifica os valores reais em vez de confiar apenas nessa previsão documental.
 
@@ -54,7 +54,7 @@ Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de 
 
 - `1f5b561a` — cursor circular independente por canal no encoder.
 - `577d0b14` — testes de distribuição em baixa e média intensidade.
-- `8a4a07fc` — publicação do teste de auditoria causal pareada.
+- `8a4a07fc` — publicação do teste de auditoria causal pareada; `da57be32` — contrastes direcionais pareados por seed.
 - `49ae8997` — resultados e interpretação da etapa multivariada em ADR-0029.
 - `a29d95d7` — criação deste ADR; `8c55a146` — índice de ADRs.
 - `facddc7f` e `43bcfd68` — estado de implementação e roadmap.
