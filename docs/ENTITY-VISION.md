@@ -383,3 +383,14 @@ Na data deste registro:
 - O estado neural não é restaurado após morte do processo ou reinicialização do dispositivo.
 
 Esta visão deve orientar futuras propostas e ADRs, mas não deve ser confundida com funcionalidades entregues.
+
+
+## 21. Organização sensório-motora adotada — 2026-11-30
+
+A visão de emergência passa a seguir uma trilha de integração neural explícita, registrada em ADR-0026. O layout experimental de 500 neurônios reserva 96 células sensoriais, quatro populações de saída motoras de 28 células e um núcleo associativo de 292 células. Sensores e saídas são excitatórios; o núcleo contém 142 células excitatórias e 150 inibitórias.
+
+Esta distribuição define papéis estruturais, não comportamentos. Nenhuma conexão sensorial será codificada como uma ordem fixa de movimento; as associações devem poder se desenvolver por dinâmica e experiência. A primeira implementação ainda não organiza projeções específicas: a topologia associativa será construída e avaliada em etapa própria.
+
+A sequência é: (1) papéis neuronais e decoder explícitos; (2) rota sensorial-associativa-motora; (3) codificação sensorial contínua; (4) validação multivariada automatizada; (5) observação no habitat Android; (6) plasticidade gradual após comprovação de transmissão útil e estabilidade. A otimização de desempenho permanece separada.
+
+Essa decisão não altera a distinção entre estados computacionais e experiência subjetiva, nem transforma movimento observado em evidência de intenção ou aprendizagem.
