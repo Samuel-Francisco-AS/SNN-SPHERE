@@ -501,7 +501,7 @@ Implementação adicionada na branch:
 - `NeuralMotorDecoder` agora exige `MotorNeuronPopulations`; IDs não associados a uma saída são ignorados.
 - `NeuralSimulationService` constrói encoder e decoder pelo layout explícito.
 - O serviço usa arquivos de pesos separados por perfil e versão de layout. Arquivos antigos não são apagados nem importados.
-- Testes adicionados/atualizados em `NetworkPopulationLayoutTest` e `NeuralMotorDecoderTest`. A revisão final também adicionou asserções para a ordem estável dos 96 IDs sensoriais e a separação dos grupos motores (`0ba4baaa`).
+- Testes adicionados/atualizados em `NetworkPopulationLayoutTest` e `NeuralMotorDecoderTest`. A revisão final também adicionou asserções para a ordem estável dos 96 IDs sensoriais e a separação dos grupos motores (`0ba4baaa`, `cb39f28f`).
 
 Commits principais da etapa:
 - `7b01b290` — layout de populações.
