@@ -40,6 +40,7 @@ object Network200Factory {
         spontaneousPulseCurrentNanoAmps: Double = 32.0,
         stdpConfig: StdpConfig? = null,
         homeostasisConfig: HomeostasisConfig? = null,
+        rewardModulationConfig: RewardModulationConfig? = null,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -77,6 +78,7 @@ object Network200Factory {
             spontaneousActivityGenerator = activityGenerator,
             stdpConfig = stdpConfig,
             homeostasisConfig = homeostasisConfig,
+            rewardModulationConfig = rewardModulationConfig,
         )
         repeat(neuronCount) { index -> network.addNeuron(LifNeuron(neuronId(index))) }
 
