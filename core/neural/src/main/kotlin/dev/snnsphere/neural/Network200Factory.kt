@@ -137,6 +137,18 @@ object Network200Factory {
         require(populationLayout == null || populationLayout.neuronCount == neuronCount) {
             "Population layout has ${populationLayout?.neuronCount} assignments but the network requests $neuronCount neurons."
         }
+        if (topologyProfile != null) {
+            val layout = requireNotNull(populationLayout)
+            val motorPopulationCounts = listOf(
+                NetworkNeuronPopulation.MOTOR_LEFT,
+                NetworkNeuronPopulation.MOTOR_RIGHT,
+                NetworkNeuronPopulation.MOTOR_UP,
+                NetworkNeuronPopulation.MOTOR_DOWN,
+            ).map { layout.populationCounts.getValue(it) }
+            require(motorPopulationCounts.distinct().size == 1) {
+                "The selected topology requires four equally sized motor populations."
+            }
+        }
 
         val random = Random(seed)
         val orderedNeuronIds = (0 until neuronCount).map(::neuronId)
