@@ -22,6 +22,12 @@ data class SimulationPerformanceProfile(
 /** Aggregated spatial sensorimotor diagnostics; enabled only by debug builds. */
 data class SpatialDiagnostics(
     val enabled: Boolean = false,
+    val dynamicsProfile: String = "UNKNOWN",
+    val populationRateHz: Double = 0.0,
+    val saturationFraction: Double = 0.0,
+    val saturationStatus: String = "UNKNOWN",
+    val sensoryInputStatus: String = "NO_STIMULI",
+    val sensoryResponseStatus: String = "NO_SPIKES",
     val tick: Long = 0L,
     val positionX: Double = 0.5,
     val positionY: Double = 0.5,
