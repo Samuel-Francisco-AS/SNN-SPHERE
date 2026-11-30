@@ -123,11 +123,11 @@ A funcionalidade é opt-in e não foi ligada ao runtime Android. Network200Facto
 
 **Sequência aprovada em 2026-11-29:**
 
-1. **Habitat visual — implementação inicial adicionada; validação Fedora e visual no Moto G06 pendentes.** Substituir a face isolada por um corpo geométrico arredondado, mantendo olhos e boca em escala menor. A oscilação vertical suave é apenas apresentação visual em repouso; não representa deslocamento controlado nem aprendizado.
-2. **Sistema motor — planejado.** Implementar movimentação bidimensional com aceleração, velocidade e limites espaciais.
+1. **Habitat visual — ajuste de escala implementado; validação pendente.** Corpo, face, contorno e efeitos foram reduzidos juntos para 50% da composição anterior, preservando proporções. A flutuação vertical suave permanece decorativa.
+2. **Sistema motor — implementação inicial adicionada; validação Fedora e Moto G06 pendentes.** `SphereMotor` no domínio Kotlin/JVM oferece aceleração 2D, velocidade vetorial máxima, amortecimento exponencial, limites internos do habitat e reflexão com restituição. O serviço executa a integração a 30 Hz durante a sessão e publica `MotorState`; a renderização acompanha a posição. `MotorCommand` aceita entradas normalizadas [-1, 1] por eixo. A fonte permanece neutra até a etapa 3 conectar saídas da SNN.
 3. **Interface neural — planejado.** Conectar saídas motoras da SNN ao sistema motor por contratos explícitos.
 4. **Percepção espacial — planejado.** Apresentar à rede posição, velocidade e informações sobre os limites do habitat.
 5. **Aprendizado motor — planejado.** Integrar consequências da atividade à elegibilidade, modulação por recompensa e plasticidade, com experimentos controlados.
 6. **Persistência motora — planejado.** Garantir que padrões aprendidos relevantes sobrevivam ao encerramento e à recriação de sessões, distinguindo pesos consolidados de memória episódica e estado transitório.
 
-A implementação será incremental. O habitat visual não controla o motor, não escolhe trajetórias e não atribui recompensas. A posição atual permanece centralizada; a movimentação autônoma só será introduzida nas etapas 2 e 3.
+A implementação será incremental. O motor não escolhe trajetórias nem produz comandos autônomos. Enquanto a interface neural não for conectada na etapa 3, o runtime usa comando neutro e a Sphere permanece na posição inicial. A dinâmica física e o contrato de comando já estão implementados e podem ser testados isoladamente.
