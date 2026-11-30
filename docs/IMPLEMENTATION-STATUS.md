@@ -460,3 +460,10 @@ ADR-0020 registra a decisão. **Validação Gradle e observação no Moto G06 pe
 O painel DEBUG e `SPATIAL_DIAG` agora mostram o perfil efetivamente selecionado, taxa populacional média (spikes por neurônio por segundo), fração de neurônios >=450 Hz e classificação operacional de saturação (`SATURATED` >=50%; `ELEVATED` >=10%; `NOT_SATURATED` <10%). Os limiares são heurísticas de engenharia baseadas no teto aproximado de 500 Hz do período refratário de 2 ms, não validação biológica.
 
 A entrada e a resposta sensorial são apresentadas separadamente: `NO_STIMULI` / `STIMULI_ACCEPTED` e `NO_SPIKES` / `SPIKES_OBSERVED`. As contagens por neurônio são temporárias e restritas às janelas DEBUG. Validação Gradle e build Android desta extensão pendentes do mantenedor.
+
+
+## Experimento de causalidade sensório-motora — protocolo adicionado (2026-11-30)
+
+O teste automatizado `SensorimotorCausalityExperimentTest` compara 30 seeds pareadas sob quatro condições (controle, estímulo POSITION_RIGHT, estímulo POSITION_LEFT e estímulo sensorial não direcional), com perfil COMBINED_DAMPING e drive espontâneo de 2 Hz. Mede taxas motoras pré/pós, balanços direcionais, atividade sensorial e atividade global. Gera `core/neural/build/reports/experiments/sensorimotor-causality.csv`, incluindo contrastes pareados e intervalos de confiança aproximados de 95%.
+
+O protocolo não presume resposta direcional positiva e não altera parâmetros de runtime nem ativa plasticidade. Execução Gradle e análise do CSV ainda pendentes de confirmação pelo mantenedor. ADR-0025 e relatório experimental registram o desenho e suas limitações.
