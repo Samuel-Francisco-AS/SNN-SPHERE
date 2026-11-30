@@ -33,7 +33,11 @@ object Network200Factory {
         neuronCount: Int = DEFAULT_NEURON_COUNT,
         excitatoryFraction: Double = 0.8,
         connectionProbability: Double = 0.08,
+        excitatoryConnectionProbability: Double = connectionProbability,
+        inhibitoryConnectionProbability: Double = connectionProbability,
         synapseWeightNanoAmps: Double = 1.5,
+        excitatorySynapseWeightNanoAmps: Double = synapseWeightNanoAmps,
+        inhibitorySynapseWeightNanoAmps: Double = synapseWeightNanoAmps,
         synapseDelaySteps: Int = 1,
         synapseDecayTimeConstantMs: Double = 5.0,
         spontaneousEventRateHz: Double = 2.0,
@@ -49,6 +53,20 @@ object Network200Factory {
         require(connectionProbability.isFinite() && connectionProbability in 0.0..1.0) {
             "Connection probability must be between zero and one."
         }
+        require(
+            excitatoryConnectionProbability.isFinite() &&
+                excitatoryConnectionProbability in 0.0..1.0,
+        ) { "Excitatory connection probability must be between zero and one." }
+        require(
+            inhibitoryConnectionProbability.isFinite() &&
+                inhibitoryConnectionProbability in 0.0..1.0,
+        ) { "Inhibitory connection probability must be between zero and one." }
+        require(
+            excitatorySynapseWeightNanoAmps.isFinite() && excitatorySynapseWeightNanoAmps >= 0.0,
+        ) { "Excitatory synapse weight must be finite and non-negative." }
+        require(
+            inhibitorySynapseWeightNanoAmps.isFinite() && inhibitorySynapseWeightNanoAmps >= 0.0,
+        ) { "Inhibitory synapse weight must be finite and non-negative." }
         require(synapseDelaySteps >= 1) { "Synapse delay must be at least one step." }
         require(synapseDecayTimeConstantMs.isFinite() && synapseDecayTimeConstantMs > 0.0) {
             "Synapse decay time constant must be finite and greater than zero."
@@ -87,7 +105,13 @@ object Network200Factory {
         polarities.forEach { (sourceId, polarity) ->
             repeat(neuronCount) { targetIndex ->
                 val targetId = neuronId(targetIndex)
-                if (sourceId != targetId && random.nextDouble() < connectionProbability) {
+                val sourceIsExcitatory = polarity == NeuronPolarity.EXCITATORY
+                val sourceConnectionProbability = if (sourceIsExcitatory) {
+                    excitatoryConnectionProbability
+                } else {
+                    inhibitoryConnectionProbability
+                }
+                if (sourceId != targetId && random.nextDouble() < sourceConnectionProbability) {
                     val synapseId = "syn-${synapseIndex++}"
                     synapseIds += synapseId
                     network.addSynapse(
@@ -95,12 +119,16 @@ object Network200Factory {
                             id = synapseId,
                             sourceNeuronId = sourceId,
                             targetNeuronId = targetId,
-                            type = if (polarity == NeuronPolarity.EXCITATORY) {
+                            type = if (sourceIsExcitatory) {
                                 SynapseType.EXCITATORY
                             } else {
                                 SynapseType.INHIBITORY
                             },
-                            weightNanoAmps = synapseWeightNanoAmps,
+                            weightNanoAmps = if (sourceIsExcitatory) {
+                                excitatorySynapseWeightNanoAmps
+                            } else {
+                                inhibitorySynapseWeightNanoAmps
+                            },
                             delaySteps = synapseDelaySteps,
                             decayTimeConstantMs = synapseDecayTimeConstantMs,
                         ),
