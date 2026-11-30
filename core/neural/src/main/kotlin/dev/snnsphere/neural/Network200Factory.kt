@@ -18,6 +18,7 @@ data class Network200(
     /** Empty for legacy untyped factory calls; populated when an explicit layout is supplied. */
     val neuronIdsByPopulation: Map<NetworkNeuronPopulation, List<String>>,
     val populationLayoutId: String?,
+    val topologyProfileId: String?,
 ) {
     val neuronCount: Int get() = network.neuronCount
     val synapseCount: Int get() = network.synapseCount
@@ -57,6 +58,7 @@ object Network200Factory {
         homeostasisConfig: HomeostasisConfig? = null,
         rewardModulationConfig: RewardModulationConfig? = null,
         populationLayout: NetworkPopulationLayout? = null,
+        topologyProfile: NetworkTopologyProfile? = null,
     ): Network200 = create(
         seed = seed,
         deltaTimeMs = deltaTimeMs,
@@ -76,6 +78,7 @@ object Network200Factory {
         homeostasisConfig = homeostasisConfig,
         rewardModulationConfig = rewardModulationConfig,
         populationLayout = populationLayout,
+        topologyProfile = topologyProfile,
     )
 
     fun create(
@@ -97,6 +100,7 @@ object Network200Factory {
         homeostasisConfig: HomeostasisConfig? = null,
         rewardModulationConfig: RewardModulationConfig? = null,
         populationLayout: NetworkPopulationLayout? = null,
+        topologyProfile: NetworkTopologyProfile? = null,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -127,6 +131,9 @@ object Network200Factory {
             "Synapse weight must be finite and non-negative."
         }
 
+        require(topologyProfile == null || populationLayout != null) {
+            "An explicit topology profile requires an explicit population layout."
+        }
         require(populationLayout == null || populationLayout.neuronCount == neuronCount) {
             "Population layout has ${populationLayout?.neuronCount} assignments but the network requests $neuronCount neurons."
         }
@@ -174,37 +181,105 @@ object Network200Factory {
         var synapseIndex = 0
         val synapseIds = mutableListOf<String>()
         val synapses = mutableListOf<Synapse>()
-        polarities.forEach { (sourceId, polarity) ->
-            repeat(neuronCount) { targetIndex ->
-                val targetId = neuronId(targetIndex)
-                val sourceIsExcitatory = polarity == NeuronPolarity.EXCITATORY
-                val sourceConnectionProbability = if (sourceIsExcitatory) {
-                    excitatoryConnectionProbability
+
+        fun addSynapse(sourceId: String, targetId: String, sourcePolarity: NeuronPolarity) {
+            val excitatory = sourcePolarity == NeuronPolarity.EXCITATORY
+            val synapse = Synapse(
+                id = "syn-${synapseIndex++}",
+                sourceNeuronId = sourceId,
+                targetNeuronId = targetId,
+                type = if (excitatory) SynapseType.EXCITATORY else SynapseType.INHIBITORY,
+                weightNanoAmps = if (excitatory) {
+                    excitatorySynapseWeightNanoAmps
                 } else {
-                    inhibitoryConnectionProbability
+                    inhibitorySynapseWeightNanoAmps
+                },
+                delaySteps = synapseDelaySteps,
+                decayTimeConstantMs = synapseDecayTimeConstantMs,
+            )
+            synapseIds += synapse.id
+            synapses += synapse
+            network.addSynapse(synapse)
+        }
+
+        if (topologyProfile == null) {
+            // Preserve the legacy global random graph exactly for callers that do not
+            // opt into a semantic population layout and topology.
+            polarities.forEach { (sourceId, polarity) ->
+                repeat(neuronCount) { targetIndex ->
+                    val targetId = neuronId(targetIndex)
+                    val sourceIsExcitatory = polarity == NeuronPolarity.EXCITATORY
+                    val sourceConnectionProbability = if (sourceIsExcitatory) {
+                        excitatoryConnectionProbability
+                    } else {
+                        inhibitoryConnectionProbability
+                    }
+                    if (sourceId != targetId && random.nextDouble() < sourceConnectionProbability) {
+                        addSynapse(sourceId, targetId, polarity)
+                    }
                 }
-                if (sourceId != targetId && random.nextDouble() < sourceConnectionProbability) {
-                    val synapseId = "syn-${synapseIndex++}"
-                    synapseIds += synapseId
-                    val synapse = Synapse(
-                        id = synapseId,
-                        sourceNeuronId = sourceId,
-                        targetNeuronId = targetId,
-                        type = if (sourceIsExcitatory) {
-                            SynapseType.EXCITATORY
+            }
+        } else {
+            val layout = requireNotNull(populationLayout)
+            val populationByNeuronId = orderedNeuronIds.indices.associate { index ->
+                orderedNeuronIds[index] to layout.assignments[index].population
+            }
+            val associativeIds = orderedNeuronIds.filter {
+                populationByNeuronId.getValue(it) == NetworkNeuronPopulation.ASSOCIATIVE
+            }
+            val motorPopulations = listOf(
+                NetworkNeuronPopulation.MOTOR_LEFT,
+                NetworkNeuronPopulation.MOTOR_RIGHT,
+                NetworkNeuronPopulation.MOTOR_UP,
+                NetworkNeuronPopulation.MOTOR_DOWN,
+            )
+            val motorIdsByPopulation = motorPopulations.associateWith { population ->
+                orderedNeuronIds.filter { populationByNeuronId.getValue(it) == population }
+            }
+
+            orderedNeuronIds.forEach { sourceId ->
+                val sourcePopulation = populationByNeuronId.getValue(sourceId)
+                val sourcePolarity = polarities.getValue(sourceId)
+                when (sourcePopulation) {
+                    NetworkNeuronPopulation.SENSORY -> {
+                        associativeIds.forEach { targetId ->
+                            if (random.nextDouble() < topologyProfile.sensoryToAssociativeProbability) {
+                                addSynapse(sourceId, targetId, sourcePolarity)
+                            }
+                        }
+                    }
+
+                    NetworkNeuronPopulation.ASSOCIATIVE -> {
+                        val recurrentProbability = if (sourcePolarity == NeuronPolarity.EXCITATORY) {
+                            topologyProfile.associativeExcitatoryRecurrentProbability
                         } else {
-                            SynapseType.INHIBITORY
-                        },
-                        weightNanoAmps = if (sourceIsExcitatory) {
-                            excitatorySynapseWeightNanoAmps
-                        } else {
-                            inhibitorySynapseWeightNanoAmps
-                        },
-                        delaySteps = synapseDelaySteps,
-                        decayTimeConstantMs = synapseDecayTimeConstantMs,
-                    )
-                    synapses += synapse
-                    network.addSynapse(synapse)
+                            topologyProfile.associativeInhibitoryRecurrentProbability
+                        }
+                        associativeIds.forEach { targetId ->
+                            if (sourceId != targetId && random.nextDouble() < recurrentProbability) {
+                                addSynapse(sourceId, targetId, sourcePolarity)
+                            }
+                        }
+
+                        // Stratified fan-out: each associative source contributes the
+                        // same number of edges to LEFT/RIGHT/UP/DOWN. Target identities
+                        // remain seed-random; no sensory channel is mapped to a direction.
+                        val fanOut = topologyProfile.motorFanOutPerSource(
+                            sourcePolarity = sourcePolarity,
+                            motorPopulationSize = motorIdsByPopulation.getValue(motorPopulations.first()).size,
+                        )
+                        motorPopulations.forEach { motorPopulation ->
+                            motorIdsByPopulation.getValue(motorPopulation)
+                                .shuffled(random)
+                                .take(fanOut)
+                                .forEach { targetId -> addSynapse(sourceId, targetId, sourcePolarity) }
+                        }
+                    }
+
+                    NetworkNeuronPopulation.MOTOR_LEFT,
+                    NetworkNeuronPopulation.MOTOR_RIGHT,
+                    NetworkNeuronPopulation.MOTOR_UP,
+                    NetworkNeuronPopulation.MOTOR_DOWN -> Unit
                 }
             }
         }
@@ -219,6 +294,7 @@ object Network200Factory {
             neuronIds = orderedNeuronIds,
             neuronIdsByPopulation = neuronIdsByPopulation,
             populationLayoutId = populationLayout?.id,
+            topologyProfileId = topologyProfile?.id,
         )
     }
 
