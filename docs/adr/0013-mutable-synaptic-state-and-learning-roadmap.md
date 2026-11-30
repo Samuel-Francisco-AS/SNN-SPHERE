@@ -117,7 +117,7 @@ A taxa-alvo é um parâmetro experimental, não uma prescrição universal de fr
 
 ## Decisão adicional — triagem experimental de estabilidade da rede 200
 
-- **Estado:** Harness determinístico implementado na branch; execução no Fedora pendente.
+- **Estado:** Harness determinístico executado e aprovado no Fedora em 2026-11-29; os comandos do teste focal, suíte global e build Android passaram.
 - **Objetivo:** observar se STDP + homeostase mantêm métricas finitas e pesos limitados sob diferentes intensidades de atividade de fundo, sem confundir testes locais do algoritmo com estabilidade global.
 - **Topologia:** `Network200Factory`, 200 neurônios, conectividade dirigida de 0,08, peso inicial de 1,5 nA e seeds fixas. A factory aceita `StdpConfig` e `HomeostasisConfig` opcionais e expõe a lista de IDs das sinapses para inspeção experimental.
 - **Cenários:** drive de fundo Poisson de 0,5 Hz, 2 Hz e 8 Hz. Cada cenário compara baseline sem plasticidade e condição adaptativa com STDP + homeostase, usando a mesma seed para preservar topologia e sequência de estímulos.
@@ -126,4 +126,16 @@ A taxa-alvo é um parâmetro experimental, não uma prescrição universal de fr
 - **Limitações:** é uma triagem determinística de regressão, não uma prova matemática de estabilidade, não cobre múltiplas seeds nem toda a faixa de parâmetros e não estabelece validade biológica. As métricas reais devem ser revisadas antes da expansão para 500 neurônios.
 - **Comando focal:** `./gradlew :core:neural:test --tests dev.snnsphere.neural.NetworkStabilityExperimentTest`.
 
-A expansão para 500 neurônios permanece bloqueada até a execução deste ensaio no Fedora, revisão dos resultados e decisão explícita sobre eventuais ajustes de parâmetros.
+O gate experimental da rede 200 foi aprovado. A expansão para 500 neurônios pode avançar para validação funcional no core, mas a adoção como padrão permanece condicionada a testes e benchmark no dispositivo Android alvo.
+
+
+## Decisão adicional — escala experimental de 500 neurônios
+
+- **Estado:** Configuração e teste funcional adicionados à branch; validação Gradle/Fedora pendente.
+- **Objetivo:** verificar que a topologia e os mecanismos de plasticidade já implementados conseguem operar com 500 unidades antes de medir custo sustentado no Android.
+- **Configuração:** `Network200Factory.LARGE_NETWORK_NEURON_COUNT = 500`. O padrão de produção permanece em `DEFAULT_NEURON_COUNT = 200`; a expansão não altera automaticamente o runtime ou a UI.
+- **Topologia:** 500 neurônios, fração excitatória padrão de 80% (400 excitatórios e 100 inibitórios), conectividade dirigida de 8%, sem autossinapses. O número esperado de sinapses é `500 × 499 × 0,08 ≈ 19.960`; o resultado exato depende da seed.
+- **Teste:** `Network500ExperimentTest` usa seed fixa, exige IDs de sinapse únicos e contagem entre 19.500 e 20.420, executa 300 passos com STDP + homeostase e verifica atividade, avanço do tick e limites de peso de 0,25 a 4,0 nA.
+- **Limitações:** o teste não mede heap, alocações, GC, CPU, bateria, temperatura nem fator de tempo real. Também não prova estabilidade para seeds ou parâmetros arbitrários.
+- **Gate Fedora:** executar `./gradlew :core:neural:test --tests dev.snnsphere.neural.Network500ExperimentTest`, seguido dos testes core, suíte global e `assembleDebug`.
+- **Gate de dispositivo:** mesmo após os testes de core, manter 200 como padrão até benchmark sustentado no Moto G06, registrando CPU, memória/heap, GC, fator de tempo real e temperatura. Só então decidir se 500 pode ser habilitado no runtime.
