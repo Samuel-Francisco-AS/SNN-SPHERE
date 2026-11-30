@@ -259,7 +259,7 @@ class SensorimotorTransmissionAuditTest {
                     fun rate(row: Observation, population: String): Double {
                         val indices = POPULATION_GROUPS.getValue(population)
                         return indices.sumOf { row.spikesByNeuron[it] }.toDouble() /
-                            (indices.size * RECORDING_STEPS * DELTA_TIME_MS / 1_000.0)
+                            (indices.count() * RECORDING_STEPS * DELTA_TIME_MS / 1_000.0)
                     }
                     val leftRates = MOTOR_GROUPS.map { (name, _) -> rate(leftInput, name) }
                     val rightRates = MOTOR_GROUPS.map { (name, _) -> rate(rightInput, name) }
