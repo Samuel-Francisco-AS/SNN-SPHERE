@@ -114,6 +114,14 @@ class SimulationScheduler(
             val currents: Map<String, Double>,
             override val reply: CompletableDeferred<Unit>,
         ) : Command
+        data class ExportLearnedState(
+            val stateReply: CompletableDeferred<LearnedNetworkState>,
+            override val reply: CompletableDeferred<Unit> = CompletableDeferred(),
+        ) : Command
+        data class RestoreLearnedState(
+            val state: LearnedNetworkState,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
         data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
     }
 
@@ -214,6 +222,17 @@ class SimulationScheduler(
         }
         request { Command.SubmitCurrents(currentsNanoAmps.toMap(), it) }
     }
+
+    /** Exports learned weights on the network actor, avoiding concurrent access to the network. */
+    suspend fun exportLearnedState(): LearnedNetworkState {
+        val stateReply = CompletableDeferred<LearnedNetworkState>()
+        commands.send(Command.ExportLearnedState(stateReply))
+        return stateReply.await()
+    }
+
+    /** Restores learned weights on the network actor, serialized with simulation ticks. */
+    suspend fun restoreLearnedState(state: LearnedNetworkState) =
+        request { Command.RestoreLearnedState(state, it) }
 
     /** Stops the actor and releases its command channel. The caller still owns [scope]. */
     suspend fun close() = closeMutex.withLock {
@@ -409,6 +428,23 @@ class SimulationScheduler(
                                 }
                             }
                         }
+                        is Command.ExportLearnedState -> {
+                            try {
+                                command.stateReply.complete(network.exportLearnedState())
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.stateReply.completeExceptionally(error)
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
+                        is Command.RestoreLearnedState -> {
+                            try {
+                                network.restoreLearnedState(command.state)
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
                         is Command.Shutdown -> {
                             publishWindow()
                             if (mutableStatus.value != SimulationStatus.FAILED) {
@@ -486,6 +522,23 @@ class SimulationScheduler(
                                     command.reply.complete(Unit)
                                 } else {
                                     command.reply.completeExceptionally(IllegalArgumentException(inputError))
+                                }
+                            }
+                            is Command.ExportLearnedState -> {
+                                try {
+                                    command.stateReply.complete(network.exportLearnedState())
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.stateReply.completeExceptionally(error)
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.RestoreLearnedState -> {
+                                try {
+                                    network.restoreLearnedState(command.state)
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
                                 }
                             }
                             is Command.Shutdown -> {
