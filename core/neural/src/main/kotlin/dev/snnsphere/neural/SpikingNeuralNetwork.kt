@@ -133,6 +133,77 @@ class SpikingNeuralNetwork(
     }
 
     /**
+     * Exports consolidated synaptic weights with a versioned topology fingerprint and checksum.
+     * Transient simulation state and short-lived learning traces are deliberately omitted.
+     */
+    fun exportLearnedState(): LearnedNetworkState {
+        val weights = synapsesByIndex.map { synapse ->
+            LearnedSynapseWeight(synapse.id, synapticWeights[synapseIndicesById.getValue(synapse.id)])
+        }.sortedBy { it.synapseId }
+        val fingerprint = LearnedStateIntegrity.topologyFingerprint(neuronIdsInOrder, synapsesByIndex)
+        val checksum = LearnedStateIntegrity.integrityHash(
+            LearnedStateIntegrity.CURRENT_FORMAT_VERSION,
+            fingerprint,
+            weights,
+        )
+        return LearnedNetworkState(
+            formatVersion = LearnedStateIntegrity.CURRENT_FORMAT_VERSION,
+            topologyFingerprint = fingerprint,
+            synapseWeights = weights,
+            integritySha256 = checksum,
+        )
+    }
+
+    /**
+     * Restores learned weights atomically after validating format, topology, identity,
+     * numeric bounds and SHA-256 integrity. No partial mutation occurs on invalid input.
+     */
+    fun restoreLearnedState(state: LearnedNetworkState) {
+        require(state.formatVersion == LearnedStateIntegrity.CURRENT_FORMAT_VERSION) {
+            "Unsupported learned-state format version: ${state.formatVersion}."
+        }
+        val expectedTopology = LearnedStateIntegrity.topologyFingerprint(neuronIdsInOrder, synapsesByIndex)
+        require(state.topologyFingerprint == expectedTopology) {
+            "Learned state belongs to a different neural topology."
+        }
+        require(state.synapseWeights.size == synapsesByIndex.size) {
+            "Learned state synapse count does not match the current topology."
+        }
+        require(state.integritySha256 == LearnedStateIntegrity.integrityHash(
+            state.formatVersion,
+            state.topologyFingerprint,
+            state.synapseWeights,
+        )) {
+            "Learned state integrity check failed."
+        }
+
+        val restoredWeights = synapticWeights.copyOf()
+        val restoredIds = HashSet<String>(state.synapseWeights.size)
+        state.synapseWeights.forEach { entry ->
+            require(restoredIds.add(entry.synapseId)) {
+                "Learned state contains duplicate synapse '${entry.synapseId}'."
+            }
+            val index = synapseIndicesById[entry.synapseId]
+                ?: throw IllegalArgumentException("Learned state contains unknown synapse '${entry.synapseId}'.")
+            require(
+                entry.weightNanoAmps.isFinite() &&
+                    entry.weightNanoAmps >= minimumAllowedWeightNanoAmps &&
+                    entry.weightNanoAmps <= maximumAllowedWeightNanoAmps,
+            ) {
+                "Restored weight for '${entry.synapseId}' is outside the configured bounds."
+            }
+            restoredWeights[index] = entry.weightNanoAmps
+        }
+        require(restoredIds.size == synapsesByIndex.size) {
+            "Learned state does not contain every synapse."
+        }
+
+        for (index in synapsesByIndex.indices) {
+            synapticWeights[index] = restoredWeights[index]
+        }
+    }
+
+    /**
      * Returns an immutable view of the current magnitude of a synaptic weight.
      * Mutable storage remains private to this network.
      */
