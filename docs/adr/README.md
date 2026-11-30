@@ -25,6 +25,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0019](0019-spatial-perception-feedback.md) | Feedback de posição, velocidade e limites do habitat para populações sensoriais | Aceito |
 | [0020](0020-spatial-sensorimotor-observability.md) | Instrumentação agregada da cadeia sensório-motora espacial | Aceito |
 | [0021](0021-automated-spontaneous-recurrent-experiment.md) | Bateria determinística para separar drive espontâneo e recorrência | Aceito |
+| [0022](0022-recurrent-threshold-and-persistence-experiment.md) | Varredura do limiar recorrente e persistência após perturbação | Aceito |
 
 ## Modelo
 
