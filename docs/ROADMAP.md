@@ -6,7 +6,7 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 
 **Sequência aprovada:**
 
-1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: documentação da decisão concluída; implementação em andamento.
+1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados na branch; validação local pelo mantenedor pendente.
 2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas; a etapa 1 não altera ainda o gerador global de conectividade.
 3. **Etapa 3 — codificação sensorial contínua.** Corrigir perda de velocidades/intensidades pequenas pela quantização atual.
 4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
