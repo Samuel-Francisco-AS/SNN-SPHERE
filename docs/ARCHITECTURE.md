@@ -95,7 +95,7 @@ A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% exc
 
 Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
 
-A fábrica também expõe perfis nomeados em `NetworkDynamicsProfile`: `BASELINE` reproduz os parâmetros históricos e continua como padrão; `COMBINED_DAMPING` encapsula a combinação experimental de amortecimento registrada em ADR-0023. A seleção é explícita pela sobrecarga `Network200Factory.create(seed, profile, ...)`; a API de parâmetros individuais permanece disponível. O perfil combinado é candidato experimental e não é aplicado pelo runtime Android até cumprir os critérios de atividade e responsividade de ADR-0024.
+A fábrica também expõe perfis nomeados em `NetworkDynamicsProfile`: `BASELINE` reproduz os parâmetros históricos e continua como padrão; `COMBINED_DAMPING` encapsula a combinação experimental de amortecimento registrada em ADR-0023. A seleção é explícita pela sobrecarga `Network200Factory.create(seed, profile, ...)`; a API de parâmetros individuais permanece disponível. Para a validação controlada no Moto G06, o `NeuralSimulationService` seleciona temporariamente `COMBINED_DAMPING`, com armazenamento de pesos isolado por perfil. A seleção ainda é experimental e reversível; sua promoção depende de evidências de atividade e responsividade conforme ADR-0024.
 
 ### 5.4 Atividade espontânea e estímulos externos
 
