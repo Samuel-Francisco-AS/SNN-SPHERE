@@ -13,9 +13,17 @@ data class Network200(
     val synapseIds: List<String>,
     /** Immutable directed topology used by reproducible structural audits. */
     val synapses: List<Synapse>,
+    /** Stable neuron-000..neuron-N order, independent of map iteration order. */
+    val neuronIds: List<String>,
+    /** Empty for legacy untyped factory calls; populated when an explicit layout is supplied. */
+    val neuronIdsByPopulation: Map<NetworkNeuronPopulation, List<String>>,
+    val populationLayoutId: String?,
 ) {
     val neuronCount: Int get() = network.neuronCount
     val synapseCount: Int get() = network.synapseCount
+
+    fun neuronIdsFor(population: NetworkNeuronPopulation): List<String> =
+        neuronIdsByPopulation[population].orEmpty()
 }
 
 /**
@@ -45,6 +53,7 @@ object Network200Factory {
         stdpConfig: StdpConfig? = null,
         homeostasisConfig: HomeostasisConfig? = null,
         rewardModulationConfig: RewardModulationConfig? = null,
+        populationLayout: NetworkPopulationLayout? = null,
     ): Network200 = create(
         seed = seed,
         deltaTimeMs = deltaTimeMs,
@@ -63,6 +72,7 @@ object Network200Factory {
         stdpConfig = stdpConfig,
         homeostasisConfig = homeostasisConfig,
         rewardModulationConfig = rewardModulationConfig,
+        populationLayout = populationLayout,
     )
 
     fun create(
@@ -83,6 +93,7 @@ object Network200Factory {
         stdpConfig: StdpConfig? = null,
         homeostasisConfig: HomeostasisConfig? = null,
         rewardModulationConfig: RewardModulationConfig? = null,
+        populationLayout: NetworkPopulationLayout? = null,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -113,15 +124,34 @@ object Network200Factory {
             "Synapse weight must be finite and non-negative."
         }
 
+        require(populationLayout == null || populationLayout.neuronCount == neuronCount) {
+            "Population layout has ${populationLayout?.neuronCount} assignments but the network requests $neuronCount neurons."
+        }
+
         val random = Random(seed)
+        val orderedNeuronIds = (0 until neuronCount).map(::neuronId)
         val excitatoryCount = (neuronCount * excitatoryFraction).toInt()
-        val polarities = (0 until neuronCount).associate { index ->
+        val polarities = populationLayout?.let { layout ->
+            LinkedHashMap<String, NeuronPolarity>(neuronCount).apply {
+                orderedNeuronIds.forEachIndexed { index, id ->
+                    put(id, layout.assignments[index].polarity)
+                }
+            }
+        } ?: (0 until neuronCount).associate { index ->
             neuronId(index) to if (index < excitatoryCount) {
                 NeuronPolarity.EXCITATORY
             } else {
                 NeuronPolarity.INHIBITORY
             }
         }.entries.shuffled(random).associate { it.toPair() }
+
+        val neuronIdsByPopulation = populationLayout?.let { layout ->
+            NetworkNeuronPopulation.entries.associateWith { population ->
+                layout.assignments.mapIndexedNotNull { index, assignment ->
+                    orderedNeuronIds[index].takeIf { assignment.population == population }
+                }
+            }
+        }.orEmpty()
 
         val activitySeed = seed xor ACTIVITY_SEED_SALT
         val activityGenerator = SpontaneousActivityGenerator(
@@ -183,6 +213,9 @@ object Network200Factory {
             spontaneousActivitySeed = activitySeed,
             synapseIds = synapseIds.toList(),
             synapses = synapses.toList(),
+            neuronIds = orderedNeuronIds,
+            neuronIdsByPopulation = neuronIdsByPopulation,
+            populationLayoutId = populationLayout?.id,
         )
     }
 
