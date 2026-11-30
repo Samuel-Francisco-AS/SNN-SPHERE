@@ -72,3 +72,18 @@ Adotar um layout explícito e reproduzível para o runtime Android de 500 neurô
 - A alocação 350 E / 150 I acompanha a fração de 70% do perfil `COMBINED_DAMPING`; é uma escolha experimental de engenharia, não uma alegação de proporção biológica ideal.
 - A alteração de layout muda a identidade estrutural da rede. O serviço deve usar arquivo de persistência novo e versionado; os arquivos anteriores permanecem intactos, mas não são importados.
 - Não se afirma que esta etapa, isoladamente, produzirá movimento direcional ou aprendizagem.
+
+
+## Registro de implementação — 2026-11-30
+
+A etapa 1 foi publicada na branch `feat/neural-plasticity-learning`:
+- `NetworkPopulationLayout.sphere500()` e `NetworkNeuronPopulation` em `:core:neural`;
+- overload de `Network200Factory.create(..., populationLayout)`, IDs em ordem estável e agrupamento por papel;
+- `MotorNeuronPopulations` e `NeuralMotorDecoder` com quatro listas explícitas;
+- integração do serviço Android com encoder sensorial e saídas obtidos do layout;
+- caminhos de persistência distintos por perfil e layout versionado;
+- testes para composição, unicidade, determinismo, polaridades e exclusão de IDs não motores no readout.
+
+Commits principais: `7b01b290`, `bc81bb02`, `39c6ffc1`, `bd4438bd`, `1f67b8da`, `dcf2a731`.
+
+**Status de validação:** testes e build ainda precisam ser executados pelo mantenedor no Fedora 44. Nenhum resultado de compilação ou teste é presumido. A etapa 1 permanece aguardando esse gate antes do smoke test Android.
