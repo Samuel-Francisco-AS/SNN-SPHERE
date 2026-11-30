@@ -389,3 +389,8 @@ Testes unitários adicionados em `SphereMotorTest` para aceleração/coasting, n
 - [ ] Validar movimento contínuo e ausência de saltos/oscilações excessivas no Moto G06.
 
 **Limites conhecidos:** os quatro grupos são uma codificação inicial por índice, não circuitos motores biologicamente validados. A atividade espontânea/recurrente pode produzir movimento exploratório, mas ainda não existe percepção espacial, navegação orientada a objetivos ou aprendizagem motora. STDP, homeostase e modulação por recompensa seguem desativadas no runtime Android.
+
+
+#### Calibração do decoder após primeira execução no Fedora
+
+A primeira bateria revelou saturação da saída com o ganho inicial 1.5: mesmo após cessarem os disparos, a taxa suavizada permanecia alta o bastante para manter tanh próxima de 1. O ganho padrão foi reduzido para 0.01 e o teste passou a exigir que a saída não sature imediatamente e caia de forma observável após uma janela sem disparos. Correção enviada; reexecução dos testes pelo mantenedor ainda pendente.
