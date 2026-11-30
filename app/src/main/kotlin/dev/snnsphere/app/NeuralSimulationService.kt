@@ -258,22 +258,18 @@ class NeuralSimulationService : Service() {
                             elapsedSimulationSeconds = elapsedSeconds,
                         )
 
-                        val sensorySpikeCountInFrame = frame.spikesInWindow.count {
-                            it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
-                        }
-                        if (BuildConfig.DEBUG) sensorySpikeCount += sensorySpikeCountInFrame
-
-                        // Feed the current body state back through dedicated sensory
-                        // populations. One sustained event spans the elapsed neural
-                        // window, avoiding a wall-clock-rate producer that could outrun
-                        // the slower simulation on the target device.
-                        val sensoryEncoding = spatialPerceptionEncoder.encodeDetailed(mutableMotorState.value)
-                        if (BuildConfig.DEBUG) {
-                            sensoryEncoding.recruitedPerChannel.forEach { (channel, count) ->
+                        val sensoryTargets = if (BuildConfig.DEBUG) {
+                            sensorySpikeCount += frame.spikesInWindow.count {
+                                it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
+                            }
+                            val encoding = spatialPerceptionEncoder.encodeDetailed(mutableMotorState.value)
+                            encoding.recruitedPerChannel.forEach { (channel, count) ->
                                 recruitedSamplesByChannel[channel.ordinal] += count
                             }
+                            encoding.recruitedNeuronIds
+                        } else {
+                            spatialPerceptionEncoder.encode(mutableMotorState.value)
                         }
-                        val sensoryTargets = sensoryEncoding.recruitedNeuronIds
                         if (sensoryTargets.isNotEmpty()) {
                             try {
                                 // Completion means the network actor accepted the stimulus;
