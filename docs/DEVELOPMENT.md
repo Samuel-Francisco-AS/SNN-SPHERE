@@ -164,8 +164,25 @@ A implementação é opt-in via `HomeostasisConfig`. Mantém uma estimativa expo
 O usuário confirmou no Fedora 44, em 2026-11-29, aprovação de `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`. A implementação local está validada; isso não constitui evidência de estabilidade global em redes completas.
 
 
-### Experimento de estabilidade da rede de referência — aguardando execução no Fedora
+### Experimento de estabilidade da rede de referência — validado no Fedora (2026-11-29)
 
 Foi adicionado `NetworkStabilityExperimentTest`, um ensaio determinístico e test-only sobre a topologia de referência de 200 neurônios. Para três intensidades de atividade de fundo (0,5 Hz, 2 Hz e 8 Hz), o ensaio compara redes com as mesmas seeds, uma sem plasticidade e outra com STDP + homeostase. Cada cenário executa 3.000 passos e coleta taxa média populacional, taxa máxima por neurônio, neurônios ativos, taxa populacional em janelas de 1.000 passos e estatísticas de pesos sinápticos.
 
-O teste verifica finitude das métricas, ausência de silêncio total, teto compatível com o período refratário e respeito aos limites de peso [0,25 nA, 4,0 nA]. Também verifica que a condição adaptativa alterou a média populacional de pesos em relação ao baseline. Esse ensaio é uma triagem de regressão determinística, não demonstra estabilidade matemática, robustez a qualquer seed ou comportamento biologicamente válido. Executar `./gradlew :core:neural:test --tests dev.snnsphere.neural.NetworkStabilityExperimentTest` e, se aprovado, repetir `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`. Registrar métricas e eventuais falhas antes de iniciar a expansão para 500 neurônios.
+O teste verifica finitude das métricas, ausência de silêncio total, teto compatível com o período refratário e respeito aos limites de peso [0,25 nA, 4,0 nA]. Também verifica que a condição adaptativa alterou a média populacional de pesos em relação ao baseline. Esse ensaio é uma triagem de regressão determinística, não demonstra estabilidade matemática, robustez a qualquer seed ou comportamento biologicamente válido. O usuário executou `./gradlew :core:neural:test --tests dev.snnsphere.neural.NetworkStabilityExperimentTest` e o teste passou. Em seguida, `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` também passaram no Fedora 44 em 2026-11-29. O gate experimental da rede 200 está aprovado; a evidência continua limitada aos cenários/seeds codificados no teste.
+
+
+### Configuração de 500 neurônios — implementação inicial aguardando Fedora
+
+A `Network200Factory` mantém 200 neurônios como padrão e agora declara `LARGE_NETWORK_NEURON_COUNT = 500` como escala experimental explícita. A topologia continua dirigida, sem autossinapses, com fração excitatória padrão de 80% e probabilidade de conexão de 8%. Para 500 neurônios, o número esperado de conexões é `500 × 499 × 0,08 ≈ 19.960`; o valor real varia com a seed.
+
+Foi adicionado `Network500ExperimentTest`: constrói 500 neurônios com seed fixa, verifica 400 excitatórios/100 inibitórios, IDs únicos, faixa esperada de 19.500–20.420 sinapses e executa 300 passos com STDP + homeostase ativos. Confere atividade não nula, tick final e pesos finitos dentro de [0,25 nA, 4,0 nA]. O teste é um gate funcional do core, não um benchmark de desempenho nem uma medição de memória.
+
+Executar no Fedora:
+```bash
+./gradlew :core:neural:test --tests dev.snnsphere.neural.Network500ExperimentTest
+./gradlew :core:domain:test :core:neural:test
+./gradlew test
+./gradlew assembleDebug
+```
+
+Mesmo com aprovação, manter 200 como padrão até medir CPU, heap/alocações, GC, fator de tempo real e temperatura no Moto G06 sob sessões sustentadas. A configuração de 500 é experimental e não deve ser ligada automaticamente à UI/runtime de produção nesta etapa.
