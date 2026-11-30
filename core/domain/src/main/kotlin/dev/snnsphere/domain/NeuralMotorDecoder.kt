@@ -3,6 +3,31 @@ package dev.snnsphere.domain
 import kotlin.math.exp
 import kotlin.math.tanh
 
+/**
+ * Explicit IDs belonging to the four opponent motor-output populations.
+ *
+ * IDs outside these lists (sensory, associative, inhibitory interneurons, or
+ * unknown IDs) are intentionally not part of the motor readout.
+ */
+data class MotorNeuronPopulations(
+    val left: List<String>,
+    val right: List<String>,
+    val up: List<String>,
+    val down: List<String>,
+) {
+    init {
+        val groups = listOf(left, right, up, down)
+        require(groups.all { it.isNotEmpty() }) {
+            "Each motor-output population must contain at least one neuron."
+        }
+        val allIds = groups.flatten()
+        require(allIds.all { it.isNotBlank() }) { "Motor neuron IDs must not be blank." }
+        require(allIds.toSet().size == allIds.size) {
+            "Motor neuron IDs must be unique across all four populations."
+        }
+    }
+}
+
 data class MotorPopulationActivity(
     val leftSpikeCount: Int,
     val rightSpikeCount: Int,
@@ -15,32 +40,35 @@ data class MotorPopulationActivity(
 )
 
 /**
- * Decodes population firing-rate differences into a continuous 2D motor command.
+ * Decodes explicit motor-output populations into a continuous 2D motor command.
  *
- * Neurons are assigned round-robin to four opponent populations: left, right, up and
- * down. Rates are normalized by each population size and smoothed in simulation time,
- * so short spike bursts do not produce abrupt actuator changes.
+ * The caller must provide the four motor groups. The decoder never infers neuron
+ * roles from list order or includes all non-sensory neurons by default. Rates are
+ * normalized by each population size and smoothed in simulation time.
  */
 class NeuralMotorDecoder(
-    neuronIds: List<String>,
+    motorNeurons: MotorNeuronPopulations,
     private val config: NeuralMotorDecoderConfig = NeuralMotorDecoderConfig(),
 ) {
     private enum class Channel { LEFT, RIGHT, UP, DOWN }
 
-    private val channelByNeuron = HashMap<String, Channel>(neuronIds.size)
+    private val channelByNeuron = HashMap<String, Channel>()
     private val populationSizes = IntArray(4)
     private val firingRatesHz = DoubleArray(4)
-    var lastActivity: MotorPopulationActivity = MotorPopulationActivity(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0)
+    var lastActivity: MotorPopulationActivity =
+        MotorPopulationActivity(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0)
         private set
 
     init {
-        require(neuronIds.size >= 4) { "At least four neurons are required for motor decoding." }
-        require(neuronIds.toSet().size == neuronIds.size) { "Neuron IDs must be unique." }
-        neuronIds.forEachIndexed { index, id ->
-            val channel = Channel.entries[index % Channel.entries.size]
-            channelByNeuron[id] = channel
-            populationSizes[channel.ordinal]++
-        }
+        register(Channel.LEFT, motorNeurons.left)
+        register(Channel.RIGHT, motorNeurons.right)
+        register(Channel.UP, motorNeurons.up)
+        register(Channel.DOWN, motorNeurons.down)
+    }
+
+    private fun register(channel: Channel, neuronIds: List<String>) {
+        populationSizes[channel.ordinal] = neuronIds.size
+        neuronIds.forEach { neuronId -> channelByNeuron[neuronId] = channel }
     }
 
     /** Consumes one observation window and returns the latest smoothed motor command. */
