@@ -197,3 +197,10 @@ Estado final desta rodada: testes core, suíte global e `assembleDebug` passaram
 A branch `feat/neural-plasticity-learning` adiciona `Network200Factory.LARGE_NETWORK_NEURON_COUNT = 500` e `Network500ExperimentTest` para validar construção e execução funcional curta do core com STDP + homeostase. Isso não muda a configuração padrão do aplicativo, que permanece em 200 neurônios, e não substitui este protocolo de benchmark. Em 500 unidades e conectividade dirigida de 8%, são esperadas aproximadamente 19.960 sinapses; o custo de decaimento percorre todas as sinapses a cada tick, portanto o aumento pode elevar significativamente o custo sustentado.
 
 Antes de habilitar 500 no runtime Android, executar o protocolo completo nesta configuração e registrar, além das métricas já listadas, o heap/alocações, pausas e frequência de GC, fator de tempo real por janela e temperatura. O gate de aceite de 0,50× sustentado no cenário completo continua aplicável. A aprovação do teste funcional de 500 neurônios, isoladamente, não constitui autorização técnica para trocar o padrão de produção.
+
+
+## Execução Android com 500 neurônios — preparação para profiling (2026-11-29)
+
+A composição de `NeuralSimulationService` foi alterada explicitamente para construir a rede com `Network200Factory.LARGE_NETWORK_NEURON_COUNT` (500). A factory conserva seu padrão de 200 para outros consumidores; somente o runtime Android desta branch seleciona 500. Esta é uma configuração experimental solicitada para a próxima validação no Moto G06, não um novo padrão definitivo de produção.
+
+A mudança não ativa STDP nem homeostase no runtime do app; ambas continuam com o comportamento anterior (desativadas por padrão). O teste funcional de 500 neurônios com esses mecanismos ativos continua sendo uma evidência separada do comportamento do app. Após sincronizar, confirmar no painel 500 neurônios e executar profiling sustentado. Para comparação 200 vs 500, usar builds equivalentes, mesma seed, mesmos estímulos, mesmo modo de execução e condições térmicas comparáveis. A meta de 0,50× sustentado permanece critério documentado, sem alegar que já foi atingida para 500.
