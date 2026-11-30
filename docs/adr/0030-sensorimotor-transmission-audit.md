@@ -37,7 +37,8 @@ O teste verifica repouso silencioso, recrutamento lento não nulo, ausência de 
 
 - `sensorimotor-transmission-audit-summary.csv`: atividade e balanços por seed, condição e modo de projeção, mais concentração de recrutamento sensorial.
 - `sensorimotor-transmission-audit-distribution.csv`: neurônios ativos, spikes, taxa máxima, percentil 95 e fração de spikes concentrada nos 10% mais ativos, por população.
-- `sensorimotor-transmission-audit-structure.csv`: entradas E/I, soma de peso assinado e projeções sensoriais diretas para cada saída.\n- `sensorimotor-transmission-audit-directional-contrasts.csv`: contrastes pareados LEFT-input vs RIGHT-input, separados por velocidade, seed e modo de projeção.
+- `sensorimotor-transmission-audit-structure.csv`: entradas E/I, soma de peso assinado e projeções sensoriais diretas para cada saída.
+- `sensorimotor-transmission-audit-directional-contrasts.csv`: contrastes pareados LEFT-input vs RIGHT-input, separados por velocidade, seed e modo de projeção.
 
 A análise estrutural derivada do gerador atual prevê, por população motora, 568 arestas E (142 fontes E × 4 alvos), 300 arestas I (150 fontes I × 2 alvos) e soma de peso assinado de -32 nA (568 × 1 nA − 300 × 2 nA). As quatro populações recebem esses mesmos totais; não há projeção sensorial→motor direta. O teste verifica os valores reais em vez de confiar apenas nessa previsão documental.
 
@@ -65,7 +66,7 @@ A auditoria delimitada está encerrada. Não será aberta outra varredura de par
 
 O protocolo mede dependência da projeção, não aprendizagem, intenção ou política de navegação. A ablação remove a família inteira de saída associativa e não localiza quais sinapses individuais são mais relevantes. O drive espontâneo zero é deliberado para o contraste causal e não representa o runtime Android.
 
-Esta é a rodada de auditoria delimitada: seis seeds, cinco condições, duas topologias pareadas e três relatórios compactos. Após execução e análise, a decisão seguinte deve ser tomada a partir dos resultados; não serão adicionadas varreduras de parâmetros sem uma hipótese nova e específica.
+Esta foi a rodada de auditoria delimitada: seis seeds, cinco condições, duas topologias pareadas e quatro relatórios compactos. A execução e análise foram concluídas; não serão adicionadas varreduras de parâmetros sem uma hipótese nova e específica.
 
 Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de plasticidade do runtime é alterado nesta implementação. A única alteração de produção é a distribuição circular do recrutamento no encoder.
 
@@ -82,6 +83,6 @@ Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de 
 
 O código e a documentação foram publicados; a execução e a análise local foram confirmadas pelo mantenedor em 2026-11-30. Os quatro CSVs foram adicionados ao repositório no commit 1108e93.
 
-- `bbc5d772` — correção de compilação após a primeira execução local: `IntRange` não expõe `.size`; os denominadores das taxas populacionais agora usam `count()`. O teste focado precisa ser repetido antes de considerar a auditoria validada.
+- `bbc5d772` — correção de compilação após a primeira execução local: `IntRange` não expõe `.size`; os denominadores das taxas populacionais agora usam `count()`. A correção foi validada nas execuções completas confirmadas pelo mantenedor em 2026-11-30.
 - `7ffb38fc` — correção complementar: a primeira substituição havia corrigido o cálculo do resumo, mas deixado a segunda ocorrência de `.size` no cálculo dos contrastes direcionais. Todas as referências a `indices.size` foram removidas e substituídas por `indices.count()`.
-- `1108e93` — inclusão dos quatro CSVs gerados pela auditoria após validação completa no Fedora 44. A compilação e o teste focado permanecem pendentes de nova execução local.
+- `1108e93` — inclusão dos quatro CSVs gerados pela auditoria após validação completa no Fedora 44. A correção foi validada nas execuções completas confirmadas pelo mantenedor em 2026-11-30.
