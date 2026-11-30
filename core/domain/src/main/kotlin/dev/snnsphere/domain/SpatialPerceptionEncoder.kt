@@ -60,26 +60,10 @@ class SpatialPerceptionEncoder(
     /** Returns the population recruitment breakdown used for low-rate diagnostics. */
     fun encodeDetailed(state: MotorState): SpatialSensoryEncoding {
         val signals = signalsFor(state)
-
-            SpatialSensoryChannel.POSITION_LEFT to ((0.5 - state.positionX) * 2.0).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.POSITION_RIGHT to ((state.positionX - 0.5) * 2.0).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.POSITION_TOP to ((0.5 - state.positionY) * 2.0).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.POSITION_BOTTOM to ((state.positionY - 0.5) * 2.0).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.VELOCITY_LEFT to (-state.velocityX / maxSpeed).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.VELOCITY_RIGHT to (state.velocityX / maxSpeed).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.VELOCITY_UP to (-state.velocityY / maxSpeed).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.VELOCITY_DOWN to (state.velocityY / maxSpeed).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.BOUNDARY_LEFT to (1.0 - (state.positionX - margin) / range).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.BOUNDARY_RIGHT to (1.0 - (1.0 - margin - state.positionX) / range).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.BOUNDARY_TOP to (1.0 - (state.positionY - margin) / range).coerceIn(0.0, 1.0),
-            SpatialSensoryChannel.BOUNDARY_BOTTOM to (1.0 - (1.0 - margin - state.positionY) / range).coerceIn(0.0, 1.0),
-        )
-
         val recruitedCounts = LinkedHashMap<SpatialSensoryChannel, Int>(SpatialSensoryChannel.entries.size)
         val recruitedIds = buildSet {
             SpatialSensoryChannel.entries.forEach { channel ->
-                val intensity = signals.getValue(channel)
-                val recruited = (intensity * config.neuronsPerChannel)
+                val recruited = (signals.getValue(channel) * config.neuronsPerChannel)
                     .toInt()
                     .coerceIn(0, config.neuronsPerChannel)
                 recruitedCounts[channel] = recruited
