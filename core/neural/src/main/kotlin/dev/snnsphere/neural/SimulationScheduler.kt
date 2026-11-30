@@ -226,7 +226,9 @@ class SimulationScheduler(
     /** Exports learned weights on the network actor, avoiding concurrent access to the network. */
     suspend fun exportLearnedState(): LearnedNetworkState {
         val stateReply = CompletableDeferred<LearnedNetworkState>()
-        commands.send(Command.ExportLearnedState(stateReply))
+        val reply = CompletableDeferred<Unit>()
+        commands.send(Command.ExportLearnedState(stateReply, reply))
+        reply.await()
         return stateReply.await()
     }
 
