@@ -16,7 +16,10 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0009](0009-continuous-scheduler-and-observability.md) | Scheduler contínuo e observabilidade do runtime | Aceito |
 | [0010](0010-android-application-integration.md) | Fronteiras de domínio e integração Android/Compose | Aceito |
 | [0012](0012-emergent-entity-and-shared-neural-identity.md) | Identidade neural central por Sphere e personalidade emergente por experiência | Aceito como direção; mecanismos sujeitos a experimentação |
-| [0013](0013-mutable-synaptic-state-and-learning-roadmap.md) | Estado sináptico mutável encapsulado no motor e trilha incremental de aprendizagem | Aceito |\n| [0014](0014-versioned-learned-state-snapshot.md) | Snapshot versionado e validado dos pesos aprendidos | Aceito |\n| [0015](0015-android-atomic-learned-state-storage.md) | Persistência atômica dos pesos aprendidos no Android | Aceito |\n| [0016](0016-sphere-geometric-habitat.md) | Habitat visual geométrico 2D e separação entre corpo, face e sistema motor futuro | Aceito |
+| [0013](0013-mutable-synaptic-state-and-learning-roadmap.md) | Estado sináptico mutável encapsulado no motor e trilha incremental de aprendizagem | Aceito |
+| [0014](0014-versioned-learned-state-snapshot.md) | Snapshot versionado e validado dos pesos aprendidos | Aceito |
+| [0015](0015-android-atomic-learned-state-storage.md) | Persistência atômica dos pesos aprendidos no Android | Aceito |
+| [0016](0016-sphere-geometric-habitat.md) | Habitat visual geométrico 2D e separação entre corpo, face e sistema motor futuro | Aceito |
 
 ## Modelo
 
