@@ -167,7 +167,7 @@ A investigação da permanência da Sphere no canto recebeu instrumentação sem
 - SpatialPerceptionEncoder oferece SpatialSensoryEncoding com recrutamento por cada um dos 12 canais; o caminho simples encode permanece para builds release.
 - NeuralMotorDecoder expõe contagens de disparos e taxas suavizadas das populações L/R/U/D.
 - Em builds DEBUG, NeuralSimulationService agrega por aproximadamente dez segundos: amostras de recrutamento por canal, estímulos aceitos pelo ator, quantidade de alvos neuronais, disparos das 96 células sensoriais, atividade/taxas motoras, posição, velocidade e tick.
-- Uma linha SPATIAL_DIAG é emitida no Logcat por janela. Rejeições de estímulo são registradas sem encerrar a coleta de frames.
+- Uma linha SPATIAL_DIAG é emitida no Logcat por janela e o mesmo snapshot agregado aparece em um painel compacto no app em builds DEBUG. Rejeições de estímulo são registradas sem encerrar a coleta de frames.
 - A aceitação do estímulo pelo ator não é tratada como prova de aplicação da corrente; os spikes sensoriais são medidos separadamente.
 
 A corrente permanece em 32 nA; topologia, decoder e regras de aprendizagem não foram alterados. A instrumentação detalhada fica desativada em builds release. ADR-0020 registra a decisão. **Validação pendente:** testes focais, testes core, suíte completa, assembleDebug e coleta de linhas SPATIAL_DIAG no Moto G06. Correlação observada não deve ser interpretada isoladamente como causalidade.
