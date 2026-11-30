@@ -272,7 +272,8 @@ class NeuralSimulationService : Service() {
                 TAG,
                 "Selected network dynamics profile: ${selectedDynamicsProfile.name}; " +
                     "population layout: ${networkBundle.populationLayoutId}; " +
-                    "motor output groups: LEFT/RIGHT/UP/DOWN; learned-state file is profile/layout-scoped.",
+                    "topology profile: ${networkBundle.topologyProfileId}; " +
+                    "motor output groups: LEFT/RIGHT/UP/DOWN; learned-state file is dynamics/topology-scoped.",
             )
             scope.launch {
                 try {
@@ -444,7 +445,7 @@ class NeuralSimulationService : Service() {
                 "SPATIAL_DIAG tick=${frame.snapshot.tick} " +
                     "position=(${"%.3f".format(state.positionX)},${"%.3f".format(state.positionY)}) " +
                     "velocity=(${"%.3f".format(state.velocityX)},${"%.3f".format(state.velocityY)}) " +
-                    "profile=${selectedDynamicsProfile.name} " +
+                    "profile=${selectedDynamicsProfile.name} topology=${networkBundle.topologyProfileId} " +
                     "populationRateHz=${"%.3f".format(populationRateHz)} " +
                     "saturationStatus=$saturationStatus saturationFraction=${"%.3f".format(saturationFraction)} " +
                     "recruitmentSamples={$channels} " +
