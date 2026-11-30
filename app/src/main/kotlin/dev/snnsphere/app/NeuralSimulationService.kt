@@ -17,6 +17,7 @@ import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
+import dev.snnsphere.domain.NeuralMotorDecoder
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.neural.Network200Factory
@@ -34,6 +35,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -157,10 +159,12 @@ class NeuralSimulationService : Service() {
         scope: CoroutineScope,
         private val onStopped: () -> Unit,
     ) : SimulationController {
-        private val network = Network200Factory.create(
+        private val networkBundle = Network200Factory.create(
             seed = 20261129L,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
-        ).network
+        )
+        private val network = networkBundle.network
+        private val motorDecoder = NeuralMotorDecoder(networkBundle.neuronPolarities.keys.toList())
         private val scheduler = SimulationScheduler(
             network = network,
             scope = scope,
@@ -169,6 +173,7 @@ class NeuralSimulationService : Service() {
         private val stimulusSequence = AtomicLong(0L)
         private val sphereMotor = SphereMotor()
         private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
+        private var lastDecodedNeuralTick = 0L
         private val mutableMotorState = MutableStateFlow(sphereMotor.state)
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
 
@@ -230,8 +235,24 @@ class NeuralSimulationService : Service() {
             }
             scope.launch { dashboard.collect { publishNotification(it.status) } }
             scope.launch {
+                scheduler.frames.collect { frame ->
+                    val elapsedTicks = frame.snapshot.tick - lastDecodedNeuralTick
+                    if (elapsedTicks > 0L) {
+                        val elapsedSeconds = elapsedTicks * network.deltaTimeMs / 1_000.0
+                        motorCommand.value = motorDecoder.update(
+                            spikingNeuronIds = frame.spikesInWindow.map { it.neuronId },
+                            elapsedSimulationSeconds = elapsedSeconds,
+                        )
+                        lastDecodedNeuralTick = frame.snapshot.tick
+                    }
+                }
+            }
+            scope.launch {
                 scheduler.status.collectLatest { status ->
-                    if (status == SimulationStatus.RUNNING) {
+                    if (status != SimulationStatus.RUNNING) {
+                        motorCommand.value = MotorCommand.NEUTRAL
+                        motorDecoder.reset()
+                    } else {
                         var previousNanos = System.nanoTime()
                         while (true) {
                             delay(MOTOR_FRAME_INTERVAL_MS)
