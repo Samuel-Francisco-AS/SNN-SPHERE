@@ -297,9 +297,9 @@ class SensorimotorTargetStructuralAuditTest {
             val firstPopulation = sensoryChannelById[first]
                 ?: motorPopulationById[first]
                 ?: "OTHER"
-            outgoing[first].orEmpty().forEach { secondSynapse ->
+            outgoing[first].orEmpty().forEach secondLoop@ { secondSynapse ->
                 val second = secondSynapse.targetNeuronId
-                if (second == source) return@forEach
+                if (second == source) return@secondLoop
                 motorPopulationById[second]?.let { motorPopulation ->
                     endpoints.getOrPut(PathKey(firstPopulation, 2)) { linkedSetOf() } += second
                 }
