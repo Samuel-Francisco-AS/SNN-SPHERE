@@ -22,6 +22,7 @@ import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
+import dev.snnsphere.domain.SpatialDiagnostics
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
@@ -198,9 +199,13 @@ class NeuralSimulationService : Service() {
         private val initialization = CompletableDeferred<Unit>()
         private val initializationFailure = MutableStateFlow<String?>(null)
 
+        private val mutableSpatialDiagnostics = MutableStateFlow(
+            SpatialDiagnostics(enabled = BuildConfig.DEBUG),
+        )
+
         override val dashboard: StateFlow<SimulationDashboard> = combine(
-            scheduler.status, scheduler.frames, scheduler.failure, initializationFailure,
-        ) { status, frame, failure, restoreFailure ->
+            scheduler.status, scheduler.frames, scheduler.failure, initializationFailure, mutableSpatialDiagnostics,
+        ) { status, frame, failure, restoreFailure, spatialDiagnostics ->
             val snapshot = frame.snapshot
             SimulationDashboard(
                 status = if (restoreFailure != null) SessionStatus.FAILED else status.toDomainStatus(),
@@ -225,6 +230,7 @@ class NeuralSimulationService : Service() {
                     unattributedNanos = frame.metrics.averageUnattributedNanos,
                 ),
                 failureMessage = failure ?: restoreFailure,
+                spatialDiagnostics = spatialDiagnostics,
             )
         }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))
 
@@ -346,6 +352,28 @@ class NeuralSimulationService : Service() {
             }
             val motor = motorDecoder.lastActivity
             val state = mutableMotorState.value
+            mutableSpatialDiagnostics.value = SpatialDiagnostics(
+                enabled = true,
+                tick = frame.snapshot.tick,
+                positionX = state.positionX,
+                positionY = state.positionY,
+                velocityX = state.velocityX,
+                velocityY = state.velocityY,
+                recruitedPerChannel = SpatialSensoryChannel.entries.associateWith {
+                    recruitedSamplesByChannel[it.ordinal]
+                },
+                acceptedStimuli = acceptedSensoryStimuli,
+                acceptedNeuronSamples = acceptedSensoryNeuronSamples,
+                sensorySpikes = sensorySpikeCount,
+                motorLeftSpikes = motorSpikeCounts[0],
+                motorRightSpikes = motorSpikeCounts[1],
+                motorUpSpikes = motorSpikeCounts[2],
+                motorDownSpikes = motorSpikeCounts[3],
+                motorLeftRateHz = motor.leftRateHz,
+                motorRightRateHz = motor.rightRateHz,
+                motorUpRateHz = motor.upRateHz,
+                motorDownRateHz = motor.downRateHz,
+            )
             android.util.Log.i(
                 TAG,
                 "SPATIAL_DIAG tick=${frame.snapshot.tick} " +
