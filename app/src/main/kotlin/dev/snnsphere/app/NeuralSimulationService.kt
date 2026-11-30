@@ -15,6 +15,9 @@ import android.os.PowerManager
 import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.domain.MotorCommand
+import dev.snnsphere.domain.MotorState
+import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.SimulationScheduler
@@ -26,6 +29,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -162,6 +166,14 @@ class NeuralSimulationService : Service() {
             config = dev.snnsphere.neural.SimulationSchedulerConfig(profilingEnabled = BuildConfig.DEBUG),
         )
         private val stimulusSequence = AtomicLong(0L)
+        private val sphereMotor = SphereMotor()
+        private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
+        private val mutableMotorState = MutableStateFlow(sphereMotor.state)
+        override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
+
+        override fun submitMotorCommand(command: MotorCommand) {
+            motorCommand.value = command
+        }
         private val initialization = CompletableDeferred<Unit>()
         private val initializationFailure = MutableStateFlow<String?>(null)
 
@@ -216,6 +228,19 @@ class NeuralSimulationService : Service() {
                 }
             }
             scope.launch { dashboard.collect { publishNotification(it.status) } }
+            scope.launch {
+                var previousNanos = System.nanoTime()
+                while (true) {
+                    delay(MOTOR_FRAME_INTERVAL_MS)
+                    val now = System.nanoTime()
+                    val deltaSeconds = ((now - previousNanos) / 1_000_000_000.0)
+                        .coerceIn(0.0, MOTOR_MAX_DELTA_SECONDS)
+                    previousNanos = now
+                    if (scheduler.status.value == SimulationStatus.RUNNING && deltaSeconds > 0.0) {
+                        mutableMotorState.value = sphereMotor.advance(motorCommand.value, deltaSeconds)
+                    }
+                }
+            }
             scope.launch {
                 while (true) {
                     delay(CHECKPOINT_INTERVAL_MS)
@@ -301,6 +326,8 @@ class NeuralSimulationService : Service() {
         private const val ACTION_START = "dev.snnsphere.app.action.START_SIMULATION"
         private const val ACTION_STOP = "dev.snnsphere.app.action.STOP_SIMULATION"
         private const val CHECKPOINT_INTERVAL_MS = 30_000L
+        private const val MOTOR_FRAME_INTERVAL_MS = 33L
+        private const val MOTOR_MAX_DELTA_SECONDS = 0.05
         private const val TAG = "SNN-SPHERE"
     }
 }
