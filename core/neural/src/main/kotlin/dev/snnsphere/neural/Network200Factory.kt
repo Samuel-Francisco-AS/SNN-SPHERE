@@ -154,22 +154,22 @@ object Network200Factory {
                     val synapseId = "syn-${synapseIndex++}"
                     synapseIds += synapseId
                     val synapse = Synapse(
-                            id = synapseId,
-                            sourceNeuronId = sourceId,
-                            targetNeuronId = targetId,
-                            type = if (sourceIsExcitatory) {
-                                SynapseType.EXCITATORY
-                            } else {
-                                SynapseType.INHIBITORY
-                            },
-                            weightNanoAmps = if (sourceIsExcitatory) {
-                                excitatorySynapseWeightNanoAmps
-                            } else {
-                                inhibitorySynapseWeightNanoAmps
-                            },
-                            delaySteps = synapseDelaySteps,
-                            decayTimeConstantMs = synapseDecayTimeConstantMs,
-                        )
+                        id = synapseId,
+                        sourceNeuronId = sourceId,
+                        targetNeuronId = targetId,
+                        type = if (sourceIsExcitatory) {
+                            SynapseType.EXCITATORY
+                        } else {
+                            SynapseType.INHIBITORY
+                        },
+                        weightNanoAmps = if (sourceIsExcitatory) {
+                            excitatorySynapseWeightNanoAmps
+                        } else {
+                            inhibitorySynapseWeightNanoAmps
+                        },
+                        delaySteps = synapseDelaySteps,
+                        decayTimeConstantMs = synapseDecayTimeConstantMs,
+                    )
                     synapses += synapse
                     network.addSynapse(synapse)
                 }
