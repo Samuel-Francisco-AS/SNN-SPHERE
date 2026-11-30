@@ -158,7 +158,10 @@ class SimulationSchedulerTest {
         try {
             val state = sourceScheduler.exportLearnedState()
             targetScheduler.restoreLearnedState(state)
-            assertEquals(3.75, targetNetwork.synapseState("source-target").weightNanoAmps)
+            assertEquals(
+                3.75,
+                targetScheduler.exportLearnedState().synapseWeights.single().weightNanoAmps,
+            )
 
             targetScheduler.start()
             withTimeout(2_000) { targetScheduler.frames.first { it.snapshot.tick > 0L } }
