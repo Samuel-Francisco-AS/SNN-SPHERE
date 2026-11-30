@@ -81,7 +81,7 @@ A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION
 
 Cada etapa deve ter testes unitários, integração, documentação e gate de validação próprios. Não antecipar algoritmos ou escopo das etapas seguintes sem registrar decisão e evidência. A etapa 4 só avança após a execução do teste de 500 neurônios no Fedora e revisão dos resultados. A adoção de 500 como configuração padrão depende também de benchmark de CPU/memória no Moto G06.
 
-A expansão para 500 neurônios é um objetivo de validação, não uma garantia de desempenho. A topologia dirigida com probabilidade de conexão 0,08 tem valor esperado de aproximadamente 19.960 sinapses nessa escala; o teste automatizado aceita uma faixa de 19.500 a 20.420 para a seed fixa. Medir o custo sustentado no Moto G06 antes de alterar a configuração padrão. A meta de desempenho registrada em [PERFORMANCE.md](PERFORMANCE.md) permanece um gate separado.
+A expansão para 500 neurônios é um objetivo de validação, não uma garantia de desempenho. A topologia dirigida com probabilidade de conexão 0,08 tem valor esperado de aproximadamente 19.960 sinapses nessa escala; o teste automatizado aceita uma faixa de 18.500 a 21.500 para a seed fixa. Medir o custo sustentado no Moto G06 antes de alterar a configuração padrão. A meta de desempenho registrada em [PERFORMANCE.md](PERFORMANCE.md) permanece um gate separado.
 
 STDP isoladamente não é suficiente para garantir aprendizagem de tarefas úteis. Experimentos deverão isolar variáveis e comparar instâncias com condições iniciais equivalentes.
 
