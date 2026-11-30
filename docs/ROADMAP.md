@@ -9,7 +9,7 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados; validação Fedora confirmada pelo mantenedor em 2026-11-30 (testes focais, core, suíte completa e assembleDebug). Validação comportamental Android ainda pendente.
 2. **Etapa 2 — topologia sensório-associativa-motora.** Implementada e validada pelo mantenedor em 2026-11-30: teste focal `NetworkTopologyProfileTest`, módulos core, suíte `./gradlew test` e `./gradlew assembleDebug` passaram no Fedora. Observação comportamental no Moto G06 e validação causal permanecem pendentes.
 3. **Etapa 3 — codificação sensorial contínua.** Implementação publicada: densidade temporal de pulsos com acumuladores fracionários independentes por canal e intensidade contínua preservada nos diagnósticos. Testes focais e gates Gradle/build aguardam execução pelo mantenedor.
-4. **Etapa 4 — testes causais por neurônio.** Protocolo multivariado publicado na branch; execução e análise dos CSVs aguardam validação do mantenedor.
+4. **Etapa 4 — validação multivariada.** Executada e analisada em 2026-11-30 (ADR-0029): a codificação sensorial e a alteração associativa foram observadas; a saída motora permaneceu próxima da chance, coerente com o fan-out estrutural simétrico.
 5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
 6. **Etapa 6 — plasticidade gradual.** STDP, homeostase e recompensa só após transmissão e estabilidade demonstradas.
 7. **Trilha separada:** profiling e otimização do fator de tempo real.
@@ -126,3 +126,14 @@ O desenho compara 12 seeds pareadas e cinco condições no centro do habitat: re
 O teste registra atividade de cada neurônio, taxas sensoriais/associativas/motoras, balanços direcionais, recrutamento e disparos dos alvos, taxa máxima individual e fração acima de 450 Hz. Uma classificação nearest-centroid com validação leave-one-seed-out estima separabilidade das cinco condições em cada população, com chance nominal de 20%; o classificador é somente ferramenta offline e nunca controla o runtime.
 
 Artefatos: `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activity.csv` em `core/neural/build/reports/experiments/`. ADR-0029 registra protocolo, parâmetros e limites. **Estado:** código/documentação publicados; teste focal, suíte geral, build Android e análise dos resultados ainda aguardam execução no Fedora. Nenhuma resposta funcional ou separação é presumida.
+
+
+## Auditoria causal compacta antes da plasticidade — implementação publicada (2026-11-30)
+
+A etapa multivariada (ADR-0029) confirmou atividade sensorial e associativa, mas não separação motora direcional útil. A revisão do encoder também encontrou concentração dos pulsos no prefixo das populações de oito células. Foi implementada distribuição circular independente por canal, preservando intensidade, quantidade média e corrente.
+
+A nova auditoria `SensorimotorTransmissionAuditTest` compara seis seeds × cinco condições × dois modos (intacto/ablação associativo→motor), com drive espontâneo zero para isolar a entrada sensorial. Verifica silêncio motor após ablação, recrutamento e distribuição por neurônio, e simetria estrutural das quatro saídas. Os relatórios são compactos e separados em resumo, distribuição populacional e estrutura.
+
+A topologia atual fornece por saída 568 arestas E e 300 I, com soma de peso assinado -32 nA; os quatro grupos recebem os mesmos totais e não há projeção sensorial direta para motor. Essa simetria é um limite de projeto explícito, não evidência isolada de uma falha de propagação.
+
+**Escopo encerrado:** seis seeds, cinco condições, duas variantes pareadas. Após execução e análise, decidir a alteração arquitetural seguinte. Não iniciar varredura adicional de parâmetros nem ativar STDP/homeostase/recompensa nesta rodada. ADR-0030 registra protocolo e limites. A validação local da nova implementação está pendente.
