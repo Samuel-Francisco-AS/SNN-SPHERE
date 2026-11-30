@@ -42,7 +42,9 @@ class SpikingNeuralNetwork(
 
     // String IDs remain at API boundaries; the simulation hot path uses stable integer indices.
     private val synapseIds = mutableSetOf<String>()
+    private val synapseIndicesById = mutableMapOf<String, Int>()
     private val synapsesByIndex = mutableListOf<Synapse>()
+    private var synapticWeights = DoubleArray(16)
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
@@ -61,6 +63,38 @@ class SpikingNeuralNetwork(
 
     val neuronCount: Int get() = neuronNodes.size
     val synapseCount: Int get() = synapsesByIndex.size
+
+    /**
+     * Returns an immutable view of the current magnitude of a synaptic weight.
+     * Mutable storage remains private to this network.
+     */
+    fun synapseState(synapseId: String): SynapseStateSnapshot {
+        val synapseIndex = synapseIndicesById[synapseId]
+            ?: throw IllegalArgumentException("Unknown synapse '$synapseId'.")
+        val synapse = synapsesByIndex[synapseIndex]
+        val weight = synapticWeights[synapseIndex]
+        return SynapseStateSnapshot(
+            synapseId = synapse.id,
+            weightNanoAmps = weight,
+            signedWeightNanoAmps = when (synapse.type) {
+                SynapseType.EXCITATORY -> weight
+                SynapseType.INHIBITORY -> -weight
+            },
+        )
+    }
+
+    /**
+     * Updates one synaptic weight without exposing the mutable buffer.
+     * Internal visibility reserves mutation for neural learning mechanisms.
+     */
+    internal fun updateSynapticWeight(synapseId: String, weightNanoAmps: Double) {
+        require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0) {
+            "Synaptic weight must be finite and non-negative; type defines its sign."
+        }
+        val synapseIndex = synapseIndicesById[synapseId]
+            ?: throw IllegalArgumentException("Unknown synapse '$synapseId'.")
+        synapticWeights[synapseIndex] = weightNanoAmps
+    }
 
     /** Returns whether this network contains the given neuron id. */
     fun containsNeuron(neuronId: String): Boolean = neurons.containsKey(neuronId)
@@ -98,9 +132,11 @@ class SpikingNeuralNetwork(
         val synapseIndex = synapsesByIndex.size
         ensureSynapseCapacity(synapseIndex + 1)
         synapseIds += synapse.id
+        synapseIndicesById[synapse.id] = synapseIndex
         synapsesByIndex += synapse
         neurons.getValue(synapse.sourceNeuronId).outgoingSynapseIndices += synapseIndex
         neurons.getValue(synapse.targetNeuronId).incomingSynapseIndices += synapseIndex
+        synapticWeights[synapseIndex] = synapse.weightNanoAmps
         synapticCurrents[synapseIndex] = 0.0
         synapticDecayFactors[synapseIndex] = exp(-deltaTimeMs / synapse.decayTimeConstantMs)
     }
@@ -265,8 +301,12 @@ class SpikingNeuralNetwork(
         val arrivals = pendingDeliveries.remove(tick).orEmpty()
         arrivals.forEach { delivery ->
             val synapseIndex = delivery.synapseIndex
-            synapticCurrents[synapseIndex] +=
-                synapsesByIndex[synapseIndex].signedWeightNanoAmps
+            val synapse = synapsesByIndex[synapseIndex]
+            val weight = synapticWeights[synapseIndex]
+            synapticCurrents[synapseIndex] += when (synapse.type) {
+                SynapseType.EXCITATORY -> weight
+                SynapseType.INHIBITORY -> -weight
+            }
         }
     }
 
@@ -307,6 +347,7 @@ class SpikingNeuralNetwork(
         if (requiredCapacity <= synapticCurrents.size) return
         var newCapacity = synapticCurrents.size.coerceAtLeast(1)
         while (newCapacity < requiredCapacity) newCapacity *= 2
+        synapticWeights = synapticWeights.copyOf(newCapacity)
         synapticCurrents = synapticCurrents.copyOf(newCapacity)
         synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
     }
