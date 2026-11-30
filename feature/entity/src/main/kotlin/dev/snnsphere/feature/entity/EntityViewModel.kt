@@ -5,6 +5,7 @@ import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.domain.MotorState
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +13,7 @@ import kotlinx.coroutines.launch
 
 data class EntityScreenState(
     val dashboard: SimulationDashboard = SimulationDashboard(),
+    val motorState: MotorState = MotorState(),
     val actionMessage: String? = null,
 )
 
@@ -25,6 +27,11 @@ class EntityViewModel(
         viewModelScope.launch {
             controller.dashboard.collect { dashboard ->
                 mutableState.value = mutableState.value.copy(dashboard = dashboard)
+            }
+        }
+        viewModelScope.launch {
+            controller.motorState.collect { motorState ->
+                mutableState.value = mutableState.value.copy(motorState = motorState)
             }
         }
     }
