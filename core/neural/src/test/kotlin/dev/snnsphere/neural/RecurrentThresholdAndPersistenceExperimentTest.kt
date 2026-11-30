@@ -73,7 +73,7 @@ class RecurrentThresholdAndPersistenceExperimentTest {
         assertExperimentMetricsAreValid(allWindows)
         assertEquals(driveLevelsHz.size * 2 * DRIVE_WINDOW_COUNT, allWindows.size)
 
-        val reportPath = writeReport(allWindows)
+        val reportPath = writeReport(allWindows, DRIVE_REPORT_FILE_NAME)
         println("SNN_THRESHOLD_EXPERIMENT_REPORT=" + reportPath.toAbsolutePath())
         results.forEach { result ->
             val rows = result.windows
@@ -128,7 +128,7 @@ class RecurrentThresholdAndPersistenceExperimentTest {
             "Without recurrent synapses or spontaneous drive, activity must end after the one-step pulse.",
         )
 
-        val reportPath = writeReport(allWindows)
+        val reportPath = writeReport(allWindows, PULSE_REPORT_FILE_NAME)
         println("SNN_PERSISTENCE_EXPERIMENT_REPORT=" + reportPath.toAbsolutePath())
         listOf(recurrent, disconnected).forEach { result ->
             val rows = result.windows
@@ -266,7 +266,7 @@ class RecurrentThresholdAndPersistenceExperimentTest {
         )
     }
 
-    private fun writeReport(rows: List<WindowMetrics>): Path {
+    private fun writeReport(rows: List<WindowMetrics>, fileName: String): Path {
         val report = buildString {
             appendLine(
                 "experiment,scenario,spontaneous_drive_hz,connection_probability,window," +
@@ -290,7 +290,7 @@ class RecurrentThresholdAndPersistenceExperimentTest {
         }
         val outputDirectory = Path.of("build", "reports", "experiments")
         Files.createDirectories(outputDirectory)
-        return outputDirectory.resolve(REPORT_FILE_NAME).also { Files.writeString(it, report) }
+        return outputDirectory.resolve(fileName).also { Files.writeString(it, report) }
     }
 
     private fun driveLabel(rateHz: Double): String =
@@ -314,6 +314,7 @@ class RecurrentThresholdAndPersistenceExperimentTest {
         const val PULSE_WINDOW_STEPS = 250
         const val PULSE_WINDOW_COUNT = 12
         const val NEAR_CEILING_FRACTION = 0.90
-        const val REPORT_FILE_NAME = "recurrent-threshold-persistence.csv"
+        const val DRIVE_REPORT_FILE_NAME = "recurrent-drive-threshold-sweep.csv"
+        const val PULSE_REPORT_FILE_NAME = "recurrent-pulse-persistence.csv"
     }
 }
