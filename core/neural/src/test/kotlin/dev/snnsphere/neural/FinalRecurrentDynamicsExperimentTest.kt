@@ -185,6 +185,12 @@ class FinalRecurrentDynamicsExperimentTest {
         } else {
             0
         }
+        if (applyPulse) {
+            assertTrue(
+                pulseTargetSpikes == pulseTargets.size,
+                "The one-step pulse must activate every selected target (seed=$seed, variant=${variant.id}).",
+            )
+        }
         val spikesPerNeuron = IntArray(NEURON_COUNT)
         val ceilingHz = 1_000.0 /
             (reference.network.deltaTimeMs + NeuronParameters().refractoryPeriodMs)
