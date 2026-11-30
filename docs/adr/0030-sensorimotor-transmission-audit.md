@@ -48,3 +48,16 @@ O protocolo mede dependência da projeção, não aprendizagem, intenção ou po
 Esta é a rodada de auditoria delimitada: seis seeds, cinco condições, duas topologias pareadas e três relatórios compactos. Após execução e análise, a decisão seguinte deve ser tomada a partir dos resultados; não serão adicionadas varreduras de parâmetros sem uma hipótese nova e específica.
 
 Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de plasticidade do runtime é alterado nesta implementação. A única alteração de produção é a distribuição circular do recrutamento no encoder.
+
+
+## Histórico de implementação — 2026-11-30
+
+- `1f5b561a` — cursor circular independente por canal no encoder.
+- `577d0b14` — testes de distribuição em baixa e média intensidade.
+- `8a4a07fc` — publicação do teste de auditoria causal pareada.
+- `49ae8997` — resultados e interpretação da etapa multivariada em ADR-0029.
+- `a29d95d7` — criação deste ADR; `8c55a146` — índice de ADRs.
+- `facddc7f` e `43bcfd68` — estado de implementação e roadmap.
+- `c7d2c2e7` — atualização de ADR-0028 para documentar o cursor circular.
+
+O teste de auditoria ainda precisa ser executado no Fedora. Os commits registram publicação do código e documentação, não validação local.
