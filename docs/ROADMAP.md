@@ -158,3 +158,16 @@ O mantenedor confirmou no Fedora 44: teste focal `SpatialPerceptionEncoderTest`,
 No Moto G06, após instalar a APK, a Sphere retornou à posição central inicial, moveu-se novamente na diagonal inferior direita e permaneceu naquele canto durante aproximadamente dez minutos. A posição central após a atualização é esperada: o estado motor ainda é transitório e não é persistido entre recriações da sessão. O smoke test não apresentou falha visível reportada.
 
 **Conclusão limitada:** a integração inicia e executa no dispositivo, mas ainda não há evidência de que a entrada sensorial altere eficazmente a atividade neural ou produza afastamento das bordas. A repetição da direção inferior direita, já observada antes da percepção espacial, reforça a necessidade de instrumentar a cadeia de entrada sensorial, disparos sensoriais e saída motora. Não aumentar a corrente de 32 nA nem adicionar desvio externo antes de obter essas medições. O RTF não foi reportado nesta observação.
+
+
+
+## Instrumentação da cadeia sensório-motora espacial — implementação adicionada; validação pendente (2026-11-30)
+
+A investigação da permanência da Sphere no canto recebeu instrumentação sem introduzir política de navegação:
+- SpatialPerceptionEncoder oferece SpatialSensoryEncoding com recrutamento por cada um dos 12 canais; o caminho simples encode permanece para builds release.
+- NeuralMotorDecoder expõe contagens de disparos e taxas suavizadas das populações L/R/U/D.
+- Em builds DEBUG, NeuralSimulationService agrega por aproximadamente dez segundos: amostras de recrutamento por canal, estímulos aceitos pelo ator, quantidade de alvos neuronais, disparos das 96 células sensoriais, atividade/taxas motoras, posição, velocidade e tick.
+- Uma linha SPATIAL_DIAG é emitida no Logcat por janela. Rejeições de estímulo são registradas sem encerrar a coleta de frames.
+- A aceitação do estímulo pelo ator não é tratada como prova de aplicação da corrente; os spikes sensoriais são medidos separadamente.
+
+A corrente permanece em 32 nA; topologia, decoder e regras de aprendizagem não foram alterados. A instrumentação detalhada fica desativada em builds release. ADR-0020 registra a decisão. **Validação pendente:** testes focais, testes core, suíte completa, assembleDebug e coleta de linhas SPATIAL_DIAG no Moto G06. Correlação observada não deve ser interpretada isoladamente como causalidade.
