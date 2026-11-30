@@ -131,3 +131,9 @@ A funcionalidade é opt-in e não foi ligada ao runtime Android. Network200Facto
 6. **Persistência motora — planejado.** Garantir que padrões aprendidos relevantes sobrevivam ao encerramento e à recriação de sessões, distinguindo pesos consolidados de memória episódica e estado transitório.
 
 A implementação será incremental. O motor não escolhe trajetórias nem produz comandos autônomos. Enquanto a interface neural não for conectada na etapa 3, o runtime usa comando neutro e a Sphere permanece na posição inicial. A dinâmica física e o contrato de comando já estão implementados e podem ser testados isoladamente.
+
+### Etapa 3 — interface neural-motora (implementação adicionada; validação pendente)
+
+A atividade de disparos da SNN agora é decodificada em quatro populações motoras oponentes (esquerda, direita, cima e baixo). As taxas de disparo por população são normalizadas pelo tamanho do grupo e suavizadas no tempo de simulação; diferenças entre pares produzem comandos horizontais e verticais limitados a [-1, 1]. O scheduler publica, junto de cada frame de observação, todos os disparos ocorridos na janela — não apenas os do último tick. O serviço Android encaminha o comando decodificado ao SphereMotor, que continua responsável pela física e pelos limites do habitat.
+
+A conexão usa os 500 neurônios atuais distribuídos deterministicamente entre os quatro grupos. A atividade espontânea/recurrente pode gerar deslocamento exploratório, mas isso **não representa intenção, percepção espacial ou comportamento aprendido**. STDP, homeostase e modulação por recompensa continuam desativadas no runtime Android; a próxima etapa será fornecer percepção espacial à rede. Testes unitários do decoder foram adicionados. **Validação Fedora e Moto G06 pendente.**
