@@ -18,6 +18,7 @@ import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.NeuralMotorDecoder
+import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.neural.Network200Factory
@@ -164,7 +165,13 @@ class NeuralSimulationService : Service() {
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
         )
         private val network = networkBundle.network
-        private val motorDecoder = NeuralMotorDecoder(networkBundle.neuronPolarities.keys.toList())
+        private val neuronIds = networkBundle.neuronPolarities.keys.toList()
+        private val spatialPerceptionEncoder = SpatialPerceptionEncoder(neuronIds)
+        // Sensory cells are excluded from the direct motor readout. They can still
+        // influence motor populations through the network's recurrent synapses.
+        private val motorDecoder = NeuralMotorDecoder(
+            neuronIds.filterNot { it in spatialPerceptionEncoder.sensoryNeuronIds },
+        )
         private val scheduler = SimulationScheduler(
             network = network,
             scope = scope,
@@ -243,6 +250,20 @@ class NeuralSimulationService : Service() {
                             spikingNeuronIds = frame.spikesInWindow.map { it.neuronId },
                             elapsedSimulationSeconds = elapsedSeconds,
                         )
+
+                        // Feed the current body state back through dedicated sensory
+                        // populations. One sustained event spans the elapsed neural
+                        // window, avoiding a wall-clock-rate producer that could outrun
+                        // the slower simulation on the target device.
+                        val sensoryTargets = spatialPerceptionEncoder.encode(mutableMotorState.value)
+                        if (sensoryTargets.isNotEmpty()) {
+                            scheduler.scheduleStimulusForNextStep(
+                                id = "spatial-sense-${frame.snapshot.tick}",
+                                targetNeuronIds = sensoryTargets,
+                                currentNanoAmps = SPATIAL_SENSORY_CURRENT_NANO_AMPS,
+                                durationSteps = elapsedTicks.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                            )
+                        }
                         lastDecodedNeuralTick = frame.snapshot.tick
                     }
                 }
@@ -354,6 +375,7 @@ class NeuralSimulationService : Service() {
         private const val CHECKPOINT_INTERVAL_MS = 30_000L
         private const val MOTOR_FRAME_INTERVAL_MS = 33L
         private const val MOTOR_MAX_DELTA_SECONDS = 0.05
+        private const val SPATIAL_SENSORY_CURRENT_NANO_AMPS = 32.0
         private const val TAG = "SNN-SPHERE"
     }
 }
