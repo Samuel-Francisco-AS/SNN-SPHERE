@@ -316,6 +316,21 @@ private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
                 letterSpacing = 1.4.sp,
             )
             Spacer(Modifier.height(8.dp))
+            Text("PERFIL NEURAL", color = Color(0xFF71839A), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(diagnostics.dynamicsProfile, color = Color(0xFFEAF2FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("Taxa populacional: ${String.format(Locale.US, "%.2f", diagnostics.populationRateHz)} Hz/neuronio", color = Color(0xFF91A2B7), fontSize = 10.sp)
+            Text(
+                "Saturação: ${diagnostics.saturationStatus}  •  ${String.format(Locale.US, "%.1f", diagnostics.saturationFraction * 100.0)}% dos neurônios ≥ 450 Hz",
+                color = when (diagnostics.saturationStatus) {
+                    "SATURATED" -> Color(0xFFFF8794)
+                    "ELEVATED" -> Color(0xFFFFC979)
+                    "NOT_SATURATED" -> Color(0xFF69D6AE)
+                    else -> Color(0xFF91A2B7)
+                },
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.height(8.dp))
             Text(
                 "Tick ${diagnostics.tick}  •  posição (${String.format(Locale.US, "%.2f", diagnostics.positionX)}, ${String.format(Locale.US, "%.2f", diagnostics.positionY)})",
                 color = Color(0xFFEAF2FC),
@@ -333,6 +348,16 @@ private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 1.sp,
+            )
+            Text(
+                "Entrada: ${diagnostics.sensoryInputStatus}  •  resposta: ${diagnostics.sensoryResponseStatus}",
+                color = when {
+                    diagnostics.sensoryInputStatus == "NO_STIMULI" -> Color(0xFFFFC979)
+                    diagnostics.sensoryResponseStatus == "NO_SPIKES" -> Color(0xFFFFC979)
+                    else -> Color(0xFF69D6AE)
+                },
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
             )
             Text(
                 "Estímulos aceitos: ${diagnostics.acceptedStimuli}  •  alvos: ${diagnostics.acceptedNeuronSamples}  •  spikes sensoriais: ${diagnostics.sensorySpikes}",
