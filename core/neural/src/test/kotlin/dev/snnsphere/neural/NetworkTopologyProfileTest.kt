@@ -123,6 +123,30 @@ class NetworkTopologyProfileTest {
         }
     }
 
+
+    @Test
+    fun explicitTopologyRejectsUnequalMotorPopulationSizes() {
+        val assignments = buildList {
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.SENSORY, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.ASSOCIATIVE, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.MOTOR_LEFT, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.MOTOR_LEFT, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.MOTOR_RIGHT, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.MOTOR_UP, NeuronPolarity.EXCITATORY))
+            add(NetworkNeuronAssignment(NetworkNeuronPopulation.MOTOR_DOWN, NeuronPolarity.EXCITATORY))
+        }
+        val layout = NetworkPopulationLayout("unequal-motors", assignments)
+
+        assertFailsWith<IllegalArgumentException> {
+            Network200Factory.create(
+                seed = 18L,
+                neuronCount = layout.neuronCount,
+                populationLayout = layout,
+                topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1,
+            )
+        }
+    }
+
     private companion object {
         val MOTOR_POPULATIONS = setOf(
             NetworkNeuronPopulation.MOTOR_LEFT,
