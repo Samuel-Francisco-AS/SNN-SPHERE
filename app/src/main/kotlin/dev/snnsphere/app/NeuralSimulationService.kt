@@ -29,6 +29,7 @@ import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.NetworkDynamicsProfile
 import dev.snnsphere.neural.NetworkNeuronPopulation
 import dev.snnsphere.neural.NetworkPopulationLayout
+import dev.snnsphere.neural.NetworkTopologyProfile
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
 import androidx.core.content.ContextCompat
@@ -79,9 +80,9 @@ class NeuralSimulationService : Service() {
     private val learnedStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
             NetworkDynamicsProfile.BASELINE ->
-                "learned-network-state-baseline-sphere500-role-layout-v1.bin"
+                "learned-network-state-baseline-sphere500-sensorimotor-topology-v1.bin"
             NetworkDynamicsProfile.COMBINED_DAMPING ->
-                "learned-network-state-combined-damping-sphere500-role-layout-v1.bin"
+                "learned-network-state-combined-damping-sphere500-sensorimotor-topology-v1.bin"
         }
         LearnedStateFileStore(File(filesDir, fileName))
     }
@@ -186,6 +187,7 @@ class NeuralSimulationService : Service() {
             profile = selectedDynamicsProfile,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
             populationLayout = NetworkPopulationLayout.sphere500(),
+            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1,
         )
         private val network = networkBundle.network
         private val neuronIds = networkBundle.neuronIds
