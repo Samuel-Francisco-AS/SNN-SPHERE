@@ -186,3 +186,8 @@ Executar no Fedora:
 ```
 
 Mesmo com aprovação, manter 200 como padrão até medir CPU, heap/alocações, GC, fator de tempo real e temperatura no Moto G06 sob sessões sustentadas. A configuração de 500 é experimental e não deve ser ligada automaticamente à UI/runtime de produção nesta etapa.
+
+
+### Runtime Android selecionado para 500 neurônios — 2026-11-29
+
+Por solicitação do usuário, `NeuralSimulationService.AndroidSimulationController` passou a chamar `Network200Factory.create(..., neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT)`. O app passa a construir 500 neurônios nesta branch. A constante padrão da factory permanece 200, preservando o comportamento de outros consumidores e permitindo controle explícito. Esta é uma configuração de profiling experimental; não altera topologia, seed, passo temporal ou parâmetros de atividade. STDP/homeostase não foram habilitadas no runtime Android por esta alteração. **Validação local pendente:** executar testes, `assembleDebug` e confirmar no Moto G06 que o dashboard informa 500 neurônios antes de iniciar as medições.
