@@ -1,6 +1,6 @@
 # ADR-0023 — Investigação final de estabilização da dinâmica recorrente
 
-- Estado: Aceito — implementação adicionada; validação do mantenedor pendente
+- Estado: Aceito — experimento implementado, executado e analisado
 - Data: 2026-11-30
 - Decisores: mantenedores do SNN-SPHERE
 
@@ -49,6 +49,10 @@ A bateria não presume que alguma variante seja estável. Ela mede como cada alt
 - Não altera parâmetros do runtime Android, corrente sensorial de 32 nA, decoder, política motora ou regras de aprendizagem.
 - Nenhuma variante deve ser promovida ao runtime sem analisar o CSV e validar testes/build.
 
-## Validação
+## Validação e resultado
 
-Pendente de execução focal no Fedora 44, inspeção do CSV único, testes core, suíte completa e `assembleDebug`. Após esta bateria, a intenção é encerrar a rodada de investigação e selecionar soluções de estabilização com base nos dados, em vez de ampliar indefinidamente a fase experimental.
+O mantenedor executou no Fedora 44 o teste focal, os testes `:core:domain:test :core:neural:test`, a suíte completa (`123 actionable tasks`) e `assembleDebug`; todos reportaram `BUILD SUCCESSFUL`. O CSV único contém 324 registros, dois seeds balanceados e nenhuma célula ausente. Os 87 ou 100 alvos de cada protocolo de pulso foram ativados conforme a fração excitatória de cada variante.
+
+A baseline sustenta aproximadamente 332.5 Hz após o pulso, com 100% da população ativa e 99.3% próxima do teto refratário. As alterações isoladas reduzem a saturação, mas nenhuma a elimina. A combinação de amortecimento (fração E 0.7, conectividade E/I 0.06/0.12, pesos E/I 1.0/2.0 nA, decaimento 3 ms e atraso 2 passos) apresenta aproximadamente 0.70 Hz na primeira janela pós-pulso e silêncio nas janelas seguintes, em ambas as seeds. É a única variante testada que impede a propagação autossustentada; também reduz as taxas nos protocolos de drive para 0.396 Hz (0.5 Hz de drive) e 0.813 Hz (1.25 Hz de drive).
+
+O relatório detalhado, com médias por variante, evolução temporal, interpretação e limitações, está em [experimento final](../experiments/2026-11-30-final-recurrent-dynamics.md). O resultado seleciona a combinação como candidata para implementação controlada, não como configuração universal ou automaticamente aprovada para o runtime. A rodada ampla de experimentação está encerrada; a próxima fase é implementar e validar a solução candidata, verificando tanto ausência de saturação quanto responsividade útil. Nenhuma configuração do runtime Android foi alterada nesta bateria.
