@@ -63,3 +63,4 @@ Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de 
 O teste de auditoria ainda precisa ser executado no Fedora. Os commits registram publicação do código e documentação, não validação local.
 
 - `bbc5d772` — correção de compilação após a primeira execução local: `IntRange` não expõe `.size`; os denominadores das taxas populacionais agora usam `count()`. O teste focado precisa ser repetido antes de considerar a auditoria validada.
+- `7ffb38fc` — correção complementar: a primeira substituição havia corrigido o cálculo do resumo, mas deixado a segunda ocorrência de `.size` no cálculo dos contrastes direcionais. Todas as referências a `indices.size` foram removidas e substituídas por `indices.count()`. A compilação e o teste focado permanecem pendentes de nova execução local.
