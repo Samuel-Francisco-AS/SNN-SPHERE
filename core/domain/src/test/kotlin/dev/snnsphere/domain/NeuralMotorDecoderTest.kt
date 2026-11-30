@@ -25,7 +25,8 @@ class NeuralMotorDecoderTest {
         val active = decoder.update(List(100) { "neuron-1" }, 0.1)
         val resting = decoder.update(emptyList(), 0.5)
         assertTrue(active.horizontal in -1.0..1.0)
-        assertTrue(resting.horizontal < active.horizontal)
+        assertTrue(active.horizontal < 0.95, "A finite firing rate must not immediately saturate the actuator.")
+        assertTrue(resting.horizontal < active.horizontal * 0.75, "Motor output must visibly decay after spiking stops.")
         assertTrue(resting.horizontal >= 0.0)
     }
 
