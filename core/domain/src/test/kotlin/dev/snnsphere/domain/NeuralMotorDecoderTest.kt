@@ -32,7 +32,7 @@ class NeuralMotorDecoderTest {
 
     @Test
     fun exposesSpikeCountsAndSmoothedRatesForEachMotorPopulation() {
-        val decoder = NeuralMotorDecoder(ids)
+        val decoder = NeuralMotorDecoder(ids, NeuralMotorDecoderConfig(collectPopulationActivity = true))
         decoder.update(
             spikingNeuronIds = listOf("neuron-0", "neuron-1", "neuron-2", "neuron-3"),
             elapsedSimulationSeconds = 0.5,
