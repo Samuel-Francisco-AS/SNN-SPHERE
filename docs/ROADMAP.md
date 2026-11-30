@@ -57,3 +57,14 @@ A sobrecarga `Network200Factory.create(seed, profile, ...)` permite selecionar o
 A persistência também é separada por perfil: `BASELINE` continua usando `learned-network-state.bin`, preservando os pesos já existentes; `COMBINED_DAMPING` usa `learned-network-state-combined-damping.bin` e começa sem importar pesos de uma topologia diferente. Isso evita falha de fingerprint ou mistura acidental de aprendizado entre perfis.
 
 **Validação no dispositivo pendente:** instalar o novo APK, confirmar no Logcat a linha `Selected network dynamics profile: COMBINED_DAMPING`, e observar atividade neural, RTF, movimento e resposta aos estímulos espaciais. STDP, homeostase, recompensa, corrente sensorial (32 nA), decoder e política motora não foram alterados. ADR-0024 registra a decisão.
+
+
+## Experimento pareado de causalidade sensório-motora — protocolo implementado (2026-11-30)
+
+Adicionado `SensorimotorCausalityExperimentTest` em `:core:neural`. O protocolo compara 30 seeds pareadas e quatro condições no perfil `COMBINED_DAMPING`: controle sem estímulo, pulso em `POSITION_RIGHT`, pulso em `POSITION_LEFT` e ativação sensorial não direcional. Usa 500 neurônios, drive espontâneo de 2 Hz (igual ao default atual do serviço), pulso de 32 nA por um passo, 250 passos de aquecimento e janelas pré/pós de 250 passos.
+
+O teste mede taxa motora total, balanços RIGHT-LEFT e DOWN-UP, disparos sensoriais e taxa global. Calcula contrastes pareados por seed e intervalos de confiança aproximados de 95%. O teste não exige que a hipótese direcional seja confirmada: resultado nulo ou inespecífico também informa a próxima decisão.
+
+CSV único: `core/neural/build/reports/experiments/sensorimotor-causality.csv`. Protocolo e limites em [relatório de causalidade sensório-motora](experiments/2026-11-30-sensorimotor-causality.md) e ADR-0025.
+
+**Estado:** implementação publicada na branch; execução do teste focal, suíte completa, build Android e inspeção dos resultados pendentes de validação local. Nenhum parâmetro do runtime, decoder, encoder ou mecanismo de plasticidade foi alterado.
