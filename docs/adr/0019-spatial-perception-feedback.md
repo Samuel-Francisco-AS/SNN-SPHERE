@@ -52,3 +52,10 @@ Após instalar a APK, a Sphere apareceu na posição central inicial — comport
 A observação confirma que o app inicia e mantém a execução com a camada de percepção espacial integrada, sem falha visível reportada. **Não comprova que os sinais sensoriais estejam alterando a atividade neural ou causando uma resposta de afastamento das bordas.** O padrão direcional anterior persistiu; não foi observada reação corretiva ao limite. A topologia recorrente aleatória não garante que as populações sensoriais tenham influência eficaz ou direcional sobre as populações motoras. Portanto, a etapa está validada em testes/build e smoke test no dispositivo, mas a eficácia comportamental da percepção espacial permanece não demonstrada.
 
 O resultado indica que a próxima investigação deve instrumentar a cadeia sensorial: quantidade de neurônios recrutados por canal, estímulos efetivamente agendados, disparos das populações sensoriais e atividade das populações motoras. Não aumentar a corrente sensorial nem introduzir uma regra externa de desvio antes dessa observabilidade. O RTF desta observação não foi reportado nesta sessão; não inferir melhora ou regressão de desempenho.
+
+
+## Atualização — alocação sensorial determinística (2026-11-30)
+
+ADR-0026 fixa o layout do runtime Sphere 500. As 96 células sensoriais são excitatórias e ocupam os IDs estáveis `neuron-000` a `neuron-095`, em doze blocos de oito na ordem de `SpatialSensoryChannel`. O serviço passa a fornecer ao encoder a lista estável e ordenada retornada pela fábrica, em vez da ordem embaralhada de `neuronPolarities.keys`.
+
+A regra de recrutamento por prefixo e a quantização de oito níveis permanecem nesta etapa; portanto, a perda de movimentos muito lentos identificada na análise não foi corrigida aqui e permanece na etapa 3. As sinapses ainda seguem a topologia global aleatória; as novas atribuições não asseguram transmissão funcional seletiva.
