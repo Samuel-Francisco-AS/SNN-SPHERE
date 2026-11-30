@@ -1,7 +1,7 @@
 # Estado da implementação
 
-**Atualizado:** 2026-11-29  
-**Branch:** feat/neural-core-foundation  
+**Atualizado:** 2026-11-30  
+**Branch:** feat/neural-plasticity-learning  
 **Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
 
 ## Entregue nesta branch
@@ -394,3 +394,20 @@ Testes unitários adicionados em `SphereMotorTest` para aceleração/coasting, n
 #### Calibração do decoder após primeira execução no Fedora
 
 A primeira bateria revelou saturação da saída com o ganho inicial 1.5: mesmo após cessarem os disparos, a taxa suavizada permanecia alta o bastante para manter tanh próxima de 1. O ganho padrão foi reduzido para 0.01 e o teste passou a exigir que a saída não sature imediatamente e caia de forma observável após uma janela sem disparos. Correção enviada; reexecução dos testes pelo mantenedor ainda pendente.
+
+
+## Atualização — validação neural-motora e percepção espacial (2026-11-30)
+
+A interface neural-motora está funcionalmente validada no Moto G06: o mantenedor confirmou os testes/build corrigidos e observou a Sphere mover-se lentamente na diagonal inferior direita, permanecendo depois parada durante a observação. RTF observado: 0,08×–0,11×. A causa do repouso e a diversidade comportamental continuam desconhecidas; não há evidência de navegação ou aprendizagem motora. Ver ADR-0018.
+
+Foi adicionada a primeira implementação de percepção espacial:
+- `SpatialPerceptionEncoder` em `:core:domain`, puro Kotlin;
+- 12 canais sensoriais com oito neurônios cada (96 células): posição, velocidade e proximidade das quatro bordas;
+- codificação populacional graduada por recrutamento de neurônios;
+- serviço Android injeta um estímulo sensorial por frame, com duração proporcional aos passos neurais transcorridos;
+- neurônios sensoriais são excluídos do readout motor direto, mas continuam integrados à topologia recorrente;
+- a saída motora permanece decodificada a partir dos neurônios restantes.
+
+A implementação usa 32 nA por célula recrutada como valor inicial experimental. Não há objetivo de navegação, política artificial ou recompensa. ADR-0019 registra a decisão.
+
+**Validação da percepção espacial pendente:** testes focais, testes core, suíte Gradle, `assembleDebug` e observação funcional no Moto G06. Nenhum resultado de build/teste da nova etapa deve ser presumido até confirmação do mantenedor.
