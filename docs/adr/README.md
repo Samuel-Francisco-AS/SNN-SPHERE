@@ -16,6 +16,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0009](0009-continuous-scheduler-and-observability.md) | Scheduler contínuo e observabilidade do runtime | Aceito |
 | [0010](0010-android-application-integration.md) | Fronteiras de domínio e integração Android/Compose | Aceito |
 | [0012](0012-emergent-entity-and-shared-neural-identity.md) | Identidade neural central por Sphere e personalidade emergente por experiência | Aceito como direção; mecanismos sujeitos a experimentação |
+| [0013](0013-mutable-synaptic-state-and-learning-roadmap.md) | Estado sináptico mutável encapsulado no motor e trilha incremental de aprendizagem | Aceito |
 
 ## Modelo
 
