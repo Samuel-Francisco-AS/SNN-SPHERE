@@ -1,7 +1,6 @@
 package dev.snnsphere.neural
 
 import dev.snnsphere.domain.MotorState
-import dev.snnsphere.domain.SpatialPerceptionChannel
 import dev.snnsphere.domain.SpatialPerceptionEncoder
 import java.nio.file.Files
 import java.nio.file.Path
