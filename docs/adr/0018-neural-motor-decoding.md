@@ -36,3 +36,8 @@ O motor 2D da Sphere já aceita comandos contínuos independentes da rede neural
 ## Validação
 
 Pendente: NeuralMotorDecoderTest, testes core, suíte Gradle completa, assembleDebug e observação no Moto G06.
+
+
+## Nota de calibração após teste inicial
+
+A primeira execução do teste revelou saturação da função de saída com o ganho inicial de 1.5. O ganho padrão foi ajustado para 0.01, e a cobertura exige agora que uma taxa finita não sature imediatamente o comando e que a saída caia de forma visível quando os disparos cessam. A validação da correção permanece pendente.
