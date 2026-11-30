@@ -434,7 +434,7 @@ O resultado indica que a próxima investigação deve instrumentar a cadeia sens
 Foi adicionada uma camada de diagnóstico de baixo volume para investigar a repetição do movimento inferior direito:
 - O encoder agora expõe o total recrutado e a contagem por canal sensorial, preservando encode() para o caminho normal.
 - O decoder expõe contagens de spikes e taxas suavizadas por população motora (esquerda, direita, cima e baixo).
-- Somente em builds DEBUG, o serviço agrega dados em janelas de aproximadamente dez segundos e emite uma linha Logcat SPATIAL_DIAG com recrutamento por canal, estímulos aceitos pelo ator, alvos neuronais, spikes sensoriais, spikes/taxas motoras, posição, velocidade e tick.
+- Somente em builds DEBUG, o serviço agrega dados em janelas de aproximadamente dez segundos e publica um painel no app e uma linha Logcat SPATIAL_DIAG com recrutamento por canal, estímulos aceitos pelo ator, alvos neuronais, spikes sensoriais, spikes/taxas motoras, posição, velocidade e tick.
 - Rejeições de estímulos são registradas; o coletor de frames continua ativo.
 - A instrumentação detalhada não é executada em builds release. Nenhuma política de desvio, alteração de corrente (32 nA), topologia ou regra de aprendizagem foi adicionada.
 
