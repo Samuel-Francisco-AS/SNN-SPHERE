@@ -69,6 +69,8 @@ class SensorimotorStructuralAuditTest {
 
         val report = writeReport(rows)
         val summary = summarize(rows)
+        assertEquals(SENSORY_CHANNELS.size * MOTOR_POPULATIONS.size, summary.size)
+        assertTrue(summary.all { it.seedCount == SEEDS.size })
         val summaryReport = writeSummaryReport(summary)
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT=${report.toAbsolutePath()}")
         println("SNN_SENSORIMOTOR_STRUCTURAL_AUDIT_SUMMARY=${summaryReport.toAbsolutePath()}")
