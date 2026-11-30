@@ -37,3 +37,17 @@ A única variante estável após o pulso nos dois seeds foi a combinação de am
 O relatório completo está em [experimento final de dinâmica recorrente](experiments/2026-11-30-final-recurrent-dynamics.md), e ADR-0023 foi atualizado com a decisão e os limites. **A rodada ampla de investigação está encerrada.** Próxima etapa: implementar a combinação como candidata controlada e reversível, mantendo baseline para comparação; não ativar automaticamente no runtime Android. A aceitação precisa combinar ausência de saturação autossustentada com atividade e resposta útil aos estímulos.
 
 Nenhum parâmetro do runtime Android, corrente sensorial, decoder, política motora ou ativação de plasticidade foi alterado nesta bateria.
+
+
+## Perfis de dinâmica recorrente — implementação adicionada; validação pendente
+
+Adicionado `NetworkDynamicsProfile` em `:core:neural`, com dois perfis explícitos:
+
+- `BASELINE` preserva os parâmetros históricos da fábrica e continua sendo o padrão das chamadas existentes.
+- `COMBINED_DAMPING` aplica fração E 0.7, conectividade E/I 0.06/0.12, pesos E/I 1.0/2.0 nA, decaimento 3 ms e atraso de dois passos.
+
+A sobrecarga `Network200Factory.create(seed, profile, ...)` permite selecionar o perfil sem perder a API de baixo nível para experimentos com parâmetros individuais. Foi adicionado `NetworkDynamicsProfileTest` para comparar os perfis em duas seeds, verificar equivalência dos parâmetros e medir persistência pós-pulso e resposta a drive de 0.5/1.25 Hz.
+
+**Critérios de aceitação:** baseline reproduz saturação persistente no protocolo de pulso; o perfil combinado extingue a atividade após a janela inicial; e mantém atividade mensurável nos dois níveis de drive sem aproximação do teto refratário.
+
+**Limite deliberado:** o perfil combinado ainda não foi ativado no `NeuralSimulationService` nem no runtime Android. STDP, homeostase, recompensa, corrente sensorial, decoder e política motora não foram alterados. ADR-0024 registra a decisão. Validação Fedora, suíte completa, `assembleDebug` e revisão permanecem pendentes.
