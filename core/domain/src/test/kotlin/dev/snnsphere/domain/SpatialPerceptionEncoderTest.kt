@@ -50,6 +50,18 @@ class SpatialPerceptionEncoderTest {
     }
 
     @Test
+    fun detailedEncodingReportsRecruitmentForEverySensoryChannel() {
+        val encoder = SpatialPerceptionEncoder(ids)
+        val result = encoder.encodeDetailed(MotorState(positionX = 0.25, velocityX = 0.21))
+
+        assertEquals(12, result.recruitedPerChannel.size)
+        assertEquals(4, result.recruitedPerChannel.getValue(SpatialSensoryChannel.POSITION_LEFT))
+        assertEquals(4, result.recruitedPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT))
+        assertEquals(result.recruitedNeuronIds.size, result.totalRecruited)
+        assertEquals(result.recruitedNeuronIds, encoder.encode(MotorState(positionX = 0.25, velocityX = 0.21)))
+    }
+
+    @Test
     fun invalidConfigurationIsRejected() {
         kotlin.test.assertFailsWith<IllegalArgumentException> {
             SpatialPerceptionConfig(neuronsPerChannel = 0)
