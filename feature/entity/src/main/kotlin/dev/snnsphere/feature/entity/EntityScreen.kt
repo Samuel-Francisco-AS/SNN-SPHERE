@@ -69,7 +69,7 @@ fun EntityScreen(
                     letterSpacing = 2.6.sp,
                 )
                 Text(
-                    "ENTIDADE NEURAL / FACE NEON",
+                    "ENTIDADE NEURAL / HABITAT",
                     color = Color(0xFF66778C),
                     fontSize = 9.sp,
                     letterSpacing = 1.7.sp,
@@ -94,7 +94,7 @@ fun EntityScreen(
         )
         Spacer(Modifier.height(8.dp))
 
-        SphereFace(
+        SphereHabitat(
             activity = activity,
             isRunning = active,
             modifier = Modifier
@@ -111,7 +111,7 @@ fun EntityScreen(
         )
         Spacer(Modifier.height(5.dp))
         Text(
-            "OLHOS NEON  •  EXPRESSÃO DIGITAL",
+            "CORPO GEOMÉTRICO  •  FACE NEON",
             color = Color(0xFF5D9CCB),
             fontSize = 8.sp,
             letterSpacing = 1.5.sp,
