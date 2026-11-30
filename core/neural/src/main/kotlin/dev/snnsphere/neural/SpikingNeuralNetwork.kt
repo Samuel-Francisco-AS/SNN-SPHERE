@@ -18,6 +18,7 @@ class SpikingNeuralNetwork(
     private val spontaneousActivityGenerator: SpontaneousActivityGenerator? = null,
     private val stdpConfig: StdpConfig? = null,
     private val homeostasisConfig: HomeostasisConfig? = null,
+    private val rewardModulationConfig: RewardModulationConfig? = null,
 ) {
     private data class NeuronNode(
         val neuron: LifNeuron,
@@ -58,12 +59,16 @@ class SpikingNeuralNetwork(
     private val synapsesByIndex = mutableListOf<Synapse>()
     private var synapticWeights = DoubleArray(16)
     private var presynapticTraces = DoubleArray(16)
+    private var rewardPresynapticTraces = DoubleArray(16)
+    private var rewardPostsynapticTraces = DoubleArray(16)
+    private var eligibilityTraces = DoubleArray(16)
     private var synapseTargetNeuronIndices = IntArray(16)
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
     private var stdpPreArrivalsThisTick = IntArray(16)
     private var stdpPreArrivalCount = 0
+    private val rewardPreArrivalsThisTick = mutableListOf<Int>()
     private val scheduledStimuli = sortedMapOf<Long, MutableList<IndexedStimulus>>()
     private val activeStimuli = mutableListOf<IndexedStimulus>()
     private val stimulusIds = mutableSetOf<String>()
@@ -71,11 +76,14 @@ class SpikingNeuralNetwork(
     var tick: Long = 0L
         private set
 
-    private val minimumAllowedWeightNanoAmps =
-        homeostasisConfig?.minimumWeightNanoAmps ?: 0.0
+    private val minimumAllowedWeightNanoAmps = maxOf(
+        homeostasisConfig?.minimumWeightNanoAmps ?: 0.0,
+        rewardModulationConfig?.minimumWeightNanoAmps ?: 0.0,
+    )
     private val maximumAllowedWeightNanoAmps = minOf(
         stdpConfig?.maximumWeightNanoAmps ?: Double.MAX_VALUE,
         homeostasisConfig?.maximumWeightNanoAmps ?: Double.MAX_VALUE,
+        rewardModulationConfig?.maximumWeightNanoAmps ?: Double.MAX_VALUE,
     )
 
     init {
@@ -89,6 +97,40 @@ class SpikingNeuralNetwork(
 
     val neuronCount: Int get() = neuronNodes.size
     val synapseCount: Int get() = synapsesByIndex.size
+
+    /** Immutable eligibility inspection; reward signals never enter neural current buffers. */
+    fun eligibilityState(synapseId: String): EligibilityTraceSnapshot {
+        val index = synapseIndicesById[synapseId]
+            ?: throw IllegalArgumentException("Unknown synapse '$synapseId'.")
+        return EligibilityTraceSnapshot(synapseId, eligibilityTraces[index])
+    }
+
+    /** Applies an evaluative signal to accumulated synaptic eligibility. */
+    fun applyReward(signal: RewardSignal): RewardApplicationResult {
+        val config = rewardModulationConfig
+            ?: throw IllegalStateException("Reward modulation is not enabled for this network.")
+        var modified = 0
+        var totalDelta = 0.0
+        for (index in synapsesByIndex.indices) {
+            val synapse = synapsesByIndex[index]
+            val eligibility = eligibilityTraces[index]
+            if (synapse.type != SynapseType.EXCITATORY || eligibility == 0.0 || signal.value == 0.0) continue
+            val requestedDelta = (config.learningRateNanoAmps * signal.value * eligibility)
+                .coerceIn(-config.maximumWeightChangePerRewardNanoAmps, config.maximumWeightChangePerRewardNanoAmps)
+            val previous = synapticWeights[index]
+            val updated = (previous + requestedDelta).coerceIn(
+                minimumAllowedWeightNanoAmps,
+                minOf(maximumAllowedWeightNanoAmps, config.maximumWeightNanoAmps),
+            )
+            val actualDelta = updated - previous
+            if (actualDelta != 0.0) {
+                synapticWeights[index] = updated
+                modified++
+                totalDelta += actualDelta
+            }
+        }
+        return RewardApplicationResult(signal.value, modified, totalDelta)
+    }
 
     /**
      * Returns an immutable view of the current magnitude of a synaptic weight.
@@ -244,6 +286,7 @@ class SpikingNeuralNetwork(
         }
 
         stdpPreArrivalCount = 0
+        rewardPreArrivalsThisTick.clear()
         var phaseStartedAt = if (profile != null) System.nanoTime() else 0L
         deliverArrivalsForCurrentTick()
         activateStimuliForCurrentTick()
@@ -263,6 +306,7 @@ class SpikingNeuralNetwork(
         }
         aggregateStimulusCurrents()
         decayStdpTraces()
+        decayRewardTraces()
         if (profile != null) {
             profile.stimulusAggregationNanos += System.nanoTime() - phaseStartedAt
             phaseStartedAt = System.nanoTime()
@@ -310,6 +354,7 @@ class SpikingNeuralNetwork(
 
         val emittedSpikes = spikes ?: emptyList()
         applyStdp(emittedSpikes)
+        applyEligibilityEvents(emittedSpikes)
         updateHomeostasis(emittedSpikes)
         if (profile != null) {
             profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
@@ -336,10 +381,14 @@ class SpikingNeuralNetwork(
         spontaneousCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
+        rewardPresynapticTraces.fill(0.0, 0, synapsesByIndex.size)
+        rewardPostsynapticTraces.fill(0.0, 0, neuronNodes.size)
+        eligibilityTraces.fill(0.0, 0, synapsesByIndex.size)
         postsynapticTraces.fill(0.0, 0, neuronNodes.size)
         firingRateTracesHz.fill(0.0, 0, neuronNodes.size)
         homeostasisStepsSinceUpdate = 0L
         stdpPreArrivalCount = 0
+        rewardPreArrivalsThisTick.clear()
         pendingDeliveries.clear()
         scheduledStimuli.clear()
         activeStimuli.clear()
@@ -357,8 +406,9 @@ class SpikingNeuralNetwork(
                 SynapseType.EXCITATORY -> weight
                 SynapseType.INHIBITORY -> -weight
             }
-            if (stdpConfig != null && synapse.type == SynapseType.EXCITATORY) {
-                recordStdpPreArrival(synapseIndex)
+            if (synapse.type == SynapseType.EXCITATORY) {
+                if (stdpConfig != null) recordStdpPreArrival(synapseIndex)
+                if (rewardModulationConfig != null) rewardPreArrivalsThisTick.add(synapseIndex)
             }
         }
     }
@@ -392,6 +442,47 @@ class SpikingNeuralNetwork(
             )
         }
         stdpPreArrivalsThisTick[stdpPreArrivalCount++] = synapseIndex
+    }
+
+    private fun decayRewardTraces() {
+        val config = rewardModulationConfig ?: return
+        val decay = exp(-deltaTimeMs / config.eligibilityTimeConstantMs)
+        for (index in synapsesByIndex.indices) {
+            rewardPresynapticTraces[index] *= decay
+            eligibilityTraces[index] *= decay
+        }
+        for (index in neuronNodes.indices) rewardPostsynapticTraces[index] *= decay
+    }
+
+    /** Pair-based eligibility is accumulated independently from STDP weight updates. */
+    private fun applyEligibilityEvents(spikes: List<SpikeEvent>) {
+        val config = rewardModulationConfig ?: return
+        for (synapseIndex in rewardPreArrivalsThisTick) {
+            val targetIndex = synapseTargetNeuronIndices[synapseIndex]
+            eligibilityTraces[synapseIndex] = (
+                eligibilityTraces[synapseIndex] - rewardPostsynapticTraces[targetIndex]
+            ).coerceIn(-config.maximumEligibility, config.maximumEligibility)
+        }
+        for (spike in spikes) {
+            val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
+            val node = neuronNodes[neuronIndex]
+            for (position in node.incomingSynapseIndices.indices) {
+                val synapseIndex = node.incomingSynapseIndices[position]
+                if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                eligibilityTraces[synapseIndex] = (
+                    eligibilityTraces[synapseIndex] + rewardPresynapticTraces[synapseIndex]
+                ).coerceIn(-config.maximumEligibility, config.maximumEligibility)
+            }
+        }
+        for (synapseIndex in rewardPreArrivalsThisTick) {
+            rewardPresynapticTraces[synapseIndex] =
+                (rewardPresynapticTraces[synapseIndex] + 1.0).coerceAtMost(config.maximumEligibility)
+        }
+        for (spike in spikes) {
+            val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
+            rewardPostsynapticTraces[neuronIndex] =
+                (rewardPostsynapticTraces[neuronIndex] + 1.0).coerceAtMost(config.maximumEligibility)
+        }
     }
 
     private fun decayStdpTraces() {
@@ -511,6 +602,7 @@ class SpikingNeuralNetwork(
         spontaneousCurrentBuffer = spontaneousCurrentBuffer.copyOf(newCapacity)
         scheduledCurrentBuffer = scheduledCurrentBuffer.copyOf(newCapacity)
         postsynapticTraces = postsynapticTraces.copyOf(newCapacity)
+        rewardPostsynapticTraces = rewardPostsynapticTraces.copyOf(newCapacity)
         firingRateTracesHz = firingRateTracesHz.copyOf(newCapacity)
     }
 
@@ -521,6 +613,8 @@ class SpikingNeuralNetwork(
         while (newCapacity < requiredCapacity) newCapacity *= 2
         synapticWeights = synapticWeights.copyOf(newCapacity)
         presynapticTraces = presynapticTraces.copyOf(newCapacity)
+        rewardPresynapticTraces = rewardPresynapticTraces.copyOf(newCapacity)
+        eligibilityTraces = eligibilityTraces.copyOf(newCapacity)
         synapseTargetNeuronIndices = synapseTargetNeuronIndices.copyOf(newCapacity)
         synapticCurrents = synapticCurrents.copyOf(newCapacity)
         synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
