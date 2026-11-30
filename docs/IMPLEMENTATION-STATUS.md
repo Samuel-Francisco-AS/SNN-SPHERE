@@ -336,4 +336,10 @@ RewardModulationTest cobre reforço, punição, neutralidade, decaimento, reset,
 
 Foi adicionado ao `:core:neural` o contrato `LearnedNetworkState`, com versão de formato, pesos efetivos identificados por ID, fingerprint estrutural da topologia e checksum SHA-256. `SpikingNeuralNetwork.exportLearnedState()` cria o snapshot; `restoreLearnedState()` valida versão, topologia, integridade, cobertura/unicidade de IDs, valores finitos e limites configurados antes de aplicar os pesos. Entradas inválidas não devem causar restauração parcial.
 
-O snapshot contém apenas aprendizado consolidado (pesos efetivos). Estado transitório, correntes, potenciais, filas, relógio, rastros STDP/homeostase e elegibilidade de recompensa ficam de fora. O motor continua sem I/O. **Validação Gradle/Fedora desta nova etapa pendente.** Ainda não existe armazenamento físico nem recuperação automática após morte do processo; isso será implementado na camada de dados/Android depois da validação deste contrato. Ver ADR-0014.
+O snapshot contém apenas aprendizado consolidado (pesos efetivos). Estado transitório, correntes, potenciais, filas, relógio, rastros STDP/homeostase e elegibilidade de recompensa ficam de fora. O motor continua sem I/O.
+
+### Armazenamento Android — implementação adicionada; validação pendente
+
+`app/LearnedStateFileStore` serializa o snapshot em envelope binário com assinatura e versão próprias e usa `android.util.AtomicFile` no diretório privado do app. O controller carrega e restaura antes de permitir iniciar/resumir ou estimular. O scheduler expõe comandos de exportação/restauração executados no próprio ator, evitando leitura concorrente dos buffers neurais. Checkpoints ocorrem a cada 30 segundos durante a execução e após pausa/encerramento explícito. Falhas de restauração bloqueiam o início e são exibidas no dashboard. Ver ADR-0015.
+
+A persistência cobre somente pesos consolidados: a sessão não é retomada e tick, estado dos neurônios, correntes, filas e rastros transitórios reiniciam. Encerramento abrupto pode perder alterações desde o último checkpoint. Compatibilidade estrutural futura exige migração explícita.
