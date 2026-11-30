@@ -14,12 +14,12 @@ A etapa ampla de investigação sensório-motora foi encerrada. A análise integ
 
 ### Etapa 1 — implementação e validação
 
-- [ ] Layout determinístico e versionado em `:core:neural`.
-- [ ] Fábrica retorna IDs agrupados por papel.
-- [ ] Decoder recebe quatro listas explícitas e ignora IDs externos.
-- [ ] Serviço Android obtém encoder/decoder pelo layout e não por ordem de mapa.
-- [ ] Persistência usa um arquivo novo por perfil + versão de layout; arquivos antigos permanecem preservados.
-- [ ] Testes focais, módulos, suíte global e `assembleDebug` executados pelo mantenedor.
+- [x] Layout determinístico e versionado em `:core:neural` (`NetworkPopulationLayout.sphere500`, ID `sphere-500-role-layout-v1`).
+- [x] Fábrica retorna IDs ordenados e agrupados por papel (`neuronIdsFor`).
+- [x] Decoder recebe quatro listas explícitas (`MotorNeuronPopulations`) e ignora IDs externos.
+- [x] Serviço Android obtém encoder/decoder pelo layout e não por ordem de mapa.
+- [x] Persistência usa um arquivo novo por perfil + versão de layout; arquivos antigos permanecem preservados.
+- [ ] Testes focais, módulos, suíte global e `assembleDebug` executados pelo mantenedor (código e testes publicados; execução ainda pendente).
 - [ ] Smoke test no Moto G06 após validação automatizada.
 
 ## Entregue nesta branch
@@ -491,3 +491,23 @@ O protocolo não presume resposta direcional positiva e não altera parâmetros 
 As evidências consolidadas não sustentam aumentar corrente, densidade de conexões ou ativar plasticidade para compensar a ausência de resposta direcional. A etapa 1 introduz layout de papel explícito e decoder tipado. O núcleo associativo é reservado semanticamente, mas suas projeções ainda não estão organizadas; não descrever a etapa 1 como transmissão funcional resolvida.
 
 Referências: ADR-0026, `docs/experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md` e `docs/ROADMAP.md`.
+
+
+### Etapa 1 — código publicado; validação local pendente (2026-11-30)
+
+Implementação adicionada na branch:
+- `NetworkPopulationLayout.sphere500()` atribui 96 células sensoriais E, 28 E por cada saída motora, e 292 associativas (142 E / 150 I).
+- `Network200Factory` aceita layout opcional, expõe IDs em ordem numérica estável e fornece IDs por papel; chamadas sem layout mantêm o comportamento legado.
+- `NeuralMotorDecoder` agora exige `MotorNeuronPopulations`; IDs não associados a uma saída são ignorados.
+- `NeuralSimulationService` constrói encoder e decoder pelo layout explícito.
+- O serviço usa arquivos de pesos separados por perfil e versão de layout. Arquivos antigos não são apagados nem importados.
+- Testes adicionados/atualizados em `NetworkPopulationLayoutTest` e `NeuralMotorDecoderTest`.
+
+Commits principais da etapa:
+- `7b01b290` — layout de populações.
+- `bc81bb02` — integração do layout na fábrica.
+- `39c6ffc1` — contrato explícito do decoder.
+- `bd4438bd` e `1f67b8da` — cobertura dos novos contratos.
+- `dcf2a731` — integração Android e persistência versionada.
+
+**Ainda não validado nesta sessão:** execução dos testes Kotlin/Gradle, suíte global, `assembleDebug` ou observação no Moto G06. A etapa 1 só será considerada validada após o mantenedor executar esses gates. A conectividade segue aleatória; o núcleo associativo funcional pertence à etapa 2.
