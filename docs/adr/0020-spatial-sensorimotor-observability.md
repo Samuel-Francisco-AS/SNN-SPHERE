@@ -43,6 +43,30 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
 - Instrumentação detalhada e painel são desativados em builds release. O caminho normal de codificação sensorial permanece.
 - O comportamento emergente não recebe regra artificial de navegação ou evasão.
 
-## Validação
+## Validação da instrumentação
 
-Validação automatizada pendente: testes focais do encoder/decoder, testes core, suíte Gradle e assembleDebug. Após instalar a build DEBUG no Moto G06, observar o painel no app e, se disponível, as linhas SPATIAL_DIAG no Logcat por alguns minutos em repouso no centro e durante aproximação/contato com bordas. Não concluir eficácia comportamental sem observar recrutamento, spikes sensoriais e variação motora em janelas comparáveis.
+O usuário instalou a build DEBUG no Moto G06 e forneceu nove amostras do painel, registradas integralmente em [experimento de saturação sensório-motora de 2026-11-30](../experiments/2026-11-30-spatial-sensorimotor-saturation.md).
+
+Principais evidências:
+- O recrutamento de posição direita/inferior e de borda direita/inferior cresce conforme a posição se aproxima de (0.80, 0.80), demonstrando resposta coerente do encoder à posição.
+- Estímulos espaciais aceitos aparecem a partir da terceira amostra. Isso confirma aceitação pelo ator, não aplicação causal nem resposta comportamental.
+- Na segunda amostra, antes de qualquer estímulo espacial aceito e com recrutamento espacial zero, já foram observados 30.086 spikes sensoriais.
+- As taxas suavizadas das quatro populações motoras chegam a aproximadamente 331–333 Hz e permanecem próximas desse patamar nas amostras finais.
+- A Sphere permanece no limite inferior direito com velocidade aproximadamente nula. A restrição mecânica do motor é uma explicação suficiente para a parada; não há evidência de evasão neural.
+- Os canais de velocidade não recrutaram células, provavelmente por resolução quantizada insuficiente para as velocidades pequenas observadas.
+
+A integração sensorial demonstrou recrutamento e aceitação de estímulos, mas **a eficácia causal da influência sensorial sobre a saída motora não foi demonstrada**. A atividade motora próxima do teto e a atividade sensorial basal elevada tornam plausível um regime de saturação, mas não identificam sua causa.
+
+## Próxima investigação
+
+Automatizar a próxima bateria no módulo Kotlin/JVM, sem depender de coleta manual no aparelho:
+- repetir condições determinísticas com seed e topologia fixas;
+- comparar rede recorrente com drive espontâneo atual, recorrência sem drive espontâneo e drive espontâneo reduzido;
+- medir taxa média e distribuição por neurônio, fração próxima do teto refratário, taxas excitatórias/inibitórias, atividade sensorial/motora e evolução temporal;
+- emitir relatório CSV/JSON diretamente do teste, com métricas calculadas a partir dos spikes e pesos efetivos.
+
+O dispositivo será usado como verificação complementar, não como fonte de dezenas de campos transcritos manualmente. Não alterar 32 nA, topologia ou política motora até a investigação controlada separar as fontes de saturação.
+
+## Limites
+
+O teto aproximado de 333.33 Hz decorre do passo de 1 ms e do período refratário de 2 ms (intervalo mínimo entre spikes de 3 ms). Taxas suavizadas do decoder podem diferir ligeiramente do limite nominal. Os dados de dispositivo são observacionais e não substituem um experimento controlado.
