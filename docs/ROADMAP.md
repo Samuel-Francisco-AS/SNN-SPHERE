@@ -67,22 +67,23 @@ Gate: migrações testadas, formatos versionados e motor desacoplado do banco.
 
 ## Futuro — entidade digital emergente
 
-A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION.md) e [ADR-0012](adr/0012-emergent-entity-and-shared-neural-identity.md). Não há implementação dessas capacidades ainda.
+A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION.md) e [ADR-0012](adr/0012-emergent-entity-and-shared-neural-identity.md). A implementação da aprendizagem está sendo conduzida em etapas pequenas, com contratos e critérios próprios no [ADR-0013](adr/0013-mutable-synaptic-state-and-learning-roadmap.md).
 
-Possíveis etapas, sujeitas a protótipos e ADRs específicos:
+### Trilha aprovada de plasticidade e aprendizagem
 
-1. Profiling e benchmark de referência antes de escalar; o usuário deseja explorar 1.000 neurônios, mas a observação de aproximadamente 0,18× em 200 neurônios no Moto G06 exige investigação.
-2. Plasticidade sináptica, incluindo STDP e mecanismos de homeostase.
-3. Aprendizado por recompensa, atribuição de crédito e consequências configuráveis por atividade.
-4. Memória individual e persistência entre sessões.
-5. Habitat com objetos, affordances, atividades simples e níveis de dificuldade.
-6. Estados afetivos computacionais, motivação e tendências comportamentais modificáveis.
-7. Dicas, demonstrações e aprendizado de quando solicitar ajuda.
-8. Generalização entre atividades com uma rede neural central por Sphere.
-9. Painel de eventos/verbalização fundamentado em registros reais.
-10. Autonomia longitudinal e continuidade do habitat, incluindo política explícita para períodos em que o processo não estiver ativo.
+1. **Estado sináptico mutável — em implementação nesta branch.** Separar configuração estrutural da sinapse e peso efetivo mantido pelo motor; publicar somente snapshots imutáveis.
+2. **STDP.** Implementar rastros temporais e atualização dependente da ordem dos disparos, com testes matemáticos e determinismo.
+3. **Homeostase e estabilidade.** Introduzir regulação da atividade e limites explícitos dos pesos; validar prevenção de saturação e silêncio.
+4. **Expansão para 500 neurônios.** Parametrizar a topologia, medir quantidade real de conexões e validar desempenho/memória antes de adotar a escala como padrão.
+5. **Aprendizagem modulada por recompensas.** Investigar rastros de elegibilidade, sinal modulador e atribuição de crédito.
+6. **Persistência do estado aprendido.** Definir formato versionado, restauração determinística e migração sem acoplar o motor ao banco.
+7. **Integração com domínio e atividades futuras.** Expor operações por contratos de domínio, mantendo uma identidade neural central por Sphere.
 
-Experimentos deverão isolar variáveis e comparar instâncias com condições iniciais equivalentes. STDP isoladamente não é suficiente para garantir aprendizagem de tarefas úteis.
+Cada etapa deve ter testes unitários, integração, documentação e gate de validação próprios. Não antecipar algoritmos ou escopo das etapas seguintes sem registrar decisão e evidência.
+
+A expansão para 500 neurônios é um objetivo de validação, não uma garantia de desempenho. A topologia dirigida com probabilidade de conexão 0,08 pode produzir aproximadamente 19.960 sinapses nessa escala; medir o resultado real e o custo sustentado no Moto G06. A meta de desempenho registrada em [PERFORMANCE.md](PERFORMANCE.md) permanece um gate separado.
+
+STDP isoladamente não é suficiente para garantir aprendizagem de tarefas úteis. Experimentos deverão isolar variáveis e comparar instâncias com condições iniciais equivalentes.
 
 ## Prioridade técnica
 
