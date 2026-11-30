@@ -600,9 +600,8 @@ class SpikingNeuralNetworkTest {
 
         network.reset()
         assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
-        network.step(mapOf("target" to 100.0))
         network.step(mapOf("source" to 100.0))
-        network.step() // The post trace was cleared by reset.
+        network.step() // A pre arrival after reset must not see the old post trace.
         assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
     }
 
