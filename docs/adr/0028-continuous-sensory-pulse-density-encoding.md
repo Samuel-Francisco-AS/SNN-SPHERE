@@ -17,10 +17,11 @@ Substituir a quantização truncada por **densidade temporal de pulsos (pulse-de
 
 1. Cada canal mantém um acumulador fracionário independente, inicializado em zero.
 2. A cada amostra, soma-se `intensidade × neuronsPerChannel` ao acumulador.
-3. A parte inteira determina quantas células do prefixo estável da população são recrutadas naquela amostra.
-4. A fração restante é carregada para a próxima amostra.
-5. `encodeDetailed` também expõe a intensidade normalizada original por canal, sem a quantizar.
-6. `reset()` limpa os acumuladores para iniciar uma nova sequência sensorial.
+3. A parte inteira determina quantas células da população são recrutadas naquela amostra, começando em um cursor circular independente do canal.
+4. O cursor avança pelo número de células recrutadas, com wrap-around; assim, pulsos esparsos não ficam concentrados no primeiro neurônio e intensidades maiores percorrem progressivamente toda a população.
+5. A fração restante é carregada para a próxima amostra.
+6. `encodeDetailed` também expõe a intensidade normalizada original por canal, sem a quantizar.
+7. `reset()` limpa acumuladores e cursores para iniciar uma nova sequência sensorial.
 
 O serviço continua agendando os mesmos estímulos de 32 nA e duração correspondente aos ticks observados. A codificação muda a densidade temporal com que as células são recrutadas, não a amplitude da corrente nem o mapeamento sensorial→motor.
 
@@ -28,7 +29,8 @@ O serviço continua agendando os mesmos estímulos de 32 nA e duração correspo
 
 - A soma do erro de quantização por canal permanece limitada a menos de uma célula em qualquer prefixo temporal, desde que as amostras sejam processadas em ordem.
 - Sinais menores que 1/8 deixam de ser permanentemente descartados: acumulam fração e produzem recrutamento esparso ao longo das amostras.
-- Canais não compartilham acumuladores; atividade em uma modalidade não consome o orçamento de outra.
+- O cursor circular distribui eventos de baixa intensidade ao longo das oito células; para intensidades maiores, blocos recrutados sucessivos percorrem toda a população.
+- Canais não compartilham acumuladores nem cursores; atividade em uma modalidade não consome o orçamento de outra.
 - A intensidade contínua permanece disponível para análise e diagnósticos, independentemente do número inteiro recrutado em uma amostra.
 - O padrão de recrutamento continua determinístico para a mesma sequência de estados.
 
@@ -43,6 +45,11 @@ O serviço continua agendando os mesmos estímulos de 32 nA e duração correspo
 
 - O encoder torna-se stateful e deve ser chamado serialmente na ordem temporal das amostras. O uso atual pelo coletor único do serviço satisfaz essa condição.
 - A frequência física dos pulsos depende da cadência de amostragem do serviço e do RTF. O teste de domínio valida preservação matemática da média, não a taxa efetiva de transmissão na rede Android.
-- A primeira célula do prefixo continua sendo recrutada com maior frequência que as demais em sinais muito fracos. O layout garante que a população sensorial seja excitatória, mas a etapa 4 ainda deve avaliar padrões por neurônio e possíveis vieses.
+- A ordem de recrutamento dentro de cada canal é determinística e circular, não aleatória. O teste de domínio verifica distribuição equilibrada em 100 amostras lentas e cobertura das oito células em duas amostras com intensidade 0,5.
 - O método não prova que a rede responde ao sinal nem que diferencia velocidades em atividade associativa/motora.
 - A corrente sensorial fixa, a topologia, os perfis de dinâmica, o decoder e os mecanismos de plasticidade não foram alterados.
+
+
+## Atualização corretiva — 2026-11-30
+
+A primeira execução multivariada confirmou que o acumulador preservava a quantidade total de pulsos, mas a seleção pelo prefixo concentrava sinais lentos no primeiro neurônio do canal. A regra foi corrigida para um cursor circular independente por canal. Foram adicionados testes para baixa intensidade e para intensidade 0,5, além da cobertura existente de independência/reset. A corrente fixa de 32 nA, o número médio de pulsos e a intensidade contínua não foram alterados. A validação local dessa correção está pendente; ADR-0030 documenta a auditoria integrada que a acompanha.
