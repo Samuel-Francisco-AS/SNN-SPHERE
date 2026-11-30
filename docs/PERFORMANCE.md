@@ -204,3 +204,31 @@ Antes de habilitar 500 no runtime Android, executar o protocolo completo nesta c
 A composição de `NeuralSimulationService` foi alterada explicitamente para construir a rede com `Network200Factory.LARGE_NETWORK_NEURON_COUNT` (500). A factory conserva seu padrão de 200 para outros consumidores; somente o runtime Android desta branch seleciona 500. Esta é uma configuração experimental solicitada para a próxima validação no Moto G06, não um novo padrão definitivo de produção.
 
 A mudança não ativa STDP nem homeostase no runtime do app; ambas continuam com o comportamento anterior (desativadas por padrão). O teste funcional de 500 neurônios com esses mecanismos ativos continua sendo uma evidência separada do comportamento do app. Após sincronizar, confirmar no painel 500 neurônios e executar profiling sustentado. Para comparação 200 vs 500, usar builds equivalentes, mesma seed, mesmos estímulos, mesmo modo de execução e condições térmicas comparáveis. A meta de 0,50× sustentado permanece critério documentado, sem alegar que já foi atingida para 500.
+
+
+## Observação breve — runtime Android com 500 neurônios (2026-11-29)
+
+Após atualizar o aplicativo com a seleção experimental explícita de 500 neurônios em `NeuralSimulationService`, o usuário realizou uma observação breve no Moto G06 e reportou:
+
+| Métrica | Amostra |
+|---|---:|
+| Neurônios | 500 |
+| Fator de tempo real | 0,10× |
+| Tick | 8.676 |
+| Disparos (valor exibido pelo painel) | 16.050,5 |
+| Passo neural total | 10.302,7 µs |
+| Integração dos neurônios | 9.064,1 µs |
+| Entrega/ativação | 1.103,4 µs |
+| Geração espontânea | 42,2 µs |
+| Agregação de estímulos | 7,6 µs |
+| Decaimento sináptico | 49,7 µs |
+| Limpeza de estímulos | 16,4 µs |
+| Espera do Scheduler | 0,0 µs |
+| Construção do snapshot | 28,8 µs |
+| Não atribuído/Coordenação | 42,0 µs |
+
+A integração dos neurônios corresponde a aproximadamente 88% do passo neural total informado; entrega/ativação, aproximadamente 10,7%. O usuário observou o fator de tempo real oscilando principalmente entre 0,08× e 0,12× e relatou maior estabilidade percebida em comparação com a configuração de 200 neurônios testada anteriormente.
+
+**Interpretação e limites:** a queda de desempenho é compatível com o aumento de escala e foi considerada esperada pelo usuário. A maior estabilidade é uma observação qualitativa, não uma conclusão estatística: não houve comparação controlada simultânea entre 200 e 500, nem amostra sustentada, repetição padronizada ou dados de CPU/GC/temperatura. A captura é diagnóstica e não comprova estabilidade global da rede. STDP e homeostase continuam desativadas no runtime Android; a amostra representa a configuração de 500 neurônios sem esses mecanismos habilitados.
+
+**Decisão de escopo do usuário:** registrar esta observação e prosseguir com os demais elementos da trilha de aprendizagem, adiando novas investigações e otimizações de desempenho/estabilidade para uma rodada futura dedicada. A meta de 0,50× sustentado permanece não atingida, mas deixa de ser bloqueio para a sequência funcional aprovada. Não alterar o hot path nem reabrir a rodada de otimização sem nova decisão explícita.
