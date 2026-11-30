@@ -71,8 +71,8 @@ A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION
 
 ### Trilha aprovada de plasticidade e aprendizagem
 
-1. **Estado sináptico mutável — em implementação nesta branch.** Separar configuração estrutural da sinapse e peso efetivo mantido pelo motor; publicar somente snapshots imutáveis.
-2. **STDP.** Implementar rastros temporais e atualização dependente da ordem dos disparos, com testes matemáticos e determinismo.
+1. **Estado sináptico mutável — implementação concluída e validada no Fedora em 2026-11-29.** Separação entre peso inicial e efetivo, snapshots imutáveis e mutação encapsulada. Testes core, suíte global e `assembleDebug` passaram.
+2. **STDP — implementação inicial nesta branch; validação pendente.** Rastros exponenciais pré/pós, comparação temporal na chegada sináptica, regra aditiva excitatória, limites configuráveis, pares simultâneos neutros e testes matemáticos determinísticos.
 3. **Homeostase e estabilidade.** Introduzir regulação da atividade e limites explícitos dos pesos; validar prevenção de saturação e silêncio.
 4. **Expansão para 500 neurônios.** Parametrizar a topologia, medir quantidade real de conexões e validar desempenho/memória antes de adotar a escala como padrão.
 5. **Aprendizagem modulada por recompensas.** Investigar rastros de elegibilidade, sinal modulador e atribuição de crédito.
