@@ -122,6 +122,11 @@ class RecurrentThresholdAndPersistenceExperimentTest {
             "The disconnected control must receive the same initial perturbation.",
         )
 
+        assertEquals(
+            EXPECTED_PULSE_TARGET_COUNT,
+            disconnected.windows.first().totalSpikes,
+            "The disconnected control must show only the initial pulse spikes in its first window.",
+        )
         val disconnectedPostPulse = disconnected.windows.drop(1)
         assertTrue(
             disconnectedPostPulse.all { it.totalSpikes == 0 },
