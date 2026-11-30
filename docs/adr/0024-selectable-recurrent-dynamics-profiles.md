@@ -24,7 +24,7 @@ A bateria automatizada `NetworkDynamicsProfileTest` verifica:
 2. equivalência entre COMBINED_DAMPING e seus parâmetros explícitos;
 3. comparação determinística em duas seeds: pulso de um passo com drive zero e três segundos de observação, além de resposta a drives de 0.5 e 1.25 Hz.
 
-Critérios do teste: a baseline reproduz atividade persistente elevada após o pulso; COMBINED_DAMPING extingue os disparos após a janela inicial; e o perfil candidato mantém disparos mensuráveis nos dois níveis de drive, sem neurônios próximos do teto refratário.
+Critérios do teste: a baseline reproduz atividade persistente elevada após o pulso; COMBINED_DAMPING extingue os disparos após a janela inicial; e o perfil candidato mantém taxa populacional de pelo menos 0.2 Hz nos dois níveis de drive, abaixo de 10 Hz e sem neurônios próximos do teto refratário.
 
 ## Consequências
 
