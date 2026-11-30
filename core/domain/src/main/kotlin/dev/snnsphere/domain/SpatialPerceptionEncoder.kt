@@ -32,6 +32,7 @@ class SpatialPerceptionEncoder(
 ) {
     private val populations: Map<SpatialSensoryChannel, List<String>>
     private val fractionalRecruitment = SpatialSensoryChannel.entries.associateWith { 0.0 }.toMutableMap()
+    private val recruitmentCursor = SpatialSensoryChannel.entries.associateWith { 0 }.toMutableMap()
     val sensoryNeuronIds: Set<String>
 
     init {
@@ -66,7 +67,10 @@ class SpatialPerceptionEncoder(
                 val recruited = accumulated.toInt().coerceIn(0, config.neuronsPerChannel)
                 fractionalRecruitment[channel] = (accumulated - recruited).coerceIn(0.0, 1.0)
                 recruitedCounts[channel] = recruited
-                populations.getValue(channel).take(recruited).forEach(::add)
+                val population = populations.getValue(channel)
+                val cursor = recruitmentCursor.getValue(channel)
+                repeat(recruited) { offset -> add(population[(cursor + offset) % population.size]) }
+                recruitmentCursor[channel] = (cursor + recruited) % population.size
             }
         }
         return SpatialSensoryEncoding(
@@ -78,7 +82,10 @@ class SpatialPerceptionEncoder(
 
     /** Clears temporal coding history, e.g. when starting a fresh sensor session. */
     fun reset() {
-        fractionalRecruitment.keys.forEach { fractionalRecruitment[it] = 0.0 }
+        fractionalRecruitment.keys.forEach {
+            fractionalRecruitment[it] = 0.0
+            recruitmentCursor[it] = 0
+        }
     }
 
     private fun signalsFor(state: MotorState): Map<SpatialSensoryChannel, Double> {
