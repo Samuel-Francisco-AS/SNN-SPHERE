@@ -10,6 +10,7 @@ data class Network200(
     val neuronPolarities: Map<String, NeuronPolarity>,
     val topologySeed: Long,
     val spontaneousActivitySeed: Long,
+    val synapseIds: List<String>,
 ) {
     val neuronCount: Int get() = network.neuronCount
     val synapseCount: Int get() = network.synapseCount
@@ -36,6 +37,8 @@ object Network200Factory {
         synapseDecayTimeConstantMs: Double = 5.0,
         spontaneousEventRateHz: Double = 2.0,
         spontaneousPulseCurrentNanoAmps: Double = 32.0,
+        stdpConfig: StdpConfig? = null,
+        homeostasisConfig: HomeostasisConfig? = null,
     ): Network200 {
         require(neuronCount >= 2) { "At least two neurons are required." }
         require(excitatoryFraction.isFinite() && excitatoryFraction in 0.0..1.0) {
@@ -71,17 +74,22 @@ object Network200Factory {
         val network = SpikingNeuralNetwork(
             deltaTimeMs = deltaTimeMs,
             spontaneousActivityGenerator = activityGenerator,
+            stdpConfig = stdpConfig,
+            homeostasisConfig = homeostasisConfig,
         )
         repeat(neuronCount) { index -> network.addNeuron(LifNeuron(neuronId(index))) }
 
         var synapseIndex = 0
+        val synapseIds = mutableListOf<String>()
         polarities.forEach { (sourceId, polarity) ->
             repeat(neuronCount) { targetIndex ->
                 val targetId = neuronId(targetIndex)
                 if (sourceId != targetId && random.nextDouble() < connectionProbability) {
+                    val synapseId = "syn-${synapseIndex++}"
+                    synapseIds += synapseId
                     network.addSynapse(
                         Synapse(
-                            id = "syn-${synapseIndex++}",
+                            id = synapseId,
                             sourceNeuronId = sourceId,
                             targetNeuronId = targetId,
                             type = if (polarity == NeuronPolarity.EXCITATORY) {
@@ -98,7 +106,13 @@ object Network200Factory {
             }
         }
 
-        return Network200(network, polarities, seed, activitySeed)
+        return Network200(
+            network = network,
+            neuronPolarities = polarities,
+            topologySeed = seed,
+            spontaneousActivitySeed = activitySeed,
+            synapseIds = synapseIds.toList(),
+        )
     }
 
     private fun neuronId(index: Int): String = "neuron-" + index.toString().padStart(3, '0')
