@@ -148,3 +148,16 @@ O runtime Android foi configurado experimentalmente para 500 neurônios. Em obse
 Esta evidência é observacional e qualitativa; não representa benchmark sustentado, comparação controlada nem prova de estabilidade global. STDP e homeostase permanecem desativadas no runtime Android. O registro integral e a decisão de adiar otimizações estão em [PERFORMANCE.md](../PERFORMANCE.md).
 
 **Decisão:** prosseguir com a etapa 5, aprendizagem modulada por recompensas, sem reabrir a otimização de desempenho nesta fase. A meta de RTF sustentado e a investigação comparativa 200/500 ficam adiadas para uma rodada futura e não bloqueiam as etapas funcionais restantes. Preservar a implementação atual e seus contratos; nenhuma alteração de hot path é autorizada por este registro.
+
+
+## Etapa 5 — modulação por recompensa (implementação inicial; validação pendente)
+
+**Decisão arquitetural:** recompensa é um sinal avaliativo separado de ExternalStimulus. Não injeta corrente, não agenda estímulos e não avança o relógio neural. A rede recebe RewardSignal(value) por applyReward; o valor finito pertence a [-1, 1], com zero neutro. A funcionalidade requer RewardModulationConfig explícita e permanece desabilitada por padrão.
+
+A elegibilidade é mantida por sinapse excitatória, com rastros pré e pós independentes dos rastros STDP e decaimento exponencial. Uma chegada pré após atividade pós gera elegibilidade negativa; um disparo pós após chegada pré gera elegibilidade positiva. O sinal de recompensa multiplica a elegibilidade acumulada para atualizar magnitude sináptica, com taxa, limite de alteração por aplicação e limites de peso configuráveis. Sinapses inibitórias não são modificadas nesta primeira regra. A inspeção é somente leitura por eligibilityState; o resultado de applyReward informa quantidade de sinapses alteradas e delta total assinado.
+
+reset() limpa rastros e elegibilidade, preservando pesos aprendidos, seguindo o contrato existente do motor. A fábrica aceita configuração opcional. Nenhuma ativação foi feita no NeuralSimulationService; a etapa não muda o runtime Android atual.
+
+Testes adicionados em RewardModulationTest: reforço positivo, punição negativa, neutralidade sem avanço do tick, decaimento, reset, preservação do peso, opt-in, validação de entradas e limites. **A implementação está na branch, mas aguarda execução no Fedora; não declarar validada até o usuário confirmar os comandos.**
+
+Limitações deliberadas da primeira versão: regra de elegibilidade pareada e aditiva; somente excitatórias; sem política de atribuição de crédito por tarefa, sem persistência e sem interface de domínio. Essas capacidades serão tratadas em etapas posteriores, com testes e decisão arquitetural próprios.
