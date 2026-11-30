@@ -510,4 +510,22 @@ Commits principais da etapa:
 - `bd4438bd` e `1f67b8da` — cobertura dos novos contratos.
 - `dcf2a731` — integração Android e persistência versionada.
 
-**Ainda não validado nesta sessão:** execução dos testes Kotlin/Gradle, suíte global, `assembleDebug` ou observação no Moto G06. A etapa 1 só será considerada validada após o mantenedor executar esses gates. A conectividade segue aleatória; o núcleo associativo funcional pertence à etapa 2.
+**Validação Fedora confirmada pelo mantenedor em 2026-11-30:** `NetworkPopulationLayoutTest`, `NeuralMotorDecoderTest`, testes dos módulos core, suíte completa `./gradlew test` e `./gradlew assembleDebug` concluídos com `BUILD SUCCESSFUL`. A observação comportamental Android da arquitetura com papéis explícitos ainda não foi realizada. A conectividade aleatória foi substituída na etapa 2 pelo perfil associativo documentado em ADR-0027.
+
+
+## Etapa 2 — topologia associativa sensório-motora publicada (2026-11-30)
+
+Implementação na branch `feat/neural-plasticity-learning`:
+
+- Novo `NetworkTopologyProfile`, independente do perfil de dinâmica, com `SPHERE_SENSORIMOTOR_V1`.
+- `Network200Factory` cria três famílias de projeção: SENSORY → ASSOCIATIVE; recorrência ASSOCIATIVE → ASSOCIATIVE; ASSOCIATIVE → cada uma das quatro populações MOTOR.
+- Probabilidades iniciais: sensorial→associativo 0,12; recorrência associativa E 0,06 e I 0,03.
+- Fan-out associativo→motor estratificado por fonte: quatro alvos por saída para fontes E e dois por saída para fontes I. Cada fonte possui exatamente o mesmo fan-out para LEFT/RIGHT/UP/DOWN; os alvos são selecionados por seed.
+- Nenhuma conexão sensorial→motor, motor→motor ou motor→associativo é criada nesta versão.
+- O perfil topológico exige layout explícito; chamadas sem perfil preservam a conectividade legada.
+- `NeuralSimulationService` seleciona a nova topologia e separa a persistência por perfil de dinâmica/topologia. Arquivos anteriores permanecem preservados.
+- `NetworkTopologyProfileTest` verifica famílias de projeção, alcance sensorial ao núcleo, recorrência E/I, projeções às quatro saídas, simetria de fan-out/peso assinado, determinismo e exigência de layout.
+
+ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciais, não valores biologicamente validados. Não foi adicionada política direcional ou navegação programada. STDP, homeostase e modulação por recompensa permanecem desativadas.
+
+**Validação pendente do mantenedor:** teste focal `NetworkTopologyProfileTest`, testes core, suíte global `./gradlew test`, `./gradlew assembleDebug` e observação no Moto G06. A etapa 2 não deve ser considerada validada até esses gates. A análise causal/multivariada por neurônio pertence à etapa 4.
