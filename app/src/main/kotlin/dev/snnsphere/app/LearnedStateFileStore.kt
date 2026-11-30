@@ -7,6 +7,7 @@ import java.io.DataInputStream
 import java.io.DataOutputStream
 import java.io.File
 import java.io.IOException
+import java.io.FileOutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -66,9 +67,10 @@ internal class LearnedStateFileStore(file: File) {
 
     suspend fun write(state: LearnedNetworkState) = mutex.withLock {
         withContext(Dispatchers.IO) {
-            var output: DataOutputStream? = null
+            var rawOutput: FileOutputStream? = null
             try {
-                output = DataOutputStream(atomicFile.startWrite().buffered())
+                rawOutput = atomicFile.startWrite()
+                val output = DataOutputStream(rawOutput)
                 output.writeInt(MAGIC)
                 output.writeInt(CONTAINER_VERSION)
                 output.writeInt(state.formatVersion)
@@ -83,10 +85,10 @@ internal class LearnedStateFileStore(file: File) {
                 }
                 output.writeUTF(state.integritySha256)
                 output.flush()
-                atomicFile.finishWrite(output)
-                output = null
+                atomicFile.finishWrite(rawOutput)
+                rawOutput = null
             } catch (error: Throwable) {
-                output?.let(atomicFile::failWrite)
+                rawOutput?.let(atomicFile::failWrite)
                 throw error
             }
         }
