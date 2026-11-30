@@ -140,3 +140,12 @@ A conexão usa os 500 neurônios atuais distribuídos deterministicamente entre 
 
 
 **Nota de calibração:** a primeira execução Fedora detectou saturação da saída do decoder com o ganho inicial. O ganho padrão foi reduzido de 1.5 para 0.01 e o teste agora verifica quantitativamente a dessaturação após cessarem os disparos. A correção aguarda nova execução Gradle.
+
+
+## Atualização — validação neural-motora e início da percepção espacial (2026-11-30)
+
+A etapa 3 da trilha motora está **validada funcionalmente no Moto G06**. Após sincronizar a correção do ganho do `NeuralMotorDecoder`, o usuário confirmou que os testes passaram e que `assembleDebug` foi concluído com sucesso. Na observação do aplicativo, a Sphere deslocou-se lentamente na diagonal inferior direita e permaneceu parada durante o restante da observação. O fator de tempo real ficou entre 0,08× e 0,11×. Esse resultado confirma o caminho de disparos neurais até o atuador, mas não demonstra navegação, intenção, aprendizagem motora ou diversidade comportamental. A causa do repouso permanece indeterminada. ADR-0018 registra o resultado.
+
+**Etapa 4 — percepção espacial (implementação inicial adicionada; validação pendente):** `SpatialPerceptionEncoder` reserva 96 dos 500 neurônios em 12 populações sensoriais de oito células: posição X/Y, velocidade X/Y e proximidade das quatro bordas. Intensidades recrutam de zero a oito neurônios por canal. O serviço Android injeta o estado corporal atual como estímulo externo sustentado por uma janela de passos neurais, sincronizado com os frames do scheduler. Os 96 neurônios sensoriais são excluídos do readout motor direto, mas permanecem conectados à rede recorrente; os demais neurônios formam as populações motoras. O valor sensorial inicial é 32 nA por neurônio recrutado. Não há política de navegação, alvo ou recompensa. ADR-0019 registra a decisão e seus limites.
+
+A implementação sensorial é uma primeira codificação de engenharia, não um modelo biológico validado. **Pendente:** testes focais e suíte Gradle no Fedora, `assembleDebug`, e observação no Moto G06 para verificar se a rede recebe feedback sem instabilidade ou comandos acumulados. O RTF de 0,08×–0,11× permanece registrado; nenhuma otimização de desempenho foi reaberta.
