@@ -59,7 +59,10 @@ class SpatialPerceptionEncoderTest {
         assertEquals(4, result.recruitedPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT))
         assertEquals(0.5, result.signalIntensityPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT))
         assertEquals(result.recruitedNeuronIds.size, result.totalRecruited)
-        assertEquals(result.recruitedNeuronIds, encoder.encode(MotorState(positionX = 0.25, velocityX = 0.21)))
+        assertEquals(
+            result.recruitedNeuronIds,
+            SpatialPerceptionEncoder(ids).encode(MotorState(positionX = 0.25, velocityX = 0.21)),
+        )
     }
 
     @Test
