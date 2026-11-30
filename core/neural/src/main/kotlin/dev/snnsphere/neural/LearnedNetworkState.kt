@@ -26,7 +26,11 @@ internal object LearnedStateIntegrity {
         val fields = buildList {
             add("SNN-SPHERE-TOPOLOGY")
             add(CURRENT_FORMAT_VERSION.toString())
+            add("NEURONS")
+            add(neuronIds.size.toString())
             addAll(neuronIds.sorted())
+            add("SYNAPSES")
+            add(synapses.size.toString())
             synapses.sortedBy { it.id }.forEach { synapse ->
                 add(synapse.id)
                 add(synapse.sourceNeuronId)
@@ -67,6 +71,6 @@ internal object LearnedStateIntegrity {
             digest.update(size.toByte())
             digest.update(bytes)
         }
-        return digest.digest().joinToString("") { byte -> "%02x".format(byte) }
+        return digest.digest().joinToString("") { byte -> "%02x".format(byte.toInt() and 0xff) }
     }
 }
