@@ -561,3 +561,10 @@ ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciai
 A primeira execução local reportada pelo mantenedor falhou em `compileTestKotlin`: a renomeação dos campos de `Observation` para `recruitedNeuronSamples` e `targetSpikesOnStimulusSteps` não havia sido propagada a todas as referências nas asserções e na serialização CSV. As referências foram alinhadas aos nomes declarados, inclusive nos campos emitidos no resumo. O erro secundário do `assertTrue` era consequência da referência inexistente dentro da expressão booleana, não uma falha independente da API de asserção.
 
 Correção publicada na branch `feat/neural-plasticity-learning`, commit `948edd13b1f6ce4cb6d86a50c24e6cd7056ac9d4`. A execução focal deve ser repetida pelo mantenedor. **Ainda não há resultado experimental nem confirmação de compilação após a correção.**
+
+
+### Segunda correção de compilação do experimento multivariado — 2026-11-30
+
+A segunda execução local falhou somente na sobrecarga de `assertTrue` com lambda final. A API de `kotlin.test` possui uma sobrecarga cujo primeiro parâmetro é uma mensagem e cujo segundo é um bloco; a forma anterior com mensagem em trailing lambda ficou ambígua para o compilador. A chamada foi reescrita com os dois argumentos posicionais: condição booleana seguida da mensagem `String`.
+
+Correção publicada na branch `feat/neural-plasticity-learning`, commit `4ad2fde1d9d262988017e7c51ef1453cf1169dab`. Recompilação focal e execução experimental permanecem pendentes. Nenhum resultado experimental foi produzido ou presumido.
