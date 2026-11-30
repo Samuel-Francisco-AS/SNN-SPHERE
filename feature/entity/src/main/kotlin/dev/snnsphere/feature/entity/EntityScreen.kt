@@ -97,6 +97,7 @@ fun EntityScreen(
         SphereHabitat(
             activity = activity,
             isRunning = active,
+            motorState = state.motorState,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(310.dp),
