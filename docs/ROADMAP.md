@@ -19,6 +19,6 @@ Adicionado o teste `RecurrentThresholdAndPersistenceExperimentTest` em `:core:ne
 
 **Persistência após perturbação:** compara redes com drive espontâneo desligado, aplicando um pulso de 32 nA por um passo a 100 neurônios excitatórios (25% da população excitatória), seguido por 3 segundos sem drive. Acompanha a atividade em 12 janelas de 250 passos. O controle desconectado deve cessar os disparos depois da janela inicial; a rede recorrente não tem resultado presumido.
 
-Ambas as experiências escrevem `build/reports/experiments/recurrent-threshold-persistence.csv`. Métricas incluem spikes totais e por classe, taxas populacional/excitatória/inibitória, fração ativa, fração próxima do teto e máxima taxa individual. ADR-0022 documenta protocolo e limitações.
+A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.csv` e o protocolo de pulso escreve `build/reports/experiments/recurrent-pulse-persistence.csv`, em arquivos separados para evitar sobrescrita ao executar ambos os testes na mesma tarefa Gradle. Métricas incluem spikes totais e por classe, taxas populacional/excitatória/inibitória, fração ativa, fração próxima do teto e máxima taxa individual. ADR-0022 documenta protocolo e limitações.
 
 **Validação pendente:** executar o teste focal no Fedora 44, inspecionar o CSV e depois executar os testes core, suíte completa e `assembleDebug`. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
