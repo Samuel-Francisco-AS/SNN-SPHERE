@@ -22,7 +22,7 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
   - disparos observados nas 96 células sensoriais;
   - disparos e taxas suavizadas das quatro populações motoras;
   - posição e velocidade atuais da Sphere e tick da rede.
-- Emitir uma única linha SPATIAL_DIAG no Logcat por janela, somente em builds DEBUG. Não emitir eventos por tick nem atualizar a UI com cada amostra.
+- Publicar um snapshot agregado no dashboard e emitir uma única linha SPATIAL_DIAG no Logcat por janela, somente em builds DEBUG. Não emitir eventos por tick nem atualizar a UI com cada amostra.
 - Tratar a conclusão de scheduleStimulusForNextStep como confirmação de aceitação/agendamento pelo ator, não como prova de que a corrente já foi aplicada. Os disparos sensoriais são uma medida independente da resposta neural.
 - Capturar e registrar rejeições de estímulos sensoriais sem cancelar o coletor de frames.
 - Não alterar a corrente sensorial, topologia, decoder, política motora, STDP, homeostase ou recompensa nesta etapa.
@@ -32,7 +32,7 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
 - Aplicar afastamento de borda diretamente ao comando motor: rejeitado por introduzir uma política externa e esconder se a SNN responde ao feedback.
 - Aumentar a corrente sensorial de 32 nA: adiado até identificar se o sinal é recrutado, aceito e seguido por atividade sensorial.
 - Registrar cada tick ou cada spike: rejeitado pelo volume de logs e custo adicional no dispositivo.
-- Adicionar painel de diagnóstico à UI: adiado; Logcat em build DEBUG é suficiente para a primeira investigação e evita ampliar o escopo visual.
+- Usar somente Logcat: insuficiente para o fluxo de validação sem ADB; por isso o mesmo snapshot agregado também é exibido em um painel compacto no app, somente em builds DEBUG.
 
 ## Consequências e limites
 
@@ -40,9 +40,9 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
 - Correlação temporal entre atividade sensorial e motora não demonstra causalidade. A topologia recorrente e a atividade espontânea continuam sendo fatores de confusão.
 - As contagens por canal são somas de recrutamento ao longo da janela, não contagens de neurônios únicos nem medida direta de corrente integrada.
 - As contagens de spikes sensoriais e motoras são agregadas na janela de diagnóstico de aproximadamente dez segundos; as taxas motoras são as estimativas suavizadas mais recentes do decoder.
-- Instrumentação detalhada é desativada em builds release. O caminho normal de codificação sensorial permanece.
+- Instrumentação detalhada e painel são desativados em builds release. O caminho normal de codificação sensorial permanece.
 - O comportamento emergente não recebe regra artificial de navegação ou evasão.
 
 ## Validação
 
-Validação automatizada pendente: testes focais do encoder/decoder, testes core, suíte Gradle e assembleDebug. Após build DEBUG no Moto G06, coletar linhas SPATIAL_DIAG por alguns minutos em repouso no centro e durante aproximação/contato com bordas. Não concluir eficácia comportamental sem observar recrutamento, spikes sensoriais e variação motora em janelas comparáveis.
+Validação automatizada pendente: testes focais do encoder/decoder, testes core, suíte Gradle e assembleDebug. Após instalar a build DEBUG no Moto G06, observar o painel no app e, se disponível, as linhas SPATIAL_DIAG no Logcat por alguns minutos em repouso no centro e durante aproximação/contato com bordas. Não concluir eficácia comportamental sem observar recrutamento, spikes sensoriais e variação motora em janelas comparáveis.
