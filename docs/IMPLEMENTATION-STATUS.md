@@ -426,3 +426,16 @@ Após instalar a APK, a Sphere apareceu na posição central inicial — comport
 A observação confirma que o app inicia e mantém a execução com a camada de percepção espacial integrada, sem falha visível reportada. **Não comprova que os sinais sensoriais estejam alterando a atividade neural ou causando uma resposta de afastamento das bordas.** O padrão direcional anterior persistiu; não foi observada reação corretiva ao limite. A topologia recorrente aleatória não garante que as populações sensoriais tenham influência eficaz ou direcional sobre as populações motoras. Portanto, a etapa está validada em testes/build e smoke test no dispositivo, mas a eficácia comportamental da percepção espacial permanece não demonstrada.
 
 O resultado indica que a próxima investigação deve instrumentar a cadeia sensorial: quantidade de neurônios recrutados por canal, estímulos efetivamente agendados, disparos das populações sensoriais e atividade das populações motoras. Não aumentar a corrente sensorial nem introduzir uma regra externa de desvio antes dessa observabilidade. O RTF desta observação não foi reportado nesta sessão; não inferir melhora ou regressão de desempenho.
+
+
+
+## Instrumentação da percepção espacial e resposta motora — implementação adicionada (2026-11-30)
+
+Foi adicionada uma camada de diagnóstico de baixo volume para investigar a repetição do movimento inferior direito:
+- O encoder agora expõe o total recrutado e a contagem por canal sensorial, preservando encode() para o caminho normal.
+- O decoder expõe contagens de spikes e taxas suavizadas por população motora (esquerda, direita, cima e baixo).
+- Somente em builds DEBUG, o serviço agrega dados em janelas de aproximadamente dez segundos e emite uma linha Logcat SPATIAL_DIAG com recrutamento por canal, estímulos aceitos pelo ator, alvos neuronais, spikes sensoriais, spikes/taxas motoras, posição, velocidade e tick.
+- Rejeições de estímulos são registradas; o coletor de frames continua ativo.
+- A instrumentação detalhada não é executada em builds release. Nenhuma política de desvio, alteração de corrente (32 nA), topologia ou regra de aprendizagem foi adicionada.
+
+ADR-0020 registra a decisão. **Validação Gradle e observação no Moto G06 pendentes.** A contagem de estímulos aceitos não prova aplicação efetiva da corrente; spikes sensoriais e atividade motora são campos independentes. Correlação não prova causalidade.
