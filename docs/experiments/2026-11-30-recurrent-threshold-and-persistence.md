@@ -46,7 +46,7 @@ O drive espontâneo ficou em 0 Hz. Um pulso de 32 nA por um passo foi aplicado a
 
 | Condição | Janela 1 (Hz) | Janela 2 (Hz) | Janela 12 (Hz) | Spikes totais em 12 janelas | Fração ativa após início |
 |---|---:|---:|---:|---:|---:|
-| Recorrente após pulso | 328.896 | 331.992 | 331.768 | 497,671 | 1.000 em todas as janelas |
+| Recorrente após pulso | 328.896 | 331.992 | 331.768 | 497,583 | 1.000 em todas as janelas |
 | Desconectada após pulso | 0.800 | 0.000 | 0.000 | 100 | 0.000 após a janela inicial |
 
 Na rede recorrente, os 100 alvos produziram os 100 spikes iniciais esperados. A primeira janela de 250 passos já acumulou 41,112 spikes e as 11 janelas seguintes permaneceram entre aproximadamente 331.768 e 332.232 Hz. A fração de neurônios ativos foi 100% em todas as janelas e 98.6% ficaram acima de 90% do teto de referência.
