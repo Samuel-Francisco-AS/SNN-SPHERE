@@ -31,6 +31,23 @@ class NeuralMotorDecoderTest {
     }
 
     @Test
+    fun exposesSpikeCountsAndSmoothedRatesForEachMotorPopulation() {
+        val decoder = NeuralMotorDecoder(ids)
+        decoder.update(
+            spikingNeuronIds = listOf("neuron-0", "neuron-1", "neuron-2", "neuron-3"),
+            elapsedSimulationSeconds = 0.5,
+        )
+
+        val activity = decoder.lastActivity
+        assertEquals(1, activity.leftSpikeCount)
+        assertEquals(1, activity.rightSpikeCount)
+        assertEquals(1, activity.upSpikeCount)
+        assertEquals(1, activity.downSpikeCount)
+        assertTrue(activity.leftRateHz > 0.0)
+        assertTrue(activity.rightRateHz > 0.0)
+    }
+
+    @Test
     fun unknownNeuronSpikesAreIgnored() {
         val decoder = NeuralMotorDecoder(ids)
         val command = decoder.update(listOf("not-in-network"), 0.1)
