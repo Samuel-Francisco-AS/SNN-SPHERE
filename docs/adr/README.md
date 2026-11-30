@@ -24,6 +24,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0018](0018-neural-motor-decoding.md) | Decodificação de populações de disparos em comandos motores | Aceito |
 | [0019](0019-spatial-perception-feedback.md) | Feedback de posição, velocidade e limites do habitat para populações sensoriais | Aceito |
 | [0020](0020-spatial-sensorimotor-observability.md) | Instrumentação agregada da cadeia sensório-motora espacial | Aceito |
+| [0021](0021-automated-spontaneous-recurrent-experiment.md) | Bateria determinística para separar drive espontâneo e recorrência | Aceito |
 
 ## Modelo
 
