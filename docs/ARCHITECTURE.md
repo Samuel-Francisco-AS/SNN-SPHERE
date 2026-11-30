@@ -191,3 +191,12 @@ Rastros pré/pós e elegibilidade são mantidos separadamente do mecanismo STDP.
 O SimulationScheduler agrega todos os SpikeEvent de cada janela de observação e os publica em SimulationFrame.spikesInWindow, preservando a serialização de acesso à rede no ator. NeuralMotorDecoder (domínio puro) distribui IDs em quatro populações oponentes, calcula taxas normalizadas por tamanho populacional e aplica suavização exponencial em tempo simulado. Diferenças esquerda/direita e cima/baixo são convertidas em MotorCommand limitado. O serviço Android consome os frames e envia o comando ao SphereMotor; o loop físico de 30 Hz permanece separado da frequência de observação neural.
 
 A decodificação atual transforma assimetrias de disparo em movimento, não em objetivos semânticos. Sem percepção espacial, sinal de recompensa ativo e plasticidade habilitada no runtime, não há ainda aprendizagem de navegação nem intenção motora. Ao pausar/encerrar a execução, o decoder é zerado e o comando retorna ao neutro.
+
+
+## Feedback de percepção espacial
+
+O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em recrutamento de 12 populações sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas do habitat. Cada população contém oito neurônios; a intensidade normalizada recruta de zero a oito células. Na topologia experimental de 500 neurônios, 96 células são reservadas para percepção e não participam do readout motor direto.
+
+O serviço Android amostra o estado motor mais recente a cada frame neural e agenda um estímulo externo para as células recrutadas. A duração do estímulo corresponde ao número de passos neurais transcorridos desde o frame anterior, de modo que a entrada sensorial acompanha o relógio simulado e não cria um produtor de comandos de alta frequência. As células sensoriais permanecem conectadas às demais por sinapses recorrentes, podendo influenciar a atividade motora indiretamente.
+
+A direção de dependências permanece: estado motor → encoder de domínio → estímulo do scheduler → SNN → decoder motor → motor 2D. O encoder não importa o motor neural nem o Android; a SNN não conhece o habitat. A codificação é experimental e não implica navegação ou comportamento aprendido. Ver ADR-0019.
