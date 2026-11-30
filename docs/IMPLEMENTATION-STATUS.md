@@ -10,7 +10,7 @@ A etapa ampla de investigação sensório-motora foi encerrada. A análise integ
 
 **Trilha aprovada:** (1) papéis e polaridades explícitos + decoder somente para saídas tipadas; (2) topologia com núcleo associativo e projeções equilibradas; (3) codificação contínua de sinais sensoriais; (4) testes multivariados por neurônio; (5) validação Android; (6) ativação gradual de plasticidade. Otimização de RTF seguirá separadamente.
 
-**Decisão de layout Sphere 500:** 96 sensoriais excitatórios; 28 excitatórios em cada uma das quatro populações motoras; núcleo associativo com 142 excitatórios e 150 inibitórios. Isso soma 350 E / 150 I. Nesta etapa, os papéis são definidos explicitamente, mas a conectividade permanece globalmente aleatória; as rotas funcionais são etapa 2. STDP, homeostase e modulação por recompensa permanecem desligadas no runtime.
+**Decisão de layout Sphere 500:** 96 sensoriais excitatórios; 28 excitatórios em cada uma das quatro populações motoras; núcleo associativo com 142 excitatórios e 150 inibitórios. Isso soma 350 E / 150 I. A topologia `SPHERE_SENSORIMOTOR_V1` agora organiza as projeções sensoriais→associativas→motoras conforme ADR-0027. STDP, homeostase e modulação por recompensa permanecem desligadas no runtime.
 
 ### Etapa 1 — implementação e validação
 
@@ -19,7 +19,7 @@ A etapa ampla de investigação sensório-motora foi encerrada. A análise integ
 - [x] Decoder recebe quatro listas explícitas (`MotorNeuronPopulations`) e ignora IDs externos.
 - [x] Serviço Android obtém encoder/decoder pelo layout e não por ordem de mapa.
 - [x] Persistência usa um arquivo novo por perfil + versão de layout; arquivos antigos permanecem preservados.
-- [ ] Testes focais, módulos, suíte global e `assembleDebug` executados pelo mantenedor (código e testes publicados; execução ainda pendente).
+- [x] Testes focais, módulos core, suíte global e `assembleDebug` confirmados pelo mantenedor em 2026-11-30.
 - [ ] Smoke test no Moto G06 após validação automatizada.
 
 ## Entregue nesta branch
@@ -528,4 +528,16 @@ Implementação na branch `feat/neural-plasticity-learning`:
 
 ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciais, não valores biologicamente validados. Não foi adicionada política direcional ou navegação programada. STDP, homeostase e modulação por recompensa permanecem desativadas.
 
-**Validação pendente do mantenedor:** teste focal `NetworkTopologyProfileTest`, testes core, suíte global `./gradlew test`, `./gradlew assembleDebug` e observação no Moto G06. A etapa 2 não deve ser considerada validada até esses gates. A análise causal/multivariada por neurônio pertence à etapa 4.
+**Validação Gradle/Fedora confirmada pelo mantenedor em 2026-11-30:** `NetworkTopologyProfileTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` passaram. Observação no Moto G06 e análise causal/multivariada por neurônio pertencem aos gates posteriores.
+
+
+## Etapa 3 — codificação sensorial contínua implementada (2026-11-30)
+
+- `SpatialPerceptionEncoder` agora usa acumuladores fracionários independentes por canal para codificação temporal por densidade de pulsos, evitando perda permanente de intensidades abaixo de 1/8.
+- `SpatialSensoryEncoding.signalIntensityPerChannel` preserva as intensidades normalizadas contínuas; os contadores de recrutamento continuam disponíveis para diagnóstico.
+- `SpatialPerceptionEncoder.reset()` reinicia o estado temporal do encoder.
+- O serviço mantém a corrente sensorial de 32 nA e o contrato de estímulo atual; não houve alteração de topologia, dinâmica, decoder ou plasticidade.
+- `SpatialPerceptionEncoderTest` inclui cobertura para velocidade 0,006, média temporal de recrutamento em 100 amostras, independência entre canais e reset.
+- ADR-0028 documenta a decisão e limitações.
+
+**Validação pendente do mantenedor:** teste focal `SpatialPerceptionEncoderTest`, testes core, suíte global e `assembleDebug`. Nenhum resultado de execução é presumido. A cadência real dos pulsos e a resposta neural precisam ser avaliadas após os gates automatizados.
