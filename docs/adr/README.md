@@ -32,7 +32,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0026](0026-explicit-sensorimotor-population-layout.md) | Layout explícito de populações sensório-motoras e decoder tipado | Aceito |
 | [0027](0027-associative-sensorimotor-topology.md) | Projeções sensoriais → núcleo associativo → saídas motoras com fan-out equilibrado | Aceito para validação experimental |
 | [0028](0028-continuous-sensory-pulse-density-encoding.md) | Codificação sensorial contínua por densidade temporal de pulsos | Aceito para validação experimental |
-| [0029](0029-sensorimotor-multivariate-validation.md) | Protocolo multivariado para validar transmissão por população | Aceito como protocolo; execução pendente |
+| [0029](0029-sensorimotor-multivariate-validation.md) | Validação multivariada da cadeia sensório-associativa-motora | Executado; resultados analisados |\n| [0030](0030-sensorimotor-transmission-audit.md) | Auditoria causal compacta e distribuição sensorial por canal | Implementação publicada; validação local pendente |
 
 ## Modelo
 
