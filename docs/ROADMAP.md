@@ -7,7 +7,7 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 **Sequência aprovada:**
 
 1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados; validação Fedora confirmada pelo mantenedor em 2026-11-30 (testes focais, core, suíte completa e assembleDebug). Validação comportamental Android ainda pendente.
-2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas; a etapa 1 não altera ainda o gerador global de conectividade. Estado: implementação publicada na branch; testes Gradle/Fedora e observação no Moto G06 pendentes.
+2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas. Estado: implementação publicada na branch; testes Gradle/Fedora e observação no Moto G06 pendentes. A etapa 1 isoladamente preservava a conectividade global; a etapa 2 agora introduz o perfil explícito `SPHERE_SENSORIMOTOR_V1`.
 3. **Etapa 3 — codificação sensorial contínua.** Corrigir perda de velocidades/intensidades pequenas pela quantização atual.
 4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
 5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
