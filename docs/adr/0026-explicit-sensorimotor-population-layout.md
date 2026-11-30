@@ -66,7 +66,7 @@ Adotar um layout explícito e reproduzível para o runtime Android de 500 neurô
 
 ## Consequências e limites
 
-- O layout nomeia papéis e fixa polaridades, mas não torna as sinapses seletivas. Até a etapa 2, o gerador ainda conecta a rede conforme seu perfil global.
+- O layout nomeia papéis e fixa polaridades. A seletividade das sinapses foi adicionada separadamente na etapa 2, conforme ADR-0027.
 - O rótulo “núcleo associativo” nesta etapa é uma reserva de papel/população; não implica que já exista circuito associativo funcional.
 - O encoder espacial continua usando a representação atual. A correção da quantização de baixa velocidade permanece na etapa 3.
 - A alocação 350 E / 150 I acompanha a fração de 70% do perfil `COMBINED_DAMPING`; é uma escolha experimental de engenharia, não uma alegação de proporção biológica ideal.
