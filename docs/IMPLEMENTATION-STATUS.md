@@ -310,3 +310,8 @@ O usuário relatou percepção de regressão, com RTF frequentemente entre 0,40�
 Na branch `feat/neural-plasticity-learning`, estado sináptico mutável, STDP e homeostase foram validados pelo usuário no Fedora 44. O experimento determinístico de estabilidade da rede 200 também passou, cobrindo drive de fundo de 0,5 Hz, 2 Hz e 8 Hz com comparação baseline/adaptativa. Os comandos focais, testes core, suíte global e `assembleDebug` foram aprovados.
 
 A factory continua com 200 neurônios como padrão e oferece `LARGE_NETWORK_NEURON_COUNT = 500` para experimento. `Network500ExperimentTest` foi adicionado para validar 500 unidades, composição 80/20, faixa de conectividade da seed de teste e 300 passos com STDP + homeostase. **A validação Fedora deste novo teste está pendente.** Não habilitar 500 no runtime Android ainda: a etapa exige benchmark sustentado no Moto G06 (CPU, heap/alocações, GC, fator de tempo real e temperatura), e a meta de desempenho documentada continua sendo um gate independente.
+
+
+## Configuração temporária de profiling — 500 neurônios (2026-11-29)
+
+O runtime Android em `NeuralSimulationService` agora solicita explicitamente 500 neurônios por meio de `Network200Factory.LARGE_NETWORK_NEURON_COUNT`. A configuração padrão da factory permanece 200. A mudança é destinada à validação de desempenho no Moto G06 e não deve ser interpretada como adoção definitiva de 500 neurônios. STDP e homeostase continuam desativadas no app. Aguardar testes/build no Fedora e confirmação visual do total no painel. O benchmark deve comparar 200 e 500 sob condições controladas.
