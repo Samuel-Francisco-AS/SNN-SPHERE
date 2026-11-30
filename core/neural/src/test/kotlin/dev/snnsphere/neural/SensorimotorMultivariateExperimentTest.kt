@@ -16,7 +16,7 @@ class SensorimotorMultivariateExperimentTest {
     }
 
     private data class Observation(
-        val seed: Long, val condition: Condition, val targetSamples: Int, val targetSpikes: Int,
+        val seed: Long, val condition: Condition, val recruitedNeuronSamples: Int, val targetSpikesOnStimulusSteps: Int,
         val spikesByNeuron: IntArray, val populationRates: Map<String, Double>,
         val horizontalRateHz: Double, val verticalRateHz: Double, val populationRateHz: Double,
         val maxNeuronRateHz: Double, val saturatedNeuronFraction: Double,
@@ -135,7 +135,7 @@ class SensorimotorMultivariateExperimentTest {
 
     private fun writeSummary(rows: List<Observation>, classifiers: List<ClassifierResult>): Path {
         val csv = buildString {
-            appendLine("row_type,seed,condition,target_samples,target_spikes,sensory_rate_hz,associative_rate_hz," +
+            appendLine("row_type,seed,condition,recruited_neuron_samples,target_spikes_on_stimulus_steps,sensory_rate_hz,associative_rate_hz," +
                 "associative_e_rate_hz,associative_i_rate_hz,motor_left_hz,motor_right_hz,motor_up_hz,motor_down_hz," +
                 "horizontal_balance_hz,vertical_balance_hz,population_rate_hz,max_neuron_rate_hz," +
                 "saturated_neuron_fraction,accuracy,correct,total,chance")
