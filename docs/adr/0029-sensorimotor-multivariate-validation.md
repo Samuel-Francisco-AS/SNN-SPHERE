@@ -57,3 +57,8 @@ A chance nominal da classificação de cinco classes é 20%. O seed retido não 
 ## Consequências
 
 O experimento não altera parâmetros de runtime, topologia, encoder, decoder ou plasticidade. Nenhum mecanismo de aprendizagem será habilitado com base apenas em acurácia classificatória offline.
+
+
+## Histórico de implementação — 2026-11-30
+
+A primeira compilação local reportada falhou porque algumas referências ainda usavam os nomes anteriores `targetSamples`/`targetSpikes` após a renomeação dos campos de observação. As referências foram corrigidas para `recruitedNeuronSamples`/`targetSpikesOnStimulusSteps` também nas asserções e no CSV. Commit de correção: `948edd13b1f6ce4cb6d86a50c24e6cd7056ac9d4`. A recompilação e a execução do experimento permanecem pendentes; este ajuste não constitui resultado experimental.
