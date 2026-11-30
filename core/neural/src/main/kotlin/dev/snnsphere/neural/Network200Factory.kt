@@ -4,7 +4,7 @@ import kotlin.random.Random
 
 enum class NeuronPolarity { EXCITATORY, INHIBITORY }
 
-/** Reproducible 200-neuron reference network and its presynaptic cell classes. */
+/** Reproducible reference network and its presynaptic cell classes. */
 data class Network200(
     val network: SpikingNeuralNetwork,
     val neuronPolarities: Map<String, NeuronPolarity>,
@@ -17,13 +17,14 @@ data class Network200(
 }
 
 /**
- * Builds a sparse directed random network. The default population is 80% excitatory
+ * Builds a sparse directed random network with a configurable population size. The default population is 80% excitatory
  * and 20% inhibitory; outgoing synapse polarity follows the source neuron's class.
  * Connectivity and background activity use separate reproducible random streams.
  * This is an engineering baseline, not a biologically validated microcircuit.
  */
 object Network200Factory {
     const val DEFAULT_NEURON_COUNT: Int = 200
+    const val LARGE_NETWORK_NEURON_COUNT: Int = 500
     private const val ACTIVITY_SEED_SALT: Long = -7046029254386353131L
 
     fun create(
