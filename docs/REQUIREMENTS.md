@@ -1,6 +1,6 @@
 # Requisitos do SNN-SPHERE
 
-**Estado:** requisitos atualizados com execução neural persistente em segundo plano por serviço Android em primeiro plano.
+**Estado:** requisitos atualizados em 2026-11-30 para explicitar papéis neuronais, layout sensório-motor de 500 células e readout motor tipado.
 
 ## 1. Objetivo
 
@@ -26,6 +26,9 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 - **FR-SNN-008:** permitir fonte aleatória injetável e semente determinística.
 - **FR-SNN-009:** não executar processamento neural na main thread.
 - **FR-SNN-010:** manter a simulação ativa em segundo plano enquanto o processo e o serviço Android em primeiro plano permanecerem ativos, independentemente do ciclo de vida da Activity.
+- **FR-SNN-011:** permitir atribuir papéis neuronais explícitos e determinísticos, independentes da ordem de mapas ou de embaralhamento de polaridades.
+- **FR-SNN-012:** oferecer o layout Sphere 500 versionado: 96 sensoriais excitatórios; 4 × 28 saídas motoras excitatórias; 292 associativos (142 excitatórios e 150 inibitórios).
+- **FR-SNN-013:** exigir IDs explícitos das quatro populações de saída no decoder; neurônios sensoriais, associativos ou desconhecidos não podem ser interpretados como saída motora.
 
 ### Inspeção
 - **FR-VIS-001:** oferecer tela para visualizar atividade dos neurônios.
@@ -90,9 +93,15 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 - Integrar aceleração e velocidade com limite vetorial e amortecimento.
 - Manter o corpo dentro dos limites do habitat com margem física.
 - Publicar estado imutável de posição e velocidade sem expor implementação à UI.
-- Separar o contrato de atuação da origem do comando; a conexão neural é requisito posterior.
+- Separar o contrato de atuação da origem do comando.
+- O readout neural recebe quatro listas de IDs explícitas (LEFT/RIGHT/UP/DOWN), normaliza taxas pelo tamanho de cada grupo e ignora neurônios fora dessas listas.
+- O layout deve atribuir exatamente um papel e uma polaridade a cada ID, sem duplicidade ou lacunas.
 
 ### Motor neural
+- O layout Sphere 500 cobre exatamente 500 IDs, sem duplicidade ou ausência.
+- As quantidades por papel/polaridade são 96 sensoriais E, 112 motores E e 292 associativos (142 E/150 I).
+- As quatro populações motoras são exclusivas, possuem IDs explícitos e não incluem neurônios associativos/inibitórios.
+- A mesma seed e layout reproduzem a atribuição e a topologia.
 - Testes cobrem integração, vazamento, limiar, disparo, reset e período refratário.
 - Testes de sinapse cobrem efeitos excitatórios/inibitórios.
 - Testes de rede cobrem propagação e coexistência das duas fontes.
