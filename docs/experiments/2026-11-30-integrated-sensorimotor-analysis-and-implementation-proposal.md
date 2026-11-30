@@ -191,3 +191,12 @@ A existência das implementações de STDP e RewardModulation não é, por si s�
 ## Adoção da trilha pelo projeto — 2026-11-30
 
 A trilha recomendada foi adotada pelo mantenedor. A decisão está registrada em [ADR-0026](../adr/0026-explicit-sensorimotor-population-layout.md). A implementação começa pela etapa 1: layout determinístico de papéis/polaridades e decoder limitado a IDs explícitos de saída. A etapa 1 não organiza ainda as projeções para o núcleo associativo; isso permanece na etapa 2. A alteração de layout exige arquivo de persistência versionado para não restaurar pesos de topologias aleatórias anteriores.
+
+
+## Implementação da etapa 2 — 2026-11-30
+
+A proposta de topologia sensório-associativa-motora foi materializada na branch `feat/neural-plasticity-learning` e registrada em ADR-0027.
+
+A implementação separa `NetworkTopologyProfile` do perfil de dinâmica e aplica `SPHERE_SENSORIMOTOR_V1` ao runtime Sphere 500. A rota é sensorial→associativa, recorrência local associativa e associativa→quatro saídas. O fan-out motor é estratificado por fonte para manter o mesmo número de conexões por fonte em cada saída. Não há mapeamento de modalidades sensoriais para direções motoras, conexões sensoriais diretas para saídas ou recorrência entre populações motoras.
+
+Os pesos consolidados passam a usar arquivos dedicados à nova topologia; os arquivos anteriores são preservados. Testes estruturais foram adicionados, mas sua execução Gradle e a validação no Moto G06 ainda aguardam o mantenedor. Esta implementação não comprova transmissão causal ou separação multivariada de padrões; isso permanece na etapa 4.
