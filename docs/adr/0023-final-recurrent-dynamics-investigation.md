@@ -56,3 +56,8 @@ O mantenedor executou no Fedora 44 o teste focal, os testes `:core:domain:test :
 A baseline sustenta aproximadamente 332.5 Hz após o pulso, com 100% da população ativa e 99.3% próxima do teto refratário. As alterações isoladas reduzem a saturação, mas nenhuma a elimina. A combinação de amortecimento (fração E 0.7, conectividade E/I 0.06/0.12, pesos E/I 1.0/2.0 nA, decaimento 3 ms e atraso 2 passos) apresenta aproximadamente 0.70 Hz na primeira janela pós-pulso e silêncio nas janelas seguintes, em ambas as seeds. É a única variante testada que impede a propagação autossustentada; também reduz as taxas nos protocolos de drive para 0.396 Hz (0.5 Hz de drive) e 0.813 Hz (1.25 Hz de drive).
 
 O relatório detalhado, com médias por variante, evolução temporal, interpretação e limitações, está em [experimento final](../experiments/2026-11-30-final-recurrent-dynamics.md). O resultado seleciona a combinação como candidata para implementação controlada, não como configuração universal ou automaticamente aprovada para o runtime. A rodada ampla de experimentação está encerrada; a próxima fase é implementar e validar a solução candidata, verificando tanto ausência de saturação quanto responsividade útil. Nenhuma configuração do runtime Android foi alterada nesta bateria.
+
+
+## Encaminhamento após a investigação
+
+A bateria foi concluída e validada pelo mantenedor em 2026-11-30. Sua conclusão foi implementada como perfis explícitos e reversíveis em ADR-0024: `BASELINE` preserva os defaults históricos e `COMBINED_DAMPING` encapsula a combinação candidata. A validação comparativa do perfil e qualquer promoção ao runtime permanecem pendentes; a configuração Android não foi alterada.
