@@ -10,6 +10,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import dev.snnsphere.domain.MotorState
 
 /**
  * Initial visual habitat for Sphere.
@@ -34,6 +36,7 @@ import androidx.compose.ui.unit.dp
 fun SphereHabitat(
     activity: Float,
     isRunning: Boolean,
+    motorState: MotorState = MotorState(),
     modifier: Modifier = Modifier,
 ) {
     val transition = rememberInfiniteTransition(label = "sphere-habitat")
@@ -53,14 +56,22 @@ fun SphereHabitat(
             .semantics {
                 contentDescription = "Habitat visual da Sphere, com corpo geométrico arredondado e face neon"
             },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.TopStart,
     ) {
         val bodySize = minOf(maxWidth * 0.76f, maxHeight * 0.82f)
 
         Box(
             modifier = Modifier
+                .offset(
+                    x = maxWidth * motorState.positionX.toFloat() - bodySize / 2,
+                    y = maxHeight * motorState.positionY.toFloat() - bodySize / 2,
+                )
                 .size(bodySize)
-                .graphicsLayer { translationY = idleFloat.dp.toPx() },
+                .graphicsLayer {
+                    scaleX = 0.5f
+                    scaleY = 0.5f
+                    translationY = idleFloat.dp.toPx()
+                },
             contentAlignment = Alignment.Center,
         ) {
             Canvas(Modifier.fillMaxSize()) {
