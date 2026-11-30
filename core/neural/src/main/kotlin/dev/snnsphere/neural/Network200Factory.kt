@@ -27,6 +27,42 @@ object Network200Factory {
     const val LARGE_NETWORK_NEURON_COUNT: Int = 500
     private const val ACTIVITY_SEED_SALT: Long = -7046029254386353131L
 
+    /**
+     * Creates a network from a named, reproducible dynamics profile.
+     *
+     * BASELINE is the default for legacy calls. COMBINED_DAMPING is opt-in and
+     * intended for controlled experiments; Android runtime selection remains explicit.
+     */
+    fun create(
+        seed: Long,
+        profile: NetworkDynamicsProfile,
+        deltaTimeMs: Double = 1.0,
+        neuronCount: Int = DEFAULT_NEURON_COUNT,
+        spontaneousEventRateHz: Double = 2.0,
+        spontaneousPulseCurrentNanoAmps: Double = 32.0,
+        stdpConfig: StdpConfig? = null,
+        homeostasisConfig: HomeostasisConfig? = null,
+        rewardModulationConfig: RewardModulationConfig? = null,
+    ): Network200 = create(
+        seed = seed,
+        deltaTimeMs = deltaTimeMs,
+        neuronCount = neuronCount,
+        excitatoryFraction = profile.excitatoryFraction,
+        connectionProbability = profile.excitatoryConnectionProbability,
+        excitatoryConnectionProbability = profile.excitatoryConnectionProbability,
+        inhibitoryConnectionProbability = profile.inhibitoryConnectionProbability,
+        synapseWeightNanoAmps = profile.excitatorySynapseWeightNanoAmps,
+        excitatorySynapseWeightNanoAmps = profile.excitatorySynapseWeightNanoAmps,
+        inhibitorySynapseWeightNanoAmps = profile.inhibitorySynapseWeightNanoAmps,
+        synapseDelaySteps = profile.synapseDelaySteps,
+        synapseDecayTimeConstantMs = profile.synapseDecayTimeConstantMs,
+        spontaneousEventRateHz = spontaneousEventRateHz,
+        spontaneousPulseCurrentNanoAmps = spontaneousPulseCurrentNanoAmps,
+        stdpConfig = stdpConfig,
+        homeostasisConfig = homeostasisConfig,
+        rewardModulationConfig = rewardModulationConfig,
+    )
+
     fun create(
         seed: Long,
         deltaTimeMs: Double = 1.0,
