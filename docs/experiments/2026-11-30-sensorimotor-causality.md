@@ -2,7 +2,7 @@
 
 ## Estado
 
-Protocolo automatizado implementado em `:core:neural`; execução local e resultados pendentes de validação pelo mantenedor.
+Protocolo automatizado executado e analisado em 2026-11-30. O mantenedor confirmou teste focal, testes dos módulos, suíte Gradle completa (123 tarefas) e `assembleDebug` com `BUILD SUCCESSFUL`.
 
 ## Pergunta
 
@@ -21,7 +21,7 @@ Teste: `SensorimotorCausalityExperimentTest`.
 - 30 seeds independentes (91_201–91_230).
 - Drive espontâneo de 2 Hz por neurônio, igual ao default atual do serviço Android.
 - Quatro condições pareadas por seed: controle sem estímulo, estímulo em `POSITION_RIGHT`, estímulo em `POSITION_LEFT` e controle sensorial não direcional.
-- Mesma construção determinística de topologia, ordenação de IDs sensoriais e seleção de neurônios motores usada pelo serviço Android.
+- Mesma construção determinística de topologia, ordenação de IDs sensoriais e particionamento round-robin do decoder existentes no runtime antes da ADR-0026.
 - Aquecimento de 250 passos, janela pré-estímulo de 250 passos e janela pós-estímulo de 250 passos.
 - Pulso sensorial de 32 nA por um passo aplicado aos oito neurônios da população alvo.
 - Plasticidade STDP, homeostase e modulação por recompensa desativadas, sem alterações de pesos ou parâmetros.
@@ -68,10 +68,23 @@ O teste imprime o caminho absoluto, número de seeds e contrastes agregados no c
 - Uma única intensidade e duração de pulso (32 nA, um passo); não é uma curva dose-resposta.
 - Uma única dinâmica (COMBINED_DAMPING); BASELINE não é comparada nesta etapa.
 - 30 seeds aumentam a robustez frente à topologia aleatória, mas não cobrem todas as configurações possíveis.
-- O decoder é representado por seu particionamento round-robin atual; a análise utiliza taxas brutas das quatro populações, sem aplicar o suavizador ou a função tanh.
+- O decoder é representado pelo particionamento round-robin histórico; a análise utiliza taxas brutas das quatro populações, sem aplicar o suavizador ou a função tanh.
+- A condição `NON_DIRECTIONAL` usa os índices `0,12,24,36,48,60,72,84`; não amostra todos os doze canais uniformemente.
 - O teste não executa o motor físico do habitat nem mede deslocamento da Sphere.
-- Os resultados ainda precisam ser executados e inspecionados no Fedora 44 pelo mantenedor.
+- O protocolo é uma linha de base anterior à adoção do layout explícito de ADR-0026; resultados futuros deverão ser comparados sem reinterpretar esta arquitetura antiga como equivalente à nova.
 
 ## Próxima decisão
 
-Usar os resultados para decidir se a próxima investigação deve focar em conectividade sensório-motora, intensidade/codificação dos estímulos, organização do decoder ou robustez entre topologias. Não ativar plasticidade com base apenas neste teste.
+Os resultados foram combinados às auditorias estruturais e à evidência de dispositivo na análise integrada. A trilha adotada está em ADR-0026: papéis/polaridades explícitos e decoder tipado primeiro; topologia associativa, codificação contínua e validação multivariada em etapas seguintes. Não ativar plasticidade com base apenas neste teste.
+
+
+## Resultados coletados — 2026-11-30
+
+| Contraste pareado | n | Média | IC 95% |
+| --- | ---: | ---: | ---: |
+| RIGHT_MINUS_CONTROL | 30 | 0,0079 Hz | [−0,0194; 0,0352] |
+| LEFT_MINUS_CONTROL | 30 | 0,0026 Hz | [−0,0213; 0,0266] |
+| RIGHT_MINUS_LEFT | 30 | 0,0053 Hz | [−0,0278; 0,0384] |
+| NON_DIRECTIONAL_MINUS_CONTROL | 30 | −0,0182 Hz | [−0,0305; −0,0058] |
+
+Nenhum contraste direcional excluiu zero. Os pulsos produziram disparos nos alvos (2–8 dos 8 neurônios no passo do pulso), mas não demonstraram resposta direcional nas taxas motoras agregadas. O pequeno contraste não direcional negativo é nominal e deve ser interpretado com cautela diante dos quatro contrastes analisados. O resultado não demonstra ausência total de propagação de informação; padrões individuais não foram avaliados nesta bateria.
