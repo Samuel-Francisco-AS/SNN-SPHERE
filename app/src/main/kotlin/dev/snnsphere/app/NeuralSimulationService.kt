@@ -33,6 +33,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
@@ -229,15 +230,19 @@ class NeuralSimulationService : Service() {
             }
             scope.launch { dashboard.collect { publishNotification(it.status) } }
             scope.launch {
-                var previousNanos = System.nanoTime()
-                while (true) {
-                    delay(MOTOR_FRAME_INTERVAL_MS)
-                    val now = System.nanoTime()
-                    val deltaSeconds = ((now - previousNanos) / 1_000_000_000.0)
-                        .coerceIn(0.0, MOTOR_MAX_DELTA_SECONDS)
-                    previousNanos = now
-                    if (scheduler.status.value == SimulationStatus.RUNNING && deltaSeconds > 0.0) {
-                        mutableMotorState.value = sphereMotor.advance(motorCommand.value, deltaSeconds)
+                scheduler.status.collectLatest { status ->
+                    if (status == SimulationStatus.RUNNING) {
+                        var previousNanos = System.nanoTime()
+                        while (true) {
+                            delay(MOTOR_FRAME_INTERVAL_MS)
+                            val now = System.nanoTime()
+                            val deltaSeconds = ((now - previousNanos) / 1_000_000_000.0)
+                                .coerceIn(0.0, MOTOR_MAX_DELTA_SECONDS)
+                            previousNanos = now
+                            if (deltaSeconds > 0.0) {
+                                mutableMotorState.value = sphereMotor.advance(motorCommand.value, deltaSeconds)
+                            }
+                        }
                     }
                 }
             }
