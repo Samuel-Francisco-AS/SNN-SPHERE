@@ -37,11 +37,12 @@ class SensorimotorMultivariateExperimentTest {
         })
         assertTrue(observations.filter { it.condition == Condition.QUIET_CENTER }
             .all { it.recruitedNeuronSamples == 0 })
-        assertTrue(observations.filter {
-            it.condition == Condition.SLOW_RIGHT || it.condition == Condition.SLOW_LEFT
-        }.all { it.recruitedNeuronSamples > 0 }) {
-            "Pulse-density encoding must preserve low-speed sensory targets over the recording window."
-        }
+        assertTrue(
+            observations.filter {
+                it.condition == Condition.SLOW_RIGHT || it.condition == Condition.SLOW_LEFT
+            }.all { it.recruitedNeuronSamples > 0 },
+            "Pulse-density encoding must preserve low-speed sensory targets over the recording window.",
+        )
 
         val classifiers = FEATURE_GROUPS.keys.map { classifyLeaveOneSeedOut(observations, it) }
         val summary = writeSummary(observations, classifiers)
