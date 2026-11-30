@@ -86,6 +86,36 @@ class SpatialPerceptionEncoderTest {
         assertTrue(recruitedSamples > 0)
     }
 
+
+    @Test
+    fun lowVelocityPulseDensityIsDistributedAcrossTheWholeChannelPopulation() {
+        val encoder = SpatialPerceptionEncoder(ids)
+        val counts = IntArray(8)
+        repeat(100) {
+            encoder.encode(MotorState(velocityX = 0.006)).forEach { id ->
+                val index = ids.indexOf(id)
+                if (index in 40 until 48) counts[index - 40]++
+            }
+        }
+
+        assertTrue(counts.all { it > 0 })
+        assertTrue(counts.maxOrNull()!! - counts.minOrNull()!! <= 1)
+    }
+
+    @Test
+    fun highIntensityRecruitmentRotatesAcrossTheChannelInsteadOfRepeatingTheSamePrefix() {
+        val encoder = SpatialPerceptionEncoder(ids)
+        val channelCounts = IntArray(8)
+        repeat(2) {
+            encoder.encode(MotorState(velocityX = 0.21)).forEach { id ->
+                val index = ids.indexOf(id)
+                if (index in 40 until 48) channelCounts[index - 40]++
+            }
+        }
+
+        assertTrue(channelCounts.all { it == 1 })
+    }
+
     @Test
     fun fractionalAccumulatorsAreIndependentAndCanBeReset() {
         val encoder = SpatialPerceptionEncoder(ids)
