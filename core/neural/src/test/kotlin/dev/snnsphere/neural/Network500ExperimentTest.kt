@@ -46,7 +46,7 @@ class Network500ExperimentTest {
         }
 
         assertEquals(SIMULATION_STEPS.toLong(), network.network.tick)
-        assertTrue(totalSpikes >= 0)
+        assertTrue(totalSpikes > 0, "The 500-neuron network did not produce any spikes.")
         assertTrue(network.synapseIds.all { synapseId ->
             val weight = network.network.synapseState(synapseId).weightNanoAmps
             weight.isFinite() && weight in MIN_WEIGHT_NANO_AMPS..MAX_WEIGHT_NANO_AMPS
