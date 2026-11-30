@@ -200,3 +200,12 @@ A proposta de topologia sensório-associativa-motora foi materializada na branch
 A implementação separa `NetworkTopologyProfile` do perfil de dinâmica e aplica `SPHERE_SENSORIMOTOR_V1` ao runtime Sphere 500. A rota é sensorial→associativa, recorrência local associativa e associativa→quatro saídas. O fan-out motor é estratificado por fonte para manter o mesmo número de conexões por fonte em cada saída. Não há mapeamento de modalidades sensoriais para direções motoras, conexões sensoriais diretas para saídas ou recorrência entre populações motoras.
 
 Os pesos consolidados passam a usar arquivos dedicados à nova topologia; os arquivos anteriores são preservados. Testes estruturais foram adicionados, mas sua execução Gradle e a validação no Moto G06 ainda aguardam o mantenedor. Esta implementação não comprova transmissão causal ou separação multivariada de padrões; isso permanece na etapa 4.
+
+
+## Implementação da etapa 3 — codificação sensorial contínua (2026-11-30)
+
+A quantização por truncamento do encoder foi substituída por densidade temporal de pulsos com acumuladores fracionários independentes para cada canal. O resultado detalhado preserva também a intensidade normalizada original. Assim, uma velocidade de 0,006 com máximo 0,42, antes convertida em zero neurônios recrutados em toda amostra, passa a gerar recrutamento esparso cuja média representa a intensidade ao longo do tempo.
+
+A decisão foi manter a corrente fixa de 32 nA e o contrato atual do scheduler. Uma corrente proporcional por neurônio exigiria uma ampliação distinta da API de estímulos e uma nova calibração; elevar a corrente fixa não resolveria a perda por truncamento. ADR-0028 registra as alternativas e limites.
+
+Foram adicionados testes para baixa velocidade ao longo de 100 amostras, intensidade não quantizada, independência dos acumuladores e reset. Código e documentação foram publicados na branch `feat/neural-plasticity-learning`. A execução Gradle/build pelo mantenedor ainda está pendente; a preservação matemática da média não deve ser confundida com transmissão funcional ou resposta comportamental.
