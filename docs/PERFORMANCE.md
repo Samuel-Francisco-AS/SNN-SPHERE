@@ -190,3 +190,10 @@ A integração representou aproximadamente 90,8%, 95,5% e 91,9% do passo neural.
 Por decisão do usuário, a rodada de otimização foi encerrada sem exigir benchmark sustentado adicional nesta fase. A prioridade do projeto passa a ser implementar plasticidade sináptica e, em seguida, evoluir a escala da rede. O desempenho e a estabilidade serão retomados em rodadas futuras dedicadas, com benchmarks controlados.
 
 Estado final desta rodada: testes core, suíte global e `assembleDebug` passaram no Fedora; três capturas curtas no Moto G06 registraram RTF de 0,38×, 0,54× e 0,97×. Esses dados não comprovam regressão nem desempenho sustentado. A meta histórica de 0,50× sustentado fica **não concluída/não verificada nesta rodada**, e não deve bloquear o início das próximas funcionalidades. As futuras otimizações deverão partir de novas medições, sem presumir que a atual implementação é o limite de desempenho.
+
+
+## Escala experimental de 500 neurônios — gate separado (2026-11-29)
+
+A branch `feat/neural-plasticity-learning` adiciona `Network200Factory.LARGE_NETWORK_NEURON_COUNT = 500` e `Network500ExperimentTest` para validar construção e execução funcional curta do core com STDP + homeostase. Isso não muda a configuração padrão do aplicativo, que permanece em 200 neurônios, e não substitui este protocolo de benchmark. Em 500 unidades e conectividade dirigida de 8%, são esperadas aproximadamente 19.960 sinapses; o custo de decaimento percorre todas as sinapses a cada tick, portanto o aumento pode elevar significativamente o custo sustentado.
+
+Antes de habilitar 500 no runtime Android, executar o protocolo completo nesta configuração e registrar, além das métricas já listadas, o heap/alocações, pausas e frequência de GC, fator de tempo real por janela e temperatura. O gate de aceite de 0,50× sustentado no cenário completo continua aplicável. A aprovação do teste funcional de 500 neurônios, isoladamente, não constitui autorização técnica para trocar o padrão de produção.
