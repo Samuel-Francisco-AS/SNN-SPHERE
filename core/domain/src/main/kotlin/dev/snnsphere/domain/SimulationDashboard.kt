@@ -18,6 +18,29 @@ data class SimulationPerformanceProfile(
     val unattributedNanos: Long = 0L,
 )
 
+
+/** Aggregated spatial sensorimotor diagnostics; enabled only by debug builds. */
+data class SpatialDiagnostics(
+    val enabled: Boolean = false,
+    val tick: Long = 0L,
+    val positionX: Double = 0.5,
+    val positionY: Double = 0.5,
+    val velocityX: Double = 0.0,
+    val velocityY: Double = 0.0,
+    val recruitedPerChannel: Map<SpatialSensoryChannel, Long> = emptyMap(),
+    val acceptedStimuli: Long = 0L,
+    val acceptedNeuronSamples: Long = 0L,
+    val sensorySpikes: Long = 0L,
+    val motorLeftSpikes: Long = 0L,
+    val motorRightSpikes: Long = 0L,
+    val motorUpSpikes: Long = 0L,
+    val motorDownSpikes: Long = 0L,
+    val motorLeftRateHz: Double = 0.0,
+    val motorRightRateHz: Double = 0.0,
+    val motorUpRateHz: Double = 0.0,
+    val motorDownRateHz: Double = 0.0,
+)
+
 /** Small immutable projection; neural implementation details never cross this boundary. */
 data class SimulationDashboard(
     val status: SessionStatus = SessionStatus.IDLE,
@@ -29,5 +52,6 @@ data class SimulationDashboard(
     val realTimeFactor: Double = 0.0,
     val averageStepDurationNanos: Long = 0L,
     val performanceProfile: SimulationPerformanceProfile = SimulationPerformanceProfile(),
+    val spatialDiagnostics: SpatialDiagnostics = SpatialDiagnostics(),
     val failureMessage: String? = null,
 )
