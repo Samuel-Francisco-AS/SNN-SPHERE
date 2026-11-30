@@ -15,7 +15,7 @@ Introduzir `NetworkTopologyProfile`, independente de `NetworkDynamicsProfile`, e
 
 A topologia contém exclusivamente:
 
-1. **Sensoriais → associativos:** fontes sensoriais excitatórias projetam estocasticamente para a população associativa.
+1. **Sensoriais → associativos:** fontes sensoriais excitatórias projetam estocasticamente para a população associativa; uma fonte sem conexão após a amostragem recebe um alvo associativo de fallback, garantindo entrada para cada célula sensorial.
 2. **Recorrência associativa local:** fontes associativas excitatórias e inibitórias projetam para alvos associativos, com probabilidades separadas.
 3. **Associativos → saídas motoras:** cada fonte associativa projeta para as quatro populações motoras. O fan-out por fonte é estratificado: a mesma quantidade de alvos é selecionada em cada grupo, com identidades aleatórias por seed.
 
