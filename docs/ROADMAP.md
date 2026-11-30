@@ -1,3 +1,23 @@
+# Trilha de integração sensório-motora adotada — 2026-11-30
+
+A rodada de reconhecimento estrutural e causal foi encerrada. A análise integrada está em [relatório consolidado](experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md), e a decisão arquitetural foi registrada em [ADR-0026](adr/0026-explicit-sensorimotor-population-layout.md).
+
+**Diagnóstico de referência:** conectividade estrutural ampla não resultou em efeito motor direcional detectável; os alvos sensoriais foram recrutados, mas a influência estrutural direta foi predominantemente inibitória no perfil avaliado; as quatro populações motoras tinham graus médios de entrada próximos; o decoder anterior distribuía arbitrariamente todos os neurônios não sensoriais; e os canais de velocidade não representavam os pequenos movimentos observados devido ao truncamento do recrutamento.
+
+**Sequência aprovada:**
+
+1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: documentação da decisão concluída; implementação em andamento.
+2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas; a etapa 1 não altera ainda o gerador global de conectividade.
+3. **Etapa 3 — codificação sensorial contínua.** Corrigir perda de velocidades/intensidades pequenas pela quantização atual.
+4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
+5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
+6. **Etapa 6 — plasticidade gradual.** STDP, homeostase e recompensa só após transmissão e estabilidade demonstradas.
+7. **Trilha separada:** profiling e otimização do fator de tempo real.
+
+**Restrições preservadas:** não aumentar corrente sensorial para compensar arquitetura; não ativar aprendizagem nesta primeira etapa; não inserir política fixa de navegação/evitação; não interpretar alcance topológico como transmissão; manter performance como eixo separado.
+
+---
+
 ## Investigação automatizada da saturação — implementada e validada (2026-11-30)
 
 O teste determinístico `SpontaneousRecurrentActivityExperimentTest` em `:core:neural` substitui a transcrição manual do painel Android. Usa 500 neurônios, seed fixa (91104), 4.000 passos por cenário e quatro janelas de 1.000 passos. Compara recorrência + drive de 2 Hz, recorrência + 0.5 Hz, recorrência sem drive (0 Hz) e controle sem conexões recorrentes com drive de 2 Hz.
