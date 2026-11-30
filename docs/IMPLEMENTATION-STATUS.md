@@ -411,3 +411,18 @@ Foi adicionada a primeira implementação de percepção espacial:
 A implementação usa 32 nA por célula recrutada como valor inicial experimental. Não há objetivo de navegação, política artificial ou recompensa. ADR-0019 registra a decisão.
 
 **Validação da percepção espacial pendente:** testes focais, testes core, suíte Gradle, `assembleDebug` e observação funcional no Moto G06. Nenhum resultado de build/teste da nova etapa deve ser presumido até confirmação do mantenedor.
+
+
+## Validação Fedora e observação inicial no Moto G06 — 2026-11-30
+
+O mantenedor sincronizou a implementação e confirmou:
+- `SpatialPerceptionEncoderTest` — `BUILD SUCCESSFUL`;
+- `:core:domain:test :core:neural:test` — `BUILD SUCCESSFUL`;
+- suíte completa `./gradlew test` — `BUILD SUCCESSFUL` (123 tarefas);
+- `./gradlew assembleDebug` — `BUILD SUCCESSFUL`.
+
+Após instalar a APK, a Sphere apareceu na posição central inicial — comportamento esperado porque o estado motor atual é transitório e ainda não é persistido entre recriações/atualizações da sessão. Durante aproximadamente dez minutos de observação, deslocou-se novamente na diagonal inferior direita e permaneceu naquele canto.
+
+A observação confirma que o app inicia e mantém a execução com a camada de percepção espacial integrada, sem falha visível reportada. **Não comprova que os sinais sensoriais estejam alterando a atividade neural ou causando uma resposta de afastamento das bordas.** O padrão direcional anterior persistiu; não foi observada reação corretiva ao limite. A topologia recorrente aleatória não garante que as populações sensoriais tenham influência eficaz ou direcional sobre as populações motoras. Portanto, a etapa está validada em testes/build e smoke test no dispositivo, mas a eficácia comportamental da percepção espacial permanece não demonstrada.
+
+O resultado indica que a próxima investigação deve instrumentar a cadeia sensorial: quantidade de neurônios recrutados por canal, estímulos efetivamente agendados, disparos das populações sensoriais e atividade das populações motoras. Não aumentar a corrente sensorial nem introduzir uma regra externa de desvio antes dessa observabilidade. O RTF desta observação não foi reportado nesta sessão; não inferir melhora ou regressão de desempenho.
