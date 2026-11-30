@@ -16,6 +16,7 @@ class SpikingNeuralNetwork(
     val deltaTimeMs: Double = 1.0,
     private val spontaneousActivityGenerator: SpontaneousActivityGenerator? = null,
     private val stdpConfig: StdpConfig? = null,
+    private val homeostasisConfig: HomeostasisConfig? = null,
 ) {
     private data class NeuronNode(
         val neuron: LifNeuron,
@@ -41,6 +42,10 @@ class SpikingNeuralNetwork(
     private var spontaneousCurrentBuffer = DoubleArray(16)
     private var scheduledCurrentBuffer = DoubleArray(16)
     private var postsynapticTraces = DoubleArray(16)
+    private var firingRateTracesHz = DoubleArray(16)
+    private var homeostasisStepsSinceUpdate = 0
+    private val homeostasisDecayFactor =
+        homeostasisConfig?.let { exp(-deltaTimeMs / it.rateTimeConstantMs) } ?: 1.0
     private val presynapticTraceDecayFactor =
         stdpConfig?.let { exp(-deltaTimeMs / it.tauPlusMs) } ?: 1.0
     private val postsynapticTraceDecayFactor =
@@ -65,9 +70,19 @@ class SpikingNeuralNetwork(
     var tick: Long = 0L
         private set
 
+    private val minimumAllowedWeightNanoAmps =
+        homeostasisConfig?.minimumWeightNanoAmps ?: 0.0
+    private val maximumAllowedWeightNanoAmps = minOf(
+        stdpConfig?.maximumWeightNanoAmps ?: Double.MAX_VALUE,
+        homeostasisConfig?.maximumWeightNanoAmps ?: Double.MAX_VALUE,
+    )
+
     init {
         require(deltaTimeMs.isFinite() && deltaTimeMs > 0.0) {
             "Network time step must be finite and greater than zero."
+        }
+        require(minimumAllowedWeightNanoAmps < maximumAllowedWeightNanoAmps) {
+            "Homeostasis minimum weight must be below the effective maximum weight."
         }
     }
 
@@ -98,8 +113,12 @@ class SpikingNeuralNetwork(
      * Internal visibility reserves mutation for neural learning mechanisms.
      */
     internal fun updateSynapticWeight(synapseId: String, weightNanoAmps: Double) {
-        require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0) {
-            "Synaptic weight must be finite and non-negative; type defines its sign."
+        require(
+            weightNanoAmps.isFinite() &&
+                weightNanoAmps >= minimumAllowedWeightNanoAmps &&
+                weightNanoAmps <= maximumAllowedWeightNanoAmps,
+        ) {
+            "Synaptic weight must be finite and within the configured bounds."
         }
         val synapseIndex = synapseIndicesById[synapseId]
             ?: throw IllegalArgumentException("Unknown synapse '$synapseId'.")
@@ -142,10 +161,11 @@ class SpikingNeuralNetwork(
             "Unknown target neuron '${synapse.targetNeuronId}'."
         }
 
-        if (stdpConfig != null) {
-            require(synapse.weightNanoAmps <= stdpConfig.maximumWeightNanoAmps) {
-                "Initial synaptic weight cannot exceed the configured STDP maximum."
-            }
+        require(
+            synapse.weightNanoAmps >= minimumAllowedWeightNanoAmps &&
+                synapse.weightNanoAmps <= maximumAllowedWeightNanoAmps,
+        ) {
+            "Initial synaptic weight must be within the configured learning bounds."
         }
         val synapseIndex = synapsesByIndex.size
         ensureSynapseCapacity(synapseIndex + 1)
@@ -287,7 +307,9 @@ class SpikingNeuralNetwork(
             }
         }
 
-        applyStdp(spikes ?: emptyList())
+        val emittedSpikes = spikes ?: emptyList()
+        applyStdp(emittedSpikes)
+        updateHomeostasis(emittedSpikes)
         if (profile != null) {
             profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
             phaseStartedAt = System.nanoTime()
@@ -314,6 +336,8 @@ class SpikingNeuralNetwork(
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
         postsynapticTraces.fill(0.0, 0, neuronNodes.size)
+        firingRateTracesHz.fill(0.0, 0, neuronNodes.size)
+        homeostasisStepsSinceUpdate = 0
         stdpPreArrivalCount = 0
         pendingDeliveries.clear()
         scheduledStimuli.clear()
@@ -397,7 +421,8 @@ class SpikingNeuralNetwork(
             val depression = config.aMinusNanoAmps * postsynapticTraces[targetIndex]
             if (depression > 0.0) {
                 synapticWeights[synapseIndex] =
-                    (synapticWeights[synapseIndex] - depression).coerceAtLeast(0.0)
+                    (synapticWeights[synapseIndex] - depression)
+                        .coerceAtLeast(minimumAllowedWeightNanoAmps)
             }
         }
 
@@ -412,7 +437,7 @@ class SpikingNeuralNetwork(
                 if (potentiation > 0.0) {
                     synapticWeights[synapseIndex] =
                         (synapticWeights[synapseIndex] + potentiation)
-                            .coerceAtMost(config.maximumWeightNanoAmps)
+                            .coerceAtMost(maximumAllowedWeightNanoAmps)
                 }
             }
         }
@@ -428,6 +453,53 @@ class SpikingNeuralNetwork(
         }
     }
 
+    /**
+     * Updates low-pass firing-rate estimates and periodically scales excitatory
+     * incoming weights toward their bounds. The normalized error is clamped to
+     * [-1, 1], preventing a transient spike burst from causing a large jump.
+     */
+    private fun updateHomeostasis(spikes: List<SpikeEvent>) {
+        val config = homeostasisConfig ?: return
+        val decay = homeostasisDecayFactor
+        for (neuronIndex in neuronNodes.indices) {
+            firingRateTracesHz[neuronIndex] *= decay
+        }
+        val spikeRateContribution = (1_000.0 / deltaTimeMs) * (1.0 - decay)
+        for (spike in spikes) {
+            val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
+            firingRateTracesHz[neuronIndex] += spikeRateContribution
+        }
+
+        homeostasisStepsSinceUpdate++
+        if (homeostasisStepsSinceUpdate < config.updateIntervalSteps) return
+        val elapsedSeconds = homeostasisStepsSinceUpdate * deltaTimeMs / 1_000.0
+        homeostasisStepsSinceUpdate = 0
+
+        for (neuronIndex in neuronNodes.indices) {
+            val rateHz = firingRateTracesHz[neuronIndex]
+            val normalizedError = (
+                (config.targetFiringRateHz - rateHz) /
+                    maxOf(config.targetFiringRateHz, rateHz)
+                ).coerceIn(-1.0, 1.0)
+            if (normalizedError == 0.0) continue
+
+            val fraction = 1.0 - exp(
+                -config.learningRatePerSecond * kotlin.math.abs(normalizedError) * elapsedSeconds,
+            )
+            val node = neuronNodes[neuronIndex]
+            for (position in node.incomingSynapseIndices.indices) {
+                val synapseIndex = node.incomingSynapseIndices[position]
+                if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                val weight = synapticWeights[synapseIndex]
+                synapticWeights[synapseIndex] = if (normalizedError > 0.0) {
+                    weight + (maximumAllowedWeightNanoAmps - weight) * fraction
+                } else {
+                    weight - (weight - minimumAllowedWeightNanoAmps) * fraction
+                }
+            }
+        }
+    }
+
     /** Grows primitive neuron buffers geometrically; additions stay outside the tick hot path. */
     private fun ensureNeuronCapacity(requiredCapacity: Int) {
         if (requiredCapacity <= externalCurrentBuffer.size) return
@@ -437,6 +509,7 @@ class SpikingNeuralNetwork(
         spontaneousCurrentBuffer = spontaneousCurrentBuffer.copyOf(newCapacity)
         scheduledCurrentBuffer = scheduledCurrentBuffer.copyOf(newCapacity)
         postsynapticTraces = postsynapticTraces.copyOf(newCapacity)
+        firingRateTracesHz = firingRateTracesHz.copyOf(newCapacity)
     }
 
     /** Grows primitive synapse buffers geometrically; additions stay outside the tick hot path. */
