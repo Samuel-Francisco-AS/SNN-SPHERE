@@ -186,3 +186,8 @@ A existência das implementações de STDP e RewardModulation não é, por si s�
 - docs/experiments/2026-11-30-sensorimotor-target-structural-audit.md
 - docs/experiments/data/sensorimotor-structural-audit/
 - docs/experiments/data/sensorimotor-target-structural-audit/
+
+
+## Adoção da trilha pelo projeto — 2026-11-30
+
+A trilha recomendada foi adotada pelo mantenedor. A decisão está registrada em [ADR-0026](../adr/0026-explicit-sensorimotor-population-layout.md). A implementação começa pela etapa 1: layout determinístico de papéis/polaridades e decoder limitado a IDs explícitos de saída. A etapa 1 não organiza ainda as projeções para o núcleo associativo; isso permanece na etapa 2. A alteração de layout exige arquivo de persistência versionado para não restaurar pesos de topologias aleatórias anteriores.
