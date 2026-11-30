@@ -25,19 +25,20 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Owns the neural session independently of Activity/Compose lifecycle.
- * Process death still terminates this in-memory session; no durable recovery is claimed.
+ * Consolidated learned weights are restored across process recreation; transient
+ * simulation time, neuron state, pending events and eligibility traces are not.
  */
 class NeuralSimulationService : Service() {
     inner class LocalBinder : Binder() {
@@ -162,13 +163,14 @@ class NeuralSimulationService : Service() {
         )
         private val stimulusSequence = AtomicLong(0L)
         private val initialization = CompletableDeferred<Unit>()
+        private val initializationFailure = MutableStateFlow<String?>(null)
 
         override val dashboard: StateFlow<SimulationDashboard> = combine(
-            scheduler.status, scheduler.frames, scheduler.failure,
-        ) { status, frame, failure ->
+            scheduler.status, scheduler.frames, scheduler.failure, initializationFailure,
+        ) { status, frame, failure, restoreFailure ->
             val snapshot = frame.snapshot
             SimulationDashboard(
-                status = status.toDomainStatus(),
+                status = if (restoreFailure != null) SessionStatus.FAILED else status.toDomainStatus(),
                 tick = snapshot.tick,
                 simulationTimeMs = snapshot.simulationTimeMs,
                 neuronCount = snapshot.totalNeuronCount,
@@ -189,7 +191,7 @@ class NeuralSimulationService : Service() {
                     snapshotBuildNanos = frame.metrics.averageSnapshotBuildNanos,
                     unattributedNanos = frame.metrics.averageUnattributedNanos,
                 ),
-                failureMessage = failure,
+                failureMessage = failure ?: restoreFailure,
             )
         }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))
 
@@ -199,6 +201,8 @@ class NeuralSimulationService : Service() {
                     learnedStateStore.read()?.let { scheduler.restoreLearnedState(it) }
                     initialization.complete(Unit)
                 } catch (error: Throwable) {
+                    initializationFailure.value = error.message ?: "Falha ao restaurar o aprendizado salvo."
+                    android.util.Log.e(TAG, "Learned-state restoration failed; simulation start is blocked.", error)
                     initialization.completeExceptionally(error)
                 }
             }
@@ -259,6 +263,7 @@ class NeuralSimulationService : Service() {
         }
 
         override suspend fun stimulate() {
+            initialization.await()
             val sequence = stimulusSequence.incrementAndGet()
             val id = "neuron-" + (sequence % network.neuronCount).toString().padStart(3, '0')
             scheduler.scheduleStimulusForNextStep(
