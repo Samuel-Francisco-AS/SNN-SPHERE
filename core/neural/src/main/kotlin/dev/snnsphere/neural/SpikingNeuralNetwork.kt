@@ -40,7 +40,6 @@ class SpikingNeuralNetwork(
     private var externalCurrentBuffer = DoubleArray(16)
     private var spontaneousCurrentBuffer = DoubleArray(16)
     private var scheduledCurrentBuffer = DoubleArray(16)
-    private var presynapticTraces = DoubleArray(16)
     private var postsynapticTraces = DoubleArray(16)
     private val presynapticTraceDecayFactor =
         stdpConfig?.let { exp(-deltaTimeMs / it.tauPlusMs) } ?: 1.0
@@ -52,11 +51,13 @@ class SpikingNeuralNetwork(
     private val synapseIndicesById = mutableMapOf<String, Int>()
     private val synapsesByIndex = mutableListOf<Synapse>()
     private var synapticWeights = DoubleArray(16)
+    private var presynapticTraces = DoubleArray(16)
     private var synapseSourceNeuronIndices = IntArray(16)
     private var synapseTargetNeuronIndices = IntArray(16)
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
+    private val stdpPreArrivalsThisTick = mutableListOf<Int>()
     private val scheduledStimuli = sortedMapOf<Long, MutableList<IndexedStimulus>>()
     private val activeStimuli = mutableListOf<IndexedStimulus>()
     private val stimulusIds = mutableSetOf<String>()
@@ -222,6 +223,7 @@ class SpikingNeuralNetwork(
             externalCurrentBuffer[neuronIndex] = current
         }
 
+        stdpPreArrivalsThisTick.clear()
         var phaseStartedAt = if (profile != null) System.nanoTime() else 0L
         deliverArrivalsForCurrentTick()
         activateStimuliForCurrentTick()
@@ -286,7 +288,7 @@ class SpikingNeuralNetwork(
             }
         }
 
-        if (spikes != null) applyStdp(spikes)
+        applyStdp(spikes ?: emptyList())
         if (profile != null) {
             profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
             phaseStartedAt = System.nanoTime()
@@ -311,8 +313,9 @@ class SpikingNeuralNetwork(
         externalCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         spontaneousCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
-        presynapticTraces.fill(0.0, 0, neuronNodes.size)
+        presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
         postsynapticTraces.fill(0.0, 0, neuronNodes.size)
+        stdpPreArrivalsThisTick.clear()
         pendingDeliveries.clear()
         scheduledStimuli.clear()
         activeStimuli.clear()
@@ -330,6 +333,7 @@ class SpikingNeuralNetwork(
                 SynapseType.EXCITATORY -> weight
                 SynapseType.INHIBITORY -> -weight
             }
+            if (stdpConfig != null) stdpPreArrivalsThisTick += synapseIndex
         }
     }
 
@@ -357,42 +361,43 @@ class SpikingNeuralNetwork(
 
     private fun decayStdpTraces() {
         if (stdpConfig == null) return
+        for (synapseIndex in synapsesByIndex.indices) {
+            presynapticTraces[synapseIndex] *= presynapticTraceDecayFactor
+        }
         for (neuronIndex in neuronNodes.indices) {
-            presynapticTraces[neuronIndex] *= presynapticTraceDecayFactor
             postsynapticTraces[neuronIndex] *= postsynapticTraceDecayFactor
         }
     }
 
     /**
-     * Applies pair-based STDP using only traces from earlier ticks. Spikes emitted
-     * in the same tick are paired at zero lag and therefore do not change weights.
-     * The current implementation applies this excitatory Hebbian rule only.
+     * Applies pair-based STDP at synaptic arrival time, not source emission time.
+     * All events in this tick are evaluated against prior traces, so zero-lag pairs
+     * are neutral. The current rule is excitatory Hebbian STDP; inhibitory plasticity
+     * requires a separate rule and is intentionally left unchanged.
      */
     private fun applyStdp(spikes: List<SpikeEvent>) {
         val config = stdpConfig ?: return
-        if (spikes.isEmpty()) return
+        if (spikes.isEmpty() && stdpPreArrivalsThisTick.isEmpty()) return
 
-        // Evaluate all pairs against the traces that existed before this tick's spikes.
+        // A presynaptic event depresses a connection if its target fired previously.
+        for (synapseIndex in stdpPreArrivalsThisTick) {
+            if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+            val targetIndex = synapseTargetNeuronIndices[synapseIndex]
+            val depression = config.aMinusNanoAmps * postsynapticTraces[targetIndex]
+            if (depression > 0.0) {
+                synapticWeights[synapseIndex] =
+                    (synapticWeights[synapseIndex] - depression).coerceAtLeast(0.0)
+            }
+        }
+
+        // A postsynaptic event potentiates each incoming connection with prior arrivals.
         for (spike in spikes) {
             val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
             val node = neuronNodes[neuronIndex]
-
-            for (position in node.outgoingSynapseIndices.indices) {
-                val synapseIndex = node.outgoingSynapseIndices[position]
-                if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                val targetIndex = synapseTargetNeuronIndices[synapseIndex]
-                val depression = config.aMinusNanoAmps * postsynapticTraces[targetIndex]
-                if (depression > 0.0) {
-                    synapticWeights[synapseIndex] =
-                        (synapticWeights[synapseIndex] - depression).coerceAtLeast(0.0)
-                }
-            }
-
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                val sourceIndex = synapseSourceNeuronIndices[synapseIndex]
-                val potentiation = config.aPlusNanoAmps * presynapticTraces[sourceIndex]
+                val potentiation = config.aPlusNanoAmps * presynapticTraces[synapseIndex]
                 if (potentiation > 0.0) {
                     synapticWeights[synapseIndex] =
                         (synapticWeights[synapseIndex] + potentiation)
@@ -401,10 +406,12 @@ class SpikingNeuralNetwork(
             }
         }
 
-        // Record this tick only after evaluating prior traces: zero-lag pairs are neutral.
+        // Record this tick's arrivals and posts only after evaluating all prior pairs.
+        for (synapseIndex in stdpPreArrivalsThisTick) {
+            presynapticTraces[synapseIndex] += 1.0
+        }
         for (spike in spikes) {
             val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
-            presynapticTraces[neuronIndex] += 1.0
             postsynapticTraces[neuronIndex] += 1.0
         }
     }
@@ -417,7 +424,6 @@ class SpikingNeuralNetwork(
         externalCurrentBuffer = externalCurrentBuffer.copyOf(newCapacity)
         spontaneousCurrentBuffer = spontaneousCurrentBuffer.copyOf(newCapacity)
         scheduledCurrentBuffer = scheduledCurrentBuffer.copyOf(newCapacity)
-        presynapticTraces = presynapticTraces.copyOf(newCapacity)
         postsynapticTraces = postsynapticTraces.copyOf(newCapacity)
     }
 
@@ -427,6 +433,7 @@ class SpikingNeuralNetwork(
         var newCapacity = synapticCurrents.size.coerceAtLeast(1)
         while (newCapacity < requiredCapacity) newCapacity *= 2
         synapticWeights = synapticWeights.copyOf(newCapacity)
+        presynapticTraces = presynapticTraces.copyOf(newCapacity)
         synapseSourceNeuronIndices = synapseSourceNeuronIndices.copyOf(newCapacity)
         synapseTargetNeuronIndices = synapseTargetNeuronIndices.copyOf(newCapacity)
         synapticCurrents = synapticCurrents.copyOf(newCapacity)
