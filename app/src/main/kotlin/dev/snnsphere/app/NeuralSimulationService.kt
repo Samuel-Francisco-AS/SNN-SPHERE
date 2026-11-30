@@ -19,6 +19,7 @@ import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.NeuralMotorDecoder
 import dev.snnsphere.domain.SpatialPerceptionEncoder
+import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.neural.Network200Factory
@@ -181,6 +182,12 @@ class NeuralSimulationService : Service() {
         private val sphereMotor = SphereMotor()
         private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
         private var lastDecodedNeuralTick = 0L
+        // Low-frequency diagnostic aggregation; no per-tick logging or UI emissions.
+        private var diagnosticWindowStartedAtNanos = System.nanoTime()
+        private val recruitedSamplesByChannel = LongArray(SpatialSensoryChannel.entries.size)
+        private var acceptedSensoryStimuli = 0L
+        private var acceptedSensoryNeuronSamples = 0L
+        private var sensorySpikeCount = 0L
         private val mutableMotorState = MutableStateFlow(sphereMotor.state)
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
 
@@ -251,20 +258,42 @@ class NeuralSimulationService : Service() {
                             elapsedSimulationSeconds = elapsedSeconds,
                         )
 
+                        val sensorySpikeCountInFrame = frame.spikesInWindow.count {
+                            it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
+                        }
+                        if (BuildConfig.DEBUG) sensorySpikeCount += sensorySpikeCountInFrame
+
                         // Feed the current body state back through dedicated sensory
                         // populations. One sustained event spans the elapsed neural
                         // window, avoiding a wall-clock-rate producer that could outrun
                         // the slower simulation on the target device.
-                        val sensoryTargets = spatialPerceptionEncoder.encode(mutableMotorState.value)
+                        val sensoryEncoding = spatialPerceptionEncoder.encodeDetailed(mutableMotorState.value)
+                        if (BuildConfig.DEBUG) {
+                            sensoryEncoding.recruitedPerChannel.forEach { (channel, count) ->
+                                recruitedSamplesByChannel[channel.ordinal] += count
+                            }
+                        }
+                        val sensoryTargets = sensoryEncoding.recruitedNeuronIds
                         if (sensoryTargets.isNotEmpty()) {
-                            scheduler.scheduleStimulusForNextStep(
-                                id = "spatial-sense-${frame.snapshot.tick}",
-                                targetNeuronIds = sensoryTargets,
-                                currentNanoAmps = SPATIAL_SENSORY_CURRENT_NANO_AMPS,
-                                durationSteps = elapsedTicks.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
-                            )
+                            try {
+                                // Completion means the network actor accepted the stimulus;
+                                // sensory spikes are measured independently as neural response.
+                                scheduler.scheduleStimulusForNextStep(
+                                    id = "spatial-sense-${frame.snapshot.tick}",
+                                    targetNeuronIds = sensoryTargets,
+                                    currentNanoAmps = SPATIAL_SENSORY_CURRENT_NANO_AMPS,
+                                    durationSteps = elapsedTicks.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+                                )
+                                if (BuildConfig.DEBUG) {
+                                    acceptedSensoryStimuli++
+                                    acceptedSensoryNeuronSamples += sensoryTargets.size
+                                }
+                            } catch (error: Exception) {
+                                android.util.Log.w(TAG, "Spatial sensory stimulus was rejected at tick ${frame.snapshot.tick}.", error)
+                            }
                         }
                         lastDecodedNeuralTick = frame.snapshot.tick
+                        if (BuildConfig.DEBUG) logSpatialDiagnosticsIfDue(frame)
                     }
                 }
             }
@@ -300,6 +329,38 @@ class NeuralSimulationService : Service() {
                     }
                 }
             }
+        }
+
+
+        private fun logSpatialDiagnosticsIfDue(frame: dev.snnsphere.neural.SimulationFrame) {
+            val now = System.nanoTime()
+            if (now - diagnosticWindowStartedAtNanos < SPATIAL_DIAGNOSTIC_INTERVAL_NANOS) return
+
+            val channels = SpatialSensoryChannel.entries.joinToString(",") { channel ->
+                "${channel.name.lowercase()}=${recruitedSamplesByChannel[channel.ordinal]}"
+            }
+            val motor = motorDecoder.lastActivity
+            val state = mutableMotorState.value
+            android.util.Log.i(
+                TAG,
+                "SPATIAL_DIAG tick=${frame.snapshot.tick} " +
+                    "position=(${"%.3f".format(state.positionX)},${"%.3f".format(state.positionY)}) " +
+                    "velocity=(${"%.3f".format(state.velocityX)},${"%.3f".format(state.velocityY)}) " +
+                    "recruitmentSamples={$channels} " +
+                    "acceptedStimuli=$acceptedSensoryStimuli " +
+                    "acceptedNeuronSamples=$acceptedSensoryNeuronSamples " +
+                    "sensorySpikes=$sensorySpikeCount " +
+                    "motorSpikes=(L:${motor.leftSpikeCount},R:${motor.rightSpikeCount}," +
+                    "U:${motor.upSpikeCount},D:${motor.downSpikeCount}) " +
+                    "motorRatesHz=(L:${"%.3f".format(motor.leftRateHz)}," +
+                    "R:${"%.3f".format(motor.rightRateHz)},U:${"%.3f".format(motor.upRateHz)}," +
+                    "D:${"%.3f".format(motor.downRateHz)})",
+            )
+            recruitedSamplesByChannel.fill(0L)
+            acceptedSensoryStimuli = 0L
+            acceptedSensoryNeuronSamples = 0L
+            sensorySpikeCount = 0L
+            diagnosticWindowStartedAtNanos = now
         }
 
         private suspend fun persistLearnedState() {
@@ -376,6 +437,7 @@ class NeuralSimulationService : Service() {
         private const val MOTOR_FRAME_INTERVAL_MS = 33L
         private const val MOTOR_MAX_DELTA_SECONDS = 0.05
         private const val SPATIAL_SENSORY_CURRENT_NANO_AMPS = 32.0
+        private const val SPATIAL_DIAGNOSTIC_INTERVAL_NANOS = 10_000_000_000L
         private const val TAG = "SNN-SPHERE"
     }
 }
