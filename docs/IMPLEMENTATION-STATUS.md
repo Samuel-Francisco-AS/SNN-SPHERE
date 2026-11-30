@@ -376,3 +376,16 @@ O item 2 da trilha motora recebeu implementação inicial:
 - comando atual é neutro. Não há ainda conexão de saídas neurais, exploração autônoma, percepção espacial nem aprendizado motor.
 
 Testes unitários adicionados em `SphereMotorTest` para aceleração/coasting, normalização diagonal e limite de velocidade, reflexão de borda, reset e entradas/tempos inválidos. **Validação ainda não executada nesta alteração:** aguarda Gradle no Fedora e avaliação visual/funcional no Moto G06. O comportamento esperado até a etapa 3 é a Sphere permanecer parada (além da flutuação decorativa), pois nenhum controlador neural ou manual fornece comandos.
+
+### Interface neural-motora — implementação adicionada; validação pendente
+
+- [x] SimulationFrame.spikesInWindow publica os disparos de toda a janela de observação, evitando perder eventos entre snapshots.
+- [x] NeuralMotorDecoder atribui os neurônios a quatro populações oponentes e estima taxas de disparo normalizadas por população.
+- [x] Suavização exponencial no tempo simulado reduz a sensibilidade a janelas curtas e rajadas isoladas.
+- [x] Diferenças direita-esquerda e baixo-cima geram MotorCommand; o SphereMotor mantém autoridade exclusiva sobre aceleração, amortecimento, velocidade e bordas.
+- [x] Serviço Android conecta frames neurais ao decoder e avança o motor em seu loop de 30 Hz; pausa/estado não executável neutraliza e reinicia o decoder.
+- [x] NeuralMotorDecoderTest cobre direção, limites, decaimento sem disparos, IDs desconhecidos, reset e entradas inválidas.
+- [ ] Executar testes Gradle no Fedora e assembleDebug.
+- [ ] Validar movimento contínuo e ausência de saltos/oscilações excessivas no Moto G06.
+
+**Limites conhecidos:** os quatro grupos são uma codificação inicial por índice, não circuitos motores biologicamente validados. A atividade espontânea/recurrente pode produzir movimento exploratório, mas ainda não existe percepção espacial, navegação orientada a objetivos ou aprendizagem motora. STDP, homeostase e modulação por recompensa seguem desativadas no runtime Android.
