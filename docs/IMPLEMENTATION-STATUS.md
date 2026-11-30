@@ -554,3 +554,10 @@ ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciai
 - ADR-0029 documenta protocolo e limites. O classificador não participa do runtime e não define comportamento motor.
 
 **Validação pendente:** executar teste focal, módulos core, suíte completa e `assembleDebug`; inspecionar os dois CSVs antes de qualquer decisão sobre parâmetros. O protocolo aproxima o serviço com passo de 1 ms, mas não reproduz RTF/cadência Android. Nenhum resultado experimental é presumido.
+
+
+### Correção de compilação do experimento multivariado — 2026-11-30
+
+A primeira execução local reportada pelo mantenedor falhou em `compileTestKotlin`: a renomeação dos campos de `Observation` para `recruitedNeuronSamples` e `targetSpikesOnStimulusSteps` não havia sido propagada a todas as referências nas asserções e na serialização CSV. As referências foram alinhadas aos nomes declarados, inclusive nos campos emitidos no resumo. O erro secundário do `assertTrue` era consequência da referência inexistente dentro da expressão booleana, não uma falha independente da API de asserção.
+
+Correção publicada na branch `feat/neural-plasticity-learning`, commit `948edd13b1f6ce4cb6d86a50c24e6cd7056ac9d4`. A execução focal deve ser repetida pelo mantenedor. **Ainda não há resultado experimental nem confirmação de compilação após a correção.**
