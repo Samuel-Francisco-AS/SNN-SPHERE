@@ -84,6 +84,7 @@ class SensorimotorTransmissionAuditTest {
         val summary = writeSummary(observations)
         val distributions = writeDistributions(observations)
         val structure = writeStructure(structural)
+        val directional = writeDirectionalContrasts(observations)
         println("SNN_SENSORIMOTOR_AUDIT_SUMMARY=${summary.toAbsolutePath()}")
         println("SNN_SENSORIMOTOR_AUDIT_DISTRIBUTION=${distributions.toAbsolutePath()}")
         println("SNN_SENSORIMOTOR_AUDIT_STRUCTURE=${structure.toAbsolutePath()}")
@@ -244,6 +245,44 @@ class SensorimotorTransmissionAuditTest {
         return writeReport(DISTRIBUTION_FILE, csv)
     }
 
+
+    private fun writeDirectionalContrasts(rows: List<Observation>): Path {
+        val csv = buildString {
+            appendLine("seed,projection_mode,speed,leftward_input_motor_left_hz,rightward_input_motor_left_hz,delta_motor_left_hz,leftward_input_motor_right_hz,rightward_input_motor_right_hz,delta_motor_right_hz,leftward_input_motor_up_hz,rightward_input_motor_up_hz,delta_motor_up_hz,leftward_input_motor_down_hz,rightward_input_motor_down_hz,delta_motor_down_hz,delta_horizontal_balance_hz,delta_vertical_balance_hz")
+            rows.groupBy { it.seed to it.mode }.forEach { (key, paired) ->
+                listOf(
+                    "SLOW" to (Condition.SLOW_LEFT to Condition.SLOW_RIGHT),
+                    "FAST" to (Condition.FAST_LEFT to Condition.FAST_RIGHT),
+                ).forEach { (speed, conditions) ->
+                    val leftInput = paired.single { it.condition == conditions.first }
+                    val rightInput = paired.single { it.condition == conditions.second }
+                    fun rate(row: Observation, population: String): Double {
+                        val indices = POPULATION_GROUPS.getValue(population)
+                        return indices.sumOf { row.spikesByNeuron[it] }.toDouble() /
+                            (indices.size * RECORDING_STEPS * DELTA_TIME_MS / 1_000.0)
+                    }
+                    val leftRates = MOTOR_GROUPS.map { (name, _) -> rate(leftInput, name) }
+                    val rightRates = MOTOR_GROUPS.map { (name, _) -> rate(rightInput, name) }
+                    val deltas = leftRates.zip(rightRates) { left, right -> left - right }
+                    val leftHorizontal = leftRates[1] - leftRates[0]
+                    val rightHorizontal = rightRates[1] - rightRates[0]
+                    val leftVertical = leftRates[3] - leftRates[2]
+                    val rightVertical = rightRates[3] - rightRates[2]
+                    appendLine(listOf(
+                        key.first, key.second.name, speed,
+                        leftRates[0], rightRates[0], deltas[0],
+                        leftRates[1], rightRates[1], deltas[1],
+                        leftRates[2], rightRates[2], deltas[2],
+                        leftRates[3], rightRates[3], deltas[3],
+                        leftHorizontal - rightHorizontal,
+                        leftVertical - rightVertical,
+                    ).joinToString(","))
+                }
+            }
+        }
+        return writeReport(DIRECTIONAL_FILE, csv)
+    }
+
     private fun writeStructure(rows: List<StructuralRow>): Path {
         val csv = buildString {
             appendLine("motor_population,excitatory_incoming_edges,inhibitory_incoming_edges,signed_input_weight_sum_nA,direct_sensory_edges")
@@ -271,6 +310,7 @@ class SensorimotorTransmissionAuditTest {
         const val SUMMARY_FILE = "sensorimotor-transmission-audit-summary.csv"
         const val DISTRIBUTION_FILE = "sensorimotor-transmission-audit-distribution.csv"
         const val STRUCTURE_FILE = "sensorimotor-transmission-audit-structure.csv"
+        const val DIRECTIONAL_FILE = "sensorimotor-transmission-audit-directional-contrasts.csv"
         val SENSORY_RANGE = 0 until 96
         val MOTOR_RANGE = 96 until 208
         val ASSOCIATIVE_RANGE = 208 until 500
