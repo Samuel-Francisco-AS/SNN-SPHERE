@@ -46,7 +46,7 @@ class SensorimotorStructuralAuditTest {
         val rows = SEEDS.flatMap(::auditSeed)
         assertEquals(SEEDS.size * SENSORY_CHANNELS.size * MOTOR_POPULATIONS.size, rows.size)
         assertTrue(rows.all {
-            it.directSynapses >= it.directExcitatorySynapses + it.directInhibitorySynapses &&
+            it.directSynapses == it.directExcitatorySynapses + it.directInhibitorySynapses &&
                 it.reachableWithinThreeHops in 0..it.motorNeuronCount &&
                 it.meanMotorInDegree.isFinite()
         })
@@ -87,9 +87,10 @@ class SensorimotorStructuralAuditTest {
             outgoing.getOrPut(synapse.sourceNeuronId) { mutableListOf() } += synapse.targetNeuronId
         }
 
+        val incomingByTarget = bundle.synapses.groupBy { it.targetNeuronId }
         val incomingByMotor = motorPopulations.associate { population ->
             population.name to population.neuronIds.associateWith { targetId ->
-                bundle.synapses.filter { it.targetNeuronId == targetId }
+                incomingByTarget[targetId].orEmpty()
             }
         }
 
