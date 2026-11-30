@@ -163,6 +163,8 @@ A quantidade de nós e partículas deve permanecer limitada até validação de 
 - Snapshots completos ou gravação de eventos devem ser opt-in e avaliados quanto a volume/desempenho.
 - O motor funciona sem banco de dados.
 
+O núcleo neural agora define `LearnedNetworkState`, um snapshot versionado dos pesos efetivos com fingerprint estrutural e checksum SHA-256. `exportLearnedState()` e `restoreLearnedState()` não executam I/O: a restauração rejeita versão, topologia, integridade ou pesos incompatíveis antes de aplicar qualquer alteração. O snapshot não inclui estado transitório nem rastros de elegibilidade. O próximo passo é implementar serialização e armazenamento durável na camada de dados/Android, com gravação atômica e política de recuperação após morte do processo; isso ainda não está entregue.
+
 ## 10. Desempenho e observabilidade
 
 200 neurônios é configuração inicial, não limite arquitetural. Não prometer escala antes de benchmarks.
