@@ -1,6 +1,6 @@
 # Arquitetura do SNN-SPHERE
 
-**Estado:** arquitetura de referência atualizada com integração Android/Compose e renderer procedural SceneView/Filament.
+**Estado:** integração Android/Compose com entidade visual 2D em Compose Canvas; habitat e face permanecem isolados do motor neural.
 
 ## 1. Princípios
 
@@ -24,7 +24,7 @@
 | Injeção | Composição manual inicial; Hilt avaliado futuramente | Sem dependência DI nesta primeira tela |
 | Persistência | Room + DataStore | Dados estruturados e preferências |
 | Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
-| Renderização 3D | SceneView 4.18.0 + Google Filament | Adaptador procedural isolado em :feature:entity; ver ADR-0011 |
+| Renderização da entidade | Jetpack Compose Canvas | Habitat geométrico 2D e face neon em :feature:entity; sem runtime 3D externo |
 | CI | GitHub Actions | Build, testes, lint |
 
 As versões iniciais de AGP, Kotlin, Compose BOM, Lifecycle e Coroutines estão centralizadas no Version Catalog. A compatibilidade efetiva ainda precisa ser confirmada no gate de build final; não foi executado build nesta etapa.
@@ -147,14 +147,14 @@ O repositório público [Samuel-Francisco-AS/My-CT](https://github.com/Samuel-Fr
 
 Não copiar a identidade visual dourada/industrial nem componentes de terminal. SNN-SPHERE terá identidade própria em preto e azul.
 
-### Renderer 3D e identidade neural
+### Habitat visual e identidade da Sphere
 
-A decisão aceita no ADR-0011 adota SceneView 4.18.0 sobre Google Filament, mantendo AGP 8.13.2, Kotlin 2.2.20, compileSdk 36 e JVM 17. O renderer procedural está encapsulado em :feature:entity: nódulos esféricos, ligações cilíndricas, olhos azuis independentes, boca minimalista e partículas luminosas limitadas. A distribuição dos nódulos é determinística e orgânica, com silhueta aproximadamente esférica.
+A implementação visual ativa usa Compose Canvas, sem SceneView/Filament. `SphereHabitat` apresenta um corpo geométrico arredondado, em tons azul-escuros com contorno ciano, e hospeda a face neon em uma camada independente. A face preserva olhos luminosos e sorriso minimalista em escala reduzida.
 
-Compose permanece responsável por layout, controles, textos, métricas, semântica e overlays. O renderer não controla o passo temporal nem importa o motor neural. A primeira versão usa atividade agregada para ajustar densidade/intensidade dos pulsos; a correspondência exata entre SpikeEvent, neurônio e ligação visual ainda é uma evolução explícita, não uma capacidade já entregue.
+Uma oscilação vertical de poucos dp serve somente como efeito visual de flutuação em repouso. Ela não é um sistema motor, não altera coordenadas de mundo e não recebe sinais da SNN. O corpo permanece centralizado no espaço reservado pela tela. As etapas futuras de movimentação deverão controlar a posição por um contrato motor independente da renderização.
 
-A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O `NeuralSimulationService` possui o CoroutineScope do scheduler e publica `SimulationController` por Binder; a feature recebe somente `SimulationController` e `SimulationDashboard`. O `SceneView` recebe uma câmera configurada explicitamente no eixo frontal, mirando a origem. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
-
+Compose continua responsável por layout, controles, textos, métricas e semântica. O renderer não controla o passo temporal nem importa o motor neural. Não adicionar dependência 3D para esta etapa; qualquer mudança futura de tecnologia exige nova avaliação e validação em dispositivo. Ver ADR-0016.
+  
 ## 9. Persistência
 
 - Room: configurações, topologias salvas, sessões e resultados resumidos, quando necessário.
@@ -163,7 +163,7 @@ A quantidade de nós e partículas deve permanecer limitada até validação de 
 - Snapshots completos ou gravação de eventos devem ser opt-in e avaliados quanto a volume/desempenho.
 - O motor funciona sem banco de dados.
 
-O núcleo neural define `LearnedNetworkState`, um snapshot versionado dos pesos efetivos com fingerprint estrutural e checksum SHA-256. `exportLearnedState()` e `restoreLearnedState()` não executam I/O: a restauração rejeita versão, topologia, integridade ou pesos incompatíveis antes de aplicar qualquer alteração. O snapshot não inclui estado transitório nem rastros de elegibilidade. Na camada Android, `LearnedStateFileStore` usa `AtomicFile` no armazenamento privado, com envelope binário versionado. `SimulationScheduler` serializa exportação/restauração no ator da rede. O controller restaura antes de permitir início, e salva a cada 30 s durante execução, ao pausar e ao encerrar explicitamente. Isso recupera pesos após recriação do processo, mas não retoma a sessão: relógio, estado neuronal e eventos transitórios são reinicializados. Falhas de restauração bloqueiam o início para evitar sobrescrever aprendizado incompatível. Implementação publicada; validação Fedora/build Android pendente. Ver ADR-0014 e ADR-0015.
+O núcleo neural define `LearnedNetworkState`, um snapshot versionado dos pesos efetivos com fingerprint estrutural e checksum SHA-256. `exportLearnedState()` e `restoreLearnedState()` não executam I/O: a restauração rejeita versão, topologia, integridade ou pesos incompatíveis antes de aplicar qualquer alteração. O snapshot não inclui estado transitório nem rastros de elegibilidade. Na camada Android, `LearnedStateFileStore` usa `AtomicFile` no armazenamento privado, com envelope binário versionado. `SimulationScheduler` serializa exportação/restauração no ator da rede. O controller restaura antes de permitir início, e salva a cada 30 s durante execução, ao pausar e ao encerrar explicitamente. Isso recupera pesos após recriação do processo, mas não retoma a sessão: relógio, estado neuronal e eventos transitórios são reinicializados. Falhas de restauração bloqueiam o início para evitar sobrescrever aprendizado incompatível. Implementação publicada; testes do snapshot e validação Fedora da persistência Android confirmados pelo usuário em 2026-11-29. A verificação física de criação/restauração/checkpoints no Moto G06 permanece pendente. Ver ADR-0014 e ADR-0015.
 
 ## 10. Desempenho e observabilidade
 
