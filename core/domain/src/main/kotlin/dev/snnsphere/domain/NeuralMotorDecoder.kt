@@ -3,6 +3,17 @@ package dev.snnsphere.domain
 import kotlin.math.exp
 import kotlin.math.tanh
 
+data class MotorPopulationActivity(
+    val leftSpikeCount: Int,
+    val rightSpikeCount: Int,
+    val upSpikeCount: Int,
+    val downSpikeCount: Int,
+    val leftRateHz: Double,
+    val rightRateHz: Double,
+    val upRateHz: Double,
+    val downRateHz: Double,
+)
+
 /**
  * Decodes population firing-rate differences into a continuous 2D motor command.
  *
@@ -19,6 +30,8 @@ class NeuralMotorDecoder(
     private val channelByNeuron = HashMap<String, Channel>(neuronIds.size)
     private val populationSizes = IntArray(4)
     private val firingRatesHz = DoubleArray(4)
+    var lastActivity: MotorPopulationActivity = MotorPopulationActivity(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0)
+        private set
 
     init {
         require(neuronIds.size >= 4) { "At least four neurons are required for motor decoding." }
@@ -48,6 +61,16 @@ class NeuralMotorDecoder(
             firingRatesHz[index] += alpha * (observedRate - firingRatesHz[index])
         }
 
+        lastActivity = MotorPopulationActivity(
+            leftSpikeCount = spikeCounts[Channel.LEFT.ordinal],
+            rightSpikeCount = spikeCounts[Channel.RIGHT.ordinal],
+            upSpikeCount = spikeCounts[Channel.UP.ordinal],
+            downSpikeCount = spikeCounts[Channel.DOWN.ordinal],
+            leftRateHz = firingRatesHz[Channel.LEFT.ordinal],
+            rightRateHz = firingRatesHz[Channel.RIGHT.ordinal],
+            upRateHz = firingRatesHz[Channel.UP.ordinal],
+            downRateHz = firingRatesHz[Channel.DOWN.ordinal],
+        )
         val horizontal = tanh(
             (firingRatesHz[Channel.RIGHT.ordinal] - firingRatesHz[Channel.LEFT.ordinal]) *
                 config.outputGain,
@@ -61,6 +84,7 @@ class NeuralMotorDecoder(
 
     fun reset() {
         firingRatesHz.fill(0.0)
+        lastActivity = MotorPopulationActivity(0, 0, 0, 0, 0.0, 0.0, 0.0, 0.0)
     }
 }
 
