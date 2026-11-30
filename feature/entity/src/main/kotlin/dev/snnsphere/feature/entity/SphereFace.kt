@@ -85,7 +85,6 @@ fun SphereFace(
     // not as a muted blue shape.
     val neon = Color(0xFF00E5FF)
     val neonCore = Color(0xFFBDFBFF)
-    val background = Color(0xFF03080F)
 
     Box(
         modifier = modifier
