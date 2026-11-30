@@ -69,8 +69,9 @@ internal class LearnedStateFileStore(file: File) {
         withContext(Dispatchers.IO) {
             var rawOutput: FileOutputStream? = null
             try {
-                rawOutput = atomicFile.startWrite()
-                val output = DataOutputStream(rawOutput)
+                val stream = atomicFile.startWrite()
+                rawOutput = stream
+                val output = DataOutputStream(stream)
                 output.writeInt(MAGIC)
                 output.writeInt(CONTAINER_VERSION)
                 output.writeInt(state.formatVersion)
@@ -85,7 +86,7 @@ internal class LearnedStateFileStore(file: File) {
                 }
                 output.writeUTF(state.integritySha256)
                 output.flush()
-                atomicFile.finishWrite(rawOutput)
+                atomicFile.finishWrite(stream)
                 rawOutput = null
             } catch (error: Throwable) {
                 rawOutput?.let(atomicFile::failWrite)
