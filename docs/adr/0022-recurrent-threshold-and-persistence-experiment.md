@@ -28,7 +28,7 @@ Adicionar `RecurrentThresholdAndPersistenceExperimentTest` em `:core:neural`, co
 - Registrar as mesmas métricas e a quantidade de alvos e spikes no passo inicial.
 - Assegurar que o pulso realmente ativa os 100 alvos e que o controle desconectado não produz spikes após a janela inicial. Não exigir persistência na condição recorrente: determinar se ela ocorre é o objeto da experiência.
 
-O teste escreve `build/reports/experiments/recurrent-threshold-persistence.csv` no diretório de trabalho do projeto Gradle e imprime resumos por cenário.
+A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.csv`; o protocolo de pulso escreve `build/reports/experiments/recurrent-pulse-persistence.csv`. Os arquivos são separados para impedir que a execução dos dois testes na mesma tarefa Gradle sobrescreva um dos relatórios. Cada teste imprime o caminho do CSV e resumos por cenário.
 
 ## Consequências e limites
 
