@@ -24,3 +24,18 @@ A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.c
 **Resultados:** a faixa de transição ficou delimitada entre 1.25 e 1.50 Hz/neuron nesta configuração. Em 1.50 Hz, a taxa recorrente sobe de 1.476 Hz na primeira janela para 125.884 Hz na segunda e 331.852 Hz na terceira; controles desconectados permanecem próximos ao drive e não saturam. No protocolo de pulso, 100 alvos excitadores recebem o pulso inicial; a rede recorrente permanece em aproximadamente 332 Hz durante os 3 s observados, com toda a população ativa, enquanto o controle desconectado fica em silêncio após a janela inicial. A persistência é real neste protocolo, mas ocorre em saturação extrema. Isso não prova memória funcional, comportamento adaptativo ou validade biológica.
 
 O mantenedor confirmou no Fedora 44 o teste focal, `:core:domain:test :core:neural:test`, a suíte completa (`123 actionable tasks`) e `assembleDebug`, todos com `BUILD SUCCESSFUL`. Os resultados detalhados estão em [relatório da segunda investigação](experiments/2026-11-30-recurrent-threshold-and-persistence.md) e ADR-0022. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
+
+
+## Bateria final antes da implementação de soluções — implementada; validação pendente
+
+O teste `FinalRecurrentDynamicsExperimentTest` compara nove variantes da dinâmica recorrente em duas seeds (91106 e 91107): baseline; fração excitatória reduzida; conectividade excitatória reduzida; conectividade inibitória aumentada; peso excitatório reduzido; peso inibitório aumentado; decaimento mais rápido; atraso maior; e uma combinação de amortecimento.
+
+Cada variante/seed executa três protocolos: drive espontâneo de 0.5 Hz, drive de 1.25 Hz e pulso de 32 nA por um passo com drive zero, seguido por 3 s de observação. Métricas incluem atividade populacional e por classe, fração ativa, proximidade do teto refratário e persistência após pulso.
+
+**Coleta simplificada:** todos os 324 registros de janela são consolidados em um único arquivo: `core/neural/build/reports/experiments/final-recurrent-dynamics.csv`. O teste executa os cenários sequencialmente e escreve o CSV uma única vez ao final. Assim, o mantenedor precisa compartilhar apenas esse arquivo.
+
+Para possibilitar alterações independentes entre classes, `Network200Factory` passou a aceitar probabilidades de conectividade e pesos sinápticos separados para origens excitatórias e inibitórias, preservando os defaults anteriores para todos os chamadores existentes.
+
+Esta é a última bateria planejada da rodada de investigação. Após inspeção dos resultados e validação do mantenedor, a próxima etapa será selecionar e implementar soluções de estabilização; não ampliar a experimentação sem uma nova justificativa. ADR-0023 documenta protocolo e limites.
+
+**Validação pendente:** executar o teste focal, inspecionar o CSV único e depois executar testes core, suíte completa e `assembleDebug`. Nenhuma configuração do runtime Android foi alterada.
