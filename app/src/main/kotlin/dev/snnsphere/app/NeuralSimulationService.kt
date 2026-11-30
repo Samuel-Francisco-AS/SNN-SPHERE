@@ -145,7 +145,10 @@ class NeuralSimulationService : Service() {
         scope: CoroutineScope,
         private val onStopped: () -> Unit,
     ) : SimulationController {
-        private val network = Network200Factory.create(seed = 20261129L).network
+        private val network = Network200Factory.create(
+            seed = 20261129L,
+            neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
+        ).network
         private val scheduler = SimulationScheduler(
             network = network,
             scope = scope,
