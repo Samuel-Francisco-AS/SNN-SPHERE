@@ -77,6 +77,8 @@ data class SimulationMetrics(
 data class SimulationFrame(
     val snapshot: NetworkSnapshot,
     val metrics: SimulationMetrics,
+    /** All spikes emitted during the observation window, not only the final tick. */
+    val spikesInWindow: List<SpikeEvent> = emptyList(),
 )
 
 /**
@@ -327,10 +329,11 @@ class SimulationScheduler(
                 averageSnapshotBuildNanos = if (config.profilingEnabled) snapshotBuildNanos / divisor else 0L,
                 averageUnattributedNanos = if (config.profilingEnabled) unattributedNanos / divisor else 0L,
             )
+            val spikesForWindow = windowSpikeEvents.toList()
             mutableMetrics.value = nextMetrics
-            mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics)
-            if (windowSpikeEvents.isNotEmpty()) {
-                mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
+            mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics, spikesForWindow)
+            if (spikesForWindow.isNotEmpty()) {
+                mutableSpikeBatches.tryEmit(spikesForWindow)
             }
             windowSpikeEvents.clear()
             windowStartedAtNanos = System.nanoTime()
