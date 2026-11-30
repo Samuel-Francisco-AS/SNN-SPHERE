@@ -40,4 +40,4 @@ Pendente: NeuralMotorDecoderTest, testes core, suíte Gradle completa, assembleD
 
 ## Nota de calibração após teste inicial
 
-A primeira execução do teste revelou saturação da função de saída com o ganho inicial de 1.5. O ganho padrão foi ajustado para 0.01, e a cobertura exige agora que uma taxa finita não sature imediatamente o comando e que a saída caia de forma visível quando os disparos cessam. A validação da correção permanece pendente.
+A primeira execução do teste revelou saturação da função de saída com o ganho inicial de 1.5. O ganho padrão foi ajustado para 0.01, e a cobertura exige agora que uma taxa finita não sature imediatamente o comando e que a saída caia de forma visível quando os disparos cessam. A correção foi validada pelo mantenedor no Fedora em 2026-11-30; o teste focal, os testes e a build foram aprovados antes da observação no dispositivo.
