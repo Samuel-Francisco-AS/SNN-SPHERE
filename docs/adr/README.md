@@ -22,6 +22,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0016](0016-sphere-geometric-habitat.md) | Habitat visual geométrico 2D e separação entre corpo, face e sistema motor futuro | Aceito |
 | [0017](0017-two-dimensional-sphere-motor.md) | Dinâmica motora 2D determinística e contrato de atuação independente da SNN | Aceito |
 | [0018](0018-neural-motor-decoding.md) | Decodificação de populações de disparos em comandos motores | Aceito |\n| [0019](0019-spatial-perception-feedback.md) | Feedback de posição, velocidade e limites do habitat para populações sensoriais | Aceito |
+| [0020](0020-spatial-sensorimotor-observability.md) | Instrumentação agregada da cadeia sensório-motora espacial | Aceito |
 
 ## Modelo
 
