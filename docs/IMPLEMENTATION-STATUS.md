@@ -329,4 +329,4 @@ Foi adicionada à branch feat/neural-plasticity-learning uma primeira implementa
 - Reset limpa rastros/elegibilidade e preserva pesos consolidados.
 - Network200Factory aceita configuração opcional; runtime Android não habilitado.
 
-RewardModulationTest cobre reforço, punição, neutralidade, decaimento, reset, limites e opt-in. **Validação local ainda pendente:** o assistente não executou Gradle/Fedora; solicitar execução dos testes focais, core, suíte completa e assembleDebug antes de considerar esta etapa validada.
+RewardModulationTest cobre reforço, punição, neutralidade, decaimento, reset, limites e opt-in. **Validação Fedora aprovada pelo usuário em 2026-11-29:** RewardModulationTest, testes core, suíte global (`./gradlew test`) e `./gradlew assembleDebug` concluídos com BUILD SUCCESSFUL.
