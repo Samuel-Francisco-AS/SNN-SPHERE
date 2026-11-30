@@ -88,3 +88,28 @@ A evolução será feita em etapas: estado mutável, STDP, homeostase, expansão
 - Testes core, suíte global e build Android executados no Fedora antes do aceite.
 
 A implementação inicial não demonstra, por si só, aprendizagem de tarefas ou comportamento adaptativo útil. Isso exigirá protocolos experimentais e, posteriormente, modulação por recompensa.
+
+
+## Decisão adicional — homeostase por taxa de disparo
+
+- **Estado:** Implementação inicial na branch; validação Gradle/Fedora pendente.
+- **Objetivo:** limitar deriva de atividade causada pela plasticidade sem impor um padrão comportamental rígido. A regulação atua sobre pesos excitatórios de entrada, não sobre identidade, estímulos ou conteúdo das experiências.
+- **Configuração:** `HomeostasisConfig` é opcional e desabilitada por padrão. Expõe taxa-alvo (`targetFiringRateHz`), constante temporal do estimador (`rateTimeConstantMs`), ganho de adaptação (`learningRatePerSecond`), intervalo de atualização e limites inferior/superior dos pesos.
+- **Estimador:** cada neurônio mantém uma taxa de disparo estimada por média móvel exponencial. A contribuição de cada spike é normalizada pelo passo e pela constante temporal; o estimador é atualizado a cada tick.
+- **Regra:** a cada `updateIntervalSteps`, calcula-se o erro relativo limitado a [-1, 1]. Se a taxa estiver abaixo do alvo, pesos excitatórios de entrada avançam suavemente em direção ao limite superior; acima do alvo, avançam em direção ao limite inferior. A fração de ajuste é `1 - exp(-learningRatePerSecond × |erro| × intervaloEmSegundos)`.
+- **Escopo:** sinapses inibitórias não são alteradas por esta regra. A etapa não altera limiar LIF, período refratário, estímulos ou gerador de atividade espontânea.
+- **Limites combinados:** quando STDP e homeostase estão habilitadas, o motor usa a interseção dos limites configurados. Peso inicial, mutação interna, STDP e homeostase respeitam os limites efetivos. A configuração é rejeitada se o mínimo efetivo não for menor que o máximo.
+- **Reset:** zera estimativas de taxa e contadores de intervalo, preservando pesos aprendidos, em continuidade com as decisões anteriores.
+- **Custo:** rastros em arrays primitivos; cálculo de escala ocorre apenas no intervalo configurado. O estimador adiciona uma passagem linear pelos neurônios por tick somente quando a homeostase está habilitada.
+
+### Critérios de saída da etapa 3
+
+- Taxa abaixo do alvo aumenta gradualmente os pesos excitatórios de entrada.
+- Taxa acima do alvo reduz gradualmente esses pesos.
+- Sinapses inibitórias permanecem inalteradas.
+- Limites inferior/superior são respeitados e combinados corretamente com STDP.
+- Reset limpa a história homeostática sem apagar os pesos.
+- Homeostase desabilitada por padrão e parâmetros inválidos rejeitados.
+- Testes core, suíte global e build Android executados no Fedora antes do aceite.
+
+A taxa-alvo é um parâmetro experimental, não uma prescrição universal de frequência para todos os neurônios. Valores padrão são pontos de partida e deverão ser avaliados com atividade espontânea, estímulos e topologias reais. A homeostase por scaling sináptico é uma primeira proteção, não prova estabilidade global da rede nem substitui métricas de atividade, saturação e silêncio nos experimentos.
