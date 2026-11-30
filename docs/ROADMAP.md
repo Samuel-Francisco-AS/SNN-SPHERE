@@ -96,3 +96,10 @@ STDP isoladamente não é suficiente para garantir aprendizagem de tarefas útei
 7. Interface e renderização.
 
 A prioridade evita que a apresentação esconda um motor incorreto ou impossível de testar.
+
+
+## Configuração experimental de 500 neurônios no runtime Android — 2026-11-29
+
+Por solicitação do usuário, o `NeuralSimulationService` agora instancia a rede com `Network200Factory.LARGE_NETWORK_NEURON_COUNT` (500). A factory continua mantendo 200 como valor padrão genérico; a escolha de 500 é explícita e localizada na composição do serviço Android. Esta configuração é temporária para profiling comparativo no Moto G06, não uma aprovação de 500 como padrão definitivo. A configuração funcional validada no teste de 500 neurônios permanece separada da medição de desempenho real do aplicativo. STDP e homeostase continuam desativadas no runtime Android, pois esta alteração muda somente a população e não habilita silenciosamente novos comportamentos.
+
+Antes de medir, sincronizar a branch, executar testes e `assembleDebug`, instalar a APK e confirmar no painel que o total exibido é 500. Registrar o commit/build usado. Para comparação justa, será necessário também produzir uma build de controle com 200 neurônios sob os mesmos parâmetros e condições térmicas.
