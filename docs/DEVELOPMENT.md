@@ -35,7 +35,8 @@ O diagnóstico, os comandos, as saídas e os próximos gates estão registrados 
 - Evitar estado global mutável.
 - Injetar relógio, gerador aleatório e parâmetros no motor.
 - Não criar objetos de UI no core.
-- Não expor arrays mutáveis internos.
+- Não expor arrays mutáveis internos; publicar estado neural por snapshots imutáveis.
+- Separar configuração estrutural de estado de execução mutável, mantendo a autoridade de atualização dentro do módulo proprietário.
 - Usar unidades explícitas e documentar equações/hipóteses.
 
 ## Estratégia de testes
@@ -146,3 +147,8 @@ A primeira otimização na branch `perf/neural-step-hot-path` evita materializar
 ### Profiling do caminho crítico
 
 A opção `profilingEnabled` do `SimulationSchedulerConfig` habilita a coleta de tempos por fase no motor e no scheduler. Ela é desativada por padrão; o app ativa a coleta somente em builds debug. O painel na tela principal apresenta a média por tick em microssegundos. O campo não atribuído agrega coordenação e custos não isolados, não apenas UI. Para benchmark, comparar também uma build sem profiling e utilizar Android Studio Profiler/Perfetto para alocações, GC e CPU.
+
+
+### Estado sináptico mutável — 2026-11-29
+
+A etapa 1 da trilha de aprendizagem separa o peso inicial declarado em `Synapse` do peso efetivo mantido em `DoubleArray` por `SpikingNeuralNetwork`. A inspeção usa `SynapseStateSnapshot`; a atualização é interna ao módulo neural. O reset da simulação limpa correntes e filas, mas preserva pesos efetivos. Os testes adicionados cobrem atualização antes da entrega, polaridade inibitória, valores inválidos e preservação após reset. A implementação está em `feat/neural-plasticity-learning`; a execução dos testes Gradle e da build Android no Fedora ainda é necessária antes do aceite da etapa.
