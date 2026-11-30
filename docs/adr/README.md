@@ -28,6 +28,8 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0022](0022-recurrent-threshold-and-persistence-experiment.md) | Varredura do limiar recorrente e persistência após perturbação | Aceito |
 | [0023](0023-final-recurrent-dynamics-investigation.md) | Bateria final para comparar estabilização da dinâmica recorrente | Aceito |
 | [0024](0024-selectable-recurrent-dynamics-profiles.md) | Perfis explícitos e reversíveis para dinâmica recorrente | Proposto — validação pendente |
+| [0025](0025-paired-sensorimotor-causality-experiment.md) | Experimento pareado de causalidade sensório-motora | Aceito como evidência experimental |
+| [0026](0026-explicit-sensorimotor-population-layout.md) | Layout explícito de populações sensório-motoras e decoder tipado | Aceito |
 
 ## Modelo
 
