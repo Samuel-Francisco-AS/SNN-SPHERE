@@ -10,12 +10,20 @@ enum class SpatialSensoryChannel {
 data class SpatialSensoryEncoding(
     val recruitedNeuronIds: Set<String>,
     val recruitedPerChannel: Map<SpatialSensoryChannel, Int>,
+    /** Unquantized normalized signal in [0, 1], retained for diagnostics and analysis. */
+    val signalIntensityPerChannel: Map<SpatialSensoryChannel, Double> = emptyMap(),
 ) {
     val totalRecruited: Int get() = recruitedNeuronIds.size
 }
 
 /**
  * Encodes the Sphere's body state into dedicated sensory-neuron populations.
+ *
+ * Fractional population recruitment is carried across calls (pulse-density/error
+ * diffusion coding). This preserves low-amplitude signals that would otherwise be
+ * truncated to zero by an integer population readout. Each channel has an independent
+ * accumulator, so activity in one modality cannot consume another channel's budget.
+ *
  * The encoder reports recruitment without choosing actions or depending on Android/SNN.
  */
 class SpatialPerceptionEncoder(
@@ -23,6 +31,7 @@ class SpatialPerceptionEncoder(
     private val config: SpatialPerceptionConfig = SpatialPerceptionConfig(),
 ) {
     private val populations: Map<SpatialSensoryChannel, List<String>>
+    private val fractionalRecruitment = SpatialSensoryChannel.entries.associateWith { 0.0 }.toMutableMap()
     val sensoryNeuronIds: Set<String>
 
     init {
@@ -40,37 +49,36 @@ class SpatialPerceptionEncoder(
         sensoryNeuronIds = sensoryIds.toSet()
     }
 
-    /**
-     * Returns the sensory neurons recruited by the current state.
-     * An empty set represents neutral input; each recruited neuron receives the
-     * same bounded current from the service's single scheduled sensory event.
-     */
-    fun encode(state: MotorState): Set<String> {
-        val signals = signalsFor(state)
-        return buildSet {
-            SpatialSensoryChannel.entries.forEach { channel ->
-                val recruited = (signals.getValue(channel) * config.neuronsPerChannel)
-                    .toInt()
-                    .coerceIn(0, config.neuronsPerChannel)
-                populations.getValue(channel).take(recruited).forEach(::add)
-            }
-        }
-    }
+    /** Returns the sensory neurons recruited for this sample. */
+    fun encode(state: MotorState): Set<String> = encodeDetailed(state).recruitedNeuronIds
 
-    /** Returns the population recruitment breakdown used for low-rate diagnostics. */
+    /**
+     * Returns recruitment plus the original continuous channel intensities.
+     * Fractional recruitment is temporally distributed across successive calls.
+     */
     fun encodeDetailed(state: MotorState): SpatialSensoryEncoding {
         val signals = signalsFor(state)
         val recruitedCounts = LinkedHashMap<SpatialSensoryChannel, Int>(SpatialSensoryChannel.entries.size)
         val recruitedIds = buildSet {
             SpatialSensoryChannel.entries.forEach { channel ->
-                val recruited = (signals.getValue(channel) * config.neuronsPerChannel)
-                    .toInt()
-                    .coerceIn(0, config.neuronsPerChannel)
+                val desired = signals.getValue(channel) * config.neuronsPerChannel
+                val accumulated = fractionalRecruitment.getValue(channel) + desired
+                val recruited = accumulated.toInt().coerceIn(0, config.neuronsPerChannel)
+                fractionalRecruitment[channel] = (accumulated - recruited).coerceIn(0.0, 1.0)
                 recruitedCounts[channel] = recruited
                 populations.getValue(channel).take(recruited).forEach(::add)
             }
         }
-        return SpatialSensoryEncoding(recruitedIds, recruitedCounts)
+        return SpatialSensoryEncoding(
+            recruitedNeuronIds = recruitedIds,
+            recruitedPerChannel = recruitedCounts,
+            signalIntensityPerChannel = signals,
+        )
+    }
+
+    /** Clears temporal coding history, e.g. when starting a fresh sensor session. */
+    fun reset() {
+        fractionalRecruitment.keys.forEach { fractionalRecruitment[it] = 0.0 }
     }
 
     private fun signalsFor(state: MotorState): Map<SpatialSensoryChannel, Double> {
