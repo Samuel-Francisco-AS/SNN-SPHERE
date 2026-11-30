@@ -132,7 +132,7 @@ Artefatos: `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activi
 
 A etapa multivariada (ADR-0029) confirmou atividade sensorial e associativa, mas não separação motora direcional útil. A revisão do encoder também encontrou concentração dos pulsos no prefixo das populações de oito células. Foi implementada distribuição circular independente por canal, preservando intensidade, quantidade média e corrente.
 
-A nova auditoria `SensorimotorTransmissionAuditTest` compara seis seeds × cinco condições × dois modos (intacto/ablação associativo→motor), com drive espontâneo zero para isolar a entrada sensorial. Verifica silêncio motor após ablação, recrutamento e distribuição por neurônio, e simetria estrutural das quatro saídas. Os relatórios são compactos e separados em resumo, distribuição populacional e estrutura.
+A nova auditoria `SensorimotorTransmissionAuditTest` compara seis seeds × cinco condições × dois modos (intacto/ablação associativo→motor), com drive espontâneo zero para isolar a entrada sensorial. Verifica silêncio motor após ablação, recrutamento e distribuição por neurônio, e simetria estrutural das quatro saídas. Os relatórios são compactos e separados em resumo, distribuição populacional, estrutura e contrastes direcionais pareados.
 
 A topologia atual fornece por saída 568 arestas E e 300 I, com soma de peso assinado -32 nA; os quatro grupos recebem os mesmos totais e não há projeção sensorial direta para motor. Essa simetria é um limite de projeto explícito, não evidência isolada de uma falha de propagação.
 
