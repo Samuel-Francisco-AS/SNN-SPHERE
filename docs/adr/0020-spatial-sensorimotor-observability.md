@@ -39,7 +39,7 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
 - É possível separar quatro situações: nenhum canal recrutado; recrutamento sem estímulo aceito; estímulo aceito sem spikes sensoriais observados; spikes sensoriais sem atividade motora diferencial observável.
 - Correlação temporal entre atividade sensorial e motora não demonstra causalidade. A topologia recorrente e a atividade espontânea continuam sendo fatores de confusão.
 - As contagens por canal são somas de recrutamento ao longo da janela, não contagens de neurônios únicos nem medida direta de corrente integrada.
-- A taxa motora é uma estimativa suavizada do decoder, enquanto as contagens de spikes são relativas à última janela neural.
+- As contagens de spikes sensoriais e motoras são agregadas na janela de diagnóstico de aproximadamente dez segundos; as taxas motoras são as estimativas suavizadas mais recentes do decoder.
 - Instrumentação detalhada é desativada em builds release. O caminho normal de codificação sensorial permanece.
 - O comportamento emergente não recebe regra artificial de navegação ou evasão.
 
