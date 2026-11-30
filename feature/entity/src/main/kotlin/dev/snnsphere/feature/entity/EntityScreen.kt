@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.snnsphere.domain.SessionStatus
+import dev.snnsphere.domain.SpatialDiagnostics
+import dev.snnsphere.domain.SpatialSensoryChannel
 import java.util.Locale
 
 @Composable
@@ -141,6 +143,10 @@ fun EntityScreen(
         if (dashboard.performanceProfile.enabled) {
             Spacer(Modifier.height(12.dp))
             PerformanceProfilePanel(dashboard.performanceProfile)
+        }
+        if (dashboard.spatialDiagnostics.enabled) {
+            Spacer(Modifier.height(12.dp))
+            SpatialDiagnosticsPanel(dashboard.spatialDiagnostics)
         }
 
         dashboard.failureMessage?.let { failure ->
@@ -288,6 +294,105 @@ private fun MetricsPanel(
             MetricCell("TICK", tick.toString())
             MetricCell("DISPAROS / s", String.format(Locale.US, "%.1f", spikesPerSecond))
             MetricCell("TEMPO REAL", String.format(Locale.US, "%.2f×", realTimeFactor))
+        }
+    }
+}
+
+
+@Composable
+private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF0A1018),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1B2939)),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "PERCEPÇÃO ESPACIAL • DEBUG",
+                color = Color(0xFF65C8E8),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Tick ${diagnostics.tick}  •  posição (${String.format(Locale.US, "%.2f", diagnostics.positionX)}, ${String.format(Locale.US, "%.2f", diagnostics.positionY)})",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Velocidade (${String.format(Locale.US, "%.3f", diagnostics.velocityX)}, ${String.format(Locale.US, "%.3f", diagnostics.velocityY)})",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "ENTRADA SENSORIAL",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "Estímulos aceitos: ${diagnostics.acceptedStimuli}  •  alvos: ${diagnostics.acceptedNeuronSamples}  •  spikes sensoriais: ${diagnostics.sensorySpikes}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "RECRUTAMENTO POR CANAL (AMOSTRAS)",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            SpatialSensoryChannel.entries.chunked(2).forEach { channels ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    channels.forEach { channel ->
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                channel.name.lowercase().replace('_', ' '),
+                                color = Color(0xFF91A2B7),
+                                fontSize = 9.sp,
+                            )
+                            Text(
+                                diagnostics.recruitedPerChannel[channel]?.toString() ?: "0",
+                                color = Color(0xFFEAF2FC),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "SAÍDA MOTORA • SPIKES NA JANELA",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "L ${diagnostics.motorLeftSpikes}  •  R ${diagnostics.motorRightSpikes}  •  Cima ${diagnostics.motorUpSpikes}  •  Baixo ${diagnostics.motorDownSpikes}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Taxas Hz — L ${String.format(Locale.US, "%.2f", diagnostics.motorLeftRateHz)}  R ${String.format(Locale.US, "%.2f", diagnostics.motorRightRateHz)}  C ${String.format(Locale.US, "%.2f", diagnostics.motorUpRateHz)}  B ${String.format(Locale.US, "%.2f", diagnostics.motorDownRateHz)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 9.sp,
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "Amostras agregadas em aproximadamente 10 s. Aceitação do estímulo não garante disparo; correlação não prova causalidade.",
+                color = Color(0xFF60738A),
+                fontSize = 9.sp,
+            )
         }
     }
 }
