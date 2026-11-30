@@ -16,14 +16,14 @@ A implementação anterior de geometria procedural 3D foi simplificada após ava
 - Preservar os olhos e o sorriso neon existentes, reduzidos e renderizados em camada independente do corpo.
 - Usar Compose Canvas, sem dependência de renderer 3D externo.
 - Permitir uma oscilação vertical muito sutil, exclusivamente decorativa, para comunicar flutuação em repouso.
-- Manter o corpo centralizado. Esta decisão não implementa deslocamento, aceleração, velocidade, colisão, percepção espacial ou controle neural.
+- Na entrega inicial, manter o corpo centralizado. O controle posterior da posição é responsabilidade do sistema motor, conforme ADR-0017.
 - Manter o renderer como projeção visual. O futuro sistema motor deverá controlar posição por interface própria, sem misturar física, rede neural e desenho.
 
 ## Alternativas consideradas
 
 - Reintroduzir SceneView/Filament: rejeitado nesta etapa por custo e histórico de avaliação visual no dispositivo.
 - Manter somente a face sem corpo: rejeitado porque não estabelece uma forma física legível para a futura atividade motora.
-- Implementar movimento real junto com o corpo: adiado para preservar a sequência incremental e permitir validar primeiro a identidade visual.
+- Implementar movimento real junto com o corpo: foi adiado na decisão original; o motor foi introduzido separadamente na etapa seguinte, conforme ADR-0017.
 
 ## Consequências
 
@@ -31,4 +31,5 @@ A implementação anterior de geometria procedural 3D foi simplificada após ava
 - A face pode evoluir sem acoplar sua geometria à lógica de movimentação.
 - O efeito de flutuação não deve ser confundido com comportamento aprendido.
 - A validação visual, de acessibilidade e de custo de renderização no Moto G06 permanece necessária.
-- As próximas etapas são sistema motor 2D, interface neural, percepção espacial, aprendizado motor e persistência dos padrões aprendidos.
+- A escala da composição pode ser ajustada uniformemente sem alterar a identidade visual.
+- A movimentação foi adicionada posteriormente em uma camada de domínio separada; esta ADR continua definindo apenas a apresentação visual.
