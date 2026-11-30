@@ -208,7 +208,7 @@ A decodificação transforma assimetrias de disparo das populações de saída e
 
 ## Feedback de percepção espacial
 
-O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em 12 canais sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas. Cada canal utiliza oito neurônios. No layout Sphere 500, as 96 células sensoriais são explicitamente atribuídas, excitatórias e ordenadas em blocos de oito na mesma ordem dos canais de `SpatialSensoryChannel`. A codificação atual ainda recruta de zero a oito células por canal; seus limites em baixa velocidade estão registrados para correção na etapa 3.
+O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em 12 canais sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas. Cada canal utiliza oito neurônios. No layout Sphere 500, as 96 células sensoriais são explicitamente atribuídas, excitatórias e ordenadas em blocos de oito na mesma ordem dos canais de `SpatialSensoryChannel`. A codificação atual ainda recruta de zero a oito células por canal; a perda de baixa velocidade foi corrigida na etapa 3 por densidade temporal de pulsos, conforme ADR-0028.
 
 O serviço Android obtém os IDs sensoriais do layout retornado pela fábrica, sem usar os primeiros elementos de um mapa embaralhado. A cada frame neural, amostra o estado motor e agenda estímulo externo para os IDs recrutados. A duração corresponde aos passos neurais transcorridos desde o frame anterior. As células sensoriais agora projetam apenas para o núcleo associativo pelo perfil `SPHERE_SENSORIMOTOR_V1`; a rota associativa e suas projeções para as quatro saídas estão descritas na seção de topologia abaixo.
 
