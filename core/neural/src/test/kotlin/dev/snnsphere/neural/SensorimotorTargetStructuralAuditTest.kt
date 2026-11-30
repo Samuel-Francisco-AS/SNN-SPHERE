@@ -92,7 +92,6 @@ class SensorimotorTargetStructuralAuditTest {
             val orderedIds = bundle.neuronPolarities.keys.toList()
             val sensoryIds = orderedIds.take(SENSORY_NEURON_COUNT)
             val motorIds = orderedIds.drop(SENSORY_NEURON_COUNT)
-            val motorIndexById = motorIds.withIndex().associate { it.value to it.index }
             val sensoryChannelById = sensoryIds.withIndex().associate { (index, id) ->
                 id to SENSORY_CHANNELS[index / NEURONS_PER_CHANNEL]
             }
@@ -300,12 +299,13 @@ class SensorimotorTargetStructuralAuditTest {
                 ?: "OTHER"
             outgoing[first].orEmpty().forEach { secondSynapse ->
                 val second = secondSynapse.targetNeuronId
+                if (second == source) return@forEach
                 motorPopulationById[second]?.let { motorPopulation ->
                     endpoints.getOrPut(PathKey(firstPopulation, 2)) { linkedSetOf() } += second
                 }
                 outgoing[second].orEmpty().forEach { thirdSynapse ->
                     val third = thirdSynapse.targetNeuronId
-                    if (third in motorPopulationById) {
+                    if (third != source && third != first && third in motorPopulationById) {
                         endpoints.getOrPut(PathKey(firstPopulation, 3)) { linkedSetOf() } += third
                     }
                 }
