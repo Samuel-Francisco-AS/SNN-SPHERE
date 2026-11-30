@@ -1,6 +1,7 @@
 package dev.snnsphere.neural
 
 import kotlin.math.exp
+import kotlin.math.expm1
 
 /**
  * Fixed-step, current-based spiking neural network.
@@ -43,7 +44,7 @@ class SpikingNeuralNetwork(
     private var scheduledCurrentBuffer = DoubleArray(16)
     private var postsynapticTraces = DoubleArray(16)
     private var firingRateTracesHz = DoubleArray(16)
-    private var homeostasisStepsSinceUpdate = 0
+    private var homeostasisStepsSinceUpdate = 0L
     private val homeostasisDecayFactor =
         homeostasisConfig?.let { exp(-deltaTimeMs / it.rateTimeConstantMs) } ?: 1.0
     private val presynapticTraceDecayFactor =
@@ -337,7 +338,7 @@ class SpikingNeuralNetwork(
         presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
         postsynapticTraces.fill(0.0, 0, neuronNodes.size)
         firingRateTracesHz.fill(0.0, 0, neuronNodes.size)
-        homeostasisStepsSinceUpdate = 0
+        homeostasisStepsSinceUpdate = 0L
         stdpPreArrivalCount = 0
         pendingDeliveries.clear()
         scheduledStimuli.clear()
@@ -464,15 +465,16 @@ class SpikingNeuralNetwork(
         for (neuronIndex in neuronNodes.indices) {
             firingRateTracesHz[neuronIndex] *= decay
         }
-        val spikeRateContribution = (1_000.0 / deltaTimeMs) * (1.0 - decay)
+        val spikeRateContribution =
+            (-expm1(-deltaTimeMs / config.rateTimeConstantMs) / deltaTimeMs) * 1_000.0
         for (spike in spikes) {
             val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
             firingRateTracesHz[neuronIndex] += spikeRateContribution
         }
 
         homeostasisStepsSinceUpdate++
-        if (homeostasisStepsSinceUpdate < config.updateIntervalSteps) return
-        val elapsedSeconds = homeostasisStepsSinceUpdate * deltaTimeMs / 1_000.0
+        if (homeostasisStepsSinceUpdate < config.updateIntervalSteps.toLong()) return
+        val elapsedSeconds = homeostasisStepsSinceUpdate.toDouble() * deltaTimeMs / 1_000.0
         homeostasisStepsSinceUpdate = 0
 
         for (neuronIndex in neuronNodes.indices) {
