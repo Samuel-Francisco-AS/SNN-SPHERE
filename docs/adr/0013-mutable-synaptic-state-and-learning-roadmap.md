@@ -139,3 +139,12 @@ O gate experimental da rede 200 foi aprovado. A expansão para 500 neurônios po
 - **Limitações:** o teste não mede heap, alocações, GC, CPU, bateria, temperatura nem fator de tempo real. Também não prova estabilidade para seeds ou parâmetros arbitrários.
 - **Gate Fedora:** executar `./gradlew :core:neural:test --tests dev.snnsphere.neural.Network500ExperimentTest`, seguido dos testes core, suíte global e `assembleDebug`.
 - **Gate de dispositivo:** mesmo após os testes de core, manter 200 como padrão até benchmark sustentado no Moto G06, registrando CPU, memória/heap, GC, fator de tempo real e temperatura. Só então decidir se 500 pode ser habilitado no runtime.
+
+
+## Registro de observação e decisão de sequência — 2026-11-29
+
+O runtime Android foi configurado experimentalmente para 500 neurônios. Em observação breve no Moto G06, o usuário reportou RTF 0,10× (oscilando principalmente entre 0,08× e 0,12×), tick 8.676, 16.050,5 disparos conforme o indicador do painel e passo neural de 10.302,7 µs. A integração neural foi 9.064,1 µs (~88%) e entrega/ativação 1.103,4 µs (~10,7%). O usuário percebeu maior estabilidade em relação à experiência anterior com 200 neurônios.
+
+Esta evidência é observacional e qualitativa; não representa benchmark sustentado, comparação controlada nem prova de estabilidade global. STDP e homeostase permanecem desativadas no runtime Android. O registro integral e a decisão de adiar otimizações estão em [PERFORMANCE.md](../PERFORMANCE.md).
+
+**Decisão:** prosseguir com a etapa 5, aprendizagem modulada por recompensas, sem reabrir a otimização de desempenho nesta fase. A meta de RTF sustentado e a investigação comparativa 200/500 ficam adiadas para uma rodada futura e não bloqueiam as etapas funcionais restantes. Preservar a implementação atual e seus contratos; nenhuma alteração de hot path é autorizada por este registro.
