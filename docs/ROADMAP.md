@@ -6,8 +6,8 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 
 **Sequência aprovada:**
 
-1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados na branch; validação local pelo mantenedor pendente.
-2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas; a etapa 1 não altera ainda o gerador global de conectividade.
+1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados; validação Fedora confirmada pelo mantenedor em 2026-11-30 (testes focais, core, suíte completa e assembleDebug). Validação comportamental Android ainda pendente.
+2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas; a etapa 1 não altera ainda o gerador global de conectividade. Estado: implementação publicada na branch; testes Gradle/Fedora e observação no Moto G06 pendentes.
 3. **Etapa 3 — codificação sensorial contínua.** Corrigir perda de velocidades/intensidades pequenas pela quantização atual.
 4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
 5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
@@ -88,3 +88,19 @@ O teste mede taxa motora total, balanços RIGHT-LEFT e DOWN-UP, disparos sensori
 CSV único: `core/neural/build/reports/experiments/sensorimotor-causality.csv`. Protocolo e limites em [relatório de causalidade sensório-motora](experiments/2026-11-30-sensorimotor-causality.md) e ADR-0025.
 
 **Estado:** implementação publicada na branch; execução do teste focal, suíte completa, build Android e inspeção dos resultados pendentes de validação local. Nenhum parâmetro do runtime, decoder, encoder ou mecanismo de plasticidade foi alterado.
+
+## Etapa 2 — topologia associativa implementada; validação pendente (2026-11-30)
+
+A fábrica recebeu o perfil independente `NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1`, aplicado no runtime de 500 neurônios em conjunto com o layout explícito:
+
+- sensoriais E → associativos E/I (`p=0,12`);
+- recorrência associativa E → associativo (`p=0,06`) e I → associativo (`p=0,03`);
+- associativos E → cada saída motora com quatro alvos por fonte; associativos I → cada saída com dois alvos por fonte;
+- fan-out estratificado por fonte: cada neurônio associativo envia o mesmo número de conexões para LEFT, RIGHT, UP e DOWN, com alvos sorteados pela seed;
+- sem projeções sensoriais diretas para motores, sem conexões motor-motor e sem feedback motor-associativo nesta versão.
+
+O perfil topológico é separado do perfil de dinâmica e exige layout explícito. Chamadas legadas sem perfil preservam o gerador global aleatório. O runtime Android passa a usar arquivos de pesos separados por perfil de dinâmica e topologia; os arquivos anteriores permanecem intactos.
+
+Testes estruturais adicionados em `NetworkTopologyProfileTest` verificam famílias de projeção permitidas, entrada sensorial no núcleo, projeções associativas para as quatro saídas, recorrência E/I, simetria exata do fan-out e peso assinado agregado, determinismo por seed e exigência de layout. ADR-0027 registra parâmetros, limites e decisão.
+
+**Validação pendente:** execução dos testes Kotlin/Gradle, suíte completa, `assembleDebug` e observação no Moto G06. Os testes estruturais não substituem a análise causal/multivariada da etapa 4. STDP, homeostase e recompensa permanecem desativadas.
