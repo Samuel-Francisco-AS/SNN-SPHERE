@@ -42,7 +42,7 @@ class SpatialPerceptionEncoderTest {
     fun sensoryPopulationIsReservedAndTopologyMustLeaveMotorNeurons() {
         val encoder = SpatialPerceptionEncoder(ids)
         assertEquals(96, encoder.sensoryNeuronIds.size)
-        assertEquals(24, encoder.sensoryNeuronIds.size / 4)
+        assertEquals(12 * 8, encoder.sensoryNeuronIds.size)
         assertTrue(encoder.sensoryNeuronIds.none { it in ids.drop(96) })
         kotlin.test.assertFailsWith<IllegalArgumentException> {
             SpatialPerceptionEncoder(ids.take(99))
