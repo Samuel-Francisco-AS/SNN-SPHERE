@@ -60,7 +60,9 @@ class NetworkTopologyProfileTest {
 
         MOTOR_POPULATIONS.forEach { motorPopulation ->
             val motorIds = bundle.neuronIdsFor(motorPopulation).toSet()
+            val motorTargets = bundle.synapses.map { it.targetNeuronId }.toSet()
             assertTrue(bundle.synapses.any { it.targetNeuronId in motorIds })
+            assertTrue(motorIds.all { it in motorTargets }, "Every motor output neuron must receive associative input.")
             assertTrue(bundle.synapses.any { synapse ->
                 synapse.sourceNeuronId in bundle.neuronIdsFor(NetworkNeuronPopulation.ASSOCIATIVE) &&
                     synapse.targetNeuronId in motorIds
