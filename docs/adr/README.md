@@ -20,6 +20,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0014](0014-versioned-learned-state-snapshot.md) | Snapshot versionado e validado dos pesos aprendidos | Aceito |
 | [0015](0015-android-atomic-learned-state-storage.md) | Persistência atômica dos pesos aprendidos no Android | Aceito |
 | [0016](0016-sphere-geometric-habitat.md) | Habitat visual geométrico 2D e separação entre corpo, face e sistema motor futuro | Aceito |
+| [0017](0017-two-dimensional-sphere-motor.md) | Dinâmica motora 2D determinística e contrato de atuação independente da SNN | Aceito |
 
 ## Modelo
 
