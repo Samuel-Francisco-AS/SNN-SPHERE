@@ -175,7 +175,7 @@ O teste verifica finitude das métricas, ausência de silêncio total, teto comp
 
 A `Network200Factory` mantém 200 neurônios como padrão e agora declara `LARGE_NETWORK_NEURON_COUNT = 500` como escala experimental explícita. A topologia continua dirigida, sem autossinapses, com fração excitatória padrão de 80% e probabilidade de conexão de 8%. Para 500 neurônios, o número esperado de conexões é `500 × 499 × 0,08 ≈ 19.960`; o valor real varia com a seed.
 
-Foi adicionado `Network500ExperimentTest`: constrói 500 neurônios com seed fixa, verifica 400 excitatórios/100 inibitórios, IDs únicos, faixa esperada de 19.500–20.420 sinapses e executa 300 passos com STDP + homeostase ativos. Confere atividade não nula, tick final e pesos finitos dentro de [0,25 nA, 4,0 nA]. O teste é um gate funcional do core, não um benchmark de desempenho nem uma medição de memória.
+Foi adicionado `Network500ExperimentTest`: constrói 500 neurônios com seed fixa, verifica 400 excitatórios/100 inibitórios, IDs únicos, faixa esperada de 18.500–21.500 sinapses e executa 300 passos com STDP + homeostase ativos. Confere atividade não nula, tick final e pesos finitos dentro de [0,25 nA, 4,0 nA]. O teste é um gate funcional do core, não um benchmark de desempenho nem uma medição de memória.
 
 Executar no Fedora:
 ```bash
