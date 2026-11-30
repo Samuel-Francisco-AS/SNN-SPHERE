@@ -57,7 +57,8 @@ class SpikingNeuralNetwork(
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
-    private val stdpPreArrivalsThisTick = mutableListOf<Int>()
+    private var stdpPreArrivalsThisTick = IntArray(16)
+    private var stdpPreArrivalCount = 0
     private val scheduledStimuli = sortedMapOf<Long, MutableList<IndexedStimulus>>()
     private val activeStimuli = mutableListOf<IndexedStimulus>()
     private val stimulusIds = mutableSetOf<String>()
@@ -223,7 +224,7 @@ class SpikingNeuralNetwork(
             externalCurrentBuffer[neuronIndex] = current
         }
 
-        stdpPreArrivalsThisTick.clear()
+        stdpPreArrivalCount = 0
         var phaseStartedAt = if (profile != null) System.nanoTime() else 0L
         deliverArrivalsForCurrentTick()
         activateStimuliForCurrentTick()
@@ -315,7 +316,7 @@ class SpikingNeuralNetwork(
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
         postsynapticTraces.fill(0.0, 0, neuronNodes.size)
-        stdpPreArrivalsThisTick.clear()
+        stdpPreArrivalCount = 0
         pendingDeliveries.clear()
         scheduledStimuli.clear()
         activeStimuli.clear()
@@ -333,7 +334,7 @@ class SpikingNeuralNetwork(
                 SynapseType.EXCITATORY -> weight
                 SynapseType.INHIBITORY -> -weight
             }
-            if (stdpConfig != null) stdpPreArrivalsThisTick += synapseIndex
+            if (stdpConfig != null) recordStdpPreArrival(synapseIndex)
         }
     }
 
@@ -359,6 +360,15 @@ class SpikingNeuralNetwork(
         }
     }
 
+    private fun recordStdpPreArrival(synapseIndex: Int) {
+        if (stdpPreArrivalCount == stdpPreArrivalsThisTick.size) {
+            stdpPreArrivalsThisTick = stdpPreArrivalsThisTick.copyOf(
+                (stdpPreArrivalsThisTick.size * 2).coerceAtLeast(1),
+            )
+        }
+        stdpPreArrivalsThisTick[stdpPreArrivalCount++] = synapseIndex
+    }
+
     private fun decayStdpTraces() {
         if (stdpConfig == null) return
         for (synapseIndex in synapsesByIndex.indices) {
@@ -377,10 +387,11 @@ class SpikingNeuralNetwork(
      */
     private fun applyStdp(spikes: List<SpikeEvent>) {
         val config = stdpConfig ?: return
-        if (spikes.isEmpty() && stdpPreArrivalsThisTick.isEmpty()) return
+        if (spikes.isEmpty() && stdpPreArrivalCount == 0) return
 
         // A presynaptic event depresses a connection if its target fired previously.
-        for (synapseIndex in stdpPreArrivalsThisTick) {
+        for (arrivalPosition in 0 until stdpPreArrivalCount) {
+            val synapseIndex = stdpPreArrivalsThisTick[arrivalPosition]
             if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
             val targetIndex = synapseTargetNeuronIndices[synapseIndex]
             val depression = config.aMinusNanoAmps * postsynapticTraces[targetIndex]
@@ -407,7 +418,8 @@ class SpikingNeuralNetwork(
         }
 
         // Record this tick's arrivals and posts only after evaluating all prior pairs.
-        for (synapseIndex in stdpPreArrivalsThisTick) {
+        for (arrivalPosition in 0 until stdpPreArrivalCount) {
+            val synapseIndex = stdpPreArrivalsThisTick[arrivalPosition]
             presynapticTraces[synapseIndex] += 1.0
         }
         for (spike in spikes) {
