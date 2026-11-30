@@ -67,7 +67,7 @@ class NeuralMotorDecoder(
 /** Tuning parameters for the first population-rate motor decoder. */
 data class NeuralMotorDecoderConfig(
     val smoothingTimeConstantSeconds: Double = 0.5,
-    val outputGain: Double = 1.5,
+    val outputGain: Double = 0.01,
 ) {
     init {
         require(smoothingTimeConstantSeconds.isFinite() && smoothingTimeConstantSeconds > 0.0)
