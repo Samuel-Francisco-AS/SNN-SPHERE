@@ -29,8 +29,8 @@ import dev.snnsphere.domain.MotorState
  * Initial visual habitat for Sphere.
  *
  * The rounded geometric body and its face are a visual projection only.
- * The small vertical bob is decorative idle motion, not the motor system;
- * locomotion and spatial state will be introduced by later roadmap steps.
+ * Position is supplied by the domain motor state; the small vertical bob
+ * remains a decorative idle effect and is not part of the physical model.
  */
 @Composable
 fun SphereHabitat(
