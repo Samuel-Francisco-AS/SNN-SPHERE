@@ -40,3 +40,8 @@ A factory e o aplicativo continuam usando 200 neurônios como configuração pad
 ## Próximo gate — profiling comparativo no Moto G06
 
 Comparar 200 e 500 neurônios mantendo iguais seed, parâmetros, estímulos, duração e configuração de plasticidade. Registrar CPU, heap/alocações, frequência e pausas de GC, fator de tempo real por janela (mediana e p10/p90), temperatura e eventual throttling. Separar motor isolado, scheduler/publicação e app completo; incluir execução em primeiro e segundo plano. Não trocar o padrão do runtime antes de avaliar os resultados contra o critério de desempenho documentado em `docs/PERFORMANCE.md`.
+
+
+## Alteração posterior ao teste funcional — runtime Android em 500 neurônios
+
+Após a aprovação do teste funcional no Fedora, o usuário solicitou que o aplicativo também fosse configurado para 500 neurônios para a validação física. O `NeuralSimulationService` passou a informar `LARGE_NETWORK_NEURON_COUNT` explicitamente à factory. O valor padrão genérico da factory permanece 200. Esta mudança ainda precisa de build/testes Fedora e confirmação no dashboard do Moto G06; não é evidência de desempenho. STDP e homeostase não foram ativadas no runtime Android.
