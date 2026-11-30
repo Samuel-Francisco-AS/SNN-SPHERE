@@ -198,7 +198,16 @@ class NeuralSimulationService : Service() {
         init {
             scope.launch {
                 try {
-                    learnedStateStore.read()?.let { scheduler.restoreLearnedState(it) }
+                    val savedState = learnedStateStore.read()
+                    if (savedState != null) {
+                        scheduler.restoreLearnedState(savedState)
+                        android.util.Log.i(
+                            TAG,
+                            "Restored ${savedState.synapseWeights.size} learned synaptic weights.",
+                        )
+                    } else {
+                        android.util.Log.i(TAG, "No learned state found; initial synaptic weights will be used.")
+                    }
                     initialization.complete(Unit)
                 } catch (error: Throwable) {
                     initializationFailure.value = error.message ?: "Falha ao restaurar o aprendizado salvo."
@@ -237,6 +246,7 @@ class NeuralSimulationService : Service() {
                 foregroundReady.await()
             }
             scheduler.start()
+            persistLearnedState()
         }
         override suspend fun pause() {
             initialization.await()
