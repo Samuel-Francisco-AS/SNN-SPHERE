@@ -50,4 +50,10 @@ A sobrecarga `Network200Factory.create(seed, profile, ...)` permite selecionar o
 
 **Critérios de aceitação:** baseline reproduz saturação persistente no protocolo de pulso; o perfil combinado extingue a atividade após a janela inicial; e mantém atividade mensurável nos dois níveis de drive sem aproximação do teto refratário.
 
-**Limite deliberado:** o perfil combinado ainda não foi ativado no `NeuralSimulationService` nem no runtime Android. STDP, homeostase, recompensa, corrente sensorial, decoder e política motora não foram alterados. ADR-0024 registra a decisão. Validação Fedora, suíte completa, `assembleDebug` e revisão permanecem pendentes.
+**Validação automatizada:** o mantenedor confirmou em 2026-11-30 que `NetworkDynamicsProfileTest`, `:core:domain:test :core:neural:test`, a suíte global (`123 actionable tasks`) e `assembleDebug` passaram no Fedora 44.
+
+**Seleção temporária no Android:** `NeuralSimulationService` agora solicita explicitamente `COMBINED_DAMPING` para a próxima validação no Moto G06. A escolha fica isolada no ponto de composição do serviço; `Network200Factory` e chamadas legadas continuam com `BASELINE` como padrão. O serviço registra o perfil ativo no Logcat.
+
+A persistência também é separada por perfil: `BASELINE` continua usando `learned-network-state.bin`, preservando os pesos já existentes; `COMBINED_DAMPING` usa `learned-network-state-combined-damping.bin` e começa sem importar pesos de uma topologia diferente. Isso evita falha de fingerprint ou mistura acidental de aprendizado entre perfis.
+
+**Validação no dispositivo pendente:** instalar o novo APK, confirmar no Logcat a linha `Selected network dynamics profile: COMBINED_DAMPING`, e observar atividade neural, RTF, movimento e resposta aos estímulos espaciais. STDP, homeostase, recompensa, corrente sensorial (32 nA), decoder e política motora não foram alterados. ADR-0024 registra a decisão.
