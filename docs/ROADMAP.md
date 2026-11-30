@@ -9,3 +9,16 @@ O mantenedor confirmou `BUILD SUCCESSFUL` no teste focal no Fedora 44 e forneceu
 A evidência aponta para amplificação recorrente muito intensa na configuração de 2 Hz e comportamento não linear entre 0.5 e 2 Hz. Não identifica o mecanismo sináptico exato nem localiza o limiar. O silêncio em 0 Hz não testa resposta a uma perturbação inicial; o controle desconectado não é topologicamente equivalente. Não foram alterados parâmetros do runtime Android, corrente sensorial de 32 nA, decoder ou política motora.
 
 **Próxima investigação:** varrer valores intermediários de drive com controles desconectados pareados e testar um pulso externo breve seguido de drive zero para medir persistência/decadência da atividade. A investigação continua no core automatizado, sem exigir transcrição manual do dispositivo. ADR-0021 registra decisão, validação e limites.
+
+
+## Segunda investigação automatizada — limiar e persistência (implementada; validação pendente)
+
+Adicionado o teste `RecurrentThresholdAndPersistenceExperimentTest` em `:core:neural`, sem alterar o runtime Android.
+
+**Varredura de drive:** 0.5, 0.75, 1.0, 1.25, 1.5, 1.75 e 2.0 Hz por neurônio, cada nível comparando a mesma seed e parâmetros numa rede recorrente (p=0.08) e num controle sem sinapses recorrentes (p=0). Cada cenário tem três janelas de 1.000 passos.
+
+**Persistência após perturbação:** compara redes com drive espontâneo desligado, aplicando um pulso de 32 nA por um passo a 100 neurônios excitatórios (25% da população excitatória), seguido por 3 segundos sem drive. Acompanha a atividade em 12 janelas de 250 passos. O controle desconectado deve cessar os disparos depois da janela inicial; a rede recorrente não tem resultado presumido.
+
+Ambas as experiências escrevem `build/reports/experiments/recurrent-threshold-persistence.csv`. Métricas incluem spikes totais e por classe, taxas populacional/excitatória/inibitória, fração ativa, fração próxima do teto e máxima taxa individual. ADR-0022 documenta protocolo e limitações.
+
+**Validação pendente:** executar o teste focal no Fedora 44, inspecionar o CSV e depois executar os testes core, suíte completa e `assembleDebug`. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
