@@ -64,3 +64,27 @@ A evolução será feita em etapas: estado mutável, STDP, homeostase, expansão
 5. Aprendizagem modulada por recompensas.
 6. Persistência do estado aprendido.
 7. Integração com o domínio e atividades futuras.
+
+
+## Decisão adicional — STDP por chegada sináptica
+
+- **Estado:** Implementação inicial na branch; validação Gradle/Fedora pendente.
+- **Escopo:** regra pair-based aditiva para sinapses excitatórias. Sinapses inibitórias permanecem inalteradas até que exista uma regra de plasticidade inibitória própria.
+- **Configuração:** `StdpConfig` é opcional e desabilitada por padrão. Define taxas `aPlusNanoAmps` e `aMinusNanoAmps`, constantes temporais `tauPlusMs` e `tauMinusMs` e peso máximo.
+- **Rastros:** cada sinapse mantém um rastro pré-sináptico; cada neurônio mantém um rastro pós-sináptico. Ambos decaem exponencialmente por passo.
+- **Tempo:** o rastro pré-sináptico é registrado quando o spike chega à sinapse, respeitando `delaySteps`. Assim, a regra compara a chegada pré-sináptica com o disparo pós-sináptico, e não simplesmente a emissão na origem.
+- **Equações:** para cada chegada pré-sináptica, `w ← max(0, w − A− · y)`; para cada spike pós-sináptico, `w ← min(wmax, w + A+ · x)`. `x` e `y` são os rastros anteriores ao tick, já decaídos. Os eventos do mesmo tick são avaliados antes de incrementar qualquer rastro, deixando pares de atraso zero neutros.
+- **Estabilidade:** pesos ficam em `[0, wmax]` enquanto STDP está habilitada; configuração, peso inicial e atualizações internas são validados contra esse teto. Isso é um limite algorítmico local, não substitui a homeostase da etapa 3.
+- **Reset:** limpa rastros e eventos pendentes, preservando pesos aprendidos, em continuidade com a decisão da etapa 1.
+- **Custo:** rastros usam arrays primitivos indexados. O buffer temporário de chegadas cresce geometricamente e não cria uma lista/objeto por evento de STDP. A regra é executada somente quando explicitamente configurada.
+
+### Critérios de saída da etapa 2
+
+- Potenciação causal e depressão anti-causal conferidas por equações determinísticas.
+- Atraso sináptico incorporado à comparação temporal.
+- Pares simultâneos neutros; conexões inibitórias não alteradas.
+- Pesos limitados e configuração inválida rejeitada.
+- Reset limpa rastros sem apagar pesos.
+- Testes core, suíte global e build Android executados no Fedora antes do aceite.
+
+A implementação inicial não demonstra, por si só, aprendizagem de tarefas ou comportamento adaptativo útil. Isso exigirá protocolos experimentais e, posteriormente, modulação por recompensa.
