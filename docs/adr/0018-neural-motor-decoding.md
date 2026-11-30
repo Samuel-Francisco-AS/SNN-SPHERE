@@ -1,0 +1,38 @@
+# ADR-0018 — Decodificação de atividade neural para comandos motores
+
+- Estado: Aceito
+- Data: 2026-11-30
+- Decisores: mantenedores do SNN-SPHERE
+
+## Contexto
+
+O motor 2D da Sphere já aceita comandos contínuos independentes da rede neural. A próxima etapa requer uma interface explícita entre disparos da SNN e os dois eixos do atuador, sem acoplar o motor físico ao núcleo neural.
+
+## Decisão
+
+- O scheduler inclui em cada SimulationFrame todos os disparos ocorridos na janela de observação.
+- Um NeuralMotorDecoder em :core:domain recebe IDs de neurônios em disparo e duração simulada da janela.
+- Os neurônios são distribuídos deterministicamente, em round-robin, por quatro populações oponentes: esquerda, direita, cima e baixo.
+- O decoder calcula taxas por neurônio em cada população, suaviza exponencialmente em tempo simulado e converte diferenças entre populações em comandos contínuos limitados.
+- O serviço Android conecta o decoder ao SphereMotor; a física, os limites e a integração temporal continuam pertencendo ao motor.
+- Ao pausar ou sair do estado RUNNING, o decoder é reiniciado e o comando retorna ao neutro.
+
+## Alternativas consideradas
+
+- Fazer a SNN importar SphereMotor: rejeitado por acoplamento e inversão de dependências.
+- Usar somente os spikes do último tick: rejeitado por perder a maior parte dos eventos entre observações.
+- Converter um spike individual diretamente em impulso: rejeitado por gerar movimento excessivamente abrupto e sensível a eventos isolados.
+- Introduzir uma política aleatória fora da rede: rejeitado por mascarar a origem neural dos comandos.
+
+## Consequências e limites
+
+- A rede neural passa a influenciar diretamente o movimento da entidade.
+- A interface permanece testável sem Android e sem alterar a física do motor.
+- A atribuição de populações é uma codificação experimental, não uma alegação de organização motora biológica.
+- A atividade espontânea/recurrente pode causar deslocamento exploratório, mas não implica intenção, percepção espacial ou navegação.
+- STDP, homeostase e modulação por recompensa continuam desativadas no runtime Android; aprendizagem motora e feedback espacial são etapas futuras.
+- Os parâmetros de suavização e ganho exigem validação funcional no Fedora e no Moto G06.
+
+## Validação
+
+Pendente: NeuralMotorDecoderTest, testes core, suíte Gradle completa, assembleDebug e observação no Moto G06.
