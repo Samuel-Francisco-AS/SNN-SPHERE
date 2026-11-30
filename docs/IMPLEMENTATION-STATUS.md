@@ -360,3 +360,19 @@ O item 1 recebeu uma primeira implementação na branch `feat/neural-plasticity-
 ### Validação Fedora — persistência Android (2026-11-29)
 
 Após sincronizar o commit `57b4e8c`, o usuário confirmou `BUILD SUCCESSFUL` nos seguintes comandos: teste focal `SimulationSchedulerTest`, testes de `:core:domain` e `:core:neural`, suíte global `./gradlew test` e `./gradlew assembleDebug`. A camada Android de persistência está validada em build/testes no Fedora. A verificação no Moto G06 de criação do arquivo, restauração após encerramento forçado e checkpoints de pausa/encerramento permanece pendente. O usuário informou que não dispõe de ADB e fará a verificação diretamente no aparelho.
+
+
+## Atualização — escala visual e sistema motor 2D (2026-11-29)
+
+A composição visual foi reduzida em 50% por transformação uniforme aplicada ao conjunto do corpo, face e efeitos, preservando a proporção e o desenho interno.
+
+O item 2 da trilha motora recebeu implementação inicial:
+- `core:domain`: `MotorCommand`, `MotorState`, `MotorConfig` e `SphereMotor`, sem dependências Android/Compose/neural;
+- aceleração vetorial, normalização diagonal, limite de velocidade, amortecimento exponencial, margem corporal nas bordas e reflexão com restituição;
+- passo temporal limitado a no máximo 50 ms para evitar grandes saltos após atrasos;
+- `SimulationController` expõe estado motor e contrato de envio de comandos;
+- `NeuralSimulationService` possui a instância do motor e avança a dinâmica a 30 Hz enquanto a sessão neural está RUNNING;
+- `EntityViewModel` observa o estado e `SphereHabitat` posiciona a entidade a partir das coordenadas normalizadas;
+- comando atual é neutro. Não há ainda conexão de saídas neurais, exploração autônoma, percepção espacial nem aprendizado motor.
+
+Testes unitários adicionados em `SphereMotorTest` para aceleração/coasting, normalização diagonal e limite de velocidade, reflexão de borda, reset e entradas/tempos inválidos. **Validação ainda não executada nesta alteração:** aguarda Gradle no Fedora e avaliação visual/funcional no Moto G06. O comportamento esperado até a etapa 3 é a Sphere permanecer parada (além da flutuação decorativa), pois nenhum controlador neural ou manual fornece comandos.
