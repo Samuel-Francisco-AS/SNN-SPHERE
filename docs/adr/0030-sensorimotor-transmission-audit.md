@@ -1,6 +1,6 @@
 # ADR-0030 — Auditoria causal compacta e distribuição sensorial por canal
 
-- Estado: Implementação publicada; validação local pendente
+- Estado: Executado, validado e analisado
 - Data: 2026-11-30
 - Escopo: rodada limitada de auditoria anterior à plasticidade
 
@@ -41,6 +41,26 @@ O teste verifica repouso silencioso, recrutamento lento não nulo, ausência de 
 
 A análise estrutural derivada do gerador atual prevê, por população motora, 568 arestas E (142 fontes E × 4 alvos), 300 arestas I (150 fontes I × 2 alvos) e soma de peso assinado de -32 nA (568 × 1 nA − 300 × 2 nA). As quatro populações recebem esses mesmos totais; não há projeção sensorial→motor direta. O teste verifica os valores reais em vez de confiar apenas nessa previsão documental.
 
+
+## Resultados executados — 2026-11-30
+
+O mantenedor executou no Fedora 44 os testes focais `SpatialPerceptionEncoderTest` e `SensorimotorTransmissionAuditTest`, os módulos `:core:domain:test :core:neural:test`, a suíte `./gradlew test` e `./gradlew assembleDebug`. Todas as execuções terminaram com `BUILD SUCCESSFUL`. Os quatro CSVs foram versionados em `docs/experiments/data/sensorimotor-transmission-audit/`, commit `1108e93`.
+
+### Achados
+
+1. **Distribuição sensorial corrigida:** nas seis seeds, tanto para movimento lento quanto rápido, os oito neurônios do canal horizontal foram recrutados. Para movimento rápido, a fração do recrutamento atribuída ao neurônio mais recrutado foi 0,125, isto é, distribuição igual entre as oito células. No movimento lento, foram 45 recrutamentos por condição, com fração máxima de 0,1333. A correção circular atingiu o objetivo dentro do canal.
+2. **A métrica global de concentração precisa de contexto:** o relatório de distribuição calcula o top 10% sobre os 96 neurônios sensoriais, embora cada condição estimule somente um canal de oito células. Por isso, a fração de spikes do top 10% aparece como 1,0: os dez neurônios mais ativos já abrangem todas as oito células estimuladas. Isso não contradiz a distribuição equilibrada dentro do canal, documentada por `recruited_top_neuron_fraction`. Não interpretar essa métrica global como concentração em um único neurônio.
+3. **Limiar de transmissão observado:** movimento lento recrutou os sensores, mas não gerou spikes associativos ou motores. Movimento rápido gerou atividade nas populações associativas E e I em todas as seis seeds. As atividades sensorial e associativa foram iguais entre os modos intacto e ablado, como esperado, pois a ablação remove somente a projeção associativo→motor.
+4. **Dependência causal da saída motora:** nas seis seeds, a ablação produziu zero spikes motores. Na topologia intacta, houve 21 spikes motores no total nas 12 observações rápidas (seis seeds × duas direções); quatro seeds apresentaram alguma saída motora e duas permaneceram sem spikes motores. Isso confirma que a família de projeções associativo→motor é necessária para os spikes motores observados neste protocolo.
+5. **Sinal direcional fraco, mas não nulo:** os quatro seeds com resposta motora apresentaram separação horizontal compatível com o sentido do estímulo: nos seeds 93101 e 93102, estímulo à esquerda produziu disparos em MOTOR_LEFT; nos seeds 93103 e 93106, estímulo à direita produziu disparos em MOTOR_RIGHT. Não houve disparos motores nas condições lentas. A resposta é esparsa, dependente da seed e não suficiente para demonstrar uma política motora robusta; nos dois seeds com resposta à direita também houve coativação vertical. Portanto, a simetria dos totais estruturais não elimina toda possibilidade de seletividade emergente: a distribuição específica das conexões por seed pode produzir pequenas diferenças, mas ainda sem robustez suficiente.
+6. **Estrutura confirmada:** cada população motora recebeu exatamente 568 arestas E, 300 arestas I, soma assinada -32 nA e zero arestas sensoriais diretas.
+
+### Conclusão e decisão
+
+A cadeia sensorial→associativa funciona para estímulos rápidos, e a saída motora depende causalmente das projeções associativo→motor. Há um indício direcional horizontal em quatro de seis seeds, mas com apenas 21 spikes motores no total, sem resposta lenta e com coativação vertical em parte dos casos. O sistema ainda não demonstra controle motor confiável nem navegação aprendida.
+
+A auditoria delimitada está encerrada. Não será aberta outra varredura de parâmetros nesta etapa. A próxima implementação deve avançar para plasticidade de forma controlada, com pesos e mecanismos de aprendizagem instrumentados e reversíveis, mantendo critérios explícitos para evitar saturação e exigindo validação comportamental posterior. A topologia simétrica atual deve ser tratada como baseline experimental; não alterar seus pesos ou fan-out apenas com base nestas amostras esparsas.
+
 ## Limites e encerramento
 
 O protocolo mede dependência da projeção, não aprendizagem, intenção ou política de navegação. A ablação remove a família inteira de saída associativa e não localiza quais sinapses individuais são mais relevantes. O drive espontâneo zero é deliberado para o contraste causal e não representa o runtime Android.
@@ -60,7 +80,8 @@ Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de 
 - `facddc7f` e `43bcfd68` — estado de implementação e roadmap.
 - `c7d2c2e7` — atualização de ADR-0028 para documentar o cursor circular.
 
-O teste de auditoria ainda precisa ser executado no Fedora. Os commits registram publicação do código e documentação, não validação local.
+O código e a documentação foram publicados; a execução e a análise local foram confirmadas pelo mantenedor em 2026-11-30. Os quatro CSVs foram adicionados ao repositório no commit 1108e93.
 
 - `bbc5d772` — correção de compilação após a primeira execução local: `IntRange` não expõe `.size`; os denominadores das taxas populacionais agora usam `count()`. O teste focado precisa ser repetido antes de considerar a auditoria validada.
-- `7ffb38fc` — correção complementar: a primeira substituição havia corrigido o cálculo do resumo, mas deixado a segunda ocorrência de `.size` no cálculo dos contrastes direcionais. Todas as referências a `indices.size` foram removidas e substituídas por `indices.count()`. A compilação e o teste focado permanecem pendentes de nova execução local.
+- `7ffb38fc` — correção complementar: a primeira substituição havia corrigido o cálculo do resumo, mas deixado a segunda ocorrência de `.size` no cálculo dos contrastes direcionais. Todas as referências a `indices.size` foram removidas e substituídas por `indices.count()`.
+- `1108e93` — inclusão dos quatro CSVs gerados pela auditoria após validação completa no Fedora 44. A compilação e o teste focado permanecem pendentes de nova execução local.
