@@ -47,8 +47,12 @@ class NetworkStabilityExperimentTest {
                 "Population firing rate must remain finite at $eventRateHz Hz input.",
             )
             assertTrue(
-                adaptive.windowPopulationRatesHz.all { it.isFinite() && it >= 0.0 },
-                "Window firing rates must remain finite and non-negative: $adaptive",
+                adaptive.windowPopulationRatesHz.all { it.isFinite() && it > 0.0 },
+                "Every observation window must retain measurable population activity: $adaptive",
+            )
+            assertTrue(
+                kotlin.math.abs(baseline.meanWeightNanoAmps - INITIAL_WEIGHT_NANO_AMPS) <= WEIGHT_EPSILON,
+                "The baseline condition must preserve its initial weights: $baseline",
             )
             assertTrue(
                 adaptive.activeNeuronCount > 0,
@@ -140,6 +144,7 @@ class NetworkStabilityExperimentTest {
 
     private companion object {
         const val WINDOW_STEPS = 1_000
+        const val INITIAL_WEIGHT_NANO_AMPS = 1.5
         const val MIN_WEIGHT_NANO_AMPS = 0.25
         const val MAX_WEIGHT_NANO_AMPS = 4.0
         const val WEIGHT_EPSILON = 1e-9
