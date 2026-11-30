@@ -540,4 +540,17 @@ ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciai
 - `SpatialPerceptionEncoderTest` inclui cobertura para velocidade 0,006, média temporal de recrutamento em 100 amostras, independência entre canais e reset.
 - ADR-0028 documenta a decisão e limitações.
 
-**Validação pendente do mantenedor:** teste focal `SpatialPerceptionEncoderTest`, testes core, suíte global e `assembleDebug`. Nenhum resultado de execução é presumido. A cadência real dos pulsos e a resposta neural precisam ser avaliadas após os gates automatizados.
+**Validação Fedora confirmada pelo mantenedor em 2026-11-30:** teste focal `SpatialPerceptionEncoderTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` passaram. A cadência real dos pulsos e a resposta neural continuam sendo avaliadas na etapa 4.
+
+
+## Etapa 4 — investigação multivariada sensório-motora publicada (2026-11-30)
+
+- Adicionado `SensorimotorMultivariateExperimentTest` em `:core:neural`, utilizando `SpatialPerceptionEncoder` real via dependência somente de teste em `:core:domain`.
+- Cada cenário constrói a topologia/layout Sphere 500 reais e usa `COMBINED_DAMPING`, drive espontâneo de 2 Hz e estímulos sensoriais de 32 nA por passo.
+- 12 seeds pareadas × cinco condições: repouso central, velocidade horizontal lenta ±0,006 e rápida ±0,21; 250 passos de aquecimento + 400 de coleta por cenário.
+- Registra vetor de spikes de cada um dos 500 neurônios e métricas por população sensorial, associativa E/I e cada saída motora; calcula taxa máxima e fração próxima do teto.
+- Classificação offline nearest-centroid com leave-one-seed-out, separada por grupo, para medir a separabilidade das cinco condições sem vazamento entre treino e teste. Chance nominal: 20%.
+- Gera `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activity.csv` em `core/neural/build/reports/experiments/`.
+- ADR-0029 documenta protocolo e limites. O classificador não participa do runtime e não define comportamento motor.
+
+**Validação pendente:** executar teste focal, módulos core, suíte completa e `assembleDebug`; inspecionar os dois CSVs antes de qualquer decisão sobre parâmetros. O protocolo aproxima o serviço com passo de 1 ms, mas não reproduz RTF/cadência Android. Nenhum resultado experimental é presumido.
