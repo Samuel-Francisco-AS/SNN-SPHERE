@@ -767,4 +767,34 @@ class SpikingNeuralNetworkTest {
         }
     }
 
+
+    @Test
+    fun homeostasisAndStdpShareTheStrictestWeightBounds() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(maximumWeightNanoAmps = 8.0),
+            homeostasisConfig = HomeostasisConfig(
+                minimumWeightNanoAmps = 2.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+        }
+
+        assertFailsWith<IllegalArgumentException> {
+            network.addSynapse(Synapse("too-low", "source", "target", SynapseType.EXCITATORY, 1.0))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.addSynapse(Synapse("too-high", "source", "target", SynapseType.EXCITATORY, 9.0))
+        }
+        network.addSynapse(Synapse("within-bounds", "source", "target", SynapseType.EXCITATORY, 5.0))
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("within-bounds", 1.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("within-bounds", 9.0)
+        }
+    }
+
 }
