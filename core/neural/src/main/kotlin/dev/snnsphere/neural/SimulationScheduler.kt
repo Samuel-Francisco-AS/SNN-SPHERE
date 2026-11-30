@@ -329,7 +329,7 @@ class SimulationScheduler(
                 averageSnapshotBuildNanos = if (config.profilingEnabled) snapshotBuildNanos / divisor else 0L,
                 averageUnattributedNanos = if (config.profilingEnabled) unattributedNanos / divisor else 0L,
             )
-            val spikesForWindow = windowSpikeEvents.toList()
+            val spikesForWindow = if (windowSpikeEvents.isEmpty()) emptyList() else windowSpikeEvents.toList()
             mutableMetrics.value = nextMetrics
             mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics, spikesForWindow)
             if (spikesForWindow.isNotEmpty()) {
