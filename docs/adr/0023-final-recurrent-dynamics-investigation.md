@@ -1,0 +1,54 @@
+# ADR-0023 — Investigação final de estabilização da dinâmica recorrente
+
+- Estado: Aceito — implementação adicionada; validação do mantenedor pendente
+- Data: 2026-11-30
+- Decisores: mantenedores do SNN-SPHERE
+
+## Contexto
+
+As investigações anteriores demonstraram amplificação recorrente abrupta e atividade autossustentada após um pulso breve, mas o estado persistente medido foi quase totalmente saturado. O mantenedor solicitou uma última bateria automatizada antes de encerrar a fase de experimentação e passar à implementação de soluções. O resultado deve ser consolidado em um único arquivo para reduzir o custo de coleta e envio.
+
+## Decisão
+
+Adicionar `FinalRecurrentDynamicsExperimentTest` em `:core:neural`. O teste executa todos os cenários sequencialmente e grava uma única tabela CSV em:
+
+`core/neural/build/reports/experiments/final-recurrent-dynamics.csv`
+
+A bateria usa 500 neurônios e duas seeds (91106 e 91107), com três protocolos por variante:
+
+1. Drive espontâneo de 0.5 Hz/neuron, três janelas de 1.000 passos.
+2. Drive espontâneo de 1.25 Hz/neuron, três janelas de 1.000 passos.
+3. Drive zero e um pulso externo de 32 nA por um passo em 25% da população excitatória, seguido por 12 janelas de 250 passos.
+
+Variantes avaliadas:
+- baseline: 80% excitatórios, conectividade E/I de 0.08, pesos E/I de 1.5 nA, decaimento de 5 ms e atraso de um passo;
+- fração excitatória reduzida para 0.7;
+- conectividade excitatória reduzida (0.06);
+- conectividade inibitória aumentada (0.12);
+- peso excitatório reduzido (1.0 nA);
+- peso inibitório aumentado (2.0 nA);
+- decaimento sináptico mais rápido (3 ms);
+- atraso sináptico maior (3 passos);
+- combinação de amortecimento: fração E 0.7, conectividade E/I 0.06/0.12, pesos E/I 1.0/2.0 nA, decaimento 3 ms e atraso 2 passos.
+
+Para permitir a comparação controlada, `Network200Factory` agora aceita probabilidades de conexão e magnitudes de peso independentes para fontes excitatórias e inibitórias. Os parâmetros antigos continuam compatíveis: quando os novos argumentos são omitidos, ambos herdam os valores genéricos anteriores.
+
+Cada linha do CSV registra seed, variante, protocolo, parâmetros, janela/ticks, spikes totais e por classe, taxas populacional/E/I, fração ativa, fração próxima do teto refratário, maior taxa individual e contagem de alvos/spikes do pulso inicial.
+
+## Interpretação pretendida
+
+A bateria não presume que alguma variante seja estável. Ela mede como cada alteração desloca atividade e persistência. As duas seeds fornecem uma verificação inicial de sensibilidade à topologia, não uma análise estatística ampla. O protocolo de pulso testa se cada configuração sustenta atividade após uma perturbação, mas não equivale a memória funcional ou aprendizagem.
+
+## Limites
+
+- Apenas duas seeds e um conjunto discreto de parâmetros; os resultados não definem uma solução universal.
+- Variar fração excitatória altera também o tamanho absoluto das populações.
+- Probabilidades e pesos por classe são independentes, mas a topologia continua sendo aleatória e dirigida.
+- O pulso é uma perturbação artificial sincronizada, não um estímulo sensorial calibrado.
+- O experimento não mede causalidade sensório-motora, comportamento no Android, desempenho ou validade biológica.
+- Não altera parâmetros do runtime Android, corrente sensorial de 32 nA, decoder, política motora ou regras de aprendizagem.
+- Nenhuma variante deve ser promovida ao runtime sem analisar o CSV e validar testes/build.
+
+## Validação
+
+Pendente de execução focal no Fedora 44, inspeção do CSV único, testes core, suíte completa e `assembleDebug`. Após esta bateria, a intenção é encerrar a rodada de investigação e selecionar soluções de estabilização com base nos dados, em vez de ampliar indefinidamente a fase experimental.
