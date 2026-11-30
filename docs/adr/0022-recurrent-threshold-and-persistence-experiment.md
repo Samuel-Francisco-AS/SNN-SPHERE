@@ -1,6 +1,6 @@
 # ADR-0022 — Varredura do limiar recorrente e persistência após perturbação
 
-- Estado: Aceito
+- Estado: Aceito — implementado e validado no Fedora 44 (2026-11-30)
 - Data: 2026-11-30
 - Decisores: mantenedores do SNN-SPHERE
 
@@ -29,6 +29,16 @@ Adicionar `RecurrentThresholdAndPersistenceExperimentTest` em `:core:neural`, co
 - Assegurar que o pulso realmente ativa os 100 alvos e que o controle desconectado não produz spikes após a janela inicial. Não exigir persistência na condição recorrente: determinar se ela ocorre é o objeto da experiência.
 
 A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.csv`; o protocolo de pulso escreve `build/reports/experiments/recurrent-pulse-persistence.csv`. Os arquivos são separados para impedir que a execução dos dois testes na mesma tarefa Gradle sobrescreva um dos relatórios. Cada teste imprime o caminho do CSV e resumos por cenário.
+
+## Resultados e validação
+
+Os resultados completos, com médias por condição, evolução por janela, protocolo de pulso e limitações, estão em [experimento automatizado](../experiments/2026-11-30-recurrent-threshold-and-persistence.md).
+
+- A transição recorrente aparece entre 1.25 e 1.50 Hz/neuron nesta seed/configuração. Em 1.50 Hz, a taxa passa de 1.476 Hz na primeira janela para 125.884 Hz na segunda e 331.852 Hz na terceira.
+- Os controles desconectados permanecem próximos ao drive externo e não saturam.
+- Um pulso de 32 nA por um passo em 100 neurônios excitatórios, com drive espontâneo zero, inicia atividade recorrente que permanece por 3 s em aproximadamente 332 Hz, com 100% da população ativa. O controle desconectado dispara apenas os 100 alvos iniciais e depois permanece silencioso.
+- O resultado evidencia persistência recorrente, mas em saturação extrema; não demonstra memória funcional, comportamento adaptativo ou validade biológica.
+- O mantenedor confirmou o teste focal, os testes core, a suíte completa (123 tarefas) e `assembleDebug` com `BUILD SUCCESSFUL` no Fedora 44.
 
 ## Consequências e limites
 
