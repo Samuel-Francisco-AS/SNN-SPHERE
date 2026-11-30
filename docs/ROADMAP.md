@@ -9,7 +9,7 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados; validação Fedora confirmada pelo mantenedor em 2026-11-30 (testes focais, core, suíte completa e assembleDebug). Validação comportamental Android ainda pendente.
 2. **Etapa 2 — topologia sensório-associativa-motora.** Implementada e validada pelo mantenedor em 2026-11-30: teste focal `NetworkTopologyProfileTest`, módulos core, suíte `./gradlew test` e `./gradlew assembleDebug` passaram no Fedora. Observação comportamental no Moto G06 e validação causal permanecem pendentes.
 3. **Etapa 3 — codificação sensorial contínua.** Implementação publicada: densidade temporal de pulsos com acumuladores fracionários independentes por canal e intensidade contínua preservada nos diagnósticos. Testes focais e gates Gradle/build aguardam execução pelo mantenedor.
-4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
+4. **Etapa 4 — testes causais por neurônio.** Protocolo multivariado publicado na branch; execução e análise dos CSVs aguardam validação do mantenedor.
 5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
 6. **Etapa 6 — plasticidade gradual.** STDP, homeostase e recompensa só após transmissão e estabilidade demonstradas.
 7. **Trilha separada:** profiling e otimização do fator de tempo real.
@@ -114,4 +114,15 @@ A escolha preserva o contrato atual do scheduler: o serviço continua enviando p
 
 Testes adicionados/atualizados em `SpatialPerceptionEncoderTest` cobrem a intensidade contínua, preservação de baixa velocidade ao longo de 100 amostras, independência dos canais, reset e compatibilidade dos canais de posição/borda. ADR-0028 registra decisão, alternativas e limites.
 
-**Estado:** código e documentação publicados na branch; execução Gradle, suíte completa e `assembleDebug` ainda pendentes de confirmação pelo mantenedor. A implementação matemática não prova transmissão ou resposta útil na SNN; a etapa 4 medirá atividade por neurônio e separação multivariada.
+**Validação Fedora confirmada pelo mantenedor em 2026-11-30:** teste focal `SpatialPerceptionEncoderTest`, módulos core, suíte `./gradlew test` e `./gradlew assembleDebug` passaram. A implementação matemática não prova transmissão ou resposta útil na SNN; a etapa 4 mede atividade por neurônio e separação multivariada.
+
+
+## Etapa 4 — protocolo multivariado publicado; execução pendente (2026-11-30)
+
+Foi adicionado `SensorimotorMultivariateExperimentTest` em `:core:neural`, com dependência de teste para utilizar o `SpatialPerceptionEncoder` de produção. Diferentemente da bateria causal anterior, o protocolo constrói a combinação efetivamente adotada: 500 neurônios, `COMBINED_DAMPING`, `sphere500()` e `SPHERE_SENSORIMOTOR_V1`.
+
+O desenho compara 12 seeds pareadas e cinco condições no centro do habitat: repouso, velocidades horizontais lentas (±0,006) e rápidas (±0,21). Cada condição executa 250 passos de aquecimento e 400 passos de registro, aplicando 32 nA por um passo aos IDs retornados pelo encoder a cada amostra de 1 ms.
+
+O teste registra atividade de cada neurônio, taxas sensoriais/associativas/motoras, balanços direcionais, recrutamento e disparos dos alvos, taxa máxima individual e fração acima de 450 Hz. Uma classificação nearest-centroid com validação leave-one-seed-out estima separabilidade das cinco condições em cada população, com chance nominal de 20%; o classificador é somente ferramenta offline e nunca controla o runtime.
+
+Artefatos: `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activity.csv` em `core/neural/build/reports/experiments/`. ADR-0029 registra protocolo, parâmetros e limites. **Estado:** código/documentação publicados; teste focal, suíte geral, build Android e análise dos resultados ainda aguardam execução no Fedora. Nenhuma resposta funcional ou separação é presumida.
