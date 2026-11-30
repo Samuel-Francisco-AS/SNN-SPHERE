@@ -202,3 +202,12 @@ O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em recr
 O serviço Android amostra o estado motor mais recente a cada frame neural e agenda um estímulo externo para as células recrutadas. A duração do estímulo corresponde ao número de passos neurais transcorridos desde o frame anterior, de modo que a entrada sensorial acompanha o relógio simulado e não cria um produtor de comandos de alta frequência. As células sensoriais permanecem conectadas às demais por sinapses recorrentes, podendo influenciar a atividade motora indiretamente.
 
 A direção de dependências permanece: estado motor → encoder de domínio → estímulo do scheduler → SNN → decoder motor → motor 2D. O encoder não importa o motor neural nem o Android; a SNN não conhece o habitat. A codificação é experimental e não implica navegação ou comportamento aprendido. Ver ADR-0019.
+
+
+## Perfil de dinâmica recorrente no Android — validação experimental
+
+O ponto de composição de `NeuralSimulationService` seleciona explicitamente `NetworkDynamicsProfile.COMBINED_DAMPING` para a rodada de validação no Moto G06. Essa seleção não altera o padrão da `Network200Factory` nem chamadas existentes: `BASELINE` permanece o padrão do core e pode ser restaurado no serviço mudando uma única constante. O perfil selecionado é registrado no Logcat na inicialização do controller.
+
+Os pesos aprendidos são armazenados em arquivos separados por perfil/topologia. `BASELINE` mantém o caminho legado `learned-network-state.bin`; `COMBINED_DAMPING` utiliza `learned-network-state-combined-damping.bin`. Dessa forma, o serviço nunca tenta restaurar pesos cujo fingerprint estrutural pertence ao outro perfil, e a mudança experimental não sobrescreve o estado aprendido baseline. O novo perfil inicia com seus próprios pesos iniciais até acumular e persistir aprendizado compatível.
+
+Essa ativação é temporária e não constitui promoção de configuração. A validação no dispositivo deve verificar atividade sustentada sem saturação, responsividade sensorial e custo de execução antes de qualquer decisão de adoção.
