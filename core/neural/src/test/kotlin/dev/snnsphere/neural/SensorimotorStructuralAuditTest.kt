@@ -160,11 +160,11 @@ class SensorimotorStructuralAuditTest {
                 }
                 val sourceInhibitoryCount = sensory.neuronIds.size - sourceExcitatoryCount
                 val targetDistances = motor.neuronIds.mapNotNull { distances[it] }
-                val inDegrees = motorIncoming.values.map { it.size.toDouble() }
-                val excitatoryInDegrees = motorIncoming.values.map { synapses ->
+                val inDegrees = motorIncoming.map { it.size.toDouble() }
+                val excitatoryInDegrees = motorIncoming.map { synapses ->
                     synapses.count { it.type == SynapseType.EXCITATORY }.toDouble()
                 }
-                val inhibitoryInDegrees = motorIncoming.values.map { synapses ->
+                val inhibitoryInDegrees = motorIncoming.map { synapses ->
                     synapses.count { it.type == SynapseType.INHIBITORY }.toDouble()
                 }
 
