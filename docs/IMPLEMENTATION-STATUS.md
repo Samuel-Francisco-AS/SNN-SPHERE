@@ -441,12 +441,15 @@ Foi adicionada uma camada de diagnóstico de baixo volume para investigar a repe
 ADR-0020 registra a decisão. **Validação Gradle e observação no Moto G06 pendentes.** A contagem de estímulos aceitos não prova aplicação efetiva da corrente; spikes sensoriais e atividade motora são campos independentes. Correlação não prova causalidade.
 
 
-## Perfis de dinâmica recorrente — implementação adicionada; validação pendente
+## Perfis de dinâmica recorrente — core validado e seleção Android experimental adicionada
 
 - `NetworkDynamicsProfile` foi adicionado ao `:core:neural` com `BASELINE` (parâmetros históricos) e `COMBINED_DAMPING` (candidato derivado da bateria final).
 - `Network200Factory.create(seed, profile, ...)` oferece seleção explícita; a API de baixo nível e o comportamento padrão anterior foram preservados.
 - `NetworkDynamicsProfileTest` compara equivalência de configuração e executa protocolos determinísticos com duas seeds: pulso seguido por drive zero e drives de 0.5/1.25 Hz.
 - O teste exige persistência saturada na baseline, extinção após a janela inicial no perfil combinado e atividade mensurável sem saturação nos dois níveis de drive.
-- O `NeuralSimulationService` continua usando a criação histórica padrão. O perfil combinado não está ativo no Android.
+- O mantenedor confirmou `NetworkDynamicsProfileTest`, testes core, suíte completa (123 tarefas) e `assembleDebug` com `BUILD SUCCESSFUL` em 2026-11-30.
+- `NeuralSimulationService` seleciona temporariamente `COMBINED_DAMPING` para validação no Moto G06; a factory mantém `BASELINE` como padrão.
 - STDP, homeostase, modulação por recompensa, corrente sensorial, decoder e política motora permanecem inalterados.
-- ADR-0024 registra a decisão. Validação local do mantenedor, suíte completa e `assembleDebug` pendentes.
+- A persistência de pesos é isolada por perfil: `BASELINE` preserva `learned-network-state.bin`; `COMBINED_DAMPING` usa `learned-network-state-combined-damping.bin`, evitando restauração cruzada entre fingerprints e preservando o estado baseline.
+- O serviço registra o perfil selecionado no Logcat.
+- Validação no Moto G06 pendente: confirmar perfil no Logcat, atividade sem saturação, resposta sensorial/motora e RTF. STDP, homeostase, recompensa, corrente sensorial, decoder e política motora permanecem inalterados. Ver ADR-0024.
