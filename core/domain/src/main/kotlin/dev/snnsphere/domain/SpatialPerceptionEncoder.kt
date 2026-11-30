@@ -1,7 +1,5 @@
 package dev.snnsphere.domain
 
-import kotlin.math.abs
-
 /**
  * Encodes the Sphere's current body state into dedicated sensory-neuron populations.
  *
