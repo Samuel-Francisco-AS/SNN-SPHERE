@@ -41,3 +41,10 @@ Em 2026-11-30, o mantenedor confirmou que os testes após a correção de ganho 
 ## Nota de calibração após teste inicial
 
 A primeira execução do teste revelou saturação da função de saída com o ganho inicial de 1.5. O ganho padrão foi ajustado para 0.01, e a cobertura exige agora que uma taxa finita não sature imediatamente o comando e que a saída caia de forma visível quando os disparos cessam. A correção foi validada pelo mantenedor no Fedora em 2026-11-30; o teste focal, os testes e a build foram aprovados antes da observação no dispositivo.
+
+
+## Atualização — readout explícito adotado em ADR-0026 (2026-11-30)
+
+A decisão histórica de particionar IDs em round-robin foi substituída para o runtime Sphere 500. O decoder agora exige `MotorNeuronPopulations`, com listas distintas para LEFT, RIGHT, UP e DOWN. IDs sensoriais, associativos, inibitórios ou desconhecidos não participam do comando motor. As taxas continuam normalizadas pelo tamanho de cada saída e suavizadas em tempo simulado.
+
+O runtime constrói essas listas a partir de `NetworkPopulationLayout.sphere500()`; cada saída possui 28 neurônios excitatórios. Esta mudança não organiza ainda as projeções sinápticas nem determina associações de estímulo→ação. A topologia funcional permanece etapa 2 da trilha de ADR-0026. A validação dos novos testes e build está pendente do mantenedor.
