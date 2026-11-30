@@ -72,7 +72,7 @@ class NetworkDynamicsProfileTest {
             listOf(0.5, 1.25).forEach { driveHz ->
                 val driven = runDriveProtocol(seed, driveHz)
                 assertTrue(
-                    driven.populationRateHz > 0.0,
+                    driven.populationRateHz >= MIN_ACCEPTED_DRIVE_RATE_HZ,
                     "Combined damping must retain measurable activity at $driveHz Hz for seed=$seed.",
                 )
                 assertTrue(
@@ -167,7 +167,6 @@ class NetworkDynamicsProfileTest {
     private fun neuronId(index: Int): String = "neuron-" + index.toString().padStart(3, '0')
 
     private companion object {
-        const val SEED = 91_106L
         val SEEDS = listOf(91_106L, 91_107L)
         const val NEURON_COUNT = 500
         const val DRIVE_STEPS = 3_000
@@ -176,6 +175,7 @@ class NetworkDynamicsProfileTest {
         const val PULSE_EXCITATORY_FRACTION = 0.25
         const val PULSE_CURRENT_NANO_AMPS = 32.0
         const val NEAR_CEILING_FRACTION = 0.9
+        const val MIN_ACCEPTED_DRIVE_RATE_HZ = 0.2
         const val MAX_ACCEPTED_DRIVE_RATE_HZ = 10.0
     }
 }
