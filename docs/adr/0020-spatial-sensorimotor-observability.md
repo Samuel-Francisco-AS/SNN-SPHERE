@@ -14,7 +14,7 @@ Alterar a corrente de 32 nA, a topologia ou adicionar uma política externa de d
 
 - Expor SpatialSensoryEncoding, com conjunto de neurônios recrutados e contagem por cada um dos 12 canais sensoriais.
 - Preservar SpatialPerceptionEncoder.encode() como caminho simples usado em builds não-debug; o detalhamento adicional é consultado somente em builds DEBUG.
-- Expor MotorPopulationActivity no NeuralMotorDecoder, com contagens de spikes por população (L/R/U/D) e taxas suavizadas em Hz.
+- Expor MotorPopulationActivity no NeuralMotorDecoder, com contagens de spikes por população (L/R/U/D) e taxas suavizadas em Hz; a coleta é opt-in e ativada pelo serviço somente em builds DEBUG.
 - Agregar no serviço Android, em janelas de aproximadamente dez segundos de tempo de parede:
   - amostras de recrutamento por canal;
   - número de estímulos sensoriais aceitos pelo ator da rede;
