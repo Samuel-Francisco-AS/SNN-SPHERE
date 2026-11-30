@@ -25,6 +25,7 @@ import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.domain.SpatialDiagnostics
 import dev.snnsphere.neural.Network200Factory
+import dev.snnsphere.neural.NetworkDynamicsProfile
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
 import androidx.core.content.ContextCompat
@@ -64,8 +65,20 @@ class NeuralSimulationService : Service() {
     @Volatile private var isShuttingDown = false
     @Volatile private var isForeground = false
     private val foregroundReady = CompletableDeferred<Unit>()
+    /**
+     * Temporary device-validation selection. Revert to BASELINE after the controlled
+     * Moto G06 comparison or promote only after reviewing the collected evidence.
+     */
+    private val selectedDynamicsProfile = NetworkDynamicsProfile.COMBINED_DAMPING
+
+    // Keep consolidated weights isolated by topology profile. BASELINE deliberately
+    // retains the legacy filename so its existing learned state is not orphaned.
     private val learnedStateStore by lazy {
-        LearnedStateFileStore(File(filesDir, "learned-network-state.bin"))
+        val fileName = when (selectedDynamicsProfile) {
+            NetworkDynamicsProfile.BASELINE -> "learned-network-state.bin"
+            NetworkDynamicsProfile.COMBINED_DAMPING -> "learned-network-state-combined-damping.bin"
+        }
+        LearnedStateFileStore(File(filesDir, fileName))
     }
 
     override fun onCreate() {
@@ -165,6 +178,7 @@ class NeuralSimulationService : Service() {
     ) : SimulationController {
         private val networkBundle = Network200Factory.create(
             seed = 20261129L,
+            profile = selectedDynamicsProfile,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
         )
         private val network = networkBundle.network
@@ -237,6 +251,11 @@ class NeuralSimulationService : Service() {
         }.stateIn(scope, SharingStarted.Eagerly, SimulationDashboard(neuronCount = network.neuronCount))
 
         init {
+            android.util.Log.i(
+                TAG,
+                "Selected network dynamics profile: ${selectedDynamicsProfile.name}; " +
+                    "learned-state file is profile-scoped.",
+            )
             scope.launch {
                 try {
                     val savedState = learnedStateStore.read()
