@@ -2,7 +2,7 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade visual atual é uma face digital minimalista azul neon. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md) para evidências, validações e pendências.
+> Estado: núcleo SNN, plasticidade opcional, persistência de pesos e integração Android estão implementados; a integração sensório-motora está em reorganização. A trilha adotada em 2026-11-30 começa com papéis neuronais explícitos e decoder de saídas tipadas, seguindo para rotas associativas e validação causal. A topologia associativa ainda não foi implementada e plasticidade permanece desativada no runtime. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md), [análise integrada](docs/experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md) e [ADR-0026](docs/adr/0026-explicit-sensorimotor-population-layout.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente é um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
@@ -35,6 +35,7 @@ As tendências comportamentais deverão ser modificáveis e emergir do históric
 - [Visão da entidade emergente](docs/ENTITY-VISION.md) — habitat, autonomia, memória, motivação, aprendizado, recompensas configuráveis, tendências, atividades e roadmap conceitual.
 - [Requisitos](docs/REQUIREMENTS.md) — escopo funcional, qualidade e critérios de aceite.
 - [Roadmap](docs/ROADMAP.md) — fases de construção e gates de validação.
+- [Análise sensório-motora](docs/experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md) — evidências consolidadas e trilha aprovada.
 - [Desempenho](docs/PERFORMANCE.md) — meta de 0,50×, hipóteses de gargalo e protocolo de benchmark no Moto G06.
 - [Desenvolvimento](docs/DEVELOPMENT.md) — stack, ambiente, convenções e testes.
 - [Segurança e privacidade](docs/SECURITY.md) — dados, permissões, logs e limites.
