@@ -343,3 +343,20 @@ O snapshot contém apenas aprendizado consolidado (pesos efetivos). Estado trans
 `app/LearnedStateFileStore` serializa o snapshot em envelope binário com assinatura e versão próprias e usa `android.util.AtomicFile` no diretório privado do app. O controller carrega e restaura antes de permitir iniciar/resumir ou estimular. O scheduler expõe comandos de exportação/restauração executados no próprio ator, evitando leitura concorrente dos buffers neurais. Checkpoints ocorrem a cada 30 segundos durante a execução e após pausa/encerramento explícito. Falhas de restauração bloqueiam o início e são exibidas no dashboard. Ver ADR-0015.
 
 A persistência cobre somente pesos consolidados: a sessão não é retomada e tick, estado dos neurônios, correntes, filas e rastros transitórios reiniciam. Encerramento abrupto pode perder alterações desde o último checkpoint. Compatibilidade estrutural futura exige migração explícita.
+
+
+## Atualização — trilha motora e habitat visual (2026-11-29)
+
+A trilha de atividade motora foi aprovada pelo usuário e registrada em `docs/ROADMAP.md`: habitat visual, sistema motor 2D, interface neural, percepção espacial, aprendizado motor e persistência motora.
+
+O item 1 recebeu uma primeira implementação na branch `feat/neural-plasticity-learning`:
+- novo `SphereHabitat` com corpo geométrico arredondado em gradiente azul-escuro e contorno ciano;
+- olhos e sorriso neon existentes preservados em uma camada facial independente e reduzida;
+- flutuação vertical sutil e puramente decorativa;
+- tela identifica a entidade como habitat, sem introduzir controles de movimento, posição neural, percepção espacial ou recompensa.
+
+**Validação pendente:** o usuário ainda precisa executar `git pull --ff-only`, `./gradlew test` e `./gradlew assembleDebug`, instalar a APK e avaliar a composição visual no Moto G06. Nenhum build ou teste desta alteração visual foi executado por esta implementação remota.
+
+### Validação Fedora — persistência Android (2026-11-29)
+
+Após sincronizar o commit `57b4e8c`, o usuário confirmou `BUILD SUCCESSFUL` nos seguintes comandos: teste focal `SimulationSchedulerTest`, testes de `:core:domain` e `:core:neural`, suíte global `./gradlew test` e `./gradlew assembleDebug`. A camada Android de persistência está validada em build/testes no Fedora. A verificação no Moto G06 de criação do arquivo, restauração após encerramento forçado e checkpoints de pausa/encerramento permanece pendente. O usuário informou que não dispõe de ADB e fará a verificação diretamente no aparelho.
