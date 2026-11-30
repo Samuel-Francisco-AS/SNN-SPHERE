@@ -26,6 +26,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0020](0020-spatial-sensorimotor-observability.md) | Instrumentação agregada da cadeia sensório-motora espacial | Aceito |
 | [0021](0021-automated-spontaneous-recurrent-experiment.md) | Bateria determinística para separar drive espontâneo e recorrência | Aceito |
 | [0022](0022-recurrent-threshold-and-persistence-experiment.md) | Varredura do limiar recorrente e persistência após perturbação | Aceito |
+| [0023](0023-final-recurrent-dynamics-investigation.md) | Bateria final para comparar estabilização da dinâmica recorrente | Aceito — validação pendente |
 
 ## Modelo
 
