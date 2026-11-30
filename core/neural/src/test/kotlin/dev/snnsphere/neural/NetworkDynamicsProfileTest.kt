@@ -167,6 +167,7 @@ class NetworkDynamicsProfileTest {
     private fun neuronId(index: Int): String = "neuron-" + index.toString().padStart(3, '0')
 
     private companion object {
+        const val SEED = 91_106L
         val SEEDS = listOf(91_106L, 91_107L)
         const val NEURON_COUNT = 500
         const val DRIVE_STEPS = 3_000
