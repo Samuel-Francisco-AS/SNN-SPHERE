@@ -1,6 +1,6 @@
 # ADR-0025 — Experimento pareado de causalidade sensório-motora
 
-- Estado: Protocolo implementado; execução e resultados pendentes
+- Estado: Executado e analisado; evidência direcional não detectada
 - Data: 2026-11-30
 - Decisores: mantenedores do SNN-SPHERE
 
@@ -27,4 +27,22 @@ A saída é um CSV único em `core/neural/build/reports/experiments/sensorimotor
 - STDP, homeostase e recompensa permanecem desativados.
 - O teste não presume resultado positivo: ausência de efeito é um resultado válido.
 - Evidência direcional positiva será considerada inicial e limitada ao perfil, seeds e protocolo testados; não comprova percepção, intenção, aprendizado ou validade biológica.
-- Execução Gradle, inspeção do CSV e atualização documental com resultados permanecem pendentes do mantenedor.
+- O mantenedor confirmou o teste focal, os testes dos módulos, a suíte Gradle completa (123 tarefas) e `assembleDebug` com `BUILD SUCCESSFUL` em 2026-11-30.
+
+
+## Resultados e interpretação — 2026-11-30
+
+Com 30 seeds pareadas, os contrastes reportados foram:
+
+| Contraste | Média | IC 95% |
+| --- | ---: | ---: |
+| RIGHT − CONTROL | 0,0079 Hz | [−0,0194; 0,0352] |
+| LEFT − CONTROL | 0,0026 Hz | [−0,0213; 0,0266] |
+| RIGHT − LEFT | 0,0053 Hz | [−0,0278; 0,0384] |
+| NON_DIRECTIONAL − CONTROL | −0,0182 Hz | [−0,0305; −0,0058] |
+
+Os três contrastes direcionais incluem zero; o protocolo não detectou resposta motora direcional. Entre 2 e 8 dos 8 alvos dispararam no passo do pulso, mostrando que os alvos podiam ser ativados, sem que isso implicasse uma resposta motora detectável. O contraste não direcional é pequeno e nominalmente negativo; como quatro contrastes foram examinados, deve ser tratado com cautela e não como confirmação isolada de supressão generalizada.
+
+O controle `NON_DIRECTIONAL` usou índices sensoriais 0, 12, 24, 36, 48, 60, 72 e 84; ele não representa um neurônio de cada um dos doze canais. O teste mede taxas agregadas, portanto não exclui informação em padrões individuais que tenham sido apagados pela agregação.
+
+Os dados pertencem à arquitetura anterior, com papéis/polaridades escolhidos pela ordem embaralhada e decoder round-robin. Eles são a linha de base causal para as mudanças de ADR-0026, não uma validação do novo layout.
