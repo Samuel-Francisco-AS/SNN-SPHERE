@@ -61,3 +61,5 @@ Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de 
 - `c7d2c2e7` — atualização de ADR-0028 para documentar o cursor circular.
 
 O teste de auditoria ainda precisa ser executado no Fedora. Os commits registram publicação do código e documentação, não validação local.
+
+- `bbc5d772` — correção de compilação após a primeira execução local: `IntRange` não expõe `.size`; os denominadores das taxas populacionais agora usam `count()`. O teste focado precisa ser repetido antes de considerar a auditoria validada.
