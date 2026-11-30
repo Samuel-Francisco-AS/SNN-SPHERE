@@ -30,7 +30,7 @@ data class Network200(
  * Builds a sparse directed random network with a configurable population size. The default population is 80% excitatory
  * and 20% inhibitory; outgoing synapse polarity follows the source neuron's class.
  * Connectivity and background activity use separate reproducible random streams.
- * When [populationLayout] is supplied, its per-neuron polarity assignment is authoritative
+ * When `populationLayout` is supplied, its per-neuron polarity assignment is authoritative
  * and the factory also returns stable IDs grouped by role. Without a layout, the legacy
  * shuffled polarity assignment is preserved.
  * This is an engineering baseline, not a biologically validated microcircuit.
