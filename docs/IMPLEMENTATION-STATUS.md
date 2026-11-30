@@ -315,3 +315,18 @@ A factory continua com 200 neurônios como padrão e oferece `LARGE_NETWORK_NEUR
 ## Configuração temporária de profiling — 500 neurônios (2026-11-29)
 
 O runtime Android em `NeuralSimulationService` agora solicita explicitamente 500 neurônios por meio de `Network200Factory.LARGE_NETWORK_NEURON_COUNT`. A configuração padrão da factory permanece 200. A mudança é destinada à validação de desempenho no Moto G06 e não deve ser interpretada como adoção definitiva de 500 neurônios. STDP e homeostase continuam desativadas no app. Aguardar testes/build no Fedora e confirmação visual do total no painel. O benchmark deve comparar 200 e 500 sob condições controladas.
+
+
+## Atualização — modulação por recompensa (implementação inicial, 2026-11-29)
+
+Foi adicionada à branch feat/neural-plasticity-learning uma primeira implementação opt-in de aprendizagem modulada por recompensas no módulo :core:neural:
+
+- RewardSignal separado de ExternalStimulus, limitado a [-1, 1].
+- RewardModulationConfig com constante de tempo de elegibilidade, taxa de aprendizagem, limites de elegibilidade, delta por recompensa e limites de peso.
+- Rastros pré/pós independentes dos rastros STDP; elegibilidade pareada com componentes causal e anti-causal e decaimento exponencial.
+- applyReward atualiza apenas pesos excitatórios elegíveis; sinapses inibitórias não são alteradas.
+- eligibilityState fornece inspeção imutável.
+- Reset limpa rastros/elegibilidade e preserva pesos consolidados.
+- Network200Factory aceita configuração opcional; runtime Android não habilitado.
+
+RewardModulationTest cobre reforço, punição, neutralidade, decaimento, reset, limites e opt-in. **Validação local ainda pendente:** o assistente não executou Gradle/Fedora; solicitar execução dos testes focais, core, suíte completa e assembleDebug antes de considerar esta etapa validada.
