@@ -61,7 +61,7 @@ class NeuralMotorDecoder(
             firingRatesHz[index] += alpha * (observedRate - firingRatesHz[index])
         }
 
-        lastActivity = MotorPopulationActivity(
+        if (config.collectPopulationActivity) lastActivity = MotorPopulationActivity(
             leftSpikeCount = spikeCounts[Channel.LEFT.ordinal],
             rightSpikeCount = spikeCounts[Channel.RIGHT.ordinal],
             upSpikeCount = spikeCounts[Channel.UP.ordinal],
@@ -92,6 +92,7 @@ class NeuralMotorDecoder(
 data class NeuralMotorDecoderConfig(
     val smoothingTimeConstantSeconds: Double = 0.5,
     val outputGain: Double = 0.01,
+    val collectPopulationActivity: Boolean = false,
 ) {
     init {
         require(smoothingTimeConstantSeconds.isFinite() && smoothingTimeConstantSeconds > 0.0)
