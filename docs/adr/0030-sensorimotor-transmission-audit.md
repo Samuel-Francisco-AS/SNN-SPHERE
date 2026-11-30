@@ -1,0 +1,50 @@
+# ADR-0030 — Auditoria causal compacta e distribuição sensorial por canal
+
+- Estado: Implementação publicada; validação local pendente
+- Data: 2026-11-30
+- Escopo: rodada limitada de auditoria anterior à plasticidade
+
+## Contexto
+
+A etapa multivariada (ADR-0029) mostrou forte separabilidade sensorial, separabilidade associativa moderada e classificadores motores próximos da chance. A revisão do código revelou duas hipóteses verificáveis sem uma nova varredura ampla:
+1. o encoder selecionava sempre o prefixo da população do canal, concentrando pulsos temporais em poucas células;
+2. a topologia associativa enviava fan-out idêntico às quatro saídas, sem qualquer projeção sensorial direta ou assimetria direcional.
+
+A auditoria deve distinguir dependência causal da projeção associativo-motora de uma política direcional inexistente, com um protocolo pequeno e reproduzível.
+
+## Decisão
+
+### Correção delimitada do encoder
+
+Manter o acumulador fracionário independente por canal, mas acrescentar um cursor circular independente. Cada recrutamento avança o cursor e seleciona células consecutivas com wrap-around. `reset()` limpa acumuladores e cursores. A intensidade, a quantidade média de pulsos, o contrato de saída e a corrente sensorial não mudam.
+
+Testes adicionais verificam que:
+- movimento lento distribui recrutamentos por toda a população de oito neurônios, com diferença máxima de uma ocorrência entre células após 100 amostras;
+- intensidade 0,5 recruta quatro células por amostra e, em duas amostras, cobre as oito células;
+- testes anteriores de intensidade, independência por canal e reset permanecem aplicáveis.
+
+### Auditoria causal pareada
+
+Adicionar `SensorimotorTransmissionAuditTest` em `:core:neural`. Para seis seeds (93101–93106), cinco condições (repouso, velocidade lenta ±0,006 e rápida ±0,21) e dois modos, são produzidas 60 observações:
+- `INTACT`: topologia Sphere-500 completa;
+- `ABLATE_ASSOCIATIVE_TO_MOTOR`: mesma topologia, removendo somente as sinapses associativo→motor.
+
+Cada rede é reconstruída com 500 neurônios, o mesmo conjunto de sinapses da seed e drive espontâneo zero. O encoder de produção é usado, com 250 passos de aquecimento, 400 passos de registro, passo de 1 ms e estímulos de 32 nA por um passo. O drive zero isola a contribuição do estímulo e permite a expectativa causal estrita de silêncio motor quando a única família de entrada motora é removida.
+
+O teste verifica repouso silencioso, recrutamento lento não nulo, ausência de disparos motores na condição ablada, inexistência de projeção sensorial direta para motor e igualdade estrutural de entradas excitatórias, inibitórias e soma de pesos assinados entre as quatro populações motoras.
+
+## Métricas e artefatos
+
+- `sensorimotor-transmission-audit-summary.csv`: atividade e balanços por seed, condição e modo de projeção, mais concentração de recrutamento sensorial.
+- `sensorimotor-transmission-audit-distribution.csv`: neurônios ativos, spikes, taxa máxima, percentil 95 e fração de spikes concentrada nos 10% mais ativos, por população.
+- `sensorimotor-transmission-audit-structure.csv`: entradas E/I, soma de peso assinado e projeções sensoriais diretas para cada saída.
+
+A análise estrutural derivada do gerador atual prevê, por população motora, 568 arestas E (142 fontes E × 4 alvos), 300 arestas I (150 fontes I × 2 alvos) e soma de peso assinado de -32 nA (568 × 1 nA − 300 × 2 nA). As quatro populações recebem esses mesmos totais; não há projeção sensorial→motor direta. O teste verifica os valores reais em vez de confiar apenas nessa previsão documental.
+
+## Limites e encerramento
+
+O protocolo mede dependência da projeção, não aprendizagem, intenção ou política de navegação. A ablação remove a família inteira de saída associativa e não localiza quais sinapses individuais são mais relevantes. O drive espontâneo zero é deliberado para o contraste causal e não representa o runtime Android.
+
+Esta é a rodada de auditoria delimitada: seis seeds, cinco condições, duas topologias pareadas e três relatórios compactos. Após execução e análise, a decisão seguinte deve ser tomada a partir dos resultados; não serão adicionadas varreduras de parâmetros sem uma hipótese nova e específica.
+
+Nenhuma topologia, peso, corrente, decoder, perfil de dinâmica ou mecanismo de plasticidade do runtime é alterado nesta implementação. A única alteração de produção é a distribuição circular do recrutamento no encoder.
