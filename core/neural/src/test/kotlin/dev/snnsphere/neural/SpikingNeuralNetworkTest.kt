@@ -515,6 +515,7 @@ class SpikingNeuralNetworkTest {
         }
 
         network.step(mapOf("source" to 100.0))
+        network.step() // Presynaptic spike reaches the synapse.
         network.step(mapOf("target" to 100.0))
 
         val expected = 1.0 + 2.0 * kotlin.math.exp(-1.0 / 10.0)
@@ -542,8 +543,9 @@ class SpikingNeuralNetworkTest {
 
         network.step(mapOf("target" to 100.0))
         network.step(mapOf("source" to 100.0))
+        network.step() // Presynaptic spike reaches the synapse two ms after the post spike.
 
-        val expected = 5.0 - 3.0 * kotlin.math.exp(-1.0 / 20.0)
+        val expected = 5.0 - 3.0 * kotlin.math.exp(-2.0 / 20.0)
         assertEquals(expected, network.synapseState("anti-causal").weightNanoAmps, 1e-12)
     }
 
@@ -559,7 +561,8 @@ class SpikingNeuralNetworkTest {
             addNeuron(LifNeuron("target"))
             addSynapse(Synapse("zero-lag", "source", "target", SynapseType.EXCITATORY, 1.0))
         }
-        simultaneous.step(mapOf("source" to 100.0, "target" to 100.0))
+        simultaneous.step(mapOf("source" to 100.0))
+        simultaneous.step(mapOf("target" to 100.0)) // Arrival and post spike share this tick.
         assertEquals(1.0, simultaneous.synapseState("zero-lag").weightNanoAmps)
 
         val inhibitory = SpikingNeuralNetwork(deltaTimeMs = 1.0, stdpConfig = config).apply {
@@ -569,6 +572,7 @@ class SpikingNeuralNetworkTest {
         }
         inhibitory.step(mapOf("source" to 100.0))
         inhibitory.step(mapOf("target" to 100.0))
+        inhibitory.step()
         assertEquals(1.0, inhibitory.synapseState("inhibitory").weightNanoAmps)
     }
 
@@ -590,6 +594,7 @@ class SpikingNeuralNetworkTest {
         }
 
         network.step(mapOf("source" to 100.0))
+        network.step() // Presynaptic arrival is recorded.
         network.step(mapOf("target" to 100.0))
         assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
 
@@ -597,6 +602,7 @@ class SpikingNeuralNetworkTest {
         assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
         network.step(mapOf("target" to 100.0))
         network.step(mapOf("source" to 100.0))
+        network.step() // The post trace was cleared by reset.
         assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
     }
 
