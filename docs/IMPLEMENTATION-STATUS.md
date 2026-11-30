@@ -4,6 +4,24 @@
 **Branch:** feat/neural-plasticity-learning  
 **Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
 
+## Decisão atual e trilha aprovada — 2026-11-30
+
+A etapa ampla de investigação sensório-motora foi encerrada. A análise integrada das auditorias, experimentos e observação no dispositivo está em [relatório consolidado](experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md); a direção adotada está formalizada em [ADR-0026](adr/0026-explicit-sensorimotor-population-layout.md).
+
+**Trilha aprovada:** (1) papéis e polaridades explícitos + decoder somente para saídas tipadas; (2) topologia com núcleo associativo e projeções equilibradas; (3) codificação contínua de sinais sensoriais; (4) testes multivariados por neurônio; (5) validação Android; (6) ativação gradual de plasticidade. Otimização de RTF seguirá separadamente.
+
+**Decisão de layout Sphere 500:** 96 sensoriais excitatórios; 28 excitatórios em cada uma das quatro populações motoras; núcleo associativo com 142 excitatórios e 150 inibitórios. Isso soma 350 E / 150 I. Nesta etapa, os papéis são definidos explicitamente, mas a conectividade permanece globalmente aleatória; as rotas funcionais são etapa 2. STDP, homeostase e modulação por recompensa permanecem desligadas no runtime.
+
+### Etapa 1 — implementação e validação
+
+- [ ] Layout determinístico e versionado em `:core:neural`.
+- [ ] Fábrica retorna IDs agrupados por papel.
+- [ ] Decoder recebe quatro listas explícitas e ignora IDs externos.
+- [ ] Serviço Android obtém encoder/decoder pelo layout e não por ordem de mapa.
+- [ ] Persistência usa um arquivo novo por perfil + versão de layout; arquivos antigos permanecem preservados.
+- [ ] Testes focais, módulos, suíte global e `assembleDebug` executados pelo mantenedor.
+- [ ] Smoke test no Moto G06 após validação automatizada.
+
 ## Entregue nesta branch
 
 - Estrutura Gradle Kotlin/JVM, Version Catalog e Gradle Wrapper oficial 8.14 (scripts POSIX/Windows, JAR e distribuição fixada).
@@ -467,3 +485,9 @@ A entrada e a resposta sensorial são apresentadas separadamente: `NO_STIMULI` /
 O teste automatizado `SensorimotorCausalityExperimentTest` compara 30 seeds pareadas sob quatro condições (controle, estímulo POSITION_RIGHT, estímulo POSITION_LEFT e estímulo sensorial não direcional), com perfil COMBINED_DAMPING e drive espontâneo de 2 Hz. Mede taxas motoras pré/pós, balanços direcionais, atividade sensorial e atividade global. Gera `core/neural/build/reports/experiments/sensorimotor-causality.csv`, incluindo contrastes pareados e intervalos de confiança aproximados de 95%.
 
 O protocolo não presume resposta direcional positiva e não altera parâmetros de runtime nem ativa plasticidade. Execução Gradle e análise do CSV ainda pendentes de confirmação pelo mantenedor. ADR-0025 e relatório experimental registram o desenho e suas limitações.
+
+## Registro de decisão — nova arquitetura sensório-motora (2026-11-30)
+
+As evidências consolidadas não sustentam aumentar corrente, densidade de conexões ou ativar plasticidade para compensar a ausência de resposta direcional. A etapa 1 introduz layout de papel explícito e decoder tipado. O núcleo associativo é reservado semanticamente, mas suas projeções ainda não estão organizadas; não descrever a etapa 1 como transmissão funcional resolvida.
+
+Referências: ADR-0026, `docs/experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md` e `docs/ROADMAP.md`.
