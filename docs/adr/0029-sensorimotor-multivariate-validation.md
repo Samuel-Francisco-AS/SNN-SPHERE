@@ -1,69 +1,64 @@
 # ADR-0029 — Validação multivariada da cadeia sensório-associativa-motora
 
-- Estado: Aceito como protocolo experimental; resultados aguardam execução local
+- Estado: Executado; resultados analisados em 2026-11-30
 - Data: 2026-11-30
 - Implementação: etapa 4 da trilha sensório-motora
 
-## Contexto
+## Contexto e protocolo
 
-Os testes estruturais da topologia comprovam as famílias de projeção, mas não demonstram transmissão. O experimento causal anterior media principalmente taxas agregadas e foi construído antes da adoção conjunta do layout explícito, topologia associativa e encoder temporal. Taxas agregadas podem ocultar padrões distribuídos por neurônio.
+Os testes estruturais da topologia comprovam famílias de projeção, mas não demonstram transmissão. O experimento avaliou a cadeia usando o encoder de produção e o circuito Sphere-500 efetivamente adotado.
 
-A etapa 3 corrigiu a perda matemática de velocidades baixas no encoder. É necessário avaliar a cadeia com a implementação de produção, em vez de reconstruir artificialmente conjuntos de alvos.
-
-## Decisão
-
-Adicionar `SensorimotorMultivariateExperimentTest` em `:core:neural`, usando `:core:domain` como dependência somente de teste para invocar o `SpatialPerceptionEncoder` real.
-
-Cada cenário cria uma rede fresca de 500 neurônios com:
+Cada cenário criou uma rede fresca com:
 - `NetworkDynamicsProfile.COMBINED_DAMPING`;
 - `NetworkPopulationLayout.sphere500()`;
 - `NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1`;
 - drive espontâneo de 2 Hz por neurônio;
 - passo de 1 ms e corrente sensorial fixa de 32 nA.
 
-Para cada uma de 12 seeds pareadas, são executadas cinco condições no centro do habitat:
-1. repouso (`velocityX=0`);
-2. movimento lento à direita (`+0,006`);
-3. movimento lento à esquerda (`−0,006`);
-4. movimento rápido à direita (`+0,21`);
-5. movimento rápido à esquerda (`−0,21`).
+Foram usadas 12 seeds pareadas e cinco condições no centro do habitat: repouso, velocidade horizontal lenta ±0,006 e rápida ±0,21. Cada condição teve 250 passos de aquecimento e 400 passos de registro. O encoder de produção forneceu os alvos a cada passo.
 
-Cada condição tem 250 passos de aquecimento e 400 passos de registro. A cada passo, o encoder de produção recebe o estado e os IDs recrutados são estimulados por um passo. Nenhuma modalidade é mapeada manualmente para uma saída motora.
+## Resultados observados
 
-## Métricas
+A taxa sensorial média foi 2,08 Hz em repouso, 3,24 Hz nas duas condições lentas e aproximadamente 15,95 Hz nas duas condições rápidas. O recrutamento médio foi 45 amostras/alvos por janela lenta e 1.600 nas condições rápidas.
 
-- amostras/alvos sensoriais recrutados e disparos dos alvos no passo estimulado;
-- spikes e taxas por neurônio nas 500 células;
-- taxas por população sensorial, associativa total/E/I e cada saída motora;
-- balanços RIGHT−LEFT e DOWN−UP;
-- taxa populacional, taxa individual máxima e fração de células acima de 450 Hz;
-- classificação offline de cinco condições por nearest-centroid, com validação leave-one-seed-out, separada para cada população.
+A atividade associativa respondeu à intensidade: 1,73 Hz em repouso, 1,75–1,76 Hz em movimento lento e 6,77–6,97 Hz em movimento rápido. Nas duas condições rápidas, as taxas associativas E e I aumentaram em todas as 12 seeds em relação ao repouso. A alteração em movimento lento foi pequena, apesar de consistente.
 
-A chance nominal da classificação de cinco classes é 20%. O seed retido não participa da construção dos centroides. O classificador é exclusivamente uma métrica de análise: não integra o runtime nem controla a Sphere.
+A classificação nearest-centroid com leave-one-seed-out, em cinco classes e chance nominal de 20%, obteve:
+- SENSORY: 100% (60/60);
+- ASSOCIATIVE_E: 41,7% (25/60);
+- ASSOCIATIVE_I: 40,0% (24/60);
+- ASSOCIATIVE: 38,3% (23/60);
+- MOTOR_ALL: 30,0% (18/60);
+- MOTOR_LEFT: 28,3% (17/60);
+- MOTOR_RIGHT: 23,3% (14/60);
+- MOTOR_UP e MOTOR_DOWN: 21,7% cada (13/60).
 
-## Artefatos
+As taxas motoras agregadas não acompanharam o aumento associativo. A taxa individual máxima foi 335 Hz; nenhuma célula alcançou o limiar operacional de saturação de 450 Hz. Isso não exclui concentração de atividade em células individuais.
 
-- `core/neural/build/reports/experiments/sensorimotor-multivariate-summary.csv`: métricas agregadas por seed/condição e acurácia LOSO por grupo.
-- `core/neural/build/reports/experiments/sensorimotor-neuron-activity.csv`: contagem e taxa de cada neurônio por seed/condição.
+## Interpretação e decisão
 
-## Limites e interpretação
+A evidência demonstra codificação sensorial e alteração da atividade associativa, principalmente para estímulos rápidos. Não demonstra uma representação motora direcional útil: os classificadores motores ficaram próximos da chance nominal.
 
-- O teste é uma aproximação discreta de 1 ms por amostra; não reproduz o RTF nem a cadência real do serviço Android.
-- O drive espontâneo estocástico e o número de seeds limitam a precisão estatística; resultados devem ser lidos como triagem experimental, não como prova definitiva.
-- Acurácia acima da chance no sensorial confirma sobretudo que a codificação chega ao primeiro estágio. Evidência mais relevante para transmissão é separação consistente no núcleo associativo e nas saídas motoras, acompanhada de atividade sem saturação.
-- A separação entre LEFT/RIGHT na atividade não implica que a rede aprendeu uma política correta de navegação. Não há plasticidade ativa nem recompensa.
-- A taxa por neurônio e os CSVs brutos devem ser examinados antes de qualquer ajuste de topologia, pesos, corrente ou dinâmica.
+A revisão do gerador topológico explica uma parte importante do resultado. Cada fonte associativa contribui exatamente o mesmo fan-out para LEFT, RIGHT, UP e DOWN. A topologia não codifica uma correspondência direcional; portanto, não se deve esperar uma preferência motora direcional confiável antes de existir assimetria funcional aprendida ou explicitamente projetada. A classificação associativa acima da chance não prova aprendizagem nem política de navegação.
 
-## Consequências
+A inspeção do encoder também revelou que a seleção `take(recruited)` sempre usava o prefixo de cada canal: no movimento lento, os pulsos repetidos concentravam-se no primeiro neurônio do canal; na condição rápida, somente os quatro primeiros dos oito neurônios eram selecionados. A correção de distribuição circular foi implementada separadamente nesta rodada e documentada em ADR-0030.
 
-O experimento não altera parâmetros de runtime, topologia, encoder, decoder ou plasticidade. Nenhum mecanismo de aprendizagem será habilitado com base apenas em acurácia classificatória offline.
+## Limites
 
+- Aproximação de passo fixo de 1 ms; não reproduz RTF ou cadência real do serviço Android.
+- O drive espontâneo está presente; disparos dos alvos no passo estimulado não são, isoladamente, prova contrafactual de causalidade.
+- Doze seeds e 60 amostras por classificador são uma triagem, não uma caracterização estatística definitiva.
+- A separabilidade sensorial confirma sobretudo o primeiro estágio; separabilidade associativa é evidência de alteração da representação, não de comportamento.
+- O CSV de atividade por neurônio foi preservado no repositório; a auditoria subsequente gera relatórios compactos de distribuição para facilitar a inspeção automatizada.
 
-## Histórico de implementação — 2026-11-30
+## Validação local
 
-A primeira compilação local reportada falhou porque algumas referências ainda usavam os nomes anteriores `targetSamples`/`targetSpikes` após a renomeação dos campos de observação. As referências foram corrigidas para `recruitedNeuronSamples`/`targetSpikesOnStimulusSteps` também nas asserções e no CSV. Commit de correção: `948edd13b1f6ce4cb6d86a50c24e6cd7056ac9d4`. A recompilação e a execução do experimento permanecem pendentes; este ajuste não constitui resultado experimental.
+O mantenedor confirmou no Fedora:
+- teste focal `SensorimotorMultivariateExperimentTest`;
+- `:core:domain:test :core:neural:test`;
+- `./gradlew test`;
+- `./gradlew assembleDebug`.
 
+A primeira execução geral aparentou permanecer por longo período no teste experimental e foi cancelada. As execuções subsequentes dos módulos, suíte geral e build concluíram com `BUILD SUCCESSFUL`; a suíte geral foi concluída em aproximadamente 1m29s na execução reportada. Uma repetição completa também passou.
 
-## Segunda correção de compilação — 2026-11-30
-
-A compilação seguinte apontou ambiguidade na sobrecarga de `kotlin.test.assertTrue` usada com trailing lambda para a mensagem. A chamada foi alterada para passar explicitamente a condição e a mensagem como argumentos posicionais. Commit: `4ad2fde1d9d262988017e7c51ef1453cf1169dab`. A nova compilação e a execução do protocolo ainda precisam ser confirmadas localmente.
+Nenhum mecanismo de plasticidade foi ativado. A conclusão desta etapa é que o encoder e o núcleo associativo respondem, mas o desenho atual de fan-out motor é deliberadamente simétrico e não fornece uma associação direcional aprendida.
