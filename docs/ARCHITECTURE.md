@@ -185,3 +185,9 @@ Possibilidades sujeitas a requisitos e ADRs: STDP, novos modelos de neurônio, t
 RewardSignal representa avaliação de consequência e é independente de ExternalStimulus, que representa entrada neural. A recompensa nunca é convertida em corrente ou estímulo. O motor pode ser construído com RewardModulationConfig opcional; sem configuração, applyReward não está disponível e a aprendizagem modulada permanece desativada.
 
 Rastros pré/pós e elegibilidade são mantidos separadamente do mecanismo STDP. A elegibilidade temporal é acumulada por sinapse excitatória e decai exponencialmente. Uma recompensa assinada modula o peso efetivo conforme a elegibilidade; limites configuráveis restringem taxa, delta por aplicação e magnitude do peso. A primeira versão não modifica sinapses inibitórias. applyReward é uma operação explícita entre passos, não avança o tick e não altera correntes neurais. Persistência de rastros e integração de domínio não fazem parte desta entrega.
+
+## Interface neural-motora da Sphere
+
+O SimulationScheduler agrega todos os SpikeEvent de cada janela de observação e os publica em SimulationFrame.spikesInWindow, preservando a serialização de acesso à rede no ator. NeuralMotorDecoder (domínio puro) distribui IDs em quatro populações oponentes, calcula taxas normalizadas por tamanho populacional e aplica suavização exponencial em tempo simulado. Diferenças esquerda/direita e cima/baixo são convertidas em MotorCommand limitado. O serviço Android consome os frames e envia o comando ao SphereMotor; o loop físico de 30 Hz permanece separado da frequência de observação neural.
+
+A decodificação atual transforma assimetrias de disparo em movimento, não em objetivos semânticos. Sem percepção espacial, sinal de recompensa ativo e plasticidade habilitada no runtime, não há ainda aprendizagem de navegação nem intenção motora. Ao pausar/encerrar a execução, o decoder é zerado e o comando retorna ao neutro.
