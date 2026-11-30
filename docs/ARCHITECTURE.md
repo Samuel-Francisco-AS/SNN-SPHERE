@@ -174,3 +174,10 @@ Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e 
 ## 11. Evolução futura
 
 Possibilidades sujeitas a requisitos e ADRs: STDP, novos modelos de neurônio, topologias dinâmicas, sensores Android com consentimento, importação/exportação, visualização 3D da topologia, execução acelerada e compartilhamento do motor com desktop. Nenhuma extensão deve comprometer o isolamento do núcleo.
+
+
+### 5.6 Modulação por recompensa — primeira versão
+
+RewardSignal representa avaliação de consequência e é independente de ExternalStimulus, que representa entrada neural. A recompensa nunca é convertida em corrente ou estímulo. O motor pode ser construído com RewardModulationConfig opcional; sem configuração, applyReward não está disponível e a aprendizagem modulada permanece desativada.
+
+Rastros pré/pós e elegibilidade são mantidos separadamente do mecanismo STDP. A elegibilidade temporal é acumulada por sinapse excitatória e decai exponencialmente. Uma recompensa assinada modula o peso efetivo conforme a elegibilidade; limites configuráveis restringem taxa, delta por aplicação e magnitude do peso. A primeira versão não modifica sinapses inibitórias. applyReward é uma operação explícita entre passos, não avança o tick e não altera correntes neurais. Persistência de rastros e integração de domínio não fazem parte desta entrega.
