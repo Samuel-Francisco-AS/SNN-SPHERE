@@ -212,7 +212,7 @@ class SensorimotorTransmissionAuditTest {
             rows.forEach { row ->
                 val rates = POPULATION_GROUPS.mapValues { (_, indices) ->
                     indices.sumOf { row.spikesByNeuron[it] }.toDouble() /
-                        (indices.size * RECORDING_STEPS * DELTA_TIME_MS / 1_000.0)
+                        (indices.count() * RECORDING_STEPS * DELTA_TIME_MS / 1_000.0)
                 }
                 appendLine(listOf(
                     row.seed, row.condition.name, row.mode.name, row.synapseCount,
