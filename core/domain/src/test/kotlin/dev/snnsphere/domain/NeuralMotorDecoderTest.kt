@@ -1,0 +1,53 @@
+package dev.snnsphere.domain
+
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertTrue
+
+class NeuralMotorDecoderTest {
+    private val ids = (0 until 8).map { "neuron-$it" }
+
+    @Test
+    fun opponentPopulationActivityProducesDirectionalCommands() {
+        val decoder = NeuralMotorDecoder(ids)
+        val command = decoder.update(
+            spikingNeuronIds = listOf("neuron-1", "neuron-1", "neuron-5", "neuron-5"),
+            elapsedSimulationSeconds = 0.1,
+        )
+        assertTrue(command.horizontal > 0.0)
+        assertEquals(0.0, command.vertical, 1e-12)
+    }
+
+    @Test
+    fun outputIsBoundedAndDecaysWhenActivityStops() {
+        val decoder = NeuralMotorDecoder(ids)
+        val active = decoder.update(List(100) { "neuron-1" }, 0.1)
+        val resting = decoder.update(emptyList(), 0.5)
+        assertTrue(active.horizontal in -1.0..1.0)
+        assertTrue(resting.horizontal < active.horizontal)
+        assertTrue(resting.horizontal >= 0.0)
+    }
+
+    @Test
+    fun unknownNeuronSpikesAreIgnored() {
+        val decoder = NeuralMotorDecoder(ids)
+        val command = decoder.update(listOf("not-in-network"), 0.1)
+        assertEquals(MotorCommand.NEUTRAL, command)
+    }
+
+    @Test
+    fun resetClearsSmoothedPopulationRates() {
+        val decoder = NeuralMotorDecoder(ids)
+        decoder.update(listOf("neuron-1"), 0.1)
+        decoder.reset()
+        assertEquals(MotorCommand.NEUTRAL, decoder.update(emptyList(), 0.1))
+    }
+
+    @Test
+    fun invalidTopologyAndElapsedTimeAreRejected() {
+        assertFailsWith<IllegalArgumentException> { NeuralMotorDecoder(listOf("a", "a", "b", "c")) }
+        val decoder = NeuralMotorDecoder(ids)
+        assertFailsWith<IllegalArgumentException> { decoder.update(emptyList(), 0.0) }
+    }
+}
