@@ -25,3 +25,13 @@ O núcleo neural já exporta e restaura `LearnedNetworkState`, mas esse contrato
 - O checksum não autentica o arquivo contra adulteração intencional.
 - A topologia deve continuar compatível. Uma atualização estrutural sem migração bloqueia a inicialização para evitar aplicar pesos à rede errada.
 - A etapa não persiste a sessão inteira e não implica que STDP, homeostase ou recompensa estejam ativados na composição Android atual.
+
+
+## Atualização — isolamento por perfil e layout neuronal (2026-11-30)
+
+Com a adoção de ADR-0026, o serviço Android passou a usar caminhos versionados por perfil e layout:
+
+- `learned-network-state-baseline-sphere500-role-layout-v1.bin`
+- `learned-network-state-combined-damping-sphere500-role-layout-v1.bin`
+
+Os arquivos legados `learned-network-state.bin` e `learned-network-state-combined-damping.bin` não são apagados nem restaurados na nova composição. A alteração evita tentar aplicar pesos consolidados à nova identidade de papéis. Não há migração automática de pesos entre layouts; qualquer migração futura deverá ser explícita, validada e documentada.
