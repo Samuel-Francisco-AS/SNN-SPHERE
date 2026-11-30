@@ -7,8 +7,8 @@ A rodada de reconhecimento estrutural e causal foi encerrada. A análise integra
 **Sequência aprovada:**
 
 1. **Etapa 1 — papéis explícitos e readout motor tipado.** Layout determinístico Sphere 500: 96 sensoriais E; quatro saídas motoras E com 28 neurônios cada; núcleo associativo com 142 E e 150 I. O decoder deve receber somente os IDs explícitos das quatro saídas. Estado: código e testes publicados; validação Fedora confirmada pelo mantenedor em 2026-11-30 (testes focais, core, suíte completa e assembleDebug). Validação comportamental Android ainda pendente.
-2. **Etapa 2 — topologia sensório-associativa-motora.** Organizar projeções para o núcleo e saídas. Estado: implementação publicada na branch; testes Gradle/Fedora e observação no Moto G06 pendentes. A etapa 1 isoladamente preservava a conectividade global; a etapa 2 agora introduz o perfil explícito `SPHERE_SENSORIMOTOR_V1`.
-3. **Etapa 3 — codificação sensorial contínua.** Corrigir perda de velocidades/intensidades pequenas pela quantização atual.
+2. **Etapa 2 — topologia sensório-associativa-motora.** Implementada e validada pelo mantenedor em 2026-11-30: teste focal `NetworkTopologyProfileTest`, módulos core, suíte `./gradlew test` e `./gradlew assembleDebug` passaram no Fedora. Observação comportamental no Moto G06 e validação causal permanecem pendentes.
+3. **Etapa 3 — codificação sensorial contínua.** Implementação publicada: densidade temporal de pulsos com acumuladores fracionários independentes por canal e intensidade contínua preservada nos diagnósticos. Testes focais e gates Gradle/build aguardam execução pelo mantenedor.
 4. **Etapa 4 — testes causais por neurônio.** Múltiplas seeds, comparação multivariada e controles de estabilidade/saturação.
 5. **Etapa 5 — observação no Moto G06.** Validar circuito fechado sem inferir intenção ou aprendizagem somente a partir de movimento.
 6. **Etapa 6 — plasticidade gradual.** STDP, homeostase e recompensa só após transmissão e estabilidade demonstradas.
@@ -104,3 +104,14 @@ O perfil topológico é separado do perfil de dinâmica e exige layout explícit
 Testes estruturais adicionados em `NetworkTopologyProfileTest` verificam famílias de projeção permitidas, entrada sensorial no núcleo, projeções associativas para as quatro saídas, recorrência E/I, simetria exata do fan-out e peso assinado agregado, determinismo por seed e exigência de layout. ADR-0027 registra parâmetros, limites e decisão.
 
 **Validação pendente:** execução dos testes Kotlin/Gradle, suíte completa, `assembleDebug` e observação no Moto G06. Os testes estruturais não substituem a análise causal/multivariada da etapa 4. STDP, homeostase e recompensa permanecem desativadas.
+
+
+## Etapa 3 — codificação sensorial contínua implementada (2026-11-30)
+
+O encoder `SpatialPerceptionEncoder` deixou de truncar diretamente `intensidade × 8`. Agora mantém um acumulador fracionário independente por canal e distribui o recrutamento ao longo das amostras (pulse-density / error-diffusion coding). A intensidade normalizada original também é exposta em `SpatialSensoryEncoding.signalIntensityPerChannel`; `reset()` limpa a memória temporal do encoder.
+
+A escolha preserva o contrato atual do scheduler: o serviço continua enviando pulsos de 32 nA, sem aumentar amplitude ou modificar o motor neural. Para uma velocidade de 0,006 com máximo 0,42, a intensidade é aproximadamente 0,0143; em uma população de oito células, isso equivale a cerca de 0,114 recrutamentos por amostra, em vez de zero permanente. O intervalo físico entre pulsos depende da cadência real de amostragem.
+
+Testes adicionados/atualizados em `SpatialPerceptionEncoderTest` cobrem a intensidade contínua, preservação de baixa velocidade ao longo de 100 amostras, independência dos canais, reset e compatibilidade dos canais de posição/borda. ADR-0028 registra decisão, alternativas e limites.
+
+**Estado:** código e documentação publicados na branch; execução Gradle, suíte completa e `assembleDebug` ainda pendentes de confirmação pelo mantenedor. A implementação matemática não prova transmissão ou resposta útil na SNN; a etapa 4 medirá atividade por neurônio e separação multivariada.
