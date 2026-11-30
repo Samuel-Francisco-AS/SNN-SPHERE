@@ -30,6 +30,7 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0024](0024-selectable-recurrent-dynamics-profiles.md) | Perfis explícitos e reversíveis para dinâmica recorrente | Proposto — validação pendente |
 | [0025](0025-paired-sensorimotor-causality-experiment.md) | Experimento pareado de causalidade sensório-motora | Aceito como evidência experimental |
 | [0026](0026-explicit-sensorimotor-population-layout.md) | Layout explícito de populações sensório-motoras e decoder tipado | Aceito |
+| [0027](0027-associative-sensorimotor-topology.md) | Projeções sensoriais → núcleo associativo → saídas motoras com fan-out equilibrado | Aceito para validação experimental |
 
 ## Modelo
 
