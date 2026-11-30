@@ -89,7 +89,7 @@ CSV único: `core/neural/build/reports/experiments/sensorimotor-causality.csv`. 
 
 **Estado:** implementação publicada na branch; execução do teste focal, suíte completa, build Android e inspeção dos resultados pendentes de validação local. Nenhum parâmetro do runtime, decoder, encoder ou mecanismo de plasticidade foi alterado.
 
-## Etapa 2 — topologia associativa implementada; validação pendente (2026-11-30)
+## Etapa 2 — topologia associativa implementada e validada (2026-11-30)
 
 A fábrica recebeu o perfil independente `NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1`, aplicado no runtime de 500 neurônios em conjunto com o layout explícito:
 
@@ -103,7 +103,7 @@ O perfil topológico é separado do perfil de dinâmica e exige layout explícit
 
 Testes estruturais adicionados em `NetworkTopologyProfileTest` verificam famílias de projeção permitidas, entrada sensorial no núcleo, projeções associativas para as quatro saídas, recorrência E/I, simetria exata do fan-out e peso assinado agregado, determinismo por seed e exigência de layout. ADR-0027 registra parâmetros, limites e decisão.
 
-**Validação pendente:** execução dos testes Kotlin/Gradle, suíte completa, `assembleDebug` e observação no Moto G06. Os testes estruturais não substituem a análise causal/multivariada da etapa 4. STDP, homeostase e recompensa permanecem desativadas.
+**Validação Gradle/Fedora confirmada pelo mantenedor em 2026-11-30:** `NetworkTopologyProfileTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` passaram. Observação no Moto G06 e análise causal/multivariada da etapa 4 continuam pendentes. STDP, homeostase e recompensa permanecem desativadas.
 
 
 ## Etapa 3 — codificação sensorial contínua implementada (2026-11-30)
