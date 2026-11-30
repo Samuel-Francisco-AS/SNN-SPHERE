@@ -208,4 +208,13 @@ A quantização por truncamento do encoder foi substituída por densidade tempor
 
 A decisão foi manter a corrente fixa de 32 nA e o contrato atual do scheduler. Uma corrente proporcional por neurônio exigiria uma ampliação distinta da API de estímulos e uma nova calibração; elevar a corrente fixa não resolveria a perda por truncamento. ADR-0028 registra as alternativas e limites.
 
-Foram adicionados testes para baixa velocidade ao longo de 100 amostras, intensidade não quantizada, independência dos acumuladores e reset. Código e documentação foram publicados na branch `feat/neural-plasticity-learning`. A execução Gradle/build pelo mantenedor ainda está pendente; a preservação matemática da média não deve ser confundida com transmissão funcional ou resposta comportamental.
+Foram adicionados testes para baixa velocidade ao longo de 100 amostras, intensidade não quantizada, independência dos acumuladores e reset. Código e documentação foram publicados na branch `feat/neural-plasticity-learning`. O mantenedor confirmou em 2026-11-30 o teste focal `SpatialPerceptionEncoderTest`, os módulos core, `./gradlew test` e `./gradlew assembleDebug`, todos com `BUILD SUCCESSFUL`. A preservação matemática da média não deve ser confundida com transmissão funcional ou resposta comportamental.
+
+
+## Protocolo da etapa 4 — validação multivariada na topologia adotada (2026-11-30)
+
+Foi publicado `SensorimotorMultivariateExperimentTest`, que usa o encoder real e a topologia Sphere 500 explícita (COMBINED_DAMPING + layout `sphere500()` + topologia `SPHERE_SENSORIMOTOR_V1`). A bateria prevê 12 seeds pareadas e cinco estados: repouso, movimento lento à direita/esquerda (±0,006) e movimento rápido à direita/esquerda (±0,21). Cada cenário usa 250 passos de aquecimento e 400 passos de amostragem de 1 ms; os alvos retornados pelo encoder recebem 32 nA por um passo.
+
+O experimento exporta atividade por neurônio e resumo por população, incluindo sensoriais, associativos E/I, cada saída motora, balanços direcionais e indicadores de saturação. Inclui classificação offline nearest-centroid com leave-one-seed-out para medir separabilidade das cinco condições em cada população (chance 20%). A classificação não controla a Sphere e não é evidência de aprendizagem.
+
+Arquivos: `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activity.csv`. ADR-0029 registra o protocolo. O teste e a análise dos dados ainda aguardam execução pelo mantenedor; não há resultado presumido. A simulação de passo fixo não reproduz a cadência/RTF do Android.
