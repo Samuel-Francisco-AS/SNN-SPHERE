@@ -41,10 +41,15 @@ class NetworkPopulationLayoutTest {
         assertEquals(500, bundle.neuronIds.size)
         assertEquals(bundle.neuronIds.indices.map { "neuron-" + it.toString().padStart(3, '0') }, bundle.neuronIds)
 
-        val groupedIds = NetworkNeuronPopulation.entries.flatMap(bundle::neuronIdsFor)
+        val groupedIds = NetworkNeuronPopulation.entries.flatMap { population ->
+            bundle.neuronIdsFor(population)
+        }
         assertEquals(500, groupedIds.size)
         assertEquals(500, groupedIds.toSet().size)
         assertEquals(bundle.neuronIds.toSet(), groupedIds.toSet())
+
+        val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
+        assertEquals(bundle.neuronIds.take(NetworkPopulationLayout.SENSORY_NEURON_COUNT), sensoryIds)
 
         val sensoryAndMotor = listOf(
             NetworkNeuronPopulation.SENSORY,
@@ -52,10 +57,18 @@ class NetworkPopulationLayoutTest {
             NetworkNeuronPopulation.MOTOR_RIGHT,
             NetworkNeuronPopulation.MOTOR_UP,
             NetworkNeuronPopulation.MOTOR_DOWN,
-        ).flatMap(bundle::neuronIdsFor)
+        ).flatMap { population -> bundle.neuronIdsFor(population) }
         assertTrue(sensoryAndMotor.all {
             bundle.neuronPolarities.getValue(it) == NeuronPolarity.EXCITATORY
         })
+
+        val motorIds = listOf(
+            NetworkNeuronPopulation.MOTOR_LEFT,
+            NetworkNeuronPopulation.MOTOR_RIGHT,
+            NetworkNeuronPopulation.MOTOR_UP,
+            NetworkNeuronPopulation.MOTOR_DOWN,
+        ).flatMap { population -> bundle.neuronIdsFor(population) }
+        assertTrue(motorIds.all { it in bundle.neuronIds && it !in sensoryIds })
 
         val associativeIds = bundle.neuronIdsFor(NetworkNeuronPopulation.ASSOCIATIVE)
         assertEquals(142, associativeIds.count {
