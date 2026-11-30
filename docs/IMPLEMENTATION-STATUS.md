@@ -553,7 +553,7 @@ ADR-0027 registra a decisão. Os parâmetros são hipóteses estruturais iniciai
 - Gera `sensorimotor-multivariate-summary.csv` e `sensorimotor-neuron-activity.csv` em `core/neural/build/reports/experiments/`.
 - ADR-0029 documenta protocolo e limites. O classificador não participa do runtime e não define comportamento motor.
 
-**Validação pendente:** executar teste focal, módulos core, suíte completa e `assembleDebug`; inspecionar os dois CSVs antes de qualquer decisão sobre parâmetros. O protocolo aproxima o serviço com passo de 1 ms, mas não reproduz RTF/cadência Android. Nenhum resultado experimental é presumido.
+**Validação concluída pelo mantenedor em 2026-11-30:** teste focal, módulos core, suíte completa e `assembleDebug` passaram. Os resultados estão analisados em ADR-0029; a conclusão foi transmissão sensorial e associativa parcial, sem separação motora direcional útil. A auditoria causal compacta da próxima rodada está descrita em ADR-0030.
 
 
 ### Correção de compilação do experimento multivariado — 2026-11-30
@@ -568,3 +568,32 @@ Correção publicada na branch `feat/neural-plasticity-learning`, commit `948edd
 A segunda execução local falhou somente na sobrecarga de `assertTrue` com lambda final. A API de `kotlin.test` possui uma sobrecarga cujo primeiro parâmetro é uma mensagem e cujo segundo é um bloco; a forma anterior com mensagem em trailing lambda ficou ambígua para o compilador. A chamada foi reescrita com os dois argumentos posicionais: condição booleana seguida da mensagem `String`.
 
 Correção publicada na branch `feat/neural-plasticity-learning`, commit `4ad2fde1d9d262988017e7c51ef1453cf1169dab`. Recompilação focal e execução experimental permanecem pendentes. Nenhum resultado experimental foi produzido ou presumido.
+
+
+## Atualização de investigação e implementação — auditoria causal compacta (2026-11-30)
+
+### Resultados da etapa multivariada (ADR-0029)
+
+O mantenedor executou o teste focal, os testes dos módulos core, `./gradlew test` e `./gradlew assembleDebug`, com `BUILD SUCCESSFUL`. Uma primeira execução da suíte pareceu permanecer no teste experimental por aproximadamente 17 minutos e foi cancelada; as execuções seguintes concluíram, incluindo uma suíte em aproximadamente 1m29s e repetição completa com tarefas em cache.
+
+Resultados principais em 12 seeds pareadas:
+- taxas sensoriais médias: 2,08 Hz em repouso; 3,24 Hz em movimento lento; ~15,95 Hz em movimento rápido;
+- taxas associativas médias: 1,73 Hz em repouso; 1,75–1,76 Hz em lento; 6,77–6,97 Hz em rápido;
+- classificação LOSO de cinco condições: sensorial 100%; associativa E 41,7%; associativa I 40%; associativa total 38,3%; motor total 30%; saídas individuais 21,7–28,3%, contra chance nominal de 20%;
+- taxa individual máxima 335 Hz e nenhuma célula acima do critério de 450 Hz.
+
+A conclusão é transmissão sensorial e alteração associativa, principalmente sob estímulos rápidos, mas sem evidência de codificação motora direcional útil. A topologia atual impõe fan-out idêntico de cada fonte associativa para as quatro saídas. ADR-0029 registra métricas, interpretação e limites.
+
+### Correção do recrutamento sensorial
+
+A revisão do encoder revelou que o acumulador fracionário distribuía a quantidade de pulsos no tempo, mas `take(recruited)` selecionava sempre o prefixo do canal. Para sinais lentos, isso concentrava todos os pulsos na primeira célula; para intensidade 0,5, somente as quatro primeiras das oito células eram recrutadas.
+
+Foi implementado um cursor circular independente por canal em `SpatialPerceptionEncoder`. O cursor avança pelo número de células recrutadas e é reiniciado por `reset()`. A quantidade média, a intensidade, a corrente sensorial e o contrato público permanecem inalterados. Foram adicionados testes de distribuição equilibrada em baixa intensidade e rotação em intensidade 0,5. **Validação local dessa alteração ainda pendente.**
+
+### Auditoria causal compacta publicada
+
+Adicionado `SensorimotorTransmissionAuditTest` em `:core:neural`. O protocolo usa seis seeds, cinco condições, dois modos pareados (topologia intacta e ablação exclusiva de associativo→motor), 500 neurônios, drive espontâneo zero, 250 passos de aquecimento e 400 de registro. Usa o encoder real e corrente de 32 nA por um passo.
+
+O teste verifica repouso silencioso, recrutamento lento, silêncio motor após ablação da única família de entrada motora, ausência de projeção sensorial direta para motor e simetria estrutural das quatro saídas. Gera três relatórios compactos: resumo por condição/modo, distribuição por população e auditoria estrutural. ADR-0030 registra o protocolo, previsões estruturais e critérios de encerramento.
+
+**Estado desta implementação:** código e documentação publicados na branch `feat/neural-plasticity-learning`; testes focais e gates Gradle ainda aguardam execução local. Não foram alterados topologia, pesos, perfil de dinâmica, decoder, corrente ou plasticidade do runtime. A única alteração de produção é a distribuição circular do recrutamento sensorial.
