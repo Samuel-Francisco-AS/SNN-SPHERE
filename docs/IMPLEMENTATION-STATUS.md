@@ -303,3 +303,10 @@ O usuário relatou percepção de regressão, com RTF frequentemente entre 0,40�
 - [ ] Profiling de GC/CPU/temperatura e benchmark controlado: adiados para futuras rodadas dedicadas de desempenho e estabilidade.
 
 **Próxima prioridade funcional:** projetar e implementar plasticidade sináptica. A expansão da rede será tratada em seguida, com validação específica de escala. Não inferir que os resultados atuais garantem desempenho em topologias maiores.
+
+
+## Atualização — plasticidade e escala experimental (2026-11-29)
+
+Na branch `feat/neural-plasticity-learning`, estado sináptico mutável, STDP e homeostase foram validados pelo usuário no Fedora 44. O experimento determinístico de estabilidade da rede 200 também passou, cobrindo drive de fundo de 0,5 Hz, 2 Hz e 8 Hz com comparação baseline/adaptativa. Os comandos focais, testes core, suíte global e `assembleDebug` foram aprovados.
+
+A factory continua com 200 neurônios como padrão e oferece `LARGE_NETWORK_NEURON_COUNT = 500` para experimento. `Network500ExperimentTest` foi adicionado para validar 500 unidades, composição 80/20, faixa de conectividade da seed de teste e 300 passos com STDP + homeostase. **A validação Fedora deste novo teste está pendente.** Não habilitar 500 no runtime Android ainda: a etapa exige benchmark sustentado no Moto G06 (CPU, heap/alocações, GC, fator de tempo real e temperatura), e a meta de desempenho documentada continua sendo um gate independente.
