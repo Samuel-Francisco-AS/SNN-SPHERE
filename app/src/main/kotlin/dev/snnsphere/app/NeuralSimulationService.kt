@@ -74,8 +74,8 @@ class NeuralSimulationService : Service() {
      */
     private val selectedDynamicsProfile = NetworkDynamicsProfile.COMBINED_DAMPING
 
-    // Keep consolidated weights isolated by topology profile. BASELINE deliberately
-    // retains the legacy filename so its existing learned state is not orphaned.
+    // Keep consolidated weights isolated by profile and semantic layout version. The
+    // legacy files are intentionally left untouched and are never restored here.
     private val learnedStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
             NetworkDynamicsProfile.BASELINE ->
