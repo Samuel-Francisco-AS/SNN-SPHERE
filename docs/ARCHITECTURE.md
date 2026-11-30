@@ -151,9 +151,11 @@ Não copiar a identidade visual dourada/industrial nem componentes de terminal. 
 
 A implementação visual ativa usa Compose Canvas, sem SceneView/Filament. `SphereHabitat` apresenta um corpo geométrico arredondado, em tons azul-escuros com contorno ciano, e hospeda a face neon em uma camada independente. A face preserva olhos luminosos e sorriso minimalista em escala reduzida.
 
-Uma oscilação vertical de poucos dp serve somente como efeito visual de flutuação em repouso. Ela não é um sistema motor, não altera coordenadas de mundo e não recebe sinais da SNN. O corpo permanece centralizado no espaço reservado pela tela. As etapas futuras de movimentação deverão controlar a posição por um contrato motor independente da renderização.
+A composição foi reduzida uniformemente a 50% por transformação gráfica, incluindo corpo, face, contorno e efeitos. Uma oscilação vertical de poucos dp continua sendo apenas flutuação decorativa.
 
-Compose continua responsável por layout, controles, textos, métricas e semântica. O renderer não controla o passo temporal nem importa o motor neural. Não adicionar dependência 3D para esta etapa; qualquer mudança futura de tecnologia exige nova avaliação e validação em dispositivo. Ver ADR-0016.
+O domínio implementa `SphereMotor`, um integrador determinístico 2D com comando vetorial normalizado, aceleração, velocidade máxima, amortecimento exponencial e reflexão em limites que reservam margem para o corpo. `MotorState` usa coordenadas normalizadas do centro da entidade; `MotorCommand` representa entrada do atuador, ainda sem semântica neural. O motor não possui relógio: o serviço Android é seu proprietário e chama `advance` a 30 Hz durante a sessão RUNNING, limitando delta a 50 ms. O estado é publicado por `SimulationController` e consumido pelo ViewModel; Compose apenas projeta a posição.
+
+O comando inicial permanece neutro até a etapa 3 conectar saídas da SNN. Portanto, nesta entrega a esfera ainda não se locomove por conta própria. Não há ainda percepção espacial, recompensa, política de exploração ou persistência do estado motor. Ver ADR-0016 e ADR-0017.
   
 ## 9. Persistência
 
