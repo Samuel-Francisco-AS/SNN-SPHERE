@@ -453,3 +453,10 @@ ADR-0020 registra a decisão. **Validação Gradle e observação no Moto G06 pe
 - A persistência de pesos é isolada por perfil: `BASELINE` preserva `learned-network-state.bin`; `COMBINED_DAMPING` usa `learned-network-state-combined-damping.bin`, evitando restauração cruzada entre fingerprints e preservando o estado baseline.
 - O serviço registra o perfil selecionado no Logcat.
 - Validação no Moto G06 pendente: confirmar perfil no Logcat, atividade sem saturação, resposta sensorial/motora e RTF. STDP, homeostase, recompensa, corrente sensorial, decoder e política motora permanecem inalterados. Ver ADR-0024.
+
+
+## Diagnóstico ampliado de dinâmica neural — implementação adicionada (2026-11-30)
+
+O painel DEBUG e `SPATIAL_DIAG` agora mostram o perfil efetivamente selecionado, taxa populacional média (spikes por neurônio por segundo), fração de neurônios >=450 Hz e classificação operacional de saturação (`SATURATED` >=50%; `ELEVATED` >=10%; `NOT_SATURATED` <10%). Os limiares são heurísticas de engenharia baseadas no teto aproximado de 500 Hz do período refratário de 2 ms, não validação biológica.
+
+A entrada e a resposta sensorial são apresentadas separadamente: `NO_STIMULI` / `STIMULI_ACCEPTED` e `NO_SPIKES` / `SPIKES_OBSERVED`. As contagens por neurônio são temporárias e restritas às janelas DEBUG. Validação Gradle e build Android desta extensão pendentes do mantenedor.
