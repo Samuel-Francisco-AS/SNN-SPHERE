@@ -68,7 +68,7 @@ A evolução será feita em etapas: estado mutável, STDP, homeostase, expansão
 
 ## Decisão adicional — STDP por chegada sináptica
 
-- **Estado:** Implementação inicial na branch; validação Gradle/Fedora pendente.
+- **Estado:** Implementação concluída e validada no Fedora em 2026-11-29 (`:core:domain:test :core:neural:test`, `test` e `assembleDebug` aprovados).
 - **Escopo:** regra pair-based aditiva para sinapses excitatórias. Sinapses inibitórias permanecem inalteradas até que exista uma regra de plasticidade inibitória própria.
 - **Configuração:** `StdpConfig` é opcional e desabilitada por padrão. Define taxas `aPlusNanoAmps` e `aMinusNanoAmps`, constantes temporais `tauPlusMs` e `tauMinusMs` e peso máximo.
 - **Rastros:** cada sinapse mantém um rastro pré-sináptico; cada neurônio mantém um rastro pós-sináptico. Ambos decaem exponencialmente por passo.
@@ -92,7 +92,7 @@ A implementação inicial não demonstra, por si só, aprendizagem de tarefas ou
 
 ## Decisão adicional — homeostase por taxa de disparo
 
-- **Estado:** Implementação inicial na branch; validação Gradle/Fedora pendente.
+- **Estado:** Implementação concluída e validada no Fedora em 2026-11-29 (`:core:domain:test :core:neural:test`, `test` e `assembleDebug` aprovados). A estabilidade global permanece em avaliação experimental.
 - **Objetivo:** limitar deriva de atividade causada pela plasticidade sem impor um padrão comportamental rígido. A regulação atua sobre pesos excitatórios de entrada, não sobre identidade, estímulos ou conteúdo das experiências.
 - **Configuração:** `HomeostasisConfig` é opcional e desabilitada por padrão. Expõe taxa-alvo (`targetFiringRateHz`), constante temporal do estimador (`rateTimeConstantMs`), ganho de adaptação (`learningRatePerSecond`), intervalo de atualização e limites inferior/superior dos pesos.
 - **Estimador:** cada neurônio mantém uma taxa de disparo estimada por média móvel exponencial. A contribuição de cada spike é normalizada pelo passo e pela constante temporal; o estimador é atualizado a cada tick.
@@ -113,3 +113,17 @@ A implementação inicial não demonstra, por si só, aprendizagem de tarefas ou
 - Testes core, suíte global e build Android executados no Fedora antes do aceite.
 
 A taxa-alvo é um parâmetro experimental, não uma prescrição universal de frequência para todos os neurônios. Valores padrão são pontos de partida e deverão ser avaliados com atividade espontânea, estímulos e topologias reais. A homeostase por scaling sináptico é uma primeira proteção, não prova estabilidade global da rede nem substitui métricas de atividade, saturação e silêncio nos experimentos.
+
+
+## Decisão adicional — triagem experimental de estabilidade da rede 200
+
+- **Estado:** Harness determinístico implementado na branch; execução no Fedora pendente.
+- **Objetivo:** observar se STDP + homeostase mantêm métricas finitas e pesos limitados sob diferentes intensidades de atividade de fundo, sem confundir testes locais do algoritmo com estabilidade global.
+- **Topologia:** `Network200Factory`, 200 neurônios, conectividade dirigida de 0,08, peso inicial de 1,5 nA e seeds fixas. A factory aceita `StdpConfig` e `HomeostasisConfig` opcionais e expõe a lista de IDs das sinapses para inspeção experimental.
+- **Cenários:** drive de fundo Poisson de 0,5 Hz, 2 Hz e 8 Hz. Cada cenário compara baseline sem plasticidade e condição adaptativa com STDP + homeostase, usando a mesma seed para preservar topologia e sequência de estímulos.
+- **Duração e observação:** 3.000 passos de 1 ms por condição. O teste coleta taxa média populacional, taxa máxima por neurônio, quantidade de neurônios ativos, taxa populacional em janelas de 1.000 passos e mínimo/máximo/média dos pesos.
+- **Critérios automatizados:** métricas finitas e não negativas; rede adaptativa não completamente silenciosa; taxa máxima por neurônio compatível com o limite de 500 Hz decorrente do período refratário padrão de 2 ms; pesos dentro de [0,25 nA, 4,0 nA]; mudança da média de pesos em relação ao baseline.
+- **Limitações:** é uma triagem determinística de regressão, não uma prova matemática de estabilidade, não cobre múltiplas seeds nem toda a faixa de parâmetros e não estabelece validade biológica. As métricas reais devem ser revisadas antes da expansão para 500 neurônios.
+- **Comando focal:** `./gradlew :core:neural:test --tests dev.snnsphere.neural.NetworkStabilityExperimentTest`.
+
+A expansão para 500 neurônios permanece bloqueada até a execução deste ensaio no Fedora, revisão dos resultados e decisão explícita sobre eventuais ajustes de parâmetros.
