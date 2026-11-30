@@ -103,3 +103,10 @@ A prioridade evita que a apresentação esconda um motor incorreto ou impossíve
 Por solicitação do usuário, o `NeuralSimulationService` agora instancia a rede com `Network200Factory.LARGE_NETWORK_NEURON_COUNT` (500). A factory continua mantendo 200 como valor padrão genérico; a escolha de 500 é explícita e localizada na composição do serviço Android. Esta configuração é temporária para profiling comparativo no Moto G06, não uma aprovação de 500 como padrão definitivo. A configuração funcional validada no teste de 500 neurônios permanece separada da medição de desempenho real do aplicativo. STDP e homeostase continuam desativadas no runtime Android, pois esta alteração muda somente a população e não habilita silenciosamente novos comportamentos.
 
 Antes de medir, sincronizar a branch, executar testes e `assembleDebug`, instalar a APK e confirmar no painel que o total exibido é 500. Registrar o commit/build usado. Para comparação justa, será necessário também produzir uma build de controle com 200 neurônios sob os mesmos parâmetros e condições térmicas.
+
+
+## Decisão de sequência após observação de 500 neurônios — 2026-11-29
+
+A observação breve no Moto G06 com 500 neurônios registrou RTF de 0,10× (oscilação percebida principalmente entre 0,08× e 0,12×), tick 8.676 e passo neural total de 10.302,7 µs. A integração respondeu por 9.064,1 µs (~88%); entrega/ativação, 1.103,4 µs (~10,7%). O usuário percebeu maior estabilidade que na configuração de 200 neurônios anteriormente testada, mas a amostra não é comparação controlada nem benchmark sustentado. O registro completo está em [PERFORMANCE.md](PERFORMANCE.md).
+
+**Decisão:** a configuração Android de 500 neurônios permanece experimental. A rodada de otimização fica encerrada e não será reaberta agora; a meta de 0,50× sustentado e a investigação comparativa de desempenho/estabilidade ficam adiadas, sem bloquear a trilha funcional. A próxima etapa é projetar e implementar aprendizagem modulada por recompensas; depois virão persistência do estado aprendido e integração com o domínio/atividades. STDP e homeostase continuam desativadas no runtime Android até uma decisão explícita de integração.
