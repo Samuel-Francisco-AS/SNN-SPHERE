@@ -59,7 +59,7 @@ Gate: refinamento de expressividade, acessibilidade e custo de renderização.
 
 ## Fase 6 — Persistência e experimentos
 
-**Estado: futuro.**
+**Estado: contrato de snapshot e armazenamento inicial de pesos aprendidos implementados; validação da integração Android pendente.**
 
 Entregáveis: armazenamento de configurações/experimentos, histórico resumido opcional, importação/exportação versionada se validada e ferramentas de diagnóstico.
 
@@ -79,7 +79,7 @@ A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION
 6. **Persistência do estado aprendido — implementação Android adicionada; validação pendente.** O app usa `AtomicFile` privado, envelope binário versionado, leitura validada antes do início, acesso ao snapshot serializado pelo ator e checkpoints a cada 30 s, pausa e encerramento explícito. Persiste somente pesos consolidados; tick/estado transitório não são retomados. ADR-0015. Testes Fedora/Android desta camada ainda pendentes.
 7. **Integração com domínio e atividades futuras.** Expor operações por contratos de domínio, mantendo uma identidade neural central por Sphere.
 
-A etapa funcional de 500 neurônios está aprovada no core, mas não equivale a benchmark de desempenho sustentado nem comprova estabilidade global. A adoção de 500 como configuração padrão depende de benchmark de CPU/memória/GC e tempo real no Moto G06. A configuração padrão do aplicativo permanece em 200 neurônios.
+A etapa funcional de 500 neurônios está aprovada no core, mas não equivale a benchmark de desempenho sustentado nem comprova estabilidade global. O runtime Android desta branch está configurado experimentalmente com 500 neurônios; o padrão genérico da factory permanece em 200. A adoção definitiva de 500 depende de benchmark de CPU/memória/GC e tempo real no Moto G06.
 
 A expansão para 500 neurônios é um objetivo de validação, não uma garantia de desempenho. A topologia dirigida com probabilidade de conexão 0,08 tem valor esperado de aproximadamente 19.960 sinapses nessa escala; o teste automatizado aceita uma faixa de 18.500 a 21.500 para a seed fixa. Medir o custo sustentado no Moto G06 antes de alterar a configuração padrão. A meta de desempenho registrada em [PERFORMANCE.md](PERFORMANCE.md) permanece um gate separado.
 
@@ -112,7 +112,7 @@ A observação breve no Moto G06 com 500 neurônios registrou RTF de 0,10× (osc
 **Decisão:** a configuração Android de 500 neurônios permanece experimental. A rodada de otimização fica encerrada e não será reaberta agora; a meta de 0,50× sustentado e a investigação comparativa de desempenho/estabilidade ficam adiadas, sem bloquear a trilha funcional. A próxima etapa é projetar e implementar aprendizagem modulada por recompensas; depois virão persistência do estado aprendido e integração com o domínio/atividades. STDP e homeostase continuam desativadas no runtime Android até uma decisão explícita de integração.
 
 
-## Implementação inicial — modulação por recompensa (aguardando validação Fedora)
+## Implementação inicial — modulação por recompensa (validada no Fedora em 2026-11-29)
 
 A branch inclui RewardModulationConfig (opt-in), RewardSignal separado de ExternalStimulus, rastros pré/pós e elegibilidade por sinapse, decaimento exponencial e SpikingNeuralNetwork.applyReward. O sinal avaliativo é escalar e limitado a [-1, 1]; zero é neutro. A regra atual acumula elegibilidade temporal pareada: eventos pré-sinápticos após atividade pós contribuem negativamente; disparos pós após chegadas pré contribuem positivamente. A recompensa aplica o sinal assinado à elegibilidade acumulada, com limite por aplicação e limites de peso. Somente sinapses excitatórias são modificadas nesta primeira versão; inibitórias permanecem inalteradas.
 
