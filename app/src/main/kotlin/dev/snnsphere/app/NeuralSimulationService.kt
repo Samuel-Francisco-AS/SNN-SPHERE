@@ -205,6 +205,9 @@ class NeuralSimulationService : Service() {
         private var acceptedSensoryStimuli = 0L
         private var acceptedSensoryNeuronSamples = 0L
         private var sensorySpikeCount = 0L
+        private var diagnosticPopulationSpikeCount = 0L
+        private var diagnosticSimulationSeconds = 0.0
+        private val diagnosticSpikesByNeuron = HashMap<String, Long>()
         private val motorSpikeCounts = LongArray(4)
         private val mutableMotorState = MutableStateFlow(sphereMotor.state)
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
@@ -287,6 +290,12 @@ class NeuralSimulationService : Service() {
                         )
 
                         if (BuildConfig.DEBUG) {
+                            diagnosticPopulationSpikeCount += frame.spikesInWindow.size
+                            diagnosticSimulationSeconds += elapsedSeconds
+                            frame.spikesInWindow.forEach { spike ->
+                                diagnosticSpikesByNeuron[spike.neuronId] =
+                                    (diagnosticSpikesByNeuron[spike.neuronId] ?: 0L) + 1L
+                            }
                             val activity = motorDecoder.lastActivity
                             motorSpikeCounts[0] += activity.leftSpikeCount
                             motorSpikeCounts[1] += activity.rightSpikeCount
@@ -373,8 +382,28 @@ class NeuralSimulationService : Service() {
             }
             val motor = motorDecoder.lastActivity
             val state = mutableMotorState.value
+            val populationRateHz = if (diagnosticSimulationSeconds > 0.0) {
+                diagnosticPopulationSpikeCount / (network.neuronCount * diagnosticSimulationSeconds)
+            } else 0.0
+            val saturatedNeuronCount = if (diagnosticSimulationSeconds > 0.0) {
+                diagnosticSpikesByNeuron.values.count { it / diagnosticSimulationSeconds >= SATURATION_NEURON_RATE_THRESHOLD_HZ }
+            } else 0
+            val saturationFraction = saturatedNeuronCount.toDouble() / network.neuronCount
+            val saturationStatus = when {
+                saturationFraction >= SATURATION_POPULATION_FRACTION -> "SATURATED"
+                saturationFraction >= ELEVATED_SATURATION_POPULATION_FRACTION -> "ELEVATED"
+                else -> "NOT_SATURATED"
+            }
+            val sensoryInputStatus = if (acceptedSensoryStimuli > 0L) "STIMULI_ACCEPTED" else "NO_STIMULI"
+            val sensoryResponseStatus = if (sensorySpikeCount > 0L) "SPIKES_OBSERVED" else "NO_SPIKES"
             mutableSpatialDiagnostics.value = SpatialDiagnostics(
                 enabled = true,
+                dynamicsProfile = selectedDynamicsProfile.name,
+                populationRateHz = populationRateHz,
+                saturationFraction = saturationFraction,
+                saturationStatus = saturationStatus,
+                sensoryInputStatus = sensoryInputStatus,
+                sensoryResponseStatus = sensoryResponseStatus,
                 tick = frame.snapshot.tick,
                 positionX = state.positionX,
                 positionY = state.positionY,
@@ -400,7 +429,11 @@ class NeuralSimulationService : Service() {
                 "SPATIAL_DIAG tick=${frame.snapshot.tick} " +
                     "position=(${"%.3f".format(state.positionX)},${"%.3f".format(state.positionY)}) " +
                     "velocity=(${"%.3f".format(state.velocityX)},${"%.3f".format(state.velocityY)}) " +
+                    "profile=${selectedDynamicsProfile.name} " +
+                    "populationRateHz=${"%.3f".format(populationRateHz)} " +
+                    "saturationStatus=$saturationStatus saturationFraction=${"%.3f".format(saturationFraction)} " +
                     "recruitmentSamples={$channels} " +
+                    "sensoryInput=$sensoryInputStatus sensoryResponse=$sensoryResponseStatus " +
                     "acceptedStimuli=$acceptedSensoryStimuli " +
                     "acceptedNeuronSamples=$acceptedSensoryNeuronSamples " +
                     "sensorySpikes=$sensorySpikeCount " +
@@ -414,6 +447,9 @@ class NeuralSimulationService : Service() {
             acceptedSensoryStimuli = 0L
             acceptedSensoryNeuronSamples = 0L
             sensorySpikeCount = 0L
+            diagnosticPopulationSpikeCount = 0L
+            diagnosticSimulationSeconds = 0.0
+            diagnosticSpikesByNeuron.clear()
             motorSpikeCounts.fill(0L)
             diagnosticWindowStartedAtNanos = now
         }
@@ -493,6 +529,10 @@ class NeuralSimulationService : Service() {
         private const val MOTOR_MAX_DELTA_SECONDS = 0.05
         private const val SPATIAL_SENSORY_CURRENT_NANO_AMPS = 32.0
         private const val SPATIAL_DIAGNOSTIC_INTERVAL_NANOS = 10_000_000_000L
+        // 2 ms refractory period: theoretical ceiling is approximately 500 Hz.
+        private const val SATURATION_NEURON_RATE_THRESHOLD_HZ = 450.0
+        private const val SATURATION_POPULATION_FRACTION = 0.50
+        private const val ELEVATED_SATURATION_POPULATION_FRACTION = 0.10
         private const val TAG = "SNN-SPHERE"
     }
 }
