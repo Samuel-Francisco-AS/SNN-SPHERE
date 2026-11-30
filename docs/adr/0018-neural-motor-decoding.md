@@ -35,7 +35,7 @@ O motor 2D da Sphere já aceita comandos contínuos independentes da rede neural
 
 ## Validação
 
-Pendente: NeuralMotorDecoderTest, testes core, suíte Gradle completa, assembleDebug e observação no Moto G06.
+Em 2026-11-30, o mantenedor confirmou que os testes após a correção de ganho e a build passaram no Fedora; o app foi instalado e aberto no Moto G06. Foi observado deslocamento lento na diagonal inferior direita, seguido de repouso durante o período observado. O fator de tempo real permaneceu aproximadamente entre 0,08× e 0,11×. A integração está funcionalmente validada no dispositivo, mas a diversidade e a causa do repouso ainda não foram caracterizadas.
 
 
 ## Nota de calibração após teste inicial
