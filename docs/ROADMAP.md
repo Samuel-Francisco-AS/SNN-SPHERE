@@ -73,13 +73,13 @@ A direção conceitual está registrada em [docs/ENTITY-VISION.md](ENTITY-VISION
 
 1. **Estado sináptico mutável — implementação concluída e validada no Fedora em 2026-11-29.** Separação entre peso inicial e efetivo, snapshots imutáveis e mutação encapsulada. Testes core, suíte global e `assembleDebug` passaram.
 2. **STDP — implementação concluída e validada no Fedora em 2026-11-29.** Rastros exponenciais pré/pós, comparação temporal na chegada sináptica, regra aditiva excitatória, limites configuráveis, pares simultâneos neutros e testes matemáticos determinísticos. Testes core, suíte global e `assembleDebug` passaram.
-3. **Homeostase e estabilidade — implementação inicial nesta branch; validação pendente.** Estimativa exponencial de taxa por neurônio e scaling gradual dos pesos excitatórios de entrada, com intervalo configurável, limites combinados com STDP, reset dos rastros e testes determinísticos. A validação experimental de estabilidade global permanece pendente.
+3. **Homeostase e estabilidade local — implementação concluída e validada no Fedora em 2026-11-29.** Estimativa exponencial de taxa por neurônio e scaling gradual dos pesos excitatórios de entrada, com limites combinados com STDP. Testes core, suíte global e `assembleDebug` passaram. Foi adicionado um experimento determinístico de rede 200 com drive de fundo baixo/nominal/alto, comparando baseline e plasticidade; sua execução no Fedora ainda está pendente. A estabilidade global não está comprovada.
 4. **Expansão para 500 neurônios.** Parametrizar a topologia, medir quantidade real de conexões e validar desempenho/memória antes de adotar a escala como padrão.
 5. **Aprendizagem modulada por recompensas.** Investigar rastros de elegibilidade, sinal modulador e atribuição de crédito.
 6. **Persistência do estado aprendido.** Definir formato versionado, restauração determinística e migração sem acoplar o motor ao banco.
 7. **Integração com domínio e atividades futuras.** Expor operações por contratos de domínio, mantendo uma identidade neural central por Sphere.
 
-Cada etapa deve ter testes unitários, integração, documentação e gate de validação próprios. Não antecipar algoritmos ou escopo das etapas seguintes sem registrar decisão e evidência.
+Cada etapa deve ter testes unitários, integração, documentação e gate de validação próprios. Não antecipar algoritmos ou escopo das etapas seguintes sem registrar decisão e evidência. A etapa 4 (500 neurônios) só começa após avaliar o experimento de estabilidade da rede 200, revisar métricas de atividade e decidir se os parâmetros exigem ajuste.
 
 A expansão para 500 neurônios é um objetivo de validação, não uma garantia de desempenho. A topologia dirigida com probabilidade de conexão 0,08 pode produzir aproximadamente 19.960 sinapses nessa escala; medir o resultado real e o custo sustentado no Moto G06. A meta de desempenho registrada em [PERFORMANCE.md](PERFORMANCE.md) permanece um gate separado.
 
