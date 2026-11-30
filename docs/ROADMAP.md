@@ -26,16 +26,14 @@ A varredura escreve `build/reports/experiments/recurrent-drive-threshold-sweep.c
 O mantenedor confirmou no Fedora 44 o teste focal, `:core:domain:test :core:neural:test`, a suíte completa (`123 actionable tasks`) e `assembleDebug`, todos com `BUILD SUCCESSFUL`. Os resultados detalhados estão em [relatório da segunda investigação](experiments/2026-11-30-recurrent-threshold-and-persistence.md) e ADR-0022. O experimento não altera parâmetros do aplicativo, corrente sensorial, decoder ou política motora.
 
 
-## Bateria final antes da implementação de soluções — implementada; validação pendente
+## Bateria final antes da implementação de soluções — concluída (2026-11-30)
 
-O teste `FinalRecurrentDynamicsExperimentTest` compara nove variantes da dinâmica recorrente em duas seeds (91106 e 91107): baseline; fração excitatória reduzida; conectividade excitatória reduzida; conectividade inibitória aumentada; peso excitatório reduzido; peso inibitório aumentado; decaimento mais rápido; atraso maior; e uma combinação de amortecimento.
+O mantenedor executou `FinalRecurrentDynamicsExperimentTest` no Fedora 44 e forneceu o CSV único com 324 registros de nove variantes, duas seeds e três protocolos. O teste focal, `:core:domain:test :core:neural:test`, `./gradlew test` (123 tarefas) e `./gradlew assembleDebug` foram concluídos com `BUILD SUCCESSFUL`.
 
-Cada variante/seed executa três protocolos: drive espontâneo de 0.5 Hz, drive de 1.25 Hz e pulso de 32 nA por um passo com drive zero, seguido por 3 s de observação. Métricas incluem atividade populacional e por classe, fração ativa, proximidade do teto refratário e persistência após pulso.
+**Resultado central:** a baseline não satura com drive espontâneo de 0.5 ou 1.25 Hz, mas um pulso breve de 32 nA inicia atividade autossustentada próxima do teto (~332.5 Hz). Alterações isoladas de fração E, conectividade, pesos, decaimento ou atraso reduzem a severidade, mas não eliminam o regime saturado.
 
-**Coleta simplificada:** todos os 324 registros de janela são consolidados em um único arquivo: `core/neural/build/reports/experiments/final-recurrent-dynamics.csv`. O teste executa os cenários sequencialmente e escreve o CSV uma única vez ao final. Assim, o mantenedor precisa compartilhar apenas esse arquivo.
+A única variante estável após o pulso nos dois seeds foi a combinação de amortecimento: fração E 0.7, conectividade E/I 0.06/0.12, pesos E/I 1.0/2.0 nA, decaimento 3 ms e atraso 2 passos. Após ativar os 87 alvos, a primeira janela teve ~0.70 Hz e as janelas posteriores ficaram silenciosas. Porém, essa configuração também reduz as taxas nos protocolos de drive para 0.396 Hz (0.5 Hz) e 0.813 Hz (1.25 Hz), portanto responsividade deve ser preservada na implementação.
 
-Para possibilitar alterações independentes entre classes, `Network200Factory` passou a aceitar probabilidades de conectividade e pesos sinápticos separados para origens excitatórias e inibitórias, preservando os defaults anteriores para todos os chamadores existentes.
+O relatório completo está em [experimento final de dinâmica recorrente](experiments/2026-11-30-final-recurrent-dynamics.md), e ADR-0023 foi atualizado com a decisão e os limites. **A rodada ampla de investigação está encerrada.** Próxima etapa: implementar a combinação como candidata controlada e reversível, mantendo baseline para comparação; não ativar automaticamente no runtime Android. A aceitação precisa combinar ausência de saturação autossustentada com atividade e resposta útil aos estímulos.
 
-Esta é a última bateria planejada da rodada de investigação. Após inspeção dos resultados e validação do mantenedor, a próxima etapa será selecionar e implementar soluções de estabilização; não ampliar a experimentação sem uma nova justificativa. ADR-0023 documenta protocolo e limites.
-
-**Validação pendente:** executar o teste focal, inspecionar o CSV único e depois executar testes core, suíte completa e `assembleDebug`. Nenhuma configuração do runtime Android foi alterada.
+Nenhum parâmetro do runtime Android, corrente sensorial, decoder, política motora ou ativação de plasticidade foi alterado nesta bateria.
