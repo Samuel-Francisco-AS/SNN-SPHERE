@@ -188,6 +188,7 @@ class NeuralSimulationService : Service() {
         private var acceptedSensoryStimuli = 0L
         private var acceptedSensoryNeuronSamples = 0L
         private var sensorySpikeCount = 0L
+        private val motorSpikeCounts = LongArray(4)
         private val mutableMotorState = MutableStateFlow(sphereMotor.state)
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
 
@@ -258,6 +259,13 @@ class NeuralSimulationService : Service() {
                             elapsedSimulationSeconds = elapsedSeconds,
                         )
 
+                        if (BuildConfig.DEBUG) {
+                            val activity = motorDecoder.lastActivity
+                            motorSpikeCounts[0] += activity.leftSpikeCount
+                            motorSpikeCounts[1] += activity.rightSpikeCount
+                            motorSpikeCounts[2] += activity.upSpikeCount
+                            motorSpikeCounts[3] += activity.downSpikeCount
+                        }
                         val sensoryTargets = if (BuildConfig.DEBUG) {
                             sensorySpikeCount += frame.spikesInWindow.count {
                                 it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
@@ -284,6 +292,8 @@ class NeuralSimulationService : Service() {
                                     acceptedSensoryStimuli++
                                     acceptedSensoryNeuronSamples += sensoryTargets.size
                                 }
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
                             } catch (error: Exception) {
                                 android.util.Log.w(TAG, "Spatial sensory stimulus was rejected at tick ${frame.snapshot.tick}.", error)
                             }
@@ -327,7 +337,6 @@ class NeuralSimulationService : Service() {
             }
         }
 
-
         private fun logSpatialDiagnosticsIfDue(frame: dev.snnsphere.neural.SimulationFrame) {
             val now = System.nanoTime()
             if (now - diagnosticWindowStartedAtNanos < SPATIAL_DIAGNOSTIC_INTERVAL_NANOS) return
@@ -346,8 +355,8 @@ class NeuralSimulationService : Service() {
                     "acceptedStimuli=$acceptedSensoryStimuli " +
                     "acceptedNeuronSamples=$acceptedSensoryNeuronSamples " +
                     "sensorySpikes=$sensorySpikeCount " +
-                    "motorSpikes=(L:${motor.leftSpikeCount},R:${motor.rightSpikeCount}," +
-                    "U:${motor.upSpikeCount},D:${motor.downSpikeCount}) " +
+                    "motorSpikesWindow=(L:${motorSpikeCounts[0]},R:${motorSpikeCounts[1]}," +
+                    "U:${motorSpikeCounts[2]},D:${motorSpikeCounts[3]}) " +
                     "motorRatesHz=(L:${"%.3f".format(motor.leftRateHz)}," +
                     "R:${"%.3f".format(motor.rightRateHz)},U:${"%.3f".format(motor.upRateHz)}," +
                     "D:${"%.3f".format(motor.downRateHz)})",
@@ -356,6 +365,7 @@ class NeuralSimulationService : Service() {
             acceptedSensoryStimuli = 0L
             acceptedSensoryNeuronSamples = 0L
             sensorySpikeCount = 0L
+            motorSpikeCounts.fill(0L)
             diagnosticWindowStartedAtNanos = now
         }
 
