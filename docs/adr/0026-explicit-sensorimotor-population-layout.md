@@ -3,7 +3,7 @@
 - Estado: Aceito
 - Data: 2026-11-30
 - Decisores: mantenedores do SNN-SPHERE
-- Implementação: etapa 1 em andamento na branch `feat/neural-plasticity-learning`
+- Implementação: etapa 1 concluída e validada em testes/build Fedora; etapa 2 detalhada em ADR-0027
 
 ## Contexto
 
@@ -86,4 +86,4 @@ A etapa 1 foi publicada na branch `feat/neural-plasticity-learning`:
 
 Commits principais: `7b01b290`, `bc81bb02`, `39c6ffc1`, `bd4438bd`, `1f67b8da`, `dcf2a731`; revisão final de comentário de persistência e asserções de ordenação sensorial: `292698a8`, `0ba4baaa`, `2ade8b33`, `cb39f28f`.
 
-**Status de validação:** testes e build ainda precisam ser executados pelo mantenedor no Fedora 44. Nenhum resultado de compilação ou teste é presumido. A etapa 1 permanece aguardando esse gate antes do smoke test Android.
+**Validação Fedora confirmada pelo mantenedor em 2026-11-30:** testes focais `NetworkPopulationLayoutTest` e `NeuralMotorDecoderTest`, testes core, suíte completa e `assembleDebug` concluídos com `BUILD SUCCESSFUL`. A observação comportamental no Moto G06 com a topologia revisada permanece pendente. A organização de projeções foi deliberadamente separada e registrada em ADR-0027.
