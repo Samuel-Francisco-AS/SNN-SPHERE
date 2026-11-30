@@ -42,7 +42,7 @@ data class MotorConfig(
         require(linearDampingPerSecond.isFinite() && linearDampingPerSecond >= 0.0)
         require(boundaryRestitution.isFinite() && boundaryRestitution in 0.0..1.0)
         require(boundaryMarginFraction.isFinite() && boundaryMarginFraction in 0.0..0.45)
-        require(maximumDeltaSeconds.isFinite() && maximumDeltaSeconds in 0.0..0.1)
+        require(maximumDeltaSeconds.isFinite() && maximumDeltaSeconds > 0.0 && maximumDeltaSeconds <= 0.1)
     }
 }
 
