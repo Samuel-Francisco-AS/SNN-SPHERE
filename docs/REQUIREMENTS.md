@@ -85,7 +85,14 @@ Construir um aplicativo Android experimental que execute uma Spiking Neural Netw
 - Inspeção não interfere na simulação.
 - Navegar entre telas não reinicia a rede sem motivo explícito.
 
-### Motor
+### Sistema motor 2D
+- Receber comandos horizontais e verticais limitados e finitos.
+- Integrar aceleração e velocidade com limite vetorial e amortecimento.
+- Manter o corpo dentro dos limites do habitat com margem física.
+- Publicar estado imutável de posição e velocidade sem expor implementação à UI.
+- Separar o contrato de atuação da origem do comando; a conexão neural é requisito posterior.
+
+### Motor neural
 - Testes cobrem integração, vazamento, limiar, disparo, reset e período refratário.
 - Testes de sinapse cobrem efeitos excitatórios/inibitórios.
 - Testes de rede cobrem propagação e coexistência das duas fontes.
