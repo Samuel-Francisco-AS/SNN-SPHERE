@@ -245,8 +245,8 @@ class NeuralSimulationService : Service() {
                 )
                 foregroundReady.await()
             }
-            scheduler.start()
             persistLearnedState()
+            scheduler.start()
         }
         override suspend fun pause() {
             initialization.await()
