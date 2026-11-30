@@ -50,15 +50,51 @@ class SpatialPerceptionEncoderTest {
     }
 
     @Test
-    fun detailedEncodingReportsRecruitmentForEverySensoryChannel() {
+    fun detailedEncodingReportsRecruitmentAndContinuousIntensityForEveryChannel() {
         val encoder = SpatialPerceptionEncoder(ids)
         val result = encoder.encodeDetailed(MotorState(positionX = 0.25, velocityX = 0.21))
 
         assertEquals(12, result.recruitedPerChannel.size)
         assertEquals(4, result.recruitedPerChannel.getValue(SpatialSensoryChannel.POSITION_LEFT))
         assertEquals(4, result.recruitedPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT))
+        assertEquals(0.5, result.signalIntensityPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT))
         assertEquals(result.recruitedNeuronIds.size, result.totalRecruited)
         assertEquals(result.recruitedNeuronIds, encoder.encode(MotorState(positionX = 0.25, velocityX = 0.21)))
+    }
+
+    @Test
+    fun lowContinuousVelocityIsPreservedAcrossSamplesInsteadOfBeingTruncatedToZero() {
+        val encoder = SpatialPerceptionEncoder(ids)
+        val slowMotion = MotorState(velocityX = 0.006)
+        var recruitedSamples = 0
+
+        repeat(100) {
+            val encoding = encoder.encodeDetailed(slowMotion)
+            recruitedSamples += encoding.recruitedPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT)
+            assertEquals(
+                0.006 / 0.42,
+                encoding.signalIntensityPerChannel.getValue(SpatialSensoryChannel.VELOCITY_RIGHT),
+                absoluteTolerance = 1e-12,
+            )
+        }
+
+        val expected = (100.0 * 8.0 * 0.006 / 0.42)
+        assertTrue(recruitedSamples in (expected.toInt()..kotlin.math.ceil(expected).toInt()))
+        assertTrue(recruitedSamples > 0)
+    }
+
+    @Test
+    fun fractionalAccumulatorsAreIndependentAndCanBeReset() {
+        val encoder = SpatialPerceptionEncoder(ids)
+        val rightward = MotorState(velocityX = 0.006)
+        repeat(8) { encoder.encode(rightward) }
+        encoder.reset()
+
+        val afterReset = encoder.encode(rightward)
+        assertTrue(afterReset.none { it in ids.drop(40).take(8) })
+
+        val leftward = encoder.encode(MotorState(velocityX = -0.006))
+        assertTrue(leftward.none { it in ids.drop(40).take(8) })
     }
 
     @Test
