@@ -32,9 +32,9 @@ data class Network200(
  * and 20% inhibitory; outgoing synapse polarity follows the source neuron's class.
  * Connectivity and background activity use separate reproducible random streams.
  * When `populationLayout` is supplied, its per-neuron polarity assignment is authoritative
- * and the factory also returns stable IDs grouped by role. Without a layout, the legacy
- * shuffled polarity assignment is preserved.
- * This is an engineering baseline, not a biologically validated microcircuit.
+ * and the factory also returns stable IDs grouped by role. An optional `topologyProfile`
+ * then selects explicit population-to-population projections; without it, the legacy
+ * random graph is preserved. This is an engineering baseline, not a validated microcircuit.
  */
 object Network200Factory {
     const val DEFAULT_NEURON_COUNT: Int = 200
@@ -254,10 +254,17 @@ object Network200Factory {
                 val sourcePolarity = polarities.getValue(sourceId)
                 when (sourcePopulation) {
                     NetworkNeuronPopulation.SENSORY -> {
+                        var connectedToAssociative = false
                         associativeIds.forEach { targetId ->
                             if (random.nextDouble() < topologyProfile.sensoryToAssociativeProbability) {
                                 addSynapse(sourceId, targetId, sourcePolarity)
+                                connectedToAssociative = true
                             }
+                        }
+                        // Preserve a route for every sensory channel even in the rare
+                        // seed where all Bernoulli samples for one source are negative.
+                        if (!connectedToAssociative) {
+                            addSynapse(sourceId, associativeIds.random(random), sourcePolarity)
                         }
                     }
 
