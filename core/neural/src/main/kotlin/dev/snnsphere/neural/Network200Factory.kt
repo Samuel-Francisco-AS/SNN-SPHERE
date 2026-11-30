@@ -11,6 +11,8 @@ data class Network200(
     val topologySeed: Long,
     val spontaneousActivitySeed: Long,
     val synapseIds: List<String>,
+    /** Immutable directed topology used by reproducible structural audits. */
+    val synapses: List<Synapse>,
 ) {
     val neuronCount: Int get() = network.neuronCount
     val synapseCount: Int get() = network.synapseCount
@@ -138,6 +140,7 @@ object Network200Factory {
 
         var synapseIndex = 0
         val synapseIds = mutableListOf<String>()
+        val synapses = mutableListOf<Synapse>()
         polarities.forEach { (sourceId, polarity) ->
             repeat(neuronCount) { targetIndex ->
                 val targetId = neuronId(targetIndex)
@@ -150,8 +153,7 @@ object Network200Factory {
                 if (sourceId != targetId && random.nextDouble() < sourceConnectionProbability) {
                     val synapseId = "syn-${synapseIndex++}"
                     synapseIds += synapseId
-                    network.addSynapse(
-                        Synapse(
+                    val synapse = Synapse(
                             id = synapseId,
                             sourceNeuronId = sourceId,
                             targetNeuronId = targetId,
@@ -167,8 +169,9 @@ object Network200Factory {
                             },
                             delaySteps = synapseDelaySteps,
                             decayTimeConstantMs = synapseDecayTimeConstantMs,
-                        ),
-                    )
+                        )
+                    synapses += synapse
+                    network.addSynapse(synapse)
                 }
             }
         }
@@ -179,6 +182,7 @@ object Network200Factory {
             topologySeed = seed,
             spontaneousActivitySeed = activitySeed,
             synapseIds = synapseIds.toList(),
+            synapses = synapses.toList(),
         )
     }
 
