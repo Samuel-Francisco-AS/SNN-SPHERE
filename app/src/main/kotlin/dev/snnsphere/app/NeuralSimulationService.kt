@@ -18,6 +18,7 @@ import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.NeuralMotorDecoder
+import dev.snnsphere.domain.NeuralMotorDecoderConfig
 import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
@@ -173,6 +174,7 @@ class NeuralSimulationService : Service() {
         // influence motor populations through the network's recurrent synapses.
         private val motorDecoder = NeuralMotorDecoder(
             neuronIds.filterNot { it in spatialPerceptionEncoder.sensoryNeuronIds },
+            config = NeuralMotorDecoderConfig(collectPopulationActivity = BuildConfig.DEBUG),
         )
         private val scheduler = SimulationScheduler(
             network = network,
