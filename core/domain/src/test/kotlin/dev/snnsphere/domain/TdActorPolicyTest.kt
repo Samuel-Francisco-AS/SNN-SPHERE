@@ -20,7 +20,7 @@ class TdActorPolicyTest {
 
     @Test
     fun tdErrorTrainsContextualActionPreferencesAndReverses() {
-        val actor = TdActorPolicy(learningRate = 0.035, temperature = 0.25)
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 2.0)
         val random = Random(741_209)
         val positive = state(1.0)
         val negative = state(-1.0)
@@ -43,7 +43,7 @@ class TdActorPolicyTest {
         assertEquals(acquiredPositive, restored.actionProbabilities(positive))
         assertEquals(acquiredNegative, restored.actionProbabilities(negative))
 
-        repeat(5_000) {
+        actor.resetEligibility() // new contingency phase; retain learned parameters, clear transient traces\n        repeat(5_000) {
             trainOne(actor, positive, MotorAction.LEFT, random)
             trainOne(actor, negative, MotorAction.RIGHT, random)
         }
