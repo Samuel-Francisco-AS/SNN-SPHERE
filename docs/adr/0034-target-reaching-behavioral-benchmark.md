@@ -1,6 +1,6 @@
 # ADR-0034 — Benchmark comportamental de alcance de alvo
 
-- Estado: Fundação de domínio implementada; integração neural ponta a ponta pendente
+- Estado: Ambiente, encoder e harness ponta a ponta implementados; validação experimental pendente
 - Data: 2026-11-30
 
 ## Contexto
@@ -48,7 +48,7 @@ Treinamento e avaliação serão fases separadas. Durante avaliação, os pesos 
 
 ## Limites e estado
 
-A fundação de domínio e seus testes unitários foram adicionados. A integração que conecta TargetDirectionEncoder, estímulos neurais, NeuralMotorDecoder, SphereMotor e RewardSignal ainda precisa ser implementada e validada. Portanto, esta entrega não demonstra aprendizagem, melhoria de desempenho nem adequação da topologia atual à tarefa.
+A fundação de domínio, o encoder e o harness ponta a ponta foram adicionados. `TargetReachingBehaviorExperimentTest` compara três condições (controle, STDP sem recompensa e STDP com recompensa) em três seeds e quatro direções. Cada condição treina em quatro episódios e depois exporta os pesos; a avaliação usa uma nova rede sem mecanismos de plasticidade, restaura o snapshot e verifica que os pesos permanecem congelados. Os relatórios CSV registram métricas por episódio e alterações de pesos. A validação Gradle e os resultados quantitativos ainda dependem da execução local. Portanto, esta entrega ainda não demonstra aprendizagem nem melhoria de desempenho.
 
 A próxima implementação deve ser curta e focada: harness determinístico em :core:neural que execute os três modos, gere relatórios automáticos e mantenha pesos congelados durante avaliação. Se a saída motora não produzir comportamento mensurável, registrar o resultado nulo e encerrar a rodada, sem iniciar uma varredura ampla de hiperparâmetros.
 
