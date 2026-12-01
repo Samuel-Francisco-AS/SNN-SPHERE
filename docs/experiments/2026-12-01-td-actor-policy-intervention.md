@@ -101,3 +101,10 @@ Nenhum teste desta nova extensão foi executado localmente ainda; aguarda valida
 ### Revisão final da extensão de observação neural
 
 Na revisão do código antes de solicitar execução, foi corrigida uma referência residual ao estado antigo na atualização do Actor, para que o cálculo das probabilidades use a observação completa (estado do Critic + evidência motora neural). O teste sintético de condicionamento neural usa temperatura 0,25 para que as features motoras normalizadas possam produzir uma separação mensurável dentro dos limites de peso definidos. Correções publicadas nos commits 3b9899131ad5ca4ff61fce317a33c7aaaf89273a e 9812cc74f037ad462ebf9dd91ac48cb5cf4c9894. Ainda não há execução local dessa extensão.
+
+
+### Resultado da primeira execução do teste de evidência motora (2026-12-01)
+
+O mantenedor executou a versão inicial da extensão. Os dois testes anteriores passaram, mas neuralMotorEvidenceCanConditionLearnedActionPreferences falhou (3 testes focais; 58 testes na suíte de domínio, com apenas essa falha). A falha ocorreu na asserção da preferência RIGHT após treino com evidência motora, portanto não há validação da extensão ainda.
+
+A inspeção do harness mostrou que cada amostra contextual é uma experiência independente de um passo (bandit), mas os rastros de elegibilidade eram carregados para a amostra seguinte. Isso permitia que a atualização associada a uma evidência contaminasse a atualização da evidência oposta. O teste foi corrigido para limpar apenas a elegibilidade entre esses episódios terminais independentes, preservando os pesos aprendidos. Nenhum limiar de sucesso foi reduzido e nenhuma alteração foi feita no runtime. A nova execução local é necessária para confirmar se a correção resolve a falha.
