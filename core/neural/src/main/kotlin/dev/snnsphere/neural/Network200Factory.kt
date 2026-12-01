@@ -139,14 +139,17 @@ object Network200Factory {
         }
         if (topologyProfile != null) {
             val layout = requireNotNull(populationLayout)
-            val motorPopulationCounts = listOf(
-                NetworkNeuronPopulation.MOTOR_LEFT,
-                NetworkNeuronPopulation.MOTOR_RIGHT,
-                NetworkNeuronPopulation.MOTOR_UP,
-                NetworkNeuronPopulation.MOTOR_DOWN,
-            ).map { layout.populationCounts.getValue(it) }
+            val motorPopulationCounts = NetworkPopulationLayout.MOTOR_POPULATIONS
+                .map { layout.populationCounts.getValue(it) }
             require(motorPopulationCounts.distinct().size == 1) {
                 "The selected topology requires four equally sized motor populations."
+            }
+            if (topologyProfile.preserveDirectionalChannels) {
+                require(NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.all {
+                    layout.populationCounts.getValue(it) > 0
+                } && layout.populationCounts.getValue(NetworkNeuronPopulation.ASSOCIATIVE) == 0) {
+                    "The directional topology requires four dedicated associative populations and no shared associative core."
+                }
             }
         }
 
@@ -236,58 +239,88 @@ object Network200Factory {
             val populationByNeuronId = orderedNeuronIds.indices.associate { index ->
                 orderedNeuronIds[index] to layout.assignments[index].population
             }
-            val associativeIds = orderedNeuronIds.filter {
-                populationByNeuronId.getValue(it) == NetworkNeuronPopulation.ASSOCIATIVE
-            }
-            val motorPopulations = listOf(
-                NetworkNeuronPopulation.MOTOR_LEFT,
-                NetworkNeuronPopulation.MOTOR_RIGHT,
-                NetworkNeuronPopulation.MOTOR_UP,
-                NetworkNeuronPopulation.MOTOR_DOWN,
-            )
+            val directionalAssociativePopulations =
+                NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS
+            val associativePopulations = listOf(NetworkNeuronPopulation.ASSOCIATIVE) +
+                directionalAssociativePopulations
+            val associativeIdsByPopulation = associativePopulations.associateWith { population ->
+                orderedNeuronIds.filter { populationByNeuronId.getValue(it) == population }
+            }.filterValues { it.isNotEmpty() }
+            val associativeIds = associativeIdsByPopulation.values.flatten()
+            val motorPopulations = NetworkPopulationLayout.MOTOR_POPULATIONS
             val motorIdsByPopulation = motorPopulations.associateWith { population ->
                 orderedNeuronIds.filter { populationByNeuronId.getValue(it) == population }
             }
+            val directionalMotorByAssociative = mapOf(
+                NetworkNeuronPopulation.ASSOCIATIVE_LEFT to NetworkNeuronPopulation.MOTOR_LEFT,
+                NetworkNeuronPopulation.ASSOCIATIVE_RIGHT to NetworkNeuronPopulation.MOTOR_RIGHT,
+                NetworkNeuronPopulation.ASSOCIATIVE_UP to NetworkNeuronPopulation.MOTOR_UP,
+                NetworkNeuronPopulation.ASSOCIATIVE_DOWN to NetworkNeuronPopulation.MOTOR_DOWN,
+            )
+            val directionalPopulationBySensoryChannel = directionalAssociativePopulations
 
-            orderedNeuronIds.forEach { sourceId ->
+            orderedNeuronIds.forEachIndexed { sourceIndex, sourceId ->
                 val sourcePopulation = populationByNeuronId.getValue(sourceId)
                 val sourcePolarity = polarities.getValue(sourceId)
                 when (sourcePopulation) {
                     NetworkNeuronPopulation.SENSORY -> {
-                        var connectedToAssociative = false
-                        associativeIds.forEach { targetId ->
+                        val targetAssociativeIds = if (topologyProfile.preserveDirectionalChannels &&
+                            sourceIndex < NetworkPopulationLayout.SENSORY_NEURON_COUNT
+                        ) {
+                            val channel = sourceIndex / NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL
+                            if (channel < directionalPopulationBySensoryChannel.size) {
+                                associativeIdsByPopulation.getValue(directionalPopulationBySensoryChannel[channel])
+                            } else {
+                                associativeIds
+                            }
+                        } else {
+                            associativeIds
+                        }
+                        var connected = false
+                        targetAssociativeIds.forEach { targetId ->
                             if (random.nextDouble() < topologyProfile.sensoryToAssociativeProbability) {
                                 addSynapse(sourceId, targetId, sourcePolarity)
-                                connectedToAssociative = true
+                                connected = true
                             }
                         }
-                        // Preserve a route for every sensory channel even in the rare
-                        // seed where all Bernoulli samples for one source are negative.
-                        if (!connectedToAssociative) {
-                            addSynapse(sourceId, associativeIds.random(random), sourcePolarity)
-                        }
+                        // Guarantee at least one outgoing route for every sensory neuron.
+                        if (!connected) addSynapse(sourceId, targetAssociativeIds.random(random), sourcePolarity)
                     }
 
-                    NetworkNeuronPopulation.ASSOCIATIVE -> {
+                    NetworkNeuronPopulation.ASSOCIATIVE,
+                    NetworkNeuronPopulation.ASSOCIATIVE_LEFT,
+                    NetworkNeuronPopulation.ASSOCIATIVE_RIGHT,
+                    NetworkNeuronPopulation.ASSOCIATIVE_UP,
+                    NetworkNeuronPopulation.ASSOCIATIVE_DOWN -> {
+                        val sourceAssociativeIds = associativeIdsByPopulation.getValue(sourcePopulation)
                         val recurrentProbability = if (sourcePolarity == NeuronPolarity.EXCITATORY) {
                             topologyProfile.associativeExcitatoryRecurrentProbability
                         } else {
                             topologyProfile.associativeInhibitoryRecurrentProbability
                         }
-                        associativeIds.forEach { targetId ->
+                        // V2 confines recurrence to the same directional channel. V1
+                        // retains its original shared recurrent core.
+                        val recurrentTargets = if (topologyProfile.preserveDirectionalChannels) {
+                            sourceAssociativeIds
+                        } else {
+                            associativeIds
+                        }
+                        recurrentTargets.forEach { targetId ->
                             if (sourceId != targetId && random.nextDouble() < recurrentProbability) {
                                 addSynapse(sourceId, targetId, sourcePolarity)
                             }
                         }
 
-                        // Stratified fan-out: each associative source contributes the
-                        // same number of edges to LEFT/RIGHT/UP/DOWN. Target identities
-                        // remain seed-random; no sensory channel is mapped to a direction.
                         val fanOut = topologyProfile.motorFanOutPerSource(
                             sourcePolarity = sourcePolarity,
                             motorPopulationSize = motorIdsByPopulation.getValue(motorPopulations.first()).size,
                         )
-                        motorPopulations.forEach { motorPopulation ->
+                        val outputPopulations = if (topologyProfile.preserveDirectionalChannels) {
+                            listOfNotNull(directionalMotorByAssociative[sourcePopulation])
+                        } else {
+                            motorPopulations
+                        }
+                        outputPopulations.forEach { motorPopulation ->
                             motorIdsByPopulation.getValue(motorPopulation)
                                 .shuffled(random)
                                 .take(fanOut)
