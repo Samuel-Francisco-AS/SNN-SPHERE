@@ -603,3 +603,14 @@ A auditoria confirma recrutamento equilibrado dos oito neurônios do canal estim
 A métrica de concentração do top 10% da população sensorial deve ser interpretada com cuidado: como apenas oito dos 96 neurônios sensoriais são estimulados por condição, os dez mais ativos englobam toda a atividade sensorial e produzem fração 1,0. A métrica por canal `recruited_top_neuron_fraction` mostra a distribuição equilibrada (0,125 em movimento rápido). ADR-0030 contém a análise completa.
 
 **Estado:** auditoria encerrada; nenhuma outra varredura de parâmetros será aberta nesta etapa. A próxima trilha aprovada é avançar para plasticidade controlada e reversível, preservando a baseline topológica e exigindo avaliação comportamental antes de afirmar aprendizagem funcional. Não foram alterados pesos, topologia, perfil de dinâmica, decoder, corrente ou mecanismos de plasticidade do runtime nesta auditoria; a única alteração de produção foi a distribuição circular do recrutamento sensorial.
+
+
+## Plasticidade — integração serializada de recompensa (2026-11-30)
+
+A revisão do motor confirmou que STDP, homeostase, elegibilidade por recompensa e snapshots de pesos já estão implementados como mecanismos opcionais. Nesta rodada foi fechada a fronteira de concorrência da recompensa: SimulationScheduler.applyReward(RewardSignal) envia um comando ao actor, que aplica o sinal serializado com os ticks e retorna RewardApplicationResult.
+
+A recompensa permanece estritamente avaliativa: não injeta corrente, não agenda estímulos e não avança o relógio neural. A operação é permitida em sessão idle/pausada/em execução; quando a configuração de recompensa não foi fornecida, o erro é devolvido ao chamador sem encerrar o actor.
+
+**Testes adicionados, aguardando execução local:** aplicação positiva através do scheduler sem avanço de tick; erro explícito quando a plasticidade por recompensa está desabilitada, mantendo o actor operacional.
+
+**Não ativado:** NeuralSimulationService continua sem StdpConfig, HomeostasisConfig ou RewardModulationConfig. Não há política automática de recompensa, mudança topológica, mudança de corrente sensorial, decoder ou comportamento motor. A integração de tarefa e a validação de aprendizagem comportamental permanecem futuras. ADR-0031 registra a decisão.

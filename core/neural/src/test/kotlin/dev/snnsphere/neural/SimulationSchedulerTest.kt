@@ -209,4 +209,69 @@ class SimulationSchedulerTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun rewardIsAppliedThroughActorWithoutAdvancingSimulationClock() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val network = SpikingNeuralNetwork(
+            rewardModulationConfig = RewardModulationConfig(
+                eligibilityTimeConstantMs = 10_000.0,
+                learningRateNanoAmps = 0.1,
+                maximumWeightChangePerRewardNanoAmps = 0.5,
+                maximumWeightNanoAmps = 2.0,
+            ),
+        ).apply {
+            val parameters = NeuronParameters(
+                restingPotentialMv = -70.0,
+                resetPotentialMv = -70.0,
+                thresholdPotentialMv = -69.0,
+                membraneTimeConstantMs = 20.0,
+                membraneResistanceMegaOhms = 10.0,
+                refractoryPeriodMs = 0.0,
+            )
+            addNeuron(LifNeuron("pre", parameters))
+            addNeuron(LifNeuron("post", parameters))
+            addSynapse(Synapse("ex", "pre", "post", SynapseType.EXCITATORY, 1.0))
+            step(mapOf("pre" to 100.0))
+            step()
+            step(mapOf("post" to 100.0))
+        }
+        val scheduler = SimulationScheduler(network, scope)
+        try {
+            scheduler.start()
+            scheduler.pause()
+            val tickBeforeReward = scheduler.frames.value.snapshot.tick
+            val weightBeforeReward = network.synapseState("ex").weightNanoAmps
+
+            val result = scheduler.applyReward(RewardSignal(1.0))
+
+            assertEquals(1, result.modifiedSynapseCount)
+            assertTrue(network.synapseState("ex").weightNanoAmps > weightBeforeReward)
+            assertEquals(tickBeforeReward, scheduler.frames.value.snapshot.tick)
+            assertEquals(SimulationStatus.PAUSED, scheduler.status.value)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun rewardCommandPropagatesDisabledPlasticityFailureWithoutFailingActor() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+        )
+        try {
+            assertFailsWith<IllegalStateException> {
+                scheduler.applyReward(RewardSignal(1.0))
+            }
+            assertEquals(SimulationStatus.IDLE, scheduler.status.value)
+            scheduler.start()
+            assertEquals(SimulationStatus.RUNNING, scheduler.status.value)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
 }

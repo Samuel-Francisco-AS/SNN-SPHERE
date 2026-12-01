@@ -141,3 +141,12 @@ A topologia atual fornece por saída 568 arestas E e 300 I, com soma de peso ass
 **Conclusões:** o encoder distribui os recrutamentos entre as oito células do canal; estímulos rápidos, mas não lentos, ativam o núcleo associativo; a ablação associativo→motor elimina todos os spikes motores, confirmando dependência causal da projeção. A topologia intacta produziu 21 spikes motores em 12 condições rápidas e um indício horizontal alinhado ao estímulo em quatro de seis seeds, porém a saída permanece esparsa e não constitui política motora funcional. A métrica global de concentração sensorial top-10% requer cautela porque somente oito de 96 sensores são estimulados por condição. ADR-0030 e `docs/IMPLEMENTATION-STATUS.md` registram a análise detalhada.
 
 Não iniciar varredura adicional de parâmetros nesta etapa. Próxima trilha: avançar para plasticidade controlada e reversível, mantendo a topologia atual como baseline experimental; exigir evidência comportamental antes de afirmar aprendizagem. STDP/homeostase/recompensa não foram ativadas nesta auditoria.
+
+
+## Plasticidade — primeira integração segura de recompensa (2026-11-30)
+
+O motor já continha STDP e homeostase opt-in, além de elegibilidade pareada e aplicação de recompensa no nível da rede. Foi identificado que uma aplicação direta durante a simulação contínua violaria o contrato single-thread-confined. A implementação desta rodada adiciona SimulationScheduler.applyReward(RewardSignal), serializado pelo actor, com retorno de RewardApplicationResult.
+
+A recompensa é avaliativa e não altera correntes, estímulos ou tempo simulado. A API propaga a ausência de configuração sem falhar o scheduler. Testes de integração cobrem aplicação em sessão pausada, ausência de avanço do tick e erro quando a configuração está desligada.
+
+**Estado:** código e testes publicados; validação Fedora pelo mantenedor pendente. O runtime Android permanece sem STDP, homeostase e recompensa habilitadas. Não existe ainda política de recompensa por tarefa; portanto, esta entrega habilita o canal seguro de integração, não aprendizagem comportamental demonstrada. Ver ADR-0031.

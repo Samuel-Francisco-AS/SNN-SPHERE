@@ -124,6 +124,11 @@ class SimulationScheduler(
             val state: LearnedNetworkState,
             override val reply: CompletableDeferred<Unit>,
         ) : Command
+        data class ApplyReward(
+            val signal: RewardSignal,
+            val resultReply: CompletableDeferred<RewardApplicationResult>,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
         data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
     }
 
@@ -237,6 +242,19 @@ class SimulationScheduler(
     /** Restores learned weights on the network actor, serialized with simulation ticks. */
     suspend fun restoreLearnedState(state: LearnedNetworkState) =
         request { Command.RestoreLearnedState(state, it) }
+
+    /**
+     * Applies an evaluative reward to accumulated eligibility on the network actor.
+     * This command never injects current or advances simulation time; it is serialized
+     * with ticks and is available while the session is idle, paused, or running.
+     */
+    suspend fun applyReward(signal: RewardSignal): RewardApplicationResult {
+        val resultReply = CompletableDeferred<RewardApplicationResult>()
+        val reply = CompletableDeferred<Unit>()
+        commands.send(Command.ApplyReward(signal, resultReply, reply))
+        reply.await()
+        return resultReply.await()
+    }
 
     /** Stops the actor and releases its command channel. The caller still owns [scope]. */
     suspend fun close() = closeMutex.withLock {
@@ -450,6 +468,15 @@ class SimulationScheduler(
                                 command.reply.completeExceptionally(error)
                             }
                         }
+                        is Command.ApplyReward -> {
+                            try {
+                                command.resultReply.complete(network.applyReward(command.signal))
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.resultReply.completeExceptionally(error)
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
                         is Command.Shutdown -> {
                             publishWindow()
                             if (mutableStatus.value != SimulationStatus.FAILED) {
@@ -543,6 +570,15 @@ class SimulationScheduler(
                                     network.restoreLearnedState(command.state)
                                     command.reply.complete(Unit)
                                 } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.ApplyReward -> {
+                                try {
+                                    command.resultReply.complete(network.applyReward(command.signal))
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.resultReply.completeExceptionally(error)
                                     command.reply.completeExceptionally(error)
                                 }
                             }
