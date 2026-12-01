@@ -311,3 +311,5 @@ Implementação publicada; execução local ainda pendente. Não alterar runtime
 
 
 **Refinamento da telemetria do atraso temporal:** o CSV registra separadamente as taxas neurais atuais medidas no passo e as taxas efetivamente entregues à observação do Actor (`actor_assoc_*` e `actor_motor_*`). Isso permite verificar que o braço atrasado usa a amostra de 25 passos anteriores, em vez de inferir o atraso apenas pelo nome da condição. A execução local segue pendente.
+
+O CSV de contrastes inclui comparações pareadas diretas `CONTEXT_AND_NEURAL − CONTEXT_ONLY`, `CONTEXT_AND_NEURAL − NEURAL_ONLY`, `NEURAL_ONLY − CONTEXT_ONLY`, `NEURAL_ONLY − NEURAL_ABLATED` e `NEURAL_ONLY − NEURAL_DELAYED_25_STEPS`, por fase e métrica. Assim, tanto a contribuição incremental da SNN quanto o efeito do acesso contextual e do alinhamento temporal podem ser examinados com seeds pareadas.
