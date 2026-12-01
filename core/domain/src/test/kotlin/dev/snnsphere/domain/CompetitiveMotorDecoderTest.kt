@@ -73,6 +73,14 @@ class CompetitiveMotorDecoderTest {
     }
 
     @Test
+    fun velocityAloneCannotInventAnActionWithoutNeuralEvidence() {
+        val decoder = CompetitiveMotorDecoder(populations)
+        val output = decoder.update(emptyList(), 0.1, 0.4, 0.0)
+        assertEquals(null, output.selectedAction)
+        assertEquals(MotorCommand.NEUTRAL, output.command)
+    }
+
+    @Test
     fun resetClearsRateHistory() {
         val decoder = CompetitiveMotorDecoder(populations)
         decoder.update(listOf("right-0"), 0.1, 0.0, 0.0)
