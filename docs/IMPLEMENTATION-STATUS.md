@@ -867,3 +867,12 @@ Inspeção estática de SpikingNeuralNetwork, StdpConfig, RewardModulationConfig
 Foi adicionado PlasticityMechanismAuditTest, teste determinístico mínimo para verificar deltas previstos/observados em STDP causal, anti-causal, atraso zero, elegibilidade/recompensa positiva e negativa, sinal pequeno de progresso e composição aditiva STDP+recompensa. O teste escreve plasticity-mechanism-audit.csv. Execução no Fedora ainda pendente; nenhuma alteração de regra ou default foi feita.
 
 **Decisão provisória:** inspeção não encontrou inversão algébrica evidente. As hipóteses mais fortes são o viés depressivo explícito dos defaults STDP e a escala pequena da recompensa incremental, que não modula diretamente a STDP. Não alterar parâmetros nem reexecutar Target Reaching até validar a auditoria isolada. Não habilitar STDP, recompensa ou homeostase no runtime Android. Ver ADR-0038.
+
+
+## Auditoria mecanística STDP/recompensa — concluída (2026-12-01)
+
+O mantenedor executou `PlasticityMechanismAuditTest` no Fedora com `BUILD SUCCESSFUL`. Os sete casos do CSV `plasticity-mechanism-audit.csv` confirmaram os deltas matematicamente esperados: STDP causal (+0,009512294245 nA), anticausal (−0,010858049016 nA), atraso zero (0), recompensa positiva/negativa com sinal correto, recompensa pequena de 1e-4 (delta ≈9,99e-7 nA) e composição STDP + recompensa aditiva. O erro entre valor previsto e observado ficou na ordem de 1e-13 nA ou menor.
+
+**Conclusão:** não foi encontrado erro algébrico ou inversão de sinal nos mecanismos auditados. A configuração padrão STDP mantém viés depressivo explícito (A−=0,012 nA versus A+=0,01 nA). A recompensa atual usa elegibilidade separada e atua como segundo atualizador aditivo; não modula o ganho STDP. Um sinal incremental de progresso de 1e-4 produz atualização por aplicação cerca de quatro ordens de magnitude abaixo de um par STDP típico.
+
+**Decisão:** auditoria fechada. Nenhum código de produção, default ou parâmetro foi alterado; sem nova execução Target Reaching ou varredura nesta rodada. A validação matemática local não explica integralmente a dinâmica acumulada na rede grande nem demonstra aprendizagem comportamental. STDP, recompensa e homeostase permanecem desativadas no runtime Android. ADR-0038 registra protocolo, dados, conclusão e limites.
