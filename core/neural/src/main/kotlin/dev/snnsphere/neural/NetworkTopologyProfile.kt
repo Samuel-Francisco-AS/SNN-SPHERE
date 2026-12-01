@@ -5,9 +5,9 @@ import kotlin.math.roundToInt
 /**
  * Explicit projection policy, kept separate from neuronal dynamics profiles.
  *
- * V1 uses a shared associative core and matched fan-out to all motor outputs. V2 is
- * an opt-in degree-normalized alternative that confines four directional channels to
- * dedicated associative and motor pathways.
+ * V1 uses a shared associative core and matched fan-out to all motor outputs. V2
+ * confines directional channels to dedicated pathways; V3 adds broad Beacon-valence
+ * context channels while preserving directional bearing pathways.
  */
 data class NetworkTopologyProfile(
     val id: String,
