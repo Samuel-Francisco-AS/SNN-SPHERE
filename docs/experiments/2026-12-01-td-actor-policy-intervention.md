@@ -308,3 +308,6 @@ A telemetria deve ser lida em conjunto: logits/contribuições por grupo, taxas 
 ### Estado de validação
 
 Implementação publicada; execução local ainda pendente. Não alterar runtime Android, não ativar plasticidade SNN e não integrar a política experimental antes de analisar os resultados e decidir o próximo gate.
+
+
+**Refinamento da telemetria do atraso temporal:** o CSV registra separadamente as taxas neurais atuais medidas no passo e as taxas efetivamente entregues à observação do Actor (`actor_assoc_*` e `actor_motor_*`). Isso permite verificar que o braço atrasado usa a amostra de 25 passos anteriores, em vez de inferir o atraso apenas pelo nome da condição. A execução local segue pendente.
