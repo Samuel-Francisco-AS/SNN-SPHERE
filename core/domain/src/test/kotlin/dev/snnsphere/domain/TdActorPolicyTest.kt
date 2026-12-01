@@ -116,10 +116,23 @@ class TdActorPolicyTest {
         )
         assertTrue(baseline.motorContributions.values.all { it == 0.0 })
         assertTrue(calibrated.motorContributions.values.all { it == 0.0 })
+
+        repeat(20) {
+            actor.observe(
+                SensorimotorActorObservation(context, rates.copy(referenceRateHz = 10.0)),
+                MotorAction.RIGHT,
+                tdError = 1.0,
+            )
+        }
+        val trained = actor.policyDiagnostics(
+            SensorimotorActorObservation(context, rates.copy(referenceRateHz = 10.0)),
+        )
+        assertTrue(trained.motorContributions.values.any { kotlin.math.abs(it) > 0.0 })
+        assertTrue(trained.contextContributions.values.any { kotlin.math.abs(it) > 0.0 })
         assertEquals(
-            calibrated.logits.getValue(MotorAction.LEFT),
-            (calibrated.contextContributions.getValue(MotorAction.LEFT) +
-                calibrated.motorContributions.getValue(MotorAction.LEFT)) / 0.5,
+            trained.logits.getValue(MotorAction.LEFT),
+            (trained.contextContributions.getValue(MotorAction.LEFT) +
+                trained.motorContributions.getValue(MotorAction.LEFT)) / 0.5,
         )
     }
 
