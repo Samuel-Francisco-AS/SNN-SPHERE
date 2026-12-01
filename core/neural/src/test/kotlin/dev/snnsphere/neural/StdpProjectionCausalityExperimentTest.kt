@@ -108,7 +108,7 @@ class StdpProjectionCausalityExperimentTest {
             Condition.entries.flatMap { condition -> runCondition(seed, condition) }
         }
 
-        assertEquals(SEEDS.size * Condition.entries.size * CHECKPOINTS.size, rows.size)
+        assertEquals(SEEDS.size * Condition.entries.size * CHECKPOINTS, rows.size)
         assertTrue(rows.all { row ->
             listOf(
                 row.associativeRateHz, row.motorRateHz, row.meanWeightNanoAmps,
