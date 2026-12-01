@@ -176,7 +176,7 @@ class SensorimotorTdCriticExperimentTest {
         const val END_DISTANCE = 0.1
         const val NORMALIZED_VELOCITY = 0.3
         const val PROGRESS_SCALE = 0.5
-        const val SUCCESS_REWARD = 0.5
+        const val SUCCESS_REWARD = 0.9
         const val REPORT_FILE = "sensorimotor-td-critic.csv"
     }
 }
