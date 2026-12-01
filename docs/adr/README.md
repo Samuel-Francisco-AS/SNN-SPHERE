@@ -52,3 +52,5 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0036](0036-isolated-directional-transmission-audit.md) | Auditoria isolada de transmissão direcional | Executado; saída motora sem seletividade direcional confiável |
 
 | [0037](0037-direction-preserving-associative-pathways.md) | Vias associativas com preservação direcional | Executado; transmissão direcional isolada validada; avaliação comportamental pendente |
+
+| [0038](0038-stdp-reward-mechanism-audit.md) | Auditoria mecanística de STDP e modulação por recompensa | Protocolo implementado; execução pendente |
