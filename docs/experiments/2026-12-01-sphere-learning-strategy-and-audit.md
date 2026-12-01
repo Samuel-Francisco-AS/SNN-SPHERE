@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: auditoria de fonte concluída; experimentos 1/5, 2/5 e 3/5 executados/analisados; experimento 3/5 positivo; protocolo 4/5 a definir; Runtime Android inalterado
+- Estado: auditoria de fonte concluída; experimentos 1/5, 2/5 e 3/5 executados/analisados; experimento 3/5 positivo; protocolo/harness 4/5 publicados, execução local pendente; Runtime Android inalterado
 - Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
@@ -670,3 +670,33 @@ O resumo por seed foi compartilhado na conversa; os relatórios locais são `gen
 **Decisão de gate:** experimento 3/5 concluído positivamente. O experimento 4/5 fica autorizado como próxima etapa de pesquisa: aquisição de preferência espacial por reforço, partindo da competência motora geral estabelecida. O protocolo deverá separar resposta imediata à Beacon de valor espacial aprendido, testar retirada completa das Beacons e evitar atribuir aprendizagem a simples permanência ou deriva do controlador. O experimento 5/5 permanece reservado para reversão/adaptação e retenção entre sessões. O teto absoluto de cinco experimentos continua vigente.
 
 Nenhuma alteração de produção ou integração Android foi autorizada.
+
+
+## Experimento 4/5 — aquisição de preferência espacial por reforço (protocolo publicado, 2026-12-01)
+
+Após o resultado positivo do experimento 3/5, foi publicado `SpatialRewardPreferenceAcquisitionExperimentTest` e o protocolo `2026-12-01-spatial-reward-preference-acquisition.md`.
+
+Pergunta: experiências positivas na região superior e negativas na inferior podem criar um mapa de valor espacial que continue orientando o movimento quando as Beacons forem removidas?
+
+O harness reutiliza o `SphereMotor` e o controlador exploratório sem alvo do experimento 3/5. Durante 120 s simulados, uma Beacon positiva está na região superior (0,50; 0,30) e uma negativa na inferior (0,50; 0,70); eventos de interação entregam +1/-1. Um mapa tabular 6×6, inicialmente neutro, aprende valores por TD(0). O teste compara três condições pareadas por seed: mapa treinável, mapa congelado e sham com recompensa zero. Em seguida, todas as Beacons/recompensas são removidas e o teste observa 40 s de comportamento. Quando existe valor aprendido, o controlador permanece locomovendo-se em torno da célula de maior valor; controles sem valor continuam explorando sem alvo.
+
+Critérios por seed na condição treinável: pelo menos 20 eventos de cada valência; valor médio superior maior que o inferior por ≥0,03; célula máxima na metade superior e valor máximo >0,05; ocupação superior ≥70% e diferença superior-inferior >40 p.p. durante a prova sem Beacon; Y médio <0,42; movimento ativo ≥50%. Controles congelado/sham devem manter mapa zero e ocupação superior <70%.
+
+**Limite científico explícito:** este é um benchmark externo de aprendizagem por reforço e memória espacial, não prova de que a SNN adquiriu o mapa ou controla o atuador. O objetivo é validar a tarefa comportamental e estabelecer uma referência funcional independente da arquitetura neural. O Actor-Critic atual não é pressuposto nem reutilizado. O resultado negativo do experimento 2/5 permanece válido.
+
+Relatórios:
+- `spatial-reward-preference-summary.csv`
+- `spatial-reward-preference-value-maps.csv`
+- `spatial-reward-preference-trajectory.csv`
+
+Comando:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.SpatialRewardPreferenceAcquisitionExperimentTest
+
+cat core/neural/build/reports/experiments/spatial-reward-preference-summary.csv
+```
+
+O experimento 4/5 ainda não foi executado; nenhuma evidência de aquisição de preferência foi obtida. O experimento 5/5 continua reservado para reversão/adaptação e retenção entre sessões, condicionado ao sucesso do experimento 4/5. Nenhuma alteração de produção ou Runtime Android foi autorizada.
