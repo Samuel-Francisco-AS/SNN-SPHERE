@@ -42,6 +42,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         TRAINABLE_NEURAL,
         FROZEN_NEURAL,
         TRAINABLE_WITHOUT_MOTOR_EVIDENCE,
+        TRAINABLE_WITHOUT_BEACONS,
     }
 
     private enum class Phase { ACQUISITION, REVERSAL }
@@ -235,7 +236,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         val neuronIndex = bundle.neuronIds.withIndex().associate { it.value to it.index }
         val spikeCountsByNeuron = IntArray(bundle.neuronCount)
 
-        val beacons = beaconsFor(phase)
+        val beacons = if (condition == Condition.TRAINABLE_WITHOUT_BEACONS) emptyList() else beaconsFor(phase)
         val motor = SphereMotor()
         actor.resetEligibility()
         var pathLength = 0.0
@@ -333,9 +334,9 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
                 listOf(
                     seed, condition.name, phase.name, episode, step + 1,
                     motor.state.positionX, motor.state.positionY,
-                    nearestBeacon(currentPosition, beacons).id,
-                    distance(currentPosition, nearestBeacon(currentPosition, beacons).position),
-                    nearestBeacon(currentPosition, beacons).valence.name,
+                    nearestBeacon(currentPosition, beacons)?.id ?: "NONE",
+                    nearestBeacon(currentPosition, beacons)?.let { distance(currentPosition, it.position) } ?: 0.0,
+                    nearestBeacon(currentPosition, beacons)?.valence?.name ?: "NONE",
                     sensorySpikeCount,
                     associativeRates.getValue(NetworkNeuronPopulation.ASSOCIATIVE_LEFT),
                     associativeRates.getValue(NetworkNeuronPopulation.ASSOCIATIVE_RIGHT),
@@ -406,7 +407,13 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
     }
 
     private fun stateFor(state: dev.snnsphere.domain.MotorState, beacons: List<StimulusBeacon>): SensorimotorCriticState {
-        val nearest = nearestBeacon(HabitatPoint(state.positionX, state.positionY), beacons)
+        if (beacons.isEmpty()) return SensorimotorCriticState(
+            targetErrorX = 0.0,
+            targetErrorY = 0.0,
+            velocityX = (state.velocityX / MAX_SPEED).coerceIn(-1.0, 1.0),
+            velocityY = (state.velocityY / MAX_SPEED).coerceIn(-1.0, 1.0),
+        )
+        val nearest = checkNotNull(nearestBeacon(HabitatPoint(state.positionX, state.positionY), beacons))
         val dx = nearest.position.x - state.positionX
         val dy = nearest.position.y - state.positionY
         val distance = hypot(dx, dy)
@@ -424,6 +431,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
     }
 
     private fun potential(state: dev.snnsphere.domain.MotorState, beacons: List<StimulusBeacon>): Double {
+        if (beacons.isEmpty()) return 0.0
         val position = HabitatPoint(state.positionX, state.positionY)
         return beacons.sumOf { beacon ->
             val proximity = 1.0 - (distance(position, beacon.position) / MAX_BEACON_DISTANCE).coerceIn(0.0, 1.0)
@@ -432,8 +440,8 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         } / beacons.size
     }
 
-    private fun nearestBeacon(position: HabitatPoint, beacons: List<StimulusBeacon>): StimulusBeacon =
-        beacons.minBy { distance(position, it.position) }
+    private fun nearestBeacon(position: HabitatPoint, beacons: List<StimulusBeacon>): StimulusBeacon? =
+        beacons.minByOrNull { distance(position, it.position) }
 
     private fun distance(left: HabitatPoint, right: HabitatPoint): Double =
         hypot(left.x - right.x, left.y - right.y)
@@ -458,6 +466,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         val comparisons = listOf(
             Condition.TRAINABLE_NEURAL to Condition.FROZEN_NEURAL,
             Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_WITHOUT_MOTOR_EVIDENCE,
+            Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_WITHOUT_BEACONS,
         )
         return Phase.entries.flatMap { phase ->
             metrics.flatMap { (metric, value) ->
