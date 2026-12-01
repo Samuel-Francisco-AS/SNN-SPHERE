@@ -50,3 +50,5 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Executado; validação completa no Fedora |\n| [0034](0034-target-reaching-behavioral-benchmark.md) | Benchmark comportamental Target Reaching e recompensa derivada do desfecho | Executado e analisado; resultado comportamental negativo |
 | [0035](0035-isolated-motor-actuation-calibration.md) | Calibração isolada da cadeia decoder–atuador | Executado e analisado; decoder–atuador não é gargalo geral demonstrado |
 | [0036](0036-isolated-directional-transmission-audit.md) | Auditoria isolada de transmissão direcional | Executado; saída motora sem seletividade direcional confiável |
+
+| [0037](0037-direction-preserving-associative-pathways.md) | Vias associativas com preservação direcional | Implementado; validação experimental pendente |
