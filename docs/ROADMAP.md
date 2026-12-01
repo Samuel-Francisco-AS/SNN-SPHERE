@@ -394,3 +394,12 @@ A instrumentação agora observa chegadas pré e spikes pós também no controle
 ### ADR-0042 — bloqueio de compilação corrigido (2026-12-01)
 
 A primeira compilação local falhou por passar `List<String>` em `ExternalStimulus.targetNeuronIds`, que exige `Set<String>`. Corrigido com `.toSet()` no teste, sem mudar o protocolo. Aguardando nova execução focal; resultados ainda não disponíveis.
+
+
+## ADR-0042 — resultado e decisão (2026-12-01)
+
+A auditoria recorrente Sphere-500 V2 foi executada e arquivada (18 condições; 288 linhas por sinapse). O controle sem plasticidade manteve 96/96 pesos constantes. Na amostra, ALL_TO_ALL teve delta médio +0,00868 nA (39 potenciações, 43 depressões, 14 inalteradas); NEAREST_NEIGHBOR +0,01554 nA (73 potenciações, 9 depressões, 14 inalteradas). ALL_TO_ALL foi positivo em 4/6 seeds; NEAREST_NEIGHBOR em 6/6. Ambos os modos plásticos elevaram em média atividade associativa e motora em relação ao controle, sem mudança material da taxa sensorial média.
+
+**Limitação decisiva:** as quatro sinapses selecionadas por canal vêm essencialmente de um único neurônio pré-sináptico por canal/seed, devido à seleção das primeiras IDs. E STDP foi aplicada globalmente à rede excitatória; a filtragem do observer não restringiu a plasticidade à projeção monitorada. Portanto, o resultado não sustenta uma conclusão causal local nem uma generalização populacional.
+
+**Decisão:** fechar a rodada como exploratória, sem alteração de STDP, topologia ou runtime, sem Target Reaching e sem varredura. Se houver continuação, será apenas um experimento corrigido com amostragem estratificada por vários neurônios pré-sinápticos e STDP seletiva na projeção associativo→motora, com controles pareados. ADR-0042 documenta o resultado e a proposta; nenhum novo experimento foi iniciado.
