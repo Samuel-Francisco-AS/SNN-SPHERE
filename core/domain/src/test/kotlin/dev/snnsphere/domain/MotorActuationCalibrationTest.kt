@@ -44,9 +44,10 @@ class MotorActuationCalibrationTest {
                 it.pathLength.isFinite() &&
                 it.finalVelocityX.isFinite()
         })
-        assertTrue(rows.zipWithNext().all { (a, b) -> b.measuredRateHz >= a.measuredRateHz }) {
-            "The decoder's smoothed population rate should be monotonic for increasing deterministic input rates."
-        }
+        assertTrue(
+            rows.zipWithNext().all { (a, b) -> b.measuredRateHz >= a.measuredRateHz },
+            "The decoder's smoothed population rate should be monotonic for increasing deterministic input rates.",
+        )
 
         val report = writeReport(rows)
         println("SNN_MOTOR_ACTUATION_CALIBRATION=" + report.toAbsolutePath())
@@ -113,7 +114,7 @@ class MotorActuationCalibrationTest {
 
     private fun writeReport(rows: List<CalibrationRow>): Path {
         val csv = buildString {
-            appendLine("target_population_rate_hz,emitted_spikes,final_smoothed_rate_hz,mean_command,peak_command,final_position_x,displacement_x,path_length,final_velocity_x")
+            appendLine("target_population_rate_hz,emitted_spikes,mean_smoothed_rate_hz,mean_command,peak_command,final_position_x,displacement_x,path_length,final_velocity_x")
             rows.forEach { row ->
                 appendLine(listOf(
                     row.targetRateHz,
