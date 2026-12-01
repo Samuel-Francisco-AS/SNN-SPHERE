@@ -505,6 +505,8 @@ class SensorimotorBeaconActorCriticInformationIsolationExperimentTest {
         )
         val comparisons = listOf(
             Condition.CONTEXT_AND_NEURAL to Condition.CONTEXT_ONLY,
+            Condition.CONTEXT_AND_NEURAL to Condition.NEURAL_ONLY,
+            Condition.NEURAL_ONLY to Condition.CONTEXT_ONLY,
             Condition.NEURAL_ONLY to Condition.NEURAL_ABLATED,
             Condition.NEURAL_ONLY to Condition.NEURAL_DELAYED_25_STEPS,
         )
