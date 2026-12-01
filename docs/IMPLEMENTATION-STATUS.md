@@ -754,3 +754,24 @@ Com base nos resultados da auditoria isolada (6/24 sinais corretos, 7 opostos, 1
 **Limite de integração:** a associação dos quatro primeiros grupos com direções é válida para o adaptador experimental TargetDirectionEncoder. O SpatialPerceptionEncoder de produção possui doze canais semânticos próprios; por isso V2 permanece opt-in e não foi conectada ao serviço Android. Uma futura adoção exige mapeamento semântico explícito.
 
 Ver ADR-0037. Próximo gate: executar os testes estruturais e o experimento comparativo focal; preservar o CSV em docs/experiments/data/directional-pathway-architecture/ e decidir com base na seletividade por seed, não no volume bruto de spikes.
+
+
+## Vias associativas direcionais V2 — validação isolada concluída (2026-12-01)
+
+O mantenedor executou no Fedora:
+- NetworkPopulationLayoutTest e NetworkTopologyProfileTest — BUILD SUCCESSFUL;
+- DirectionalPathwayArchitectureExperimentTest — BUILD SUCCESSFUL.
+
+Comparação pareada: seis seeds × quatro direções × duas topologias (48 condições).
+
+**V1:** 6/24 balanços motores corretos, 7/24 opostos e 11/24 nulos, conforme a auditoria anterior.
+
+**V2:** 24/24 condições com balanço no sentido esperado; 0 opostas; 0 nulas. Em todas as condições, somente a população motora correspondente à direção estimulada disparou. A atividade associativa fora do canal correspondente foi zero em todas as 24 condições. Todos os casos V2 tiveram disparos motores.
+
+A atividade associativa correspondente na V2 variou aproximadamente de 44,06 a 80,46 Hz. O total motor foi 3.957 spikes em V2, contra 426 na V1. A normalização de grau esperado não garante dinâmica populacional equivalente após particionar o núcleo; o aumento de atividade deve ser monitorado, não tratado como objetivo.
+
+**Conclusão:** a arquitetura dedicada preserva e transmite os canais direcionais no protocolo isolado. Isso é resultado arquitetural, não aprendizagem emergente: a correspondência está explicitamente codificada nas projeções. O teste não incluiu plasticidade, drive espontâneo, motor físico, recompensa nem feedback ambiental.
+
+**Decisão:** manter V1 como baseline e V2 opt-in. Não conectar V2 ao runtime Android ainda. Próximo gate é comparar V1 e V2 no Target Reaching em malha fechada, sem plasticidade, mantendo seeds e parâmetros iguais. Avaliar sucesso, distância final, caminho e estabilidade da atividade motora. Não fazer varredura de ganhos.
+
+O CSV está em core/neural/build/reports/experiments/directional-pathway-architecture.csv; preservar em docs/experiments/data/directional-pathway-architecture/ no próximo commit do mantenedor. Ver ADR-0037.
