@@ -457,3 +457,48 @@ Nas condições Beacon naturais, os spikes sensoriais aparecem no passo 0 em tod
 A latência varia por seed (LEFT 17–46; RIGHT 32–130; UP 16–189; DOWN 17–159 passos). RIGHT não recruta motor em 2/8 seeds e UP em 1/8. A condição valence-only produz atividade sensorial em todos os seeds e associativa em 7/8, mas nenhum spike motor; controle sem estímulo é silencioso. Isso reforça a ordenação sensorial→associativa→motora e a seletividade direcional da resposta natural, mas não demonstra causalidade da rota natural sem ablação/intervenção aplicada nessa própria condição. O resultado não inclui decoder, atuador ou deslocamento.
 
 A leitura temporal corrige a pendência anteriormente registrada. Próximo experimento recomendado: ablação seletiva de cada canal associativo→motor durante entrada Beacon natural, pareada com sham e com medição temporal, para testar se a saída motora natural desaparece especificamente quando sua projeção correspondente é interrompida.
+
+
+## Decisão de governança experimental — teto de cinco experimentos antes do Runtime Android (2026-12-01)
+
+Esta decisão do mantenedor **substitui o plano anterior de três rodadas**: serão realizados no máximo cinco experimentos adicionais, contando o ensaio de ablação seletiva natural descrito abaixo e todos os ensaios de aprendizagem. O limite é um teto, não uma meta; se a evidência for suficiente antes, a investigação será encerrada sem preencher vagas restantes.
+
+Distribuição de trabalho aprovada como plano inicial:
+1. Ablação seletiva associativo→motor sob Beacon natural (experimento atual).
+2. Aquisição comportamental: testar se experiência altera a política de ação, com Actor congelado/treinável e controles de evidência neural/contextual.
+3. Reversão: trocar valências mantendo posições e testar adaptação da política, não apenas inversão do valor do Critic.
+4. Retenção: avaliar a política após interrupção e restauração, distinguindo estado transitório e parâmetros consolidados.
+5. Confirmação integrada: replicar apenas o efeito mais informativo, com controles pré-especificados e telemetria suficiente.
+
+Não serão adicionadas varreduras exploratórias ou ajustes de parâmetros como experimentos independentes para contornar o teto. Se um ensaio revelar falha de mecanismo, a decisão será corrigir ou rejeitar a hipótese dentro da mesma etapa, não abrir uma sequência indefinida de novas rodadas.
+
+Ao final do teto (ou antes, se suficiente), serão formuladas uma ou duas hipóteses de aplicação no Runtime Android, com mecanismo esperado, alteração mínima, métricas de sucesso, critérios de rejeição e plano de rollback. Nenhuma integração será presumida como aprovada antes dessa revisão.
+
+## Experimento 1/5 — ablação seletiva associativo→motor sob Beacon natural (protocolo publicado)
+
+Foi criado `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest`. O objetivo é fechar a lacuna causal deixada pelo ensaio anterior: verificar se a resposta motora observada com entrada Beacon natural depende especificamente da projeção da população associativa correspondente, e não apenas de uma rota paralela ou de atividade global.
+
+O perfil de topologia recebeu o parâmetro opcional `disabledAssociativeMotorChannels`, vazio por padrão. A fábrica preserva a sequência de sorteios da topologia e omite apenas as sinapses de saída do canal selecionado. Assim, as redes pareadas mantêm a mesma seed e a mesma seleção de alvos para as demais projeções; a ablação é estrutural, aplicada na construção da rede. O comportamento padrão V3 não muda e o Runtime Android não passa a usar a ablação.
+
+Protocolo:
+- Sphere-500 V3, `COMBINED_DAMPING`, drive espontâneo zero e STDP/homeostase/reward-modulated STDP desativados.
+- Oito seeds (98201–98208), com redes novas por condição.
+- Para cada Beacon cardinal (LEFT/RIGHT/UP/DOWN): `INTACT`, `MATCHING_ABLATED` e `NONMATCHING_ABLATED`. Inclui-se um controle sem Beacon. Total: 13 condições × 8 seeds = 104 observações, com 500 passos registrados por condição.
+- Beacon positiva natural codificada pelo `BeaconSensorEncoder` real e IDs V3 64–95.
+- A ablação correspondente remove apenas a saída associativa→motora do canal sob teste. A ablação não correspondente remove outro canal associativo, preservando a via que deveria responder.
+- Verificação estrutural por condição: quantidade de sinapses da população associativa testada para o motor correspondente, projeções para motores não correspondentes e quantidade de projeções do canal efetivamente ablacionado.
+- Métricas: spikes/taxas sensoriais, associativas e motoras; taxa do motor correspondente versus média dos motores não correspondentes; latência do primeiro spike associativo e motor; séries temporais por passo.
+
+Arquivos produzidos em `core/neural/build/reports/experiments`:
+- `sensorimotor-natural-beacon-associative-motor-selective-ablation.csv`
+- `sensorimotor-natural-beacon-associative-motor-selective-ablation-steps.csv`
+
+Comando de execução:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest
+```
+
+**Status:** protocolo e código publicados; execução local e análise dos CSVs pendentes. Nenhum resultado é antecipado. O ensaio não inclui Actor, Critic, decoder, atuador, movimento, recompensa ou aprendizagem. Mesmo um resultado positivo demonstrará dependência da rota na dinâmica de spikes sob as condições testadas, não comportamento orientado a Beacon nem prontidão para integração Android.
