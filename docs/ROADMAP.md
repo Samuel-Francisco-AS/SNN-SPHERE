@@ -336,3 +336,12 @@ A inspeção do código identificou STDP aditiva all-to-all com A−=0,012 nA e 
 Foi adicionado PlasticityMechanismAuditTest para conferir matematicamente causalidade, anti-causalidade, neutralidade de atraso zero, sinal e escala da recompensa e soma dos dois mecanismos. O relatório focal será plasticity-mechanism-audit.csv.
 
 **Gate atual:** Sam deve executar o teste no Fedora e compartilhar o CSV. Não alterar defaults, não fazer varredura, não reexecutar Target Reaching e não ativar mecanismos no Android até analisar a evidência. ADR-0038 documenta inspeção, protocolo e limites.
+
+
+## Auditoria mecanística STDP/recompensa — concluída (2026-12-01)
+
+O teste focal `PlasticityMechanismAuditTest` foi executado no Fedora com `BUILD SUCCESSFUL`. Os sete casos confirmaram as equações e sinais esperados, incluindo neutralidade de atraso zero e composição aditiva entre STDP e recompensa. Os deltas observados coincidiram com os previstos com erro absoluto da ordem de 1e-13 nA ou menor. O CSV `plasticity-mechanism-audit.csv` registra os resultados.
+
+A auditoria confirmou duas propriedades relevantes: a configuração STDP padrão tem viés depressivo explícito de 20% (A−=0,012 nA; A+=0,01 nA); e recompensa é um atualizador aditivo separado, não um modulador do ganho STDP. Com elegibilidade próxima de 1, sinal de progresso 1e-4 e taxa 0,01 nA, a atualização por aplicação é aproximadamente 1e-6 nA.
+
+**Decisão:** fechar a auditoria sem alterar produção, defaults ou parâmetros. Não reexecutar Target Reaching nem abrir varredura nesta rodada. A auditoria matemática local não demonstra aprendizagem e não localiza sozinha a causa dinâmica da supressão motora em rede grande. Qualquer nova intervenção deve ser proposta separadamente, com hipótese causal e teste delimitado. V2 continua experimental; STDP, recompensa e homeostase permanecem desligadas no runtime Android. Ver ADR-0038.
