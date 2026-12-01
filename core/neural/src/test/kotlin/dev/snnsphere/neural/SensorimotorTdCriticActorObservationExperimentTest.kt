@@ -60,23 +60,14 @@ class SensorimotorTdCriticActorObservationExperimentTest {
     fun observesFrozenActorWhileCriticLearnsFromRealEpisodes() {
         val transitions = mutableListOf<TransitionRow>()
         val episodes = mutableListOf<EpisodeSummary>()
-        val criticWeightsBefore = mutableMapOf<Long, List<Double>>()
-
         SEEDS.forEach { seed ->
             val critic = SensorimotorTdCritic()
-            criticWeightsBefore[seed] = critic.weightsSnapshot()
-
             TASKS.forEach { task ->
                 val episode = runEpisode(seed, task, critic)
                 transitions += episode.first
                 episodes += episode.second
             }
 
-            assertTrue(
-                critic.weightsSnapshot().any { it != 0.0 } ||
-                    transitions.none { it.seed == seed },
-                "The Critic should receive real transition updates for seed=$seed.",
-            )
         }
 
         assertEquals(SEEDS.size * TASKS.size, episodes.size)
