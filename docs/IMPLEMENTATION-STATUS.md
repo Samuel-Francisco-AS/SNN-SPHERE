@@ -623,3 +623,11 @@ O mantenedor confirmou no Fedora a aprovação de `SimulationSchedulerTest`, `Re
 Na revisão para a etapa seguinte, foi identificado que a homeostase anterior movia cada peso diretamente em direção ao limite mínimo ou máximo conforme o erro de frequência. Uma diferença persistente, mesmo pequena, podia conduzir à saturação. A regra foi substituída por escala multiplicativa exponencial, proporcional ao erro normalizado e ao intervalo decorrido, com clamp apenas nos limites de segurança configurados. Testes determinísticos agora verificam a atualização multiplicativa e a preservação da proporção entre conexões. A validação local desta correção está pendente (ADR-0032).
 
 STDP, homeostase e recompensa continuam desativadas no `NeuralSimulationService`; esta alteração modifica apenas a regra opt-in no motor. Nenhuma política de recompensa ou comportamento de navegação foi introduzido.
+
+## Plasticidade — validação da homeostase multiplicativa (2026-11-30)
+
+O mantenedor confirmou no Fedora 44 a validação da correção registrada em ADR-0032. A primeira execução focal dos testes de `SpikingNeuralNetworkTest`, `RewardModulationTest` e `SimulationSchedulerTest` foi interrompida manualmente após aproximadamente 24 minutos; a repetição terminou com `BUILD SUCCESSFUL`. Uma execução intermediária dos módulos core também foi refeita após demora e concluiu com sucesso. Por fim, `:core:domain:test :core:neural:test`, `./gradlew test` (123 tarefas acionáveis, todas up-to-date na última execução) e `./gradlew assembleDebug` terminaram com `BUILD SUCCESSFUL`.
+
+A correção multiplicativa está, portanto, validada localmente. A demora/interrupção das primeiras tentativas fica registrada como observação operacional, não como falha funcional reproduzida. A integração serializada de recompensa (ADR-0031) e a correção homeostática (ADR-0032) estão validadas no Fedora 44.
+
+**Próxima etapa:** implementar um experimento controlado e reversível de plasticidade na configuração Sphere 500, comparando baseline sem aprendizagem com um único regime opt-in bem delimitado. Medir alterações e distribuição de pesos, atividade neural e estabilidade; manter o runtime Android sem STDP, homeostase ou recompensa até haver evidência suficiente. Evitar varreduras amplas de parâmetros e não declarar aprendizagem comportamental sem avaliação de tarefa.
