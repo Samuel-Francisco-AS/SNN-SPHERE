@@ -39,7 +39,7 @@ O teste focal registra sucesso, distância final, comprimento do caminho, númer
 - Os canais de velocidade ainda não têm projeções dedicadas por direção.
 - A competição determinística cardinal não produz diagonal contínua; movimentos diagonais são realizados por alternância de ações.
 - O feedback de velocidade é aplicado no readout motor e não é, por si só, uma sinapse aprendida.
-- A execução do experimento e a validação local permanecem pendentes até o mantenedor executar o teste focal no Fedora.
+- A primeira compilação local revelou integração incorreta com a API de NeuralMotorDecoder: update retorna MotorCommand e lastActivity contém as taxas. CompetitiveMotorDecoder foi corrigido para respeitar esse contrato (commit ebafbb9). A recompilação e os testes locais permanecem pendentes de confirmação pelo mantenedor.
 
 ## Consequências e próximo passo
 
