@@ -94,3 +94,20 @@ Correção aplicada em `Network200Factory`:
 - Adicionado teste estrutural para garantir que cada grupo Beacon alcance somente sua via direcional correspondente.
 
 A integração ainda não demonstra aprendizagem por recompensa: o estado do Critic continua sem uma variável explícita de bearing/distância Beacon. A correção restaura o caminho sensorial-motor direcional; aquisição, evitação e reversão precisam ser avaliadas separadamente no dispositivo.
+
+
+## Intervenção de codificação e Critic Beacon — 2026-12-01
+
+A primeira observação em dispositivo mostrou uma aproximação inicial seguida de desaceleração e interrupção antes do contato. A inspeção confirmou que o encoder usava a magnitude do deslocamento como intensidade direcional; portanto, o sinal diminuía matematicamente à medida que a Sphere se aproximava. Também foi identificado que o Critic recebia erro de alvo zerado no modo Beacon e que terminais da tarefa automática ainda podiam ser encaminhados ao TD update.
+
+Decisões desta intervenção:
+
+1. O encoder Beacon passa a representar somente bearing normalizado. A direção mantém recrutamento estável à medida que a distância diminui; a proximidade é uma variável separada, não uma atenuação da direção.
+2. O estado do Critic passa a incluir bearing X/Y, distância normalizada e valência do Beacon ativo mais próximo. A valência continua fora do encoder sensorial do Actor; ela condiciona a estimativa de valor e, consequentemente, o sinal TD usado pela modulação de elegibilidade.
+3. Em modo Beacon, terminais/timeout da tarefa automática deixam de ser terminais para o Critic e não provocam reset do ciclo de alvo. A recompensa-alvo permanece zerada.
+4. O snapshot do Critic passa a usar arquivo V3, pois a dimensão de pesos mudou de 9 para 13. Pesos V2 não são restaurados no novo espaço de características; o estado sináptico não é afetado por esta mudança.
+5. Foram adicionados testes de invariância do recrutamento direcional à distância e de separação de estados do Critic com valências opostas.
+
+Limite importante: a valência condiciona o Critic, mas ainda não existe um canal sensorial de valência dedicado no Actor. Assim, esta etapa não garante discriminação de dois Beacons de valências opostas no mesmo bearing; essa capacidade deverá ser avaliada antes de ampliar a codificação contextual. Nenhum comportamento de aproximação/evitação é considerado demonstrado até os ensaios no dispositivo.
+
+Validação: alterações publicadas na branch; testes Gradle e build Android ainda não executados nesta etapa remota.
