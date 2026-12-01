@@ -46,3 +46,8 @@ A primeira execução local reportou que o tamanho do snapshot estava declarado 
 ## Correção do teste focal (2026-12-01)
 
 A compilação seguinte identificou uma segunda falha introduzida no teste: a sequência literal `\\n` ficou dentro do comentário da chamada `resetEligibility()`, comentando inadvertidamente o bloco de reversão e provocando erros sintáticos em cascata. Corrigido o separador para uma quebra de linha real. Trata-se de defeito no código de teste, sem alteração na implementação do Actor. A execução do teste focal e da suíte do domínio continua pendente de confirmação local.
+
+
+## Ajuste da validação de snapshot (2026-12-01)
+
+A execução do teste focal passou pelas duas verificações de aquisição e falhou na comparação de probabilidades após snapshot/restauração. A causa foi um teste inconsistente: a instância restaurada usava temperatura softmax 0,25, enquanto a instância original usava 2,0. O snapshot contém os pesos aprendidos, não hiperparâmetros; temperaturas diferentes produzem probabilidades diferentes mesmo com pesos idênticos. A instância restaurada agora usa a mesma configuração da original. A falha não indicou defeito na aquisição nem corrupção do snapshot. A reversão ainda precisa ser validada após esta correção.
