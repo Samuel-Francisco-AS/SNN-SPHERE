@@ -436,7 +436,7 @@ Protocolo: 8 seeds (98101–98108), 14 condições por seed (controle, quatro in
 
 ## Evidência obtida — transmissão associativa→motora (2026-12-01)
 
-O experimento `SensorimotorAssociativeToMotorCausalityExperimentTest` foi executado e os relatórios agregados foram versionados em `docs/experiments/data/associative-to-motor-causality/`. O CSV agregado contém 112 observações (14 condições × 8 seeds, 98101–98108). O CSV por passo está presente no caminho remoto, mas a ferramenta de leitura não retornou seu conteúdo; não é possível concluir se está vazio ou se excede o limite de leitura. Conclusões temporais detalhadas ficam pendentes de uma forma verificável de recuperar o arquivo.
+O experimento `SensorimotorAssociativeToMotorCausalityExperimentTest` foi executado e os relatórios agregados foram versionados em `docs/experiments/data/associative-to-motor-causality/`. O CSV agregado contém 112 observações (14 condições × 8 seeds, 98101–98108). 
 
 Na estimulação direta, LEFT/RIGHT/UP/DOWN associativos recrutaram seus motores homônimos em 8/8 seeds, com taxas médias de 212,50/211,84/209,10/207,90 Hz, respectivamente; motores não correspondentes ficaram silenciosos. A primeira resposta motora ocorreu no passo 3. A topologia mostrou 576 projeções correspondentes por seed para LEFT/RIGHT, 560 para UP/DOWN e zero projeções para motores não correspondentes.
 
@@ -444,5 +444,16 @@ Nas quatro condições de ablação global das projeções associativo→motor, 
 
 Na entrada Beacon natural, a população associativa correspondente foi recrutada em 8/8 seeds por direção. As taxas motoras correspondentes médias foram LEFT 4,69 Hz (8/8 seeds), RIGHT 0,95 Hz (6/8), UP 4,85 Hz (7/8) e DOWN 3,00 Hz (8/8). Os primeiros spikes associativos surgiram em média nos passos 9,75–11,75; os primeiros spikes motores correspondentes, quando presentes, nos passos médios 39,0–76,17. Valence-only não produziu spikes motores; o controle sem estímulo permaneceu silencioso.
 
-Conclusão limitada: a capacidade causal da projeção associativa→motora está demonstrada sob estimulação artificial direta, com dependência da classe de projeções. A entrada sensorial natural apresenta recrutamento motor direcional mais fraco e variável; os agregados são compatíveis com a sequência temporal, mas não provam sozinhos a causalidade da rota natural. O drive direto de 32 nA em cada passo de 1 ms por 500 passos gera taxas >200 Hz e não deve ser interpretado como regime fisiológico. Não há evidência ainda de comando motor corporal, movimento, aprendizagem ou plasticidade. Próximo requisito analítico: verificar tamanho/integridade do CSV temporal e disponibilizá-lo por uma via que permita inspeção antes de conclusões finas sobre a dinâmica por passo.
+Conclusão limitada: a capacidade causal da projeção associativa→motora está demonstrada sob estimulação artificial direta, com dependência da classe de projeções. A entrada sensorial natural apresenta recrutamento motor direcional mais fraco e variável; os agregados são compatíveis com a sequência temporal, mas não provam sozinhos a causalidade da rota natural. O drive direto de 32 nA em cada passo de 1 ms por 500 passos gera taxas >200 Hz e não deve ser interpretado como regime fisiológico. Não há evidência ainda de comando motor corporal, movimento, aprendizagem ou plasticidade. 
 
+
+
+### Correção e análise do relatório temporal
+
+O relatório temporal não está vazio: contém 56.000 linhas de dados (112 condições-seed × 500 passos), 2.575.382 bytes, mais o cabeçalho. A leitura inicial por caminho falhou em retornar o conteúdo, mas o blob Git foi recuperado integralmente.
+
+Nas condições Beacon naturais, os spikes sensoriais aparecem no passo 0 em todos os oito seeds. O primeiro spike associativo correspondente ocorre em média nos passos 9,75 (LEFT), 10,875 (RIGHT), 10,75 (UP) e 11,75 (DOWN). O primeiro spike motor correspondente ocorre em média nos passos 39 (LEFT, 8/8 seeds), 76,17 (RIGHT, 6/8), 58,14 (UP, 7/8) e 57,875 (DOWN, 8/8). A latência entre primeiro spike associativo correspondente e primeiro motor correspondente é 29,25; 65; 47,43; e 46,13 passos, respectivamente. Não há spikes em motores fora do canal correspondente nas condições naturais direcionais.
+
+A latência varia por seed (LEFT 17–46; RIGHT 32–130; UP 16–189; DOWN 17–159 passos). RIGHT não recruta motor em 2/8 seeds e UP em 1/8. A condição valence-only produz atividade sensorial em todos os seeds e associativa em 7/8, mas nenhum spike motor; controle sem estímulo é silencioso. Isso reforça a ordenação sensorial→associativa→motora e a seletividade direcional da resposta natural, mas não demonstra causalidade da rota natural sem ablação/intervenção aplicada nessa própria condição. O resultado não inclui decoder, atuador ou deslocamento.
+
+A leitura temporal corrige a pendência anteriormente registrada. Próximo experimento recomendado: ablação seletiva de cada canal associativo→motor durante entrada Beacon natural, pareada com sham e com medição temporal, para testar se a saída motora natural desaparece especificamente quando sua projeção correspondente é interrompida.
