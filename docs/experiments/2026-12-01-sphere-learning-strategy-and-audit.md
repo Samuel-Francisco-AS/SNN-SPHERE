@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: Rodadas 1 e 2 concluídas; Rodada 3 pendente; nenhuma intervenção comportamental autorizada nesta fase
+- Estado: Rodadas 1 e 2 concluídas; Rodada 3 implementada e aguardando execução local; nenhuma intervenção comportamental autorizada nesta fase
 - Limite: até três rodadas de testes e coleta de evidências antes de propor alterações práticas no runtime
 
 ## Objetivo científico
@@ -171,6 +171,34 @@ Os intervalos são nominais de 95%; os quatro contrastes contra controle são an
 **Status: RODADA 2 VALIDADA.** A validação confirma os efeitos medidos neste harness congelado, não a capacidade de navegação ou aprendizagem da Sphere no runtime. Nenhuma alteração de produção foi feita.
 
 
+
+
+### Preparação da Rodada 3 — experimento Beacon de valor, reversão e retenção
+
+Foi adicionado `BeaconValueAcquisitionReversalRetentionExperimentTest` em `:core:domain`, sem alterações em código de produção. O harness usa o `SensorimotorTdCritic` existente e dois estados que mantêm bearing, distância e estado corporal idênticos, variando somente a valência Beacon (+1/-1).
+
+Sequência:
+1. **Baseline:** mede valores antes da experiência.
+2. **Aquisição/discriminação simultânea:** 100 episódios por contingência, com recompensa +1 para o estado positivo e -1 para o negativo, intercalados.
+3. **Remoção de recompensa:** 50 observações sem atualização; verifica que parâmetros e valores permanecem inalterados.
+4. **Restauração:** copia o snapshot dos pesos para uma nova instância do Critic e compara os valores antes/depois.
+5. **Reversão:** inverte as recompensas sem alterar os estados/valências e treina por 300 episódios; verifica inversão dos valores estimados.
+
+O CSV será gravado em `core/domain/build/reports/experiments/beacon-value-acquisition-reversal-retention.csv`.
+
+**Limite interpretativo essencial:** este ensaio testa aquisição/discriminação/reversão de valor pelo Critic, não aprendizagem de uma política motora. O Critic é um estimador de valor e não seleciona ações; portanto, mesmo um resultado positivo não demonstra aproximação/evitação aprendida pela Sphere. A fase sem recompensa testa estabilidade sem atualização, não esquecimento sob atividade concorrente. A restauração é de snapshot em memória para uma instância nova, não testa serialização em disco nem o ciclo Android stop/restart. Esses limites serão mantidos explícitos na análise.
+
+Comando para execução local:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:domain:test \
+  --tests dev.snnsphere.domain.BeaconValueAcquisitionReversalRetentionExperimentTest
+
+cat core/domain/build/reports/experiments/beacon-value-acquisition-reversal-retention.csv
+```
+
+A Rodada 3 só será considerada validada após a execução local e análise do CSV. Nenhuma mudança de política, decoder, encoder ou runtime foi feita.
 
 ### Rodada 3 — aprendizagem Beacon e retenção em simulação controlada
 
