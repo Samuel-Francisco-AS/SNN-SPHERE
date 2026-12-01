@@ -81,4 +81,18 @@ Protocolo proposto:
 
 Critério de avanço: o Actor treinável deve apresentar melhoria comportamental replicável em relação ao controle congelado, discriminar contingências e inverter a preferência após reversão, sem saturação ou movimento espúrio. Caso contrário, o resultado negativo será mantido e o mecanismo não será integrado ao runtime.
 
-**Nota de arquitetura:** este próximo ensaio requer primeiro ampliar o vetor de contexto do Actor com taxas motoras observadas da SNN. Não é correto chamar o Actor atual, que recebe apenas o estado contextual do Critic, de Actor spiking.
+**Nota de arquitetura:** o Actor foi estendido experimentalmente para receber taxas motoras observadas da SNN além do estado contextual do Critic. Isso torna a atividade motora neural parte explícita da observação usada na política, mas ainda não prova que a SNN participa causalmente da escolha em um circuito fechado.
+
+
+## Extensão para observação neural — implementação publicada, execução pendente
+
+Foi adicionada a estrutura SensorimotorActorObservation, composta pelo estado de 13 features do Critic e por quatro taxas motoras medidas (LEFT/RIGHT/UP/DOWN). As taxas são normalizadas por 500 Hz e anexadas ao vetor do Actor, agora com 17 features. As APIs anteriores que recebem apenas SensorimotorCriticState continuam disponíveis e preenchem as quatro features neurais com zero, preservando os testes/contextos existentes.
+
+O teste focal ganhou neuralMotorEvidenceCanConditionLearnedActionPreferences(): mantém o estado do Critic idêntico e altera somente a evidência de disparos motores, verificando aquisição de preferências distintas a partir dessa diferença. Isso é ainda um teste sintético da interface neural-contextual, não uma simulação da SNN. O próximo harness precisa alimentar essas quatro taxas a partir dos spikes reais de Sphere-500 V3 e verificar ablação/controle para confirmar contribuição causal.
+
+Commits publicados:
+- Extensão Actor: 1f2210f9299c3866b0cd06a9cd8623f28fe83148
+- Observação neural: ec3fe549044587a0d6651875574e4019cf143e55
+- Teste de condicionamento neural: 1c763c7e9507abbec359c3bcc3017ddfefc05ffd
+
+Nenhum teste desta nova extensão foi executado localmente ainda; aguarda validação do mantenedor. O runtime Android continua inalterado.
