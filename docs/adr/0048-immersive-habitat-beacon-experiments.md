@@ -111,3 +111,6 @@ Decisões desta intervenção:
 Limite importante: a valência condiciona o Critic, mas ainda não existe um canal sensorial de valência dedicado no Actor. Assim, esta etapa não garante discriminação de dois Beacons de valências opostas no mesmo bearing; essa capacidade deverá ser avaliada antes de ampliar a codificação contextual. Nenhum comportamento de aproximação/evitação é considerado demonstrado até os ensaios no dispositivo.
 
 Validação: alterações publicadas na branch; testes Gradle e build Android ainda não executados nesta etapa remota.
+
+
+Refinamento de isolamento: a tarefa automática não é observada enquanto Beacon mode está ativo nem no tick de saída. Ao sair do modo, o episódio automático é reiniciado na posição atual, evitando que passos/timeout acumulados durante o ensaio gerem recompensa-alvo atrasada.
