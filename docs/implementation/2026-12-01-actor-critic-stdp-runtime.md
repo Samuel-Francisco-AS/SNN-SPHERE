@@ -113,3 +113,12 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 - Não foi executado Gradle nem teste visual em dispositivo nesta etapa remota.
 - O mantenedor deve validar ./gradlew :feature:entity:compileDebugKotlin :app:assembleDebug antes da instalação.
 - O mecanismo Beacon permanece pendente; não deve ser considerado funcional nesta versão.
+
+
+## Correção de escala visual da Sphere
+
+- Solicitação do mantenedor: manter a Sphere no mesmo tamanho visual anterior à expansão do habitat.
+- Correção: restauradas as escalas visuais `scaleX = 0.5f` e `scaleY = 0.5f` em `SphereHabitat`; a área do habitat permanece expandida e o posicionamento continua limitado ao espaço disponível.
+- Não houve alteração no tamanho físico/lógico do agente, no estado motor ou na dinâmica neural; a mudança é exclusivamente de apresentação.
+- Commit: `d79a1deaa4bd347a6c69ed6a69d9a3878c7ae2f0`.
+- Validação Gradle e conferência visual em dispositivo ainda pendentes.
