@@ -282,6 +282,7 @@ class NeuralSimulationService : Service() {
         private val sphereMotor = SphereMotor()
         private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
         private var lastDecodedNeuralTick = 0L
+        private var lastLearningLogNanos = 0L
         // Low-frequency diagnostic aggregation; no per-tick logging or UI emissions.
         private var diagnosticWindowStartedAtNanos = System.nanoTime()
         private val recruitedSamplesByChannel = LongArray(SpatialSensoryChannel.entries.size)
@@ -457,10 +458,18 @@ class NeuralSimulationService : Service() {
                             nextState = nextCriticState,
                             terminal = transition.isTerminal,
                         )
-                        val rewardResult = scheduler.applyReward(
-                            RewardSignal(tdUpdate.tdError.coerceIn(-1.0, 1.0)),
-                        )
-                        if (BuildConfig.DEBUG && (transition.reward != 0.0 || transition.isTerminal)) {
+                        val rewardResult = if (kotlin.math.abs(tdUpdate.tdError) > 1e-9) {
+                            scheduler.applyReward(RewardSignal(tdUpdate.tdError.coerceIn(-1.0, 1.0)))
+                        } else {
+                            null
+                        }
+                        val nowNanos = System.nanoTime()
+                        if (BuildConfig.DEBUG &&
+                            transition.isTerminal ||
+                            (BuildConfig.DEBUG && transition.reward != 0.0 &&
+                                nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS)
+                        ) {
+                            lastLearningLogNanos = nowNanos
                             android.util.Log.i(
                                 TAG,
                                 "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
@@ -468,7 +477,7 @@ class NeuralSimulationService : Service() {
                                     "reward=${"%.5f".format(transition.reward)} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
-                                    "modifiedSynapses=${rewardResult.modifiedSynapseCount} " +
+                                    "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0} " +
                                     "reached=${transition.reachedTarget} timeout=${transition.timedOut}",
                             )
                         }
@@ -680,6 +689,7 @@ class NeuralSimulationService : Service() {
         private const val MOTOR_MAX_DELTA_SECONDS = 0.05
         private const val SPATIAL_SENSORY_CURRENT_NANO_AMPS = 32.0
         private const val SPATIAL_DIAGNOSTIC_INTERVAL_NANOS = 10_000_000_000L
+        private const val LEARNING_DIAGNOSTIC_INTERVAL_NANOS = 1_000_000_000L
         // 2 ms refractory period: theoretical ceiling is approximately 500 Hz.
         private const val SATURATION_NEURON_RATE_THRESHOLD_HZ = 450.0
         private const val SATURATION_POPULATION_FRACTION = 0.50
