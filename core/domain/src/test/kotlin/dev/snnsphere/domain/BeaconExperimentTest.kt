@@ -60,5 +60,23 @@ class BeaconExperimentTest {
             // Expected.
         }
     }
+    @Test
+    fun directionalRecruitmentDoesNotFadeAsAgentApproachesBeacon() {
+        val ids = (0 until 32).map { "sensory-$it" }
+        val farEncoder = BeaconSensorEncoder(ids)
+        val nearEncoder = BeaconSensorEncoder(ids)
+        val farAgent = MotorState(positionX = 0.2, positionY = 0.5)
+        val nearAgent = MotorState(positionX = 0.4, positionY = 0.5)
+        val beacon = StimulusBeacon(
+            id = "b1",
+            position = HabitatPoint(0.8, 0.5),
+            valence = BeaconValence.POSITIVE,
+        )
+
+        assertEquals(
+            farEncoder.encode(farAgent, listOf(beacon)),
+            nearEncoder.encode(nearAgent, listOf(beacon)),
+        )
+    }
 
 }
