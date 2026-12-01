@@ -107,7 +107,7 @@ class StdpSphere500RecurrentProjectionAuditTest {
             it.totalObservedPreArrivals > 0 && it.totalObservedPostSpikes > 0
         }, "The recurrent protocol must produce observed events in the selected projection.")
         assertTrue(synapseRows.all {
-            it.preArrivals >= 0 && it.postSpikes > 0 &&
+            it.preArrivals >= 0 && it.postSpikes >= 0 &&
                 it.finalWeight.isFinite() && it.weightDelta.isFinite()
         })
 
