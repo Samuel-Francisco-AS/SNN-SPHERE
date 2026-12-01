@@ -921,3 +921,7 @@ Relatórios esperados:
 - `stdp-sphere500-recurrent-conditions.csv`
 
 **Gate atual:** Sam deve executar o teste focal, revisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhum resultado foi presumido. Não alterar parâmetros, topologia, runtime Android nem executar Target Reaching nesta etapa. Ver ADR-0042.
+
+### ADR-0042 — correção de compilação (2026-12-01)
+
+A primeira execução local revelou incompatibilidade de tipo no teste: `ExternalStimulus.targetNeuronIds` requer `Set<String>`; o experimento fornecia uma lista. Corrigido com conversão explícita para conjunto. Commit `8de9f9f80655883483d760b99d0f80dd13c98f24`. A execução deve ser repetida; ainda não há CSVs nem resultados para interpretar.
