@@ -189,7 +189,7 @@ class StdpSphere500RecurrentProjectionAuditTest {
                 bundle.network.scheduleStimulus(
                     ExternalStimulus(
                         id = "stdp-sphere500-$seed-${mode.name}-$step",
-                        targetNeuronIds = sensoryChannels[channelIndex],
+                        targetNeuronIds = sensoryChannels[channelIndex].toSet(),
                         currentNanoAmps = SENSORY_CURRENT_NANO_AMPS,
                         startTick = bundle.network.tick,
                         durationSteps = 1,
