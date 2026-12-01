@@ -242,3 +242,12 @@ O mantenedor executou `DirectionalTransmissionIsolationTest` com `BUILD SUCCESSF
 A taxa sensorial total (22,59375 Hz em todas as condições) é agregada e não distingue qual grupo sensorial foi recrutado. As taxas associativas excitatória/inibitória também são agregadas. Logo, o resultado prova que a saída motora não é direcionalmente confiável sob entrada isolada, mas não determina se a informação se perde no núcleo associativo ou na projeção associativo→motor. A simetria do fan-out associativo segue como hipótese estrutural plausível, não causalmente isolada.
 
 **Decisão:** fechar esta auditoria sem varredura de parâmetros. A próxima etapa de implementação deverá ser uma intervenção arquitetural pequena que preserve explicitamente a identidade dos quatro canais direcionais pelo caminho associativo até as quatro populações motoras, seguida de um teste comparativo focal com a linha de base atual. Não alterar ganho, dinâmica, plasticidade ou runtime como parte dessa intervenção. ADR-0036 registra resultados e limites.
+
+
+## Próxima validação — vias associativas direcionais V2 (2026-12-01)
+
+A intervenção V2 foi implementada como alternativa opt-in à topologia compartilhada V1. O objetivo é preservar a identidade de quatro canais direcionais em grupos associativos separados até as saídas motoras, sem alterar dinâmica, ganho, pesos ou plasticidade. A rede permanece com 500 neurônios e composição E/I original.
+
+**Gate atual:** executar os testes de layout/topologia e DirectionalPathwayArchitectureExperimentTest (6 seeds × 4 direções × V1/V2). Analisar contrastes esperados/oponentes por direção e seed, atividade no grupo associativo correspondente e atividade fora do canal. Arquivar o CSV em docs/experiments/data/directional-pathway-architecture/.
+
+**Decisão posterior:** se V2 melhorar seletividade direcional de forma consistente, avançar para avaliação comportamental isolada e só então considerar integração semântica ao encoder de produção. Se não melhorar, manter V1 como padrão e revisar a hipótese estrutural com base nos registros por canal. Não abrir varredura de hiperparâmetros nem ativar plasticidade/runtime nesta etapa.
