@@ -182,3 +182,10 @@ A fundação headless em :core:domain define a tarefa de alcançar uma região c
 Testes unitários cobrem a geometria da tarefa, recompensa positiva/negativa, sucesso, timeout, reset e codificação direcional sem cross-talk. A validação Gradle desta nova entrega ainda aguarda execução local.
 
 **Limitação explícita:** SpatialPerceptionEncoder não contém informação de alvo arbitrário. O benchmark usa um adaptador específico sobre os quatro primeiros grupos sensoriais já alocados. A integração neural ponta a ponta ainda não foi implementada. Próxima ação: harness em :core:neural com três condições pareadas (controle, STDP, STDP + recompensa), episódios de treino separados de avaliação com pesos congelados e relatórios CSV automáticos. ADR-0034 registra os critérios e impede alegações prematuras de aprendizagem.
+
+
+### Target Reaching — harness neural implementado (2026-11-30)
+
+O harness `TargetReachingBehaviorExperimentTest` integra encoder direcional, estímulos, SNN, decoder, SphereMotor, ambiente e recompensa. Compara controle, STDP e STDP + recompensa em três seeds e quatro direções. Os quatro episódios de treino são seguidos por avaliação em nova rede com pesos restaurados e plasticidade desabilitada. O teste gera CSVs de episódios e pesos e verifica congelamento dos pesos na avaliação.
+
+**Próximo gate:** executar o teste focal `./gradlew :core:neural:test --tests dev.snnsphere.neural.TargetReachingBehaviorExperimentTest`, analisar os relatórios, corrigir eventuais falhas e registrar os resultados. Não presumir sucesso comportamental; resultado nulo também encerra a rodada e informa a próxima decisão. Runtime Android permanece sem plasticidade.
