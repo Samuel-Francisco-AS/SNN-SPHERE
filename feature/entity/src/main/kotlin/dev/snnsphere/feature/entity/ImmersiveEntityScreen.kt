@@ -3,6 +3,7 @@ package dev.snnsphere.feature.entity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
@@ -13,6 +14,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -23,6 +27,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +41,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.snnsphere.domain.SessionStatus
+import dev.snnsphere.domain.BeaconValence
+import dev.snnsphere.domain.HabitatPoint
+import dev.snnsphere.domain.StimulusBeacon
 import java.util.Locale
 
 private enum class EntityPage { HABITAT, DIAGNOSTICS }
@@ -49,6 +57,9 @@ fun ImmersiveEntityScreen(
     onStop: () -> Unit,
     onStimulate: () -> Unit,
     onDismissMessage: () -> Unit,
+    onAddBeacon: (HabitatPoint, BeaconValence) -> Unit,
+    onUpdateBeacon: (StimulusBeacon) -> Unit,
+    onRemoveBeacon: (String) -> Unit,
 ) {
     var page by rememberSaveable { mutableStateOf(EntityPage.HABITAT) }
     val dashboard = state.dashboard
@@ -87,12 +98,60 @@ fun ImmersiveEntityScreen(
         when (page) {
             EntityPage.HABITAT -> {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    SphereHabitat(
-                        activity = activity,
-                        isRunning = active,
-                        motorState = state.motorState,
-                        modifier = Modifier.fillMaxSize(),
-                    )
+                    var placementValence by rememberSaveable { mutableStateOf<BeaconValence?>(null) }
+                    BoxWithConstraints(
+                        Modifier.fillMaxSize().pointerInput(placementValence) {
+                            detectTapGestures { tap ->
+                                placementValence?.let { valence ->
+                                    onAddBeacon(
+                                        HabitatPoint(
+                                            (tap.x / size.width).coerceIn(0f, 1f).toDouble(),
+                                            (tap.y / size.height).coerceIn(0f, 1f).toDouble(),
+                                        ),
+                                        valence,
+                                    )
+                                    placementValence = null
+                                }
+                            }
+                        },
+                    ) {
+                        SphereHabitat(
+                            activity = activity,
+                            isRunning = active,
+                            motorState = state.motorState,
+                            modifier = Modifier.fillMaxSize(),
+                        )
+                        state.beacons.forEach { beacon ->
+                            val color = if (beacon.valence == BeaconValence.POSITIVE) Color(0xFF54E69A) else Color(0xFFFF6478)
+                            Box(
+                                Modifier.offset(
+                                    x = maxWidth * beacon.position.x.toFloat() - 10.dp,
+                                    y = maxHeight * beacon.position.y.toFloat() - 10.dp,
+                                ).size(20.dp).background(color, CircleShape),
+                            )
+                        }
+                    }
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        OutlinedButton(onClick = { placementValence = BeaconValence.POSITIVE }, modifier = Modifier.weight(1f)) {
+                            Text(if (placementValence == BeaconValence.POSITIVE) "Toque no habitat: +" else "+ Beacon", fontSize = 10.sp)
+                        }
+                        OutlinedButton(onClick = { placementValence = BeaconValence.NEGATIVE }, modifier = Modifier.weight(1f)) {
+                            Text(if (placementValence == BeaconValence.NEGATIVE) "Toque no habitat: −" else "− Beacon", fontSize = 10.sp)
+                        }
+                    }
+                    state.beacons.forEach { beacon ->
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                            val sign = if (beacon.valence == BeaconValence.POSITIVE) "+" else "−"
+                            Text("${sign} ${beacon.id} • ${String.format(Locale.US, "%.1f", beacon.intensity)}",
+                                color = Color(0xFFB7C7D8), fontSize = 9.sp)
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity - 0.1).coerceAtLeast(0.1))) }) { Text("−", color = Color.White) }
+                                TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity + 0.1).coerceAtMost(1.0))) }) { Text("+", color = Color.White) }
+                                TextButton(onClick = { onUpdateBeacon(beacon.copy(valence = if (beacon.valence == BeaconValence.POSITIVE) BeaconValence.NEGATIVE else BeaconValence.POSITIVE)) }) { Text("↔", color = Color.White) }
+                                TextButton(onClick = { onRemoveBeacon(beacon.id) }) { Text("×", color = Color(0xFFFF8794)) }
+                            }
+                        }
+                    }
                     Column(
                         modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
