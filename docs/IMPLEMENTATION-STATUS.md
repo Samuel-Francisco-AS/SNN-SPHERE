@@ -688,3 +688,12 @@ A distância inicial era 0,5 em todos os casos. A distância final permaneceu pr
 O resultado é compatível com a limitação estrutural já identificada: a topologia não preserva uma associação direcional explícita entre os canais sensoriais e as quatro saídas motoras, cujo fan-out associativo é simétrico. Isso é uma hipótese arquitetural consistente com as evidências, não uma causa isolada provada pelo benchmark. Ganho do decoder e dinâmica de disparo também não foram isolados.
 
 **Decisão:** encerrar a rodada Target Reaching como resultado nulo; não fazer varredura de hiperparâmetros nem ativar plasticidade no runtime Android. Uma próxima proposta, se aprovada, deve ser arquitetural e delimitada: preservar informação direcional até as saídas motoras e validar separadamente a faixa dinâmica do decoder antes de repetir o benchmark. ADR-0034 registra os resultados. Apenas o teste focal foi executado nesta entrega; não declarar suíte global ou build Android revalidados.
+
+
+## Investigação decoder–atuador — calibração isolada implementada (2026-12-01)
+
+A inspeção estática da cadeia identificou parâmetros que precisam ser medidos em conjunto: o harness Target Reaching usa 28 neurônios por população motora, observações de 1 ms, smoothing de 50 ms e outputGain 0,01. O decoder normaliza spikes pelo tamanho da população e duração da janela; o SphereMotor aplica aceleração 1,4, velocidade máxima 0,42 e amortecimento 1,5 s⁻¹ por padrão. A implementação não mostra, por si só, erro dimensional; o comportamento sob eventos discretos requer calibração.
+
+Foi adicionado `MotorActuationCalibrationTest` em `:core:domain`. O teste usa trens determinísticos e distribuídos de 0 a 80 Hz, conserva os parâmetros do benchmark e executa 2.000 passos de 1 ms através do decoder e SphereMotor. O CSV `motor-actuation-calibration.csv` registrará taxa suavizada, comando e deslocamento. Nenhum código de produção, topologia, peso ou configuração Android foi alterado.
+
+**Próximo gate:** executar `./gradlew :core:domain:test --tests dev.snnsphere.domain.MotorActuationCalibrationTest`, examinar o CSV e comparar a faixa de deslocamento controlado com o Target Reaching. A execução ainda está pendente; não inferir resultado antes dos dados. ADR-0035 documenta protocolo e hipóteses.
