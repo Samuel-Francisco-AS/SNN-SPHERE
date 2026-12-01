@@ -356,3 +356,12 @@ O teste `StdpProjectionCausalityExperimentTest` compara um fatorial 2×2 (A−/A
 **Interpretação:** o microcircuito isola uma projeção e a regra temporal; não substitui uma auditoria Sphere-500. O braço sem entrada estruturada não é silêncio absoluto. Os deltas por checkpoint não contam pares LTP/LTD individualmente. O CSV ainda aguarda execução local; nenhuma hipótese foi declarada confirmada.
 
 **Gate:** Sam executa o teste focal e compartilha o CSV. Depois decidimos, com base nos dados, se a investigação precisa ser replicada na Sphere-500 com plasticidade seletiva apenas associativo→motor. Não implementar R-STDP, homeostase, plasticidade inibitória ou novas projeções cruzadas nesta rodada. Não alterar o runtime Android.
+
+
+## Auditoria causal STDP — gate encerrado (2026-12-01)
+
+O teste focal foi executado e o CSV de 300 linhas está preservado em docs/experiments/data/stdp-projection-causality/. No microcircuito 4 associativos→4 motores, all-to-all resultou em potenciação líquida e nearest-neighbor em depressão líquida, independentemente de A−/A+=1,2 ou 1,0. Nenhuma condição atingiu o piso; o controle com drive espontâneo de 2 Hz apresentou deriva pequena. Assim, não há evidência de estado absorvente neste protocolo. A regra de pareamento e a sequência temporal dos disparos influenciaram o sinal líquido mais do que a razão A−/A+ isolada.
+
+Limite importante: as seis seeds estruturadas geram trajetórias idênticas, pois os estímulos são determinísticos e o drive espontâneo está desligado. Não devem ser tratadas como seis réplicas independentes. O microcircuito simétrico não reproduz as dinâmicas de Sphere-500 e não localiza a causa da supressão motora no Target Reaching.
+
+**Decisão:** encerrar sem varredura, manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in. Não reexecutar Target Reaching nesta rodada nem alterar runtime Android. Uma continuação futura deverá primeiro instrumentar pares temporais e obter replicação independente em protocolo causal mais informativo; somente depois avaliar uma reprodução focal em Sphere-500 com plasticidade restrita à projeção associativo→motora. ADR-0039 registra resultados, limitações e decisão.
