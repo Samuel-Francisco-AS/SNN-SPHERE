@@ -18,6 +18,8 @@ data class NetworkTopologyProfile(
     val associativeInhibitoryRecurrentProbability: Double,
     val associativeExcitatoryToMotorProbability: Double,
     val associativeInhibitoryToMotorProbability: Double,
+    /** Route each of the four directional sensory groups through its matching associative/motor path. */
+    val preserveDirectionalChannels: Boolean = false,
 ) {
     init {
         require(id.isNotBlank()) { "Topology profile ID must not be blank." }
@@ -63,6 +65,17 @@ data class NetworkTopologyProfile(
             associativeInhibitoryRecurrentProbability = 0.03,
             associativeExcitatoryToMotorProbability = 0.15,
             associativeInhibitoryToMotorProbability = 0.08,
+        )
+
+        /** Experimental channel-preserving alternative; V1 remains the baseline. */
+        val SPHERE_SENSORIMOTOR_DIRECTIONAL_V2 = NetworkTopologyProfile(
+            id = "sphere-500-directional-sensorimotor-topology-v2",
+            sensoryToAssociativeProbability = 0.12,
+            associativeExcitatoryRecurrentProbability = 0.06,
+            associativeInhibitoryRecurrentProbability = 0.03,
+            associativeExcitatoryToMotorProbability = 0.15,
+            associativeInhibitoryToMotorProbability = 0.08,
+            preserveDirectionalChannels = true,
         )
     }
 }
