@@ -51,6 +51,7 @@ class BeaconExperimentTest {
         controller.update(reversed)
 
         assertEquals(first.id, controller.beacons.value.first().id)
+        assertEquals(0.205, controller.beacons.value.first().position.x, 1e-9)
         assertEquals(BeaconValence.NEGATIVE, controller.beacons.value.first().valence)
         try {
             controller.create(HabitatPoint(0.5, 0.5), BeaconValence.POSITIVE, 0.5)
