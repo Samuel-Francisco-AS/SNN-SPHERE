@@ -243,9 +243,9 @@ class SensorimotorV3CausalityExperimentTest {
         const val SPONTANEOUS_DRIVE_HZ = 2.0
         const val STIMULUS_CURRENT_NANO_AMPS = 32.0
         const val DELTA_TIME_SECONDS = 0.001
-        const val RECORDING_SECONDS = RECORDING_STEPS * DELTA_TIME_SECONDS
         const val WARMUP_STEPS = 250
         const val RECORDING_STEPS = 500
+        const val RECORDING_SECONDS = RECORDING_STEPS * DELTA_TIME_SECONDS
         const val SATURATION_RATE_HZ = 450.0
         const val DECODER_SMOOTHING_SECONDS = 0.05
         const val DECODER_OUTPUT_GAIN = 0.01
