@@ -1,0 +1,44 @@
+package dev.snnsphere.domain
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class BeaconExperimentTest {
+    @Test
+    fun interactionEmitsRewardOnlyOnEntryAndCanEmitPenalty() {
+        val task = BeaconInteractionTask()
+        val beacon = StimulusBeacon(
+            id = "b1",
+            position = HabitatPoint(0.5, 0.5),
+            valence = BeaconValence.NEGATIVE,
+            intensity = 0.7,
+            interactionRadius = 0.1,
+        )
+
+        val first = task.observe(HabitatPoint(0.5, 0.5), listOf(beacon))
+        val stillInside = task.observe(HabitatPoint(0.51, 0.5), listOf(beacon))
+        val afterExitAndReentry = task.observe(HabitatPoint(0.8, 0.8), listOf(beacon)) +
+            task.observe(HabitatPoint(0.5, 0.5), listOf(beacon))
+
+        assertEquals(-0.7, first.single().reward, 1e-9)
+        assertTrue(stillInside.isEmpty())
+        assertEquals(-0.7, afterExitAndReentry.single().reward, 1e-9)
+    }
+
+    @Test
+    fun sensorEncodingDoesNotDependOnBeaconValence() {
+        val ids = (0 until 32).map { "sensory-$it" }
+        val encoderA = BeaconSensorEncoder(ids)
+        val encoderB = BeaconSensorEncoder(ids)
+        val position = HabitatPoint(0.8, 0.2)
+        val agent = MotorState(positionX = 0.5, positionY = 0.5)
+        val positive = StimulusBeacon("same", position, BeaconValence.POSITIVE)
+        val negative = positive.copy(valence = BeaconValence.NEGATIVE)
+
+        assertEquals(
+            encoderA.encode(agent, listOf(positive)),
+            encoderB.encode(agent, listOf(negative)),
+        )
+    }
+}
