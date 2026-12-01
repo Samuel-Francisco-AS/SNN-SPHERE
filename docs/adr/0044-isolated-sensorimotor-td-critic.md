@@ -1,6 +1,6 @@
 # ADR-0044 — Critic sensório-motor isolado com TD(0)
 
-- Estado: Implementado; validação local pendente
+- Estado: Implementado e validado em testes unitários no Fedora
 - Data: 2026-12-01
 
 ## Contexto
@@ -29,19 +29,12 @@ Implementar em `:core:domain` um Critic de valor linear com atualização semi-g
 - O chamador deve serializar evaluate/update/reset; o componente não promete segurança concorrente.
 - A normalização do estado é contrato do chamador e deve permanecer idêntica em treino e avaliação.
 
-## Validação exigida
+## Validação exigida e resultado
 
-Testes determinísticos devem cobrir:
-1. valor e pesos inicialmente zero;
-2. alvo terminal sem bootstrap;
-3. bootstrap descontado em transição não terminal;
-4. sinais positivos e negativos do erro TD;
-5. convergência em direção a retornos terminais consistentes;
-6. reset e snapshot defensivo;
-7. rejeição de estados/recompensas/configurações inválidos.
+Os sete cenários de `SensorimotorTdCriticTest` passaram; o mantenedor também confirmou a suíte completa `./gradlew :core:domain:test` com `BUILD SUCCESSFUL` em 2026-12-01.
 
-A validação local ainda precisa ser executada pelo mantenedor. Nenhum resultado de teste é declarado nesta decisão.
+A validação unitária confirma a semântica local do componente, mas não basta para afirmar que o Critic aprende valores úteis em sequências. O experimento controlado dessa etapa está especificado em ADR-0045.
 
 ## Próximo gate
 
-Executar `SensorimotorTdCriticTest`. Se os testes passarem, revisar a semântica e aprovar o Critic isolado. Somente depois desenhar um experimento controlado de avaliação de valor/TD no Target Reaching, mantendo o Actor fixo. A integração com elegibilidade e plasticidade será uma etapa posterior e separada.
+Executar `SensorimotorTdCriticExperimentTest`, analisar erro médio absoluto contra retornos Monte Carlo e baseline zero. Não integrar Critic ao Actor neural, não aplicar recompensa a sinapses e não habilitar STDP/homeostase/runtime Android nesta etapa.
