@@ -347,3 +347,30 @@ Antes de qualquer nova intervenção, analisar o CSV por passo para:
 5. replicar somente se surgir uma métrica direcional consistente, com mais seeds e controle atrasado/ablacionado pré-especificado.
 
 O resultado atual atualiza a conclusão de “nenhuma contribuição neural funcional detectável” para “a evidência neural altera o movimento e pode conter informação temporalmente relevante, mas sua utilidade direcional e aprendizagem Beacon não foram demonstradas”. Runtime Android, persistência e plasticidade sináptica permanecem bloqueados.
+
+
+## Análise direcional temporalmente alinhada (2026-12-01)
+
+O mantenedor executou uma segunda análise do CSV por passo, agora pareando as features neurais registradas antes da ação com o deslocamento efetivamente produzido por essa ação (coordenadas pós-`motor.advance` menos posição anterior). A análise agregou correlações por seed, evitando tratar passos temporais de uma mesma execução como réplicas independentes.
+
+### Resultados
+
+- Na aquisição, progresso favorável médio foi positivo em 7/8 seeds em `CONTEXT_AND_NEURAL`, mas também em 6/8 em `CONTEXT_ONLY`, `NEURAL_ABLATED`, `NEURAL_DELAYED_25_STEPS` e `NEURAL_ONLY` (6/8 nos últimos dois). Portanto, o sinal de progresso não é específico da evidência neural.
+- Na reversão, progresso favorável foi positivo em 4/8 seeds para `CONTEXT_AND_NEURAL`, `CONTEXT_ONLY`, `NEURAL_DELAYED_25_STEPS` e `NEURAL_ONLY`; `NEURAL_ABLATED` foi positivo em 5/8. Não há adaptação de direção consistente após a troca de valência.
+- Contrastes associativos horizontais apresentaram correlação média praticamente nula com deslocamento horizontal: aquisição +0,0039 (context+neural e neural-only); reversão +0,0002 (context+neural) e +0,00004 (neural-only).
+- Contrastes associativos verticais foram variáveis. Na reversão, correlação média com deslocamento vertical foi −0,256 em context+neural e −0,282 em neural-only, mas os mínimos/máximos entre seeds foram amplos (aprox. −0,615 a +0,009 e −0,621 a +0,047, respectivamente). Não é evidência estável de codificação vertical invertida.
+- Contrastes motores também não foram estáveis. Por exemplo, correlação motor LEFT−RIGHT com dx em aquisição foi −0,154 em context+neural e −0,092 em neural-only, mas as amplitudes entre seeds incluíram relações positivas e negativas muito grandes. Na reversão, as médias aproximaram-se de zero e a dispersão permaneceu alta.
+- O progresso favorável médio na aquisição foi positivo em todas as condições (aprox. +4,6e−6 em context-only/ablação, +1,0e−5 em neural-only e +1,31e−5 em context+neural), mas magnitudes pequenas e tendência semelhante nos controles impedem atribuição causal.
+- Na reversão, progresso médio foi negativo em context+neural (−5,44e−6), context-only (−2,73e−6), neural-only (−5,40e−6) e delayed (−1,35e−6); neural-ablated foi ligeiramente positivo (+1,33e−6). O padrão reforça ausência de inversão comportamental consistente.
+
+### Correção metodológica
+
+A análise exploratória anterior correlacionou features neurais com o vetor até a Beacon positiva, não com o deslocamento realizado. Essas correlações não mediam predição motora e não devem sustentar conclusões sobre representação direcional. A análise atual usa deslocamento real por passo e features efetivamente fornecidas ao Actor antes da ação. Os resultados de progresso espacial calculados diretamente a partir das posições permanecem válidos; a interpretação das correlações anteriores fica substituída por esta.
+
+### Conclusão e decisão
+
+A evidência neural afeta a magnitude/estatística de atualização do Actor e pode alterar a quantidade de movimento, mas **não há sinal direcional consistente entre seeds nem vantagem comportamental robusta sobre controles**. A contribuição associativa horizontal é praticamente não correlacionada ao deslocamento; relações verticais/motoras são heterogêneas e não replicáveis no conjunto atual. A reversão falha como comportamento consistente.
+
+Não ampliar o número de seeds nem executar outra varredura de ganhos ainda. O próximo passo é uma auditoria de mecanismo, não outra rodada de otimização: verificar a semântica e a ordem dos canais de `ASSOCIATIVE_LEFT/RIGHT/UP/DOWN`, a janela temporal e a escala dos contadores de spikes, a semântica de `NeuralMotorDecoder`, a correspondência entre `MotorAction` e `SphereMotor`, e se o vetor de features contém sinal espacial/valência suficiente ou apenas atividade global. Incluir testes unitários determinísticos de canal→feature, ação→deslocamento e sinal de shaping em estados controlados. Só depois desenhar uma intervenção causal pequena, com métricas direcionais pré-registradas.
+
+Os dados ainda não demonstram aprendizagem de navegação, plasticidade da SNN, consolidação ou retenção. Runtime Android continua inalterado.
