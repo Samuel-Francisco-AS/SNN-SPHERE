@@ -478,3 +478,14 @@ A inspeção temporal confirma, nas quatro direções naturais, spikes sensoriai
 Por seed, os atrasos associativo→motor variam bastante: LEFT 17–46 passos; RIGHT 32–130; UP 16–189; DOWN 17–159. Os casos mais tardios (RIGHT seed 98105, UP seed 98108, DOWN seed 98108) indicam cauda de latência relevante, não uma transmissão rápida e uniforme. RIGHT não teve saída motora em 2/8 seeds; UP em 1/8. A valência-only produziu spikes sensoriais em todos os seeds e atividade associativa em 7/8, mas nenhum spike motor em qualquer seed. O controle sem estímulo permaneceu inteiramente silencioso.
 
 A série temporal fortalece a evidência de seletividade e ordenação temporal da rota natural, mas não prova causalidade natural por si só: ainda não há ablação seletiva aplicada durante as condições naturais nem intervenção temporal no canal. O experimento de ablação global foi feito sob estimulação associativa direta. Também não mede deslocamento nem saída do decoder/atuador. A interpretação deve continuar restrita à dinâmica de spikes do circuito.
+
+
+## Limite de experimentos e próximo gate para o Runtime Android (2026-12-01)
+
+O mantenedor definiu teto absoluto de cinco experimentos adicionais antes de formular uma ou duas hipóteses de aplicação no Runtime Android. O experimento de ablação seletiva Beacon natural é o **1/5**. O plano restante prioriza aquisição da política, reversão, retenção após restauração e uma confirmação integrada apenas se necessária. O teto não é uma meta: resultados suficientes ou negativos podem encerrar a trilha antes.
+
+A ablação seletiva foi desenhada para comparar, em seeds pareadas, a Beacon natural com (a) projeção associativa→motora intacta, (b) projeção correspondente removida e (c) projeção de outro canal removida. O parâmetro estrutural é vazio por padrão e não altera a topologia efetiva do Runtime Android. O teste mede spikes e latências, não ação do Actor ou deslocamento.
+
+Critério de decisão após o CSV: a resposta motora correspondente deverá cair especificamente na condição de ablação correspondente, enquanto a ablação não correspondente deverá preservar a resposta; a atividade sensorial e associativa de entrada deverá permanecer comparável. Se esse padrão não aparecer de forma consistente entre seeds, não trataremos a projeção como mecanismo causal estabelecido e não a promoveremos ao Runtime.
+
+Nenhuma execução local foi realizada pela assistente. O comando de Gradle e os caminhos dos dois CSVs estão registrados no documento de estratégia e auditoria. A integração Android continua bloqueada até concluir a evidência necessária e revisar explicitamente as hipóteses de aplicação.
