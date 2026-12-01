@@ -35,7 +35,11 @@ class NetworkTopologyProfileTest {
                 NetworkNeuronPopulation.MOTOR_LEFT,
                 NetworkNeuronPopulation.MOTOR_RIGHT,
                 NetworkNeuronPopulation.MOTOR_UP,
-                NetworkNeuronPopulation.MOTOR_DOWN -> false
+                NetworkNeuronPopulation.MOTOR_DOWN,
+                NetworkNeuronPopulation.ASSOCIATIVE_LEFT,
+                NetworkNeuronPopulation.ASSOCIATIVE_RIGHT,
+                NetworkNeuronPopulation.ASSOCIATIVE_UP,
+                NetworkNeuronPopulation.ASSOCIATIVE_DOWN -> false
             }
         })
         assertTrue(bundle.synapses.none { synapse ->
@@ -100,6 +104,63 @@ class NetworkTopologyProfileTest {
         )
         assertTrue(incoming.all { edges -> edges.any { it.type == SynapseType.EXCITATORY } })
         assertTrue(incoming.all { edges -> edges.any { it.type == SynapseType.INHIBITORY } })
+    }
+
+    @Test
+    fun directionalTopologyPreservesEachSensoryChannelThroughItsMatchingAssociativeAndMotorPath() {
+        val bundle = Network200Factory.create(
+            seed = 81_503L,
+            profile = NetworkDynamicsProfile.COMBINED_DAMPING,
+            neuronCount = NetworkPopulationLayout.SPHERE_500_NEURON_COUNT,
+            populationLayout = NetworkPopulationLayout.sphere500Directional(),
+            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
+        )
+        val populationById = NetworkNeuronPopulation.entries.flatMap { population ->
+            bundle.neuronIdsFor(population).map { it to population }
+        }.toMap()
+        val outgoing = bundle.synapses.groupBy { it.sourceNeuronId }
+        val assocByChannel = NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS
+        val motorByChannel = NetworkPopulationLayout.MOTOR_POPULATIONS
+
+        assertEquals(
+            NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2.id,
+            bundle.topologyProfileId,
+        )
+        assertEquals(500, bundle.neuronCount)
+
+        // The four benchmark direction groups are the first four groups of eight.
+        repeat(4) { channel ->
+            val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
+                .drop(channel * NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL)
+                .take(NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL)
+            val expectedAssociative = bundle.neuronIdsFor(assocByChannel[channel]).toSet()
+            sensoryIds.forEach { sensoryId ->
+                val targets = outgoing.getValue(sensoryId).map { it.targetNeuronId }.toSet()
+                assertTrue(targets.isNotEmpty())
+                assertTrue(targets.all { it in expectedAssociative },
+                    "Sensory channel $channel leaked into a different associative channel.")
+            }
+        }
+
+        assocByChannel.forEachIndexed { channel, associativePopulation ->
+            val associativeIds = bundle.neuronIdsFor(associativePopulation).toSet()
+            val expectedMotor = bundle.neuronIdsFor(motorByChannel[channel]).toSet()
+            associativeIds.forEach { sourceId ->
+                val targets = outgoing[sourceId].orEmpty().map { it.targetNeuronId }
+                val recurrentTargets = targets.filter { it in assocByChannel.flatMap(bundle::neuronIdsFor) }
+                assertTrue(recurrentTargets.all { it in associativeIds },
+                    "Associative recurrence crossed directional channels.")
+                val motorTargets = targets.filter { it in MOTOR_POPULATIONS.flatMap(bundle::neuronIdsFor) }
+                assertTrue(motorTargets.isNotEmpty())
+                assertTrue(motorTargets.all { it in expectedMotor },
+                    "Associative channel $channel projected to a non-matching motor output.")
+            }
+        }
+
+        assertTrue(bundle.synapses.none { synapse ->
+            populationById.getValue(synapse.sourceNeuronId) == NetworkNeuronPopulation.SENSORY &&
+                populationById.getValue(synapse.targetNeuronId) in MOTOR_POPULATIONS
+        })
     }
 
     @Test
