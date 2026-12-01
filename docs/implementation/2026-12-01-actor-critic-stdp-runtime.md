@@ -68,3 +68,48 @@ Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LE
 
 19. Revisada a posição do novo teste de restauração do Critic: o caso foi inserido dentro da classe de testes existente antes do fechamento da classe.
 - `68ed94b4f8afa3dd361773406ffcbbf93c58e9f4`: corrige o escopo do teste de persistência do Critic.
+
+## Nova intervenção — habitat imersivo e experimento Beacon
+
+### Evidência inicial em dispositivo (relatada pelo mantenedor)
+
+- A Sphere deixou de permanecer imóvel no canto.
+- Foi observada deslocando-se para a região superior direita, permanecendo ali por algum tempo e depois deslocando-se para a região superior esquerda.
+- Isso confirma movimento observável no Runtime integrado, mas não demonstra por si só aprendizagem, intenção, compreensão ou resposta causal à recompensa.
+
+### Decisão
+
+Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo e Beacons de estímulo/recompensa.
+
+### Alterações de interface publicadas
+
+1. EntityRoute passa a encaminhar para ImmersiveEntityScreen.
+2. A tela foi dividida em duas páginas: Habitat e Diagnósticos.
+3. O habitat ocupa a área flexível principal da tela; os cartões de atividade, percepção espacial e profiling deixam de competir com o habitat e passam à página Diagnósticos.
+4. A representação visual da Sphere foi ampliada removendo a escala artificial de 50%.
+5. O posicionamento visual foi ajustado para manter o corpo dentro dos limites do habitat, inclusive próximo às bordas.
+6. Os controles essenciais de sessão permanecem em uma faixa compacta abaixo do habitat.
+
+### Próxima etapa — Beacons (ainda não implementada)
+
+- Até dois objetos simultâneos, com identidade, posição, raio, intensidade, valência e estado ativo.
+- Encoder sensorial recebe posição relativa, mas não recebe valência.
+- A recompensa positiva/negativa é emitida na interação, com origem identificável e separada da recompensa da tarefa automática de Target Reaching.
+- UI permite adicionar, selecionar, mover, configurar, ativar/desativar e remover Beacons.
+- Telemetria registra interações, recompensa, TD error e plasticidade.
+- Experimentos incluem aproximação, evitação, discriminação, reversão de valência e período sem recompensa, com controles para separar aprendizagem de exploração ou viés motor.
+
+### Commits desta etapa
+
+- 6545037beda26876fa0dfefc5183adf39afd5c1b: roteamento para tela imersiva.
+- 0090aafc3a1243a099cb069c1ae1dfc8826af5f5: nova tela com habitat e diagnósticos separados.
+- 6a397ae4ef4378c340a36dee0b1377ba3ca89442: correção do escopo Compose do cartão diagnóstico.
+- 430a5528778860c861e66a6563d6450a4c146cb0: escala e limites visuais da Sphere.
+- a7adb0e21f6c8d28186061f834cc14c6b7a71c49: ADR-0048.
+- ca786cb6424ad28fef5d38a3805a2201ae72c3c2: índice de ADRs atualizado.
+
+### Validação
+
+- Não foi executado Gradle nem teste visual em dispositivo nesta etapa remota.
+- O mantenedor deve validar ./gradlew :feature:entity:compileDebugKotlin :app:assembleDebug antes da instalação.
+- O mecanismo Beacon permanece pendente; não deve ser considerado funcional nesta versão.
