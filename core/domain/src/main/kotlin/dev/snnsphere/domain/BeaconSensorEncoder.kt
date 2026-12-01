@@ -1,5 +1,7 @@
 package dev.snnsphere.domain
 
+import kotlin.math.hypot
+
 /**
  * Encodes only relative bearing to each Beacon. Valence, intensity and reward
  * are intentionally excluded so the agent cannot read the desired answer.
@@ -10,7 +12,6 @@ package dev.snnsphere.domain
 class BeaconSensorEncoder(
     sensoryNeuronIds: List<String>,
     private val neuronsPerDirection: Int = 4,
-    private val maximumDistance: Double = 0.70,
 ) {
     private val populations: List<List<String>>
     private val accumulators: DoubleArray
@@ -21,7 +22,6 @@ class BeaconSensorEncoder(
         require(sensoryNeuronIds.size >= neuronsPerDirection * 8) {
             "Beacon encoding requires 32 dedicated sensory neurons."
         }
-        require(maximumDistance.isFinite() && maximumDistance > 0.0)
         populations = (0 until 8).map { channel ->
             sensoryNeuronIds.subList(channel * neuronsPerDirection, (channel + 1) * neuronsPerDirection)
         }
@@ -33,11 +33,16 @@ class BeaconSensorEncoder(
         beacons.filter { it.isActive }.sortedBy { it.id }.take(2).forEachIndexed { beaconIndex, beacon ->
             val dx = beacon.position.x - agent.positionX
             val dy = beacon.position.y - agent.positionY
+            // Encode bearing, not distance: normalize the vector so directional
+            // recruitment does not collapse as the agent approaches the Beacon.
+            val distance = hypot(dx, dy)
+            val unitX = if (distance > MINIMUM_DISTANCE) dx / distance else 0.0
+            val unitY = if (distance > MINIMUM_DISTANCE) dy / distance else 0.0
             val strengths = doubleArrayOf(
-                (-dx).coerceAtLeast(0.0) / maximumDistance,
-                dx.coerceAtLeast(0.0) / maximumDistance,
-                (-dy).coerceAtLeast(0.0) / maximumDistance,
-                dy.coerceAtLeast(0.0) / maximumDistance,
+                (-unitX).coerceAtLeast(0.0),
+                unitX.coerceAtLeast(0.0),
+                (-unitY).coerceAtLeast(0.0),
+                unitY.coerceAtLeast(0.0),
             )
             strengths.forEachIndexed { direction, raw ->
                 val channel = beaconIndex * 4 + direction
@@ -51,6 +56,10 @@ class BeaconSensorEncoder(
                 cursors[channel] = (cursors[channel] + count) % neuronsPerDirection
             }
         }
+    }
+
+    private companion object {
+        const val MINIMUM_DISTANCE = 1e-9
     }
 
     fun reset() {
