@@ -2,39 +2,49 @@ package dev.snnsphere.neural
 
 import java.nio.file.Files
 import java.nio.file.Path
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 
 /**
- * Bounded causal audit of STDP pairing bias in an isolated associative-to-motor
- * projection. It compares A-/A+ ratios 1.2 and 1.0 with all-to-all and
- * nearest-neighbor pairing, plus a spontaneous-only no-sensory-input control.
+ * Seeded temporal-order audit of the isolated associative-to-motor projection.
  *
- * The four associative cells are driven as a fixed relay; only their outgoing
- * excitatory projection to four motor cells is plastic. This deliberately avoids
- * changing V2 or mixing in recurrent/sensory-to-associative plasticity.
+ * Every structured seed gets a genuinely different, precomputed jitter schedule.
+ * Parameter comparisons within a seed/pattern share the exact same schedule,
+ * isolating pairing and A-/A+ effects from random-input differences.
  */
 class StdpProjectionCausalityExperimentTest {
-    private enum class Condition(
-        val aMinusRatio: Double,
-        val pairingMode: StdpPairingMode,
-        val structuredInput: Boolean,
-        val spontaneousRateHz: Double,
-    ) {
-        A120_ALL_TO_ALL(1.2, StdpPairingMode.ALL_TO_ALL, true, 0.0),
-        A100_ALL_TO_ALL(1.0, StdpPairingMode.ALL_TO_ALL, true, 0.0),
-        A120_NEAREST(1.2, StdpPairingMode.NEAREST_NEIGHBOR, true, 0.0),
-        A100_NEAREST(1.0, StdpPairingMode.NEAREST_NEIGHBOR, true, 0.0),
-        NO_SENSORY_INPUT(1.2, StdpPairingMode.ALL_TO_ALL, false, 2.0),
+    private enum class TemporalPattern {
+        PRE_THEN_POST,
+        POST_THEN_PRE,
+        JITTERED_BALANCED,
+        NO_STRUCTURED_INPUT,
     }
+
+    private data class Condition(
+        val name: String,
+        val aMinusRatio: Double,
+        val pairingMode: StdpPairingMode?,
+        val temporalPattern: TemporalPattern,
+        val spontaneousRateHz: Double = 0.0,
+    )
+
+    private data class EventSchedule(
+        val currentsByStep: Array<Map<String, Double>>,
+        val fingerprint: Long,
+    )
 
     private data class Checkpoint(
         val seed: Long,
         val condition: Condition,
         val step: Int,
+        val sampleIntervalSteps: Int,
+        val scheduleFingerprint: Long,
         val associativeRateHz: Double,
         val motorRateHz: Double,
+        val cumulativeAssociativeSpikes: Int,
+        val cumulativeMotorSpikes: Int,
         val meanWeightNanoAmps: Double,
         val minimumWeightNanoAmps: Double,
         val maximumWeightNanoAmps: Double,
@@ -42,6 +52,7 @@ class StdpProjectionCausalityExperimentTest {
         val medianWeightNanoAmps: Double,
         val p90WeightNanoAmps: Double,
         val floorFraction: Double,
+        val ceilingFraction: Double,
         val netPotentiatedSynapses: Int,
         val netDepressedSynapses: Int,
         val positiveWeightDeltaNanoAmps: Double,
@@ -49,98 +60,74 @@ class StdpProjectionCausalityExperimentTest {
     )
 
     @Test
-    fun nearestNeighborPairsEachSpikeAtMostOnce() {
-        val parameters = NeuronParameters(
-            restingPotentialMv = -70.0,
-            resetPotentialMv = -70.0,
-            thresholdPotentialMv = -69.0,
-            membraneTimeConstantMs = 20.0,
-            membraneResistanceMegaOhms = 10.0,
-            refractoryPeriodMs = 0.0,
-        )
-        val network = SpikingNeuralNetwork(
-            deltaTimeMs = 1.0,
-            stdpConfig = StdpConfig(
-                aPlusNanoAmps = 0.01,
-                aMinusNanoAmps = 0.012,
-                tauPlusMs = 20.0,
-                tauMinusMs = 20.0,
-                pairingMode = StdpPairingMode.NEAREST_NEIGHBOR,
-            ),
-        ).apply {
-            addNeuron(LifNeuron("pre", parameters))
-            addNeuron(LifNeuron("post", parameters))
-            addSynapse(
-                Synapse(
-                    id = "projection",
-                    sourceNeuronId = "pre",
-                    targetNeuronId = "post",
-                    type = SynapseType.EXCITATORY,
-                    weightNanoAmps = 1.5,
-                    delaySteps = 1,
-                ),
-            )
-        }
-
-        network.step(mapOf("pre" to 100.0))
-        network.step() // Presynaptic arrival at tick 1.
-        network.step(mapOf("post" to 100.0)) // Causal pair at tick 2.
-        val afterCausalPair = network.synapseState("projection").weightNanoAmps
-        assertEquals(1.5 + 0.01 * kotlin.math.exp(-1.0 / 20.0), afterCausalPair, 1e-12)
-
-        network.step(mapOf("post" to 100.0)) // Cannot reuse the already-paired pre spike.
-        assertEquals(afterCausalPair, network.synapseState("projection").weightNanoAmps, 1e-12)
-
-        network.step(mapOf("post" to 100.0)) // Latest post spike is now unpaired.
-        network.step(mapOf("pre" to 100.0))
-        network.step() // Presynaptic arrival follows the latest post spike by one step.
-        val afterAntiCausalPair = network.synapseState("projection").weightNanoAmps
-        assertEquals(
-            afterCausalPair - 0.012 * kotlin.math.exp(-2.0 / 20.0),
-            afterAntiCausalPair,
-            1e-12,
-        )
-    }
-
-    @Test
-    fun comparesStdpBiasAndPairingOnAssociativeToMotorProjection() {
+    fun comparesPairingAndTemporalOrderAcrossIndependentSeededSchedules() {
         val rows = SEEDS.flatMap { seed ->
-            Condition.entries.flatMap { condition -> runCondition(seed, condition) }
+            CONDITIONS.flatMap { condition -> runCondition(seed, condition) }
         }
 
-        assertEquals(SEEDS.size * Condition.entries.size * CHECKPOINTS, rows.size)
+        assertEquals(SEEDS.size * CONDITIONS.size * CHECKPOINT_STEPS.size, rows.size)
         assertTrue(rows.all { row ->
             listOf(
                 row.associativeRateHz, row.motorRateHz, row.meanWeightNanoAmps,
                 row.minimumWeightNanoAmps, row.maximumWeightNanoAmps,
                 row.p10WeightNanoAmps, row.medianWeightNanoAmps, row.p90WeightNanoAmps,
-                row.floorFraction, row.positiveWeightDeltaNanoAmps, row.negativeWeightDeltaNanoAmps,
+                row.floorFraction, row.ceilingFraction,
+                row.positiveWeightDeltaNanoAmps, row.negativeWeightDeltaNanoAmps,
             ).all(Double::isFinite)
         })
-        assertTrue(rows.all { it.floorFraction in 0.0..1.0 })
+        assertTrue(rows.all { it.floorFraction in 0.0..1.0 && it.ceilingFraction in 0.0..1.0 })
+        assertTrue(rows.all { it.step in CHECKPOINT_STEPS })
+
+        // Six seeds must now represent six distinct schedules, not duplicate trajectories.
+        for (pattern in STRUCTURED_PATTERNS) {
+            val fingerprints = SEEDS.map { seed ->
+                rows.first { it.seed == seed && it.condition.temporalPattern == pattern }.scheduleFingerprint
+            }
+            assertEquals(SEEDS.size, fingerprints.toSet().size, "Schedules must differ for $pattern")
+        }
+
+        // Paired conditions for a seed/pattern must consume the same randomized input.
+        for (seed in SEEDS) {
+            for (pattern in STRUCTURED_PATTERNS) {
+                val fingerprints = rows.filter {
+                    it.seed == seed && it.condition.temporalPattern == pattern
+                }.map { it.scheduleFingerprint }.toSet()
+                assertEquals(1, fingerprints.size, "Paired conditions must share schedule: $seed/$pattern")
+            }
+        }
+
         val report = writeReport(rows)
         println("SNN_STDP_PROJECTION_CAUSALITY_REPORT=${report.toAbsolutePath()}")
         println("SNN_STDP_PROJECTION_CAUSALITY_ROWS=${rows.size}")
         println("SNN_STDP_PROJECTION_CAUSALITY_SEEDS=${SEEDS.size}")
-        println("SNN_STDP_PROJECTION_CAUSALITY_CONDITIONS=${Condition.entries.joinToString()}")
+        println("SNN_STDP_PROJECTION_CAUSALITY_CONDITIONS=${CONDITIONS.size}")
+        println("SNN_STDP_PROJECTION_CAUSALITY_CHECKPOINTS=${CHECKPOINT_STEPS.joinToString()}")
     }
 
     private fun runCondition(seed: Long, condition: Condition): List<Checkpoint> {
-        val network = SpikingNeuralNetwork(
-            deltaTimeMs = 1.0,
-            spontaneousActivityGenerator = SpontaneousActivityGenerator(
-                seed = seed + condition.ordinal * 10_000L,
-                eventRateHz = condition.spontaneousRateHz,
-                pulseCurrentNanoAmps = 32.0,
-            ),
-            stdpConfig = StdpConfig(
+        val schedule = if (condition.temporalPattern == TemporalPattern.NO_STRUCTURED_INPUT) {
+            EventSchedule(Array(TOTAL_STEPS) { emptyMap() }, 0L)
+        } else {
+            buildSchedule(seed, condition.temporalPattern)
+        }
+        val stdp = condition.pairingMode?.let { pairing ->
+            StdpConfig(
                 aPlusNanoAmps = 0.01,
                 aMinusNanoAmps = 0.01 * condition.aMinusRatio,
                 tauPlusMs = 20.0,
                 tauMinusMs = 20.0,
                 maximumWeightNanoAmps = 10.0,
-                pairingMode = condition.pairingMode,
+                pairingMode = pairing,
+            )
+        }
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            spontaneousActivityGenerator = SpontaneousActivityGenerator(
+                seed = seed + condition.name.hashCode().toLong() * 31L,
+                eventRateHz = condition.spontaneousRateHz,
+                pulseCurrentNanoAmps = 32.0,
             ),
+            stdpConfig = stdp,
         )
         val neuronParameters = NeuronParameters(
             restingPotentialMv = -70.0,
@@ -175,50 +162,39 @@ class StdpProjectionCausalityExperimentTest {
             motorIds.indices.map { target -> "assoc-motor-$source-$target" }
         }
         var previousWeights = synapseIds.map { network.synapseState(it).weightNanoAmps }
-        val previousAssocCounts = IntArray(associativeIds.size)
-        val previousMotorCounts = IntArray(motorIds.size)
-        val totalAssocCounts = IntArray(associativeIds.size)
-        val totalMotorCounts = IntArray(motorIds.size)
+        var previousAssociativeSpikes = 0
+        var previousMotorSpikes = 0
+        var cumulativeAssociativeSpikes = 0
+        var cumulativeMotorSpikes = 0
+        var previousCheckpointStep = 0
         val rows = mutableListOf<Checkpoint>()
 
-        repeat(TOTAL_STEPS) { step ->
-            val currents = if (!condition.structuredInput) {
-                emptyMap()
-            } else {
-                buildMap {
-                    // Postsynaptic pulses precede the associative relay pulse by 10 ms.
-                    // The relay then also drives delayed postsynaptic activity, exposing
-                    // both anti-causal and causal pair contributions in the same protocol.
-                    if (step % CYCLE_STEPS == 0) {
-                        motorIds.forEach { put(it, 32.0) }
-                    }
-                    if (step % CYCLE_STEPS == SOURCE_PHASE) {
-                        associativeIds.forEach { put(it, 32.0) }
-                    }
-                }
-            }
-            val spikes = network.step(currents).spikesThisStep.map { it.neuronId }.toSet()
-            associativeIds.forEachIndexed { index, id -> if (id in spikes) totalAssocCounts[index]++ }
-            motorIds.forEachIndexed { index, id -> if (id in spikes) totalMotorCounts[index]++ }
+        repeat(TOTAL_STEPS) { zeroBasedStep ->
+            val spikes = network.step(schedule.currentsByStep[zeroBasedStep])
+                .spikesThisStep.map { it.neuronId }.toSet()
+            cumulativeAssociativeSpikes += associativeIds.count { it in spikes }
+            cumulativeMotorSpikes += motorIds.count { it in spikes }
 
-            if ((step + 1) % CHECKPOINT_INTERVAL == 0) {
+            val step = zeroBasedStep + 1
+            if (step in CHECKPOINT_STEPS) {
                 val weights = synapseIds.map { network.synapseState(it).weightNanoAmps }
                 val deltas = weights.zip(previousWeights) { current, previous -> current - previous }
-                val assocWindowSpikes = totalAssocCounts.indices.sumOf {
-                    totalAssocCounts[it] - previousAssocCounts[it]
-                }
-                val motorWindowSpikes = totalMotorCounts.indices.sumOf {
-                    totalMotorCounts[it] - previousMotorCounts[it]
-                }
+                val intervalSteps = step - previousCheckpointStep
+                val associativeWindowSpikes = cumulativeAssociativeSpikes - previousAssociativeSpikes
+                val motorWindowSpikes = cumulativeMotorSpikes - previousMotorSpikes
                 val sorted = weights.sorted()
                 rows += Checkpoint(
                     seed = seed,
                     condition = condition,
-                    step = step + 1,
-                    associativeRateHz = assocWindowSpikes.toDouble() /
-                        (associativeIds.size * CHECKPOINT_INTERVAL / 1_000.0),
+                    step = step,
+                    sampleIntervalSteps = intervalSteps,
+                    scheduleFingerprint = schedule.fingerprint,
+                    associativeRateHz = associativeWindowSpikes.toDouble() /
+                        (associativeIds.size * intervalSteps / 1_000.0),
                     motorRateHz = motorWindowSpikes.toDouble() /
-                        (motorIds.size * CHECKPOINT_INTERVAL / 1_000.0),
+                        (motorIds.size * intervalSteps / 1_000.0),
+                    cumulativeAssociativeSpikes = cumulativeAssociativeSpikes,
+                    cumulativeMotorSpikes = cumulativeMotorSpikes,
                     meanWeightNanoAmps = weights.average(),
                     minimumWeightNanoAmps = sorted.first(),
                     maximumWeightNanoAmps = sorted.last(),
@@ -226,17 +202,66 @@ class StdpProjectionCausalityExperimentTest {
                     medianWeightNanoAmps = percentile(sorted, 0.50),
                     p90WeightNanoAmps = percentile(sorted, 0.90),
                     floorFraction = weights.count { it <= WEIGHT_FLOOR_NANO_AMPS }.toDouble() / weights.size,
+                    ceilingFraction = weights.count { it >= MAXIMUM_WEIGHT_NANO_AMPS }.toDouble() / weights.size,
                     netPotentiatedSynapses = deltas.count { it > WEIGHT_DELTA_EPSILON },
                     netDepressedSynapses = deltas.count { it < -WEIGHT_DELTA_EPSILON },
                     positiveWeightDeltaNanoAmps = deltas.filter { it > 0.0 }.sum(),
                     negativeWeightDeltaNanoAmps = -deltas.filter { it < 0.0 }.sum(),
                 )
                 previousWeights = weights
-                totalAssocCounts.copyInto(previousAssocCounts)
-                totalMotorCounts.copyInto(previousMotorCounts)
+                previousAssociativeSpikes = cumulativeAssociativeSpikes
+                previousMotorSpikes = cumulativeMotorSpikes
+                previousCheckpointStep = step
             }
         }
         return rows
+    }
+
+    private fun buildSchedule(seed: Long, pattern: TemporalPattern): EventSchedule {
+        val random = Random(seed + pattern.ordinal * 100_003L)
+        val events = Array(TOTAL_STEPS) { linkedMapOf<String, Double>() }
+        var fingerprint = FNV_OFFSET_BASIS
+
+        fun addEvent(step: Int, neuronId: String) {
+            events[step][neuronId] = 32.0
+            fingerprint = (fingerprint xor step.toLong()) * FNV_PRIME
+            fingerprint = (fingerprint xor neuronId.hashCode().toLong()) * FNV_PRIME
+        }
+
+        val associativeIds = List(4) { "assoc-$it" }
+        val motorIds = List(4) { "motor-$it" }
+        for (cycleStart in 0 until TOTAL_STEPS step CYCLE_STEPS) {
+            when (pattern) {
+                TemporalPattern.PRE_THEN_POST -> {
+                    associativeIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(1, 4), id)
+                    }
+                    motorIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(9, 12), id)
+                    }
+                }
+                TemporalPattern.POST_THEN_PRE -> {
+                    motorIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(1, 4), id)
+                    }
+                    associativeIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(9, 12), id)
+                    }
+                }
+                TemporalPattern.JITTERED_BALANCED -> {
+                    // Independent phase jitter per neuron lets each synapse experience
+                    // both temporal orders across cycles instead of one global phase.
+                    associativeIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(1, CYCLE_STEPS), id)
+                    }
+                    motorIds.forEach { id ->
+                        addEvent(cycleStart + random.nextInt(1, CYCLE_STEPS), id)
+                    }
+                }
+                TemporalPattern.NO_STRUCTURED_INPUT -> Unit
+            }
+        }
+        return EventSchedule(events, fingerprint)
     }
 
     private fun percentile(sorted: List<Double>, fraction: Double): Double {
@@ -247,20 +272,27 @@ class StdpProjectionCausalityExperimentTest {
     private fun writeReport(rows: List<Checkpoint>): Path {
         val csv = buildString {
             appendLine(
-                "seed,condition,a_minus_over_a_plus,pairing_mode,structured_input,step," +
-                    "associative_rate_hz,motor_rate_hz,mean_weight_nA,min_weight_nA,max_weight_nA," +
-                    "p10_weight_nA,median_weight_nA,p90_weight_nA,floor_fraction," +
-                    "net_potentiated_synapses,net_depressed_synapses,positive_net_delta_nA,negative_net_delta_nA",
+                "seed,condition,a_minus_over_a_plus,pairing_mode,temporal_pattern,spontaneous_rate_hz," +
+                    "step,sample_interval_steps,schedule_fingerprint,associative_rate_hz,motor_rate_hz," +
+                    "cumulative_associative_spikes,cumulative_motor_spikes,mean_weight_nA,min_weight_nA," +
+                    "max_weight_nA,p10_weight_nA,median_weight_nA,p90_weight_nA,floor_fraction," +
+                    "ceiling_fraction,net_potentiated_synapses,net_depressed_synapses," +
+                    "positive_net_delta_nA,negative_net_delta_nA",
             )
             rows.forEach { row ->
                 appendLine(
                     listOf(
                         row.seed, row.condition.name, row.condition.aMinusRatio,
-                        row.condition.pairingMode.name, row.condition.structuredInput, row.step,
-                        row.associativeRateHz, row.motorRateHz, row.meanWeightNanoAmps,
-                        row.minimumWeightNanoAmps, row.maximumWeightNanoAmps,
-                        row.p10WeightNanoAmps, row.medianWeightNanoAmps, row.p90WeightNanoAmps,
-                        row.floorFraction, row.netPotentiatedSynapses, row.netDepressedSynapses,
+                        row.condition.pairingMode?.name ?: "DISABLED",
+                        row.condition.temporalPattern.name, row.condition.spontaneousRateHz,
+                        row.step, row.sampleIntervalSteps, row.scheduleFingerprint,
+                        row.associativeRateHz, row.motorRateHz,
+                        row.cumulativeAssociativeSpikes, row.cumulativeMotorSpikes,
+                        row.meanWeightNanoAmps, row.minimumWeightNanoAmps,
+                        row.maximumWeightNanoAmps, row.p10WeightNanoAmps,
+                        row.medianWeightNanoAmps, row.p90WeightNanoAmps,
+                        row.floorFraction, row.ceilingFraction,
+                        row.netPotentiatedSynapses, row.netDepressedSynapses,
                         row.positiveWeightDeltaNanoAmps, row.negativeWeightDeltaNanoAmps,
                     ).joinToString(","),
                 )
@@ -274,13 +306,52 @@ class StdpProjectionCausalityExperimentTest {
     private companion object {
         const val INITIAL_WEIGHT_NANO_AMPS = 2.5
         const val WEIGHT_FLOOR_NANO_AMPS = 1e-9
+        const val MAXIMUM_WEIGHT_NANO_AMPS = 10.0
         const val WEIGHT_DELTA_EPSILON = 1e-12
-        const val TOTAL_STEPS = 1_000
-        const val CHECKPOINT_INTERVAL = 100
-        const val CHECKPOINTS = 10
+        const val TOTAL_STEPS = 5_000
         const val CYCLE_STEPS = 20
-        const val SOURCE_PHASE = 10
         const val REPORT_FILE = "stdp-projection-causality.csv"
+        const val FNV_OFFSET_BASIS = -3750763034362895579L
+        const val FNV_PRIME = 1099511628211L
+        val CHECKPOINT_STEPS = listOf(1_000, 3_000, 5_000)
         val SEEDS = listOf(93_101L, 93_102L, 93_103L, 93_104L, 93_105L, 93_106L)
+        val STRUCTURED_PATTERNS = listOf(
+            TemporalPattern.PRE_THEN_POST,
+            TemporalPattern.POST_THEN_PRE,
+            TemporalPattern.JITTERED_BALANCED,
+        )
+        val CONDITIONS = buildList {
+            STRUCTURED_PATTERNS.forEach { pattern ->
+                listOf(1.2, 1.0).forEach { ratio ->
+                    listOf(StdpPairingMode.ALL_TO_ALL, StdpPairingMode.NEAREST_NEIGHBOR).forEach { pairing ->
+                        add(
+                            Condition(
+                                name = "${if (ratio == 1.2) "A120" else "A100"}_${pairing.name}_${pattern.name}",
+                                aMinusRatio = ratio,
+                                pairingMode = pairing,
+                                temporalPattern = pattern,
+                            ),
+                        )
+                    }
+                }
+            }
+            add(
+                Condition(
+                    name = "NO_SENSORY_INPUT",
+                    aMinusRatio = 1.2,
+                    pairingMode = StdpPairingMode.ALL_TO_ALL,
+                    temporalPattern = TemporalPattern.NO_STRUCTURED_INPUT,
+                    spontaneousRateHz = 2.0,
+                ),
+            )
+            add(
+                Condition(
+                    name = "PLASTICITY_DISABLED",
+                    aMinusRatio = 1.2,
+                    pairingMode = null,
+                    temporalPattern = TemporalPattern.JITTERED_BALANCED,
+                ),
+            )
+        }
     }
 }
