@@ -34,6 +34,25 @@ class SphereMotorTest {
     }
 
     @Test
+    fun actorCardinalActionsProduceTheirDeclaredDisplacements() {
+        val expected = mapOf(
+            MotorAction.LEFT to (-1.0 to 0.0),
+            MotorAction.RIGHT to (1.0 to 0.0),
+            MotorAction.UP to (0.0 to -1.0),
+            MotorAction.DOWN to (0.0 to 1.0),
+        )
+
+        expected.forEach { (action, direction) ->
+            val state = SphereMotor().advance(
+                MotorCommand(action.horizontal, action.vertical),
+                0.05,
+            )
+            assertTrue(state.positionX.compareTo(0.5) == direction.first.compareTo(0.0))
+            assertTrue(state.positionY.compareTo(0.5) == direction.second.compareTo(0.0))
+        }
+    }
+
+    @Test
     fun diagonalCommandIsNormalizedAndSpeedIsCapped() {
         val config = MotorConfig(
             maximumAcceleration = 100.0,
