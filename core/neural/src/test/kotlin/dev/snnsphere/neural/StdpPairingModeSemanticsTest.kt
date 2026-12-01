@@ -33,7 +33,7 @@ class StdpPairingModeSemanticsTest {
         network.step()
         network.step() // Arrival at tick 3 is anti-causal relative to the post spike.
 
-        val expected = 1.5 - 0.012 * exp(-1.0 / 20.0)
+        val expected = 1.5 - 0.012 * exp(-2.0 / 20.0)
         assertEquals(expected, network.synapseState("projection").weightNanoAmps, 1e-12)
     }
 
