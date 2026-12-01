@@ -68,3 +68,16 @@ Movimento, aproximação isolada ou atividade neural não demonstram compreensã
 ### Emenda — escala visual da Sphere (2026-12-01)
 
 A decisão inicial de ampliar o corpo visual foi corrigida após esclarecimento do mantenedor: somente o habitat deve ocupar a área expandida. A Sphere deve conservar exatamente a escala visual anterior à mudança de layout. As escalas de apresentação `0.5f` nos eixos X e Y foram restauradas em `SphereHabitat`; a expansão do habitat e os limites de posicionamento permanecem. Essa alteração é exclusivamente visual e não modifica a escala do agente no domínio ou sua dinâmica motora.
+
+
+## Implementação inicial dos Beacons (2026-12-01)
+
+- `StimulusBeacon` implementado no domínio com identidade, posição normalizada, valência, intensidade, raio de interação e ativação.
+- `BeaconSensorEncoder` usa 32 neurônios sensoriais reservados (do índice 64 ao 95 da população sensorial): dois grupos de quatro direções com quatro neurônios por direção. A codificação depende somente da posição relativa; valência e intensidade não entram no sinal sensorial.
+- `BeaconInteractionTask` emite recompensa/penalidade uma única vez na entrada no raio; exige saída e reentrada para novo evento, evitando farming enquanto permanece sobre o Beacon.
+- `BeaconExperimentController` foi materializado como API de controle do `SimulationController` e estado observável `StateFlow<List<StimulusBeacon>>` no Runtime Android. Limite inicial de dois Beacons.
+- A interface permite escolher valência, tocar no habitat para posicionar, ajustar intensidade em passos de 0,1, inverter valência sem trocar a aparência e remover.
+- Eventos `BEACON_CREATED`, `BEACON_UPDATED`, `BEACON_REMOVED` e `BEACON_INTERACTION` são registrados no Logcat. O log de aprendizagem discrimina recompensa da tarefa-alvo e recompensa dos Beacons.
+- A recompensa de Beacon é somada à recompensa da tarefa-alvo e limitada a [-1, 1] antes da atualização TD. Essa coexistência é explicitada nos logs; uma etapa posterior deve permitir selecionar exclusivamente a tarefa Beacon para ensaios sem recompensa concorrente.
+- Testes unitários adicionados para penalidade de entrada/reentrada e independência da codificação sensorial em relação à valência.
+- Ainda pendentes: build Gradle, validação visual em dispositivo, CSV dedicado de eventos e ensaios controlados de aquisição/discriminação/reversão.
