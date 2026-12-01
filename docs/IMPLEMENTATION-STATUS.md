@@ -925,3 +925,14 @@ Relatórios esperados:
 ### ADR-0042 — correção de compilação (2026-12-01)
 
 A primeira execução local revelou incompatibilidade de tipo no teste: `ExternalStimulus.targetNeuronIds` requer `Set<String>`; o experimento fornecia uma lista. Corrigido com conversão explícita para conjunto. Commit `8de9f9f80655883483d760b99d0f80dd13c98f24`. A execução deve ser repetida; ainda não há CSVs nem resultados para interpretar.
+
+
+## ADR-0042 — auditoria recorrente Sphere-500 V2 executada e analisada (2026-12-01)
+
+O teste focal passou no Fedora e os dois CSVs foram arquivados em docs/experiments/data/stdp-sphere500-recurrent-projection-audit/: 18 condições e 288 registros por sinapse. O controle sem plasticidade registrou 4.479 chegadas pré e 604 spikes pós na amostra, mantendo 96/96 pesos exatamente constantes. ALL_TO_ALL registrou 5.409 chegadas pré e 705 spikes pós; NEAREST_NEIGHBOR, 5.556 e 718, respectivamente.
+
+Na amostra de 96 sinapses por modo (peso inicial 1,0 nA), ALL_TO_ALL teve delta médio +0,00868 nA (39 potenciadas, 43 deprimidas, 14 sem mudança); NEAREST_NEIGHBOR teve +0,01554 nA (73 potenciadas, 9 deprimidas, 14 sem mudança). ALL_TO_ALL foi positivo em 4/6 seeds e negativo em 2/6; NEAREST_NEIGHBOR foi positivo em 6/6. Ambos os modos plásticos tiveram maior atividade associativa/motora média que o controle, com taxa sensorial praticamente inalterada.
+
+**Limitação decisiva:** a seleção das quatro primeiras sinapses por ID concentra as quatro conexões de cada canal no mesmo neurônio pré-sináptico em cinco seeds (e em dois neurônios no canal DOWN da seed 93106). Além disso, STDP foi ativada globalmente em todas as sinapses excitatórias; o observer apenas filtrou os registros, não restringiu a plasticidade às 16 conexões monitoradas. Assim, o resultado é exploratório e não identifica causalmente o efeito local da projeção associativo→motora, nem representa toda a população.
+
+**Decisão:** fechar a auditoria sem alterar regras, parâmetros, topologia ou runtime Android, e sem reexecutar Target Reaching ou abrir varredura. Se houver retomada, propor um único protocolo corrigido com amostragem estratificada por múltiplos neurônios pré-sinápticos e plasticidade seletiva na projeção alvo, com controles pareados. ADR-0042 contém os dados, interpretação e limites.
