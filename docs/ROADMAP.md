@@ -383,19 +383,6 @@ A inspeção confirmou que eventos no mesmo intervalo são agrupados no mesmo bi
 
 **Decisão:** não alterar STDP, defaults, traces ou parâmetros. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in.
 
-## ADR-0042 — auditoria recorrente focal Sphere-500 V2 (implementada; execução pendente — 2026-12-01)
-
-Foi criado experimento headless na topologia direcional V2 com seis seeds, três modos (sem plasticidade, ALL_TO_ALL, NEAREST_NEIGHBOR), quatro canais e quatro sinapses excitatórias associativo→motor amostradas por canal. Cada condição executa 5.000 passos com drive espontâneo de 2 Hz e pulsos sensoriais direcionais alternados. Total esperado: 18 condições e 288 linhas por sinapse.
-
-A instrumentação agora observa chegadas pré e spikes pós também no controle sem STDP, sem alterar pesos. O teste verifica invariância de pesos no controle e identidade da amostra entre modos. Gera relatórios por sinapse e por condição.
-
-**Gate atual:** executar `StdpSphere500RecurrentProjectionAuditTest`, analisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhuma conclusão sobre estabilidade, depressão ou efeito causal foi antecipada. Não executar Target Reaching, varreduras ou alterações no runtime Android. Ver ADR-0042.
-
-### ADR-0042 — bloqueio de compilação corrigido (2026-12-01)
-
-A primeira compilação local falhou por passar `List<String>` em `ExternalStimulus.targetNeuronIds`, que exige `Set<String>`. Corrigido com `.toSet()` no teste, sem mudar o protocolo. Aguardando nova execução focal; resultados ainda não disponíveis.
-
-
 ## ADR-0042 — resultado e decisão (2026-12-01)
 
 A auditoria recorrente Sphere-500 V2 foi executada e arquivada (18 condições; 288 linhas por sinapse). O controle sem plasticidade manteve 96/96 pesos constantes. Na amostra, ALL_TO_ALL teve delta médio +0,00868 nA (39 potenciações, 43 depressões, 14 inalteradas); NEAREST_NEIGHBOR +0,01554 nA (73 potenciações, 9 depressões, 14 inalteradas). ALL_TO_ALL foi positivo em 4/6 seeds; NEAREST_NEIGHBOR em 6/6. Ambos os modos plásticos elevaram em média atividade associativa e motora em relação ao controle, sem mudança material da taxa sensorial média.
