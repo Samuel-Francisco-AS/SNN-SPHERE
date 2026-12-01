@@ -465,9 +465,9 @@ class NeuralSimulationService : Service() {
                         }
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
-                            transition.isTerminal ||
-                            (BuildConfig.DEBUG && transition.reward != 0.0 &&
-                                nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS)
+                            (transition.isTerminal ||
+                                (transition.reward != 0.0 &&
+                                    nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS))
                         ) {
                             lastLearningLogNanos = nowNanos
                             android.util.Log.i(
