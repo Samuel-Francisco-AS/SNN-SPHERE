@@ -15,7 +15,7 @@ Adicionar `SensorimotorTdCriticExperimentTest` em `:core:domain` como experiment
 
 - Quatro trajetórias direcionais fixas: RIGHT, LEFT, DOWN e UP.
 - Cada trajetória contém 11 estados sensório-motores, com erro relativo ao alvo decrescendo de 0,9 para 0,1 e velocidade normalizada constante de 0,3 alinhada ao alvo.
-- Recompensa por progresso proporcional à redução da distância e recompensa terminal de sucesso 0,5.
+- Recompensa por progresso proporcional à redução da distância e recompensa terminal de sucesso 0,9.
 - Treinamento online por 120 episódios por direção, com alpha 0,05 e gamma 0,95.
 - Avaliação posterior nos estados das mesmas trajetórias, comparando V(s) com retorno descontado Monte Carlo calculado da sequência completa.
 - Baseline de comparação: estimador nulo V(s)=0.
