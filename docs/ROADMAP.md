@@ -375,12 +375,18 @@ O experimento semeado foi executado e arquivado (252 linhas; seis seeds; 14 cond
 
 **Decisão:** encerrar esta rodada. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in; não alterar produção/runtime, não fazer varredura e não avançar para Sphere-500 com base nestes dados. Se houver retomada, fazer apenas uma instrumentação focal dos eventos pré/pós efetivos e dos pares por sinapse antes de qualquer inferência causal. A auditoria não demonstra aprendizagem funcional nem explica sozinha a supressão motora no Target Reaching.
 
-## ADR-0041 — pares STDP efetivos e relógio temporal (implementada; aguardando execução local)
+## ADR-0041 — pares STDP efetivos e relógio temporal (executada; gate 1 concluído — 2026-12-01)
 
-A próxima intervenção é uma auditoria focal, não uma varredura. Foi adicionado um observer interno opt-in para registrar chegada pré-sináptica e spike pós-sináptico efetivos por sinapse selecionada. O caminho normal não aloca eventos de diagnóstico quando o observer está ausente.
+Os testes focais passaram e o CSV de 36 condições foi arquivado. Todas as condições tiveram 20 chegadas pré, 20 spikes pós e zero spikes extras. A reconstrução pelo índice de integração reproduziu os pesos observados com resíduo da ordem de 1e-15 nA; a reconstrução por timestamps físicos divergiu nos padrões ordenados.
 
-O teste `StdpEffectiveEventAuditTest` compara relógio físico (`tick` de chegada e `SpikeEvent.tick` de spike) com o índice de passo legado usado pelo atualizador. Circuito 1×1, 20 ciclos por condição, seis seeds, três padrões temporais e dois modos de pareamento (36 condições). Reconstrói contagens e magnitudes de pares causais/anticausais e compara o delta previsto com a alteração de peso observada.
+A inspeção confirmou que eventos no mesmo intervalo são agrupados no mesmo bin STDP, apesar de a chegada pré ocorrer no início e o timestamp pós no fim do passo. A implementação é consistente com sua convenção discreta, mas perde ordenação subpasso. Não há evidência suficiente para classificar isso como bug ou adequação biológica.
 
-**Gate imediato:** executar somente `StdpEffectiveEventAuditTest` e `StdpPairingModeSemanticsTest`; conferir o CSV de 36 condições e arquivá-lo em `docs/experiments/data/stdp-effective-event-audit/`. O resíduo do modelo por índice de passo deve ficar ≤1e-9 nA.
+**Decisão:** não alterar STDP, defaults, traces ou parâmetros. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in.
 
-**Decisão suspensa:** não corrigir ainda a temporização, traces ou pareamento. Primeiro determinar com dados se a convenção discreta é coerente e intencional. Apenas após esse gate será definido um teste recorrente focal na Sphere-500 V2, limitado a projeções associativo→motor selecionadas. Não executar Target Reaching, não fazer varredura e não habilitar plasticidade no Android nesta etapa.
+## ADR-0042 — auditoria recorrente focal Sphere-500 V2 (implementada; execução pendente — 2026-12-01)
+
+Foi criado experimento headless na topologia direcional V2 com seis seeds, três modos (sem plasticidade, ALL_TO_ALL, NEAREST_NEIGHBOR), quatro canais e quatro sinapses excitatórias associativo→motor amostradas por canal. Cada condição executa 5.000 passos com drive espontâneo de 2 Hz e pulsos sensoriais direcionais alternados. Total esperado: 18 condições e 288 linhas por sinapse.
+
+A instrumentação agora observa chegadas pré e spikes pós também no controle sem STDP, sem alterar pesos. O teste verifica invariância de pesos no controle e identidade da amostra entre modos. Gera relatórios por sinapse e por condição.
+
+**Gate atual:** executar `StdpSphere500RecurrentProjectionAuditTest`, analisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhuma conclusão sobre estabilidade, depressão ou efeito causal foi antecipada. Não executar Target Reaching, varreduras ou alterações no runtime Android. Ver ADR-0042.
