@@ -149,9 +149,14 @@ class SensorimotorStdpExperimentTest {
 
         val durationSeconds = RECORDING_STEPS * DELTA_TIME_MS / 1_000.0
         val rates = NetworkNeuronPopulation.entries.associateWith { population ->
-            bundle.neuronIdsFor(population).sumOf { id ->
-                spikeCounts[indexById.getValue(id)]
-            }.toDouble() / (bundle.neuronIdsFor(population).size * durationSeconds)
+            val populationIds = bundle.neuronIdsFor(population)
+            if (populationIds.isEmpty()) {
+                0.0
+            } else {
+                populationIds.sumOf { id ->
+                    spikeCounts[indexById.getValue(id)]
+                }.toDouble() / (populationIds.size * durationSeconds)
+            }
         }
         val individualRates = spikeCounts.map { it / durationSeconds }
         val observation = Observation(
