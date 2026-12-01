@@ -145,8 +145,9 @@ fun ImmersiveEntityScreen(
                             Text(if (placementValence == BeaconValence.NEGATIVE) "Toque no habitat: −" else "− Beacon", fontSize = 10.sp)
                         }
                     }
-                    state.beacons.forEach { beacon ->
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
+                    Column(Modifier.align(Alignment.BottomStart).padding(bottom = 28.dp)) {
+                        state.beacons.forEach { beacon ->
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
                             val sign = if (beacon.valence == BeaconValence.POSITIVE) "+" else "−"
                             Text("${sign} ${beacon.id} • ${String.format(Locale.US, "%.1f", beacon.intensity)}",
                                 color = Color(0xFFB7C7D8), fontSize = 9.sp)
@@ -156,6 +157,7 @@ fun ImmersiveEntityScreen(
                                 TextButton(onClick = { selectedBeaconId = beacon.id; placementValence = null }) { Text("Mover", color = Color.White) }
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(valence = if (beacon.valence == BeaconValence.POSITIVE) BeaconValence.NEGATIVE else BeaconValence.POSITIVE)) }) { Text("↔", color = Color.White) }
                                 TextButton(onClick = { onRemoveBeacon(beacon.id); if (selectedBeaconId == beacon.id) selectedBeaconId = null }) { Text("×", color = Color(0xFFFF8794)) }
+                            }
                             }
                         }
                     }
