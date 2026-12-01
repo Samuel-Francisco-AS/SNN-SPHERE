@@ -138,6 +138,21 @@ class SensorimotorTdCriticTest {
         }
         assertEquals(beforeInvalidRestore, restored.weightsSnapshot())
     }
+    @Test
+    fun criticSeparatesOtherwiseIdenticalPositiveAndNegativeBeaconStates() {
+        val critic = SensorimotorTdCritic(learningRate = 0.1)
+        val positive = neutral.copy(
+            beaconBearingX = 1.0,
+            beaconDistance = 0.5,
+            beaconValence = 1.0,
+        )
+        val negative = positive.copy(beaconValence = -1.0)
+
+        critic.update(positive, reward = 0.8, nextState = null, terminal = true)
+
+        assertTrue(critic.evaluate(positive) > critic.evaluate(negative))
+    }
+
 }
 
 
