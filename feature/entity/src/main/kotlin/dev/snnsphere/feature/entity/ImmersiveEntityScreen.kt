@@ -133,7 +133,7 @@ fun ImmersiveEntityScreen(
                                 Modifier.offset(
                                     x = maxWidth * beacon.position.x.toFloat() - 10.dp,
                                     y = maxHeight * beacon.position.y.toFloat() - 10.dp,
-                                ).size(20.dp).background(color, CircleShape),
+                                ).size(20.dp).background(color.copy(alpha = if (beacon.isActive) 1f else 0.3f), CircleShape),
                             )
                         }
                     }
@@ -155,6 +155,7 @@ fun ImmersiveEntityScreen(
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity - 0.1).coerceAtLeast(0.1))) }) { Text("−", color = Color.White) }
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity + 0.1).coerceAtMost(1.0))) }) { Text("+", color = Color.White) }
                                 TextButton(onClick = { selectedBeaconId = beacon.id; placementValence = null }) { Text("Mover", color = Color.White) }
+                                TextButton(onClick = { onUpdateBeacon(beacon.copy(isActive = !beacon.isActive)) }) { Text(if (beacon.isActive) "On" else "Off", color = Color.White) }
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(valence = if (beacon.valence == BeaconValence.POSITIVE) BeaconValence.NEGATIVE else BeaconValence.POSITIVE)) }) { Text("↔", color = Color.White) }
                                 TextButton(onClick = { onRemoveBeacon(beacon.id); if (selectedBeaconId == beacon.id) selectedBeaconId = null }) { Text("×", color = Color(0xFFFF8794)) }
                             }
