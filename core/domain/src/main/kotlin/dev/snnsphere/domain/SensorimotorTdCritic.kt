@@ -74,6 +74,7 @@ class SensorimotorTdCritic(
     }
 
     /** Estimate the bounded discounted return from [state]. */
+    @Synchronized
     fun evaluate(state: SensorimotorCriticState): Double =
         dot(weights, state.features()).coerceIn(-1.0, 1.0)
 
@@ -81,6 +82,7 @@ class SensorimotorTdCritic(
      * Apply one semi-gradient TD(0) update:
      * target = reward + gamma * V(nextState), except terminal transitions bootstrap 0.
      */
+    @Synchronized
     fun update(
         state: SensorimotorCriticState,
         reward: Double,
@@ -114,9 +116,26 @@ class SensorimotorTdCritic(
     }
 
     /** Return a defensive snapshot for diagnostics and deterministic tests. */
+    @Synchronized
     fun weightsSnapshot(): List<Double> = weights.toList()
 
+    /**
+     * Restores a previously captured value-function snapshot atomically.
+     * Every entry is validated before any model parameter is mutated.
+     */
+    @Synchronized
+    fun restoreWeights(snapshot: List<Double>) {
+        require(snapshot.size == weights.size) {
+            "Critic snapshot must contain exactly ${weights.size} weights."
+        }
+        require(snapshot.all { it.isFinite() && kotlin.math.abs(it) <= maximumAbsoluteWeight }) {
+            "Critic snapshot contains a non-finite or out-of-range weight."
+        }
+        snapshot.forEachIndexed { index, value -> weights[index] = value }
+    }
+
     /** Reset learned value parameters to the zero-value baseline. */
+    @Synchronized
     fun reset() {
         weights.fill(0.0)
     }
