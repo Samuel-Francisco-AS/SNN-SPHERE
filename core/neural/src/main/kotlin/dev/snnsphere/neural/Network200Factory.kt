@@ -270,18 +270,27 @@ object Network200Factory {
                 val sourcePolarity = polarities.getValue(sourceId)
                 when (sourcePopulation) {
                     NetworkNeuronPopulation.SENSORY -> {
-                        val targetAssociativeIds = if (topologyProfile.preserveDirectionalChannels &&
-                            sourceIndex < NetworkPopulationLayout.SENSORY_NEURON_COUNT
-                        ) {
-                            val channel = sourceIndex / NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL
-                            if (channel < directionalPopulationBySensoryChannel.size) {
-                                associativeIdsByPopulation.getValue(directionalPopulationBySensoryChannel[channel])
-                            } else {
-                                associativeIds
+                        val directionalChannel = if (topologyProfile.preserveDirectionalChannels) {
+                            when {
+                                // The first four 8-neuron groups encode the legacy target
+                                // bearing. Velocity context (32..63) remains broadly routed.
+                                sourceIndex < NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL * 4 ->
+                                    sourceIndex / NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL
+
+                                // BeaconSensorEncoder owns sensory IDs 64..95 as eight
+                                // 4-neuron groups (two Beacons × four bearings). Both
+                                // Beacons share the same four directional motor pathways.
+                                sourceIndex in 64 until NetworkPopulationLayout.SENSORY_NEURON_COUNT ->
+                                    ((sourceIndex - 64) / 4) % directionalPopulationBySensoryChannel.size
+
+                                else -> null
                             }
                         } else {
-                            associativeIds
+                            null
                         }
+                        val targetAssociativeIds = directionalChannel?.let { channel ->
+                            associativeIdsByPopulation.getValue(directionalPopulationBySensoryChannel[channel])
+                        } ?: associativeIds
                         // V2 restricts this source to one quarter of the associative
                         // targets. Scale probability by four to preserve expected fan-in.
                         val sensoryProbability = if (topologyProfile.preserveDirectionalChannels &&
