@@ -953,3 +953,11 @@ Implementado em `:core:domain` o `SensorimotorTdCritic`, com aproximação linea
 Foi adicionado `SensorimotorTdCriticTest` cobrindo baseline zero, terminal sem bootstrap, bootstrap descontado, sinais do erro TD, aprendizado de retorno terminal consistente, reset/snapshot e validação de entradas/configuração.
 
 **Estado:** código e testes adicionados ao branch; execução local ainda pendente. Não declarar testes aprovados até confirmação do mantenedor. Critic não está conectado ao Actor, à SNN, ao scheduler, ao atuador ou ao runtime Android; nenhuma plasticidade ou atualização sináptica foi ativada. Próximo gate: executar o teste focal e revisar resultados antes de qualquer experimento integrado. Ver [ADR-0044](adr/0044-isolated-sensorimotor-td-critic.md).
+
+## Critic TD(0) — validação unitária concluída e experimento de valor implementado (2026-12-01)
+
+O mantenedor confirmou `BUILD SUCCESSFUL` tanto em `SensorimotorTdCriticTest` quanto na suíte completa `./gradlew :core:domain:test`. O Critic linear TD(0) permanece isolado, sem integração com Actor, SNN, atuador, plasticidade ou runtime.
+
+Foi adicionado `SensorimotorTdCriticExperimentTest`: quatro trajetórias direcionais prescritas, 11 estados por trajetória, 120 episódios de treinamento por direção, alpha=0,05 e gamma=0,95. A avaliação compara valores previstos a retornos Monte Carlo e ao baseline zero, registrando MAE e valores próximo/distante do alvo em `core/domain/build/reports/experiments/sensorimotor-td-critic.csv`.
+
+**Limite:** as trajetórias são sintéticas/prescritas e não são geradas pelo Actor nem pela SNN. Um resultado positivo valida aprendizagem de valor nesse protocolo, não aprendizagem comportamental nem generalização. Próximo gate: executar o experimento focal, analisar o CSV e, se aprovado, observar o Critic em episódios do Actor congelado sem influenciar ações ou sinapses. Ver [ADR-0045](adr/0045-controlled-td-critic-value-experiment.md) e [protocolo](experiments/2026-12-01-sensorimotor-td-critic-experiment.md).
