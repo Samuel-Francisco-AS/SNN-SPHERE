@@ -356,7 +356,11 @@ class SensorimotorBeaconPolicyAcquisitionExperimentTest {
                 terminal = isTerminal,
             )
             if (condition != Condition.FROZEN_CONTEXT_AND_NEURAL) {
-                actor.observe(observation, action, update.tdError)
+                // Critic values and targets are each bounded to [-1, 1], so their
+                // difference can span [-2, 2]. Normalize at the Actor boundary,
+                // whose policy-gradient API deliberately accepts a bounded signal.
+                val normalizedTdError = (update.tdError / 2.0).coerceIn(-1.0, 1.0)
+                actor.observe(observation, action, normalizedTdError)
             }
 
             writer.write(
