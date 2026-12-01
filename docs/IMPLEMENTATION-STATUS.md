@@ -934,3 +934,6 @@ Iniciada a implantação do item 1 da trilha Actor-Critic, mantendo V1/V2 como r
 **Limites explícitos:** os quatro grupos de erro usam as vias direcionais dedicadas existentes; os grupos de velocidade são contexto amplo na V2 atual, não vias dedicadas. A competição seleciona ações cardinais, não um vetor diagonal contínuo. Esta implementação é uma política/readout experimental, não aprendizagem sináptica.
 
 **Validação:** testes e experimento ainda não foram executados pelo mantenedor após esta alteração. Não declarar sucesso comportamental nem ativar qualquer mecanismo no Android. ADR-0043 registra a decisão, alternativas e critérios de avaliação.
+
+
+**Correção de integração após primeira execução local:** o mantenedor identificou falha de compilação em CompetitiveMotorDecoder: NeuralMotorDecoder.update retorna MotorCommand, enquanto as taxas/população observadas são expostas pela propriedade lastActivity. O decoder competitivo foi corrigido para consumir o retorno e ler lastActivity separadamente (commit ebafbb9). Os erros em cascata de inferência de tipos provinham desse contrato incorreto. A compilação e os testes focais precisam ser repetidos pelo mantenedor; não há ainda confirmação de BUILD SUCCESSFUL.
