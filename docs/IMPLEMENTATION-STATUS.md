@@ -854,3 +854,16 @@ STDP_ONLY alterou em média 50,87% das sinapses excitatórias (delta médio ≈�
 **Conclusão:** não houve aprendizagem comportamental; houve depressão excitatória ampla associada à supressão da saída motora. O resultado não permite localizar sozinho a causa na regra STDP, escala temporal ou interação com recompensa.
 
 **Decisão:** encerrar esta rodada sem varredura de parâmetros ou nova intervenção no benchmark. Manter V2 + piso 1/8 como referência experimental sem plasticidade; não habilitar STDP, recompensa, homeostase ou V2 no runtime Android. Qualquer retomada deverá começar por auditoria mecanística isolada da regra de plasticidade e dos sinais de recompensa, com critérios explícitos de potenciação/depressão antes de novo teste comportamental.
+
+
+## Auditoria mecanística de STDP e recompensa — protocolo implementado (2026-12-01)
+
+Inspeção estática de SpikingNeuralNetwork, StdpConfig, RewardModulationConfig, RewardModulationTest, testes STDP existentes e TargetReachingTask identificou:
+
+- STDP é pair-based aditiva all-to-all por rastros exponenciais. Os defaults têm A−=0,012 nA e A+=0,01 nA (assimetria depressiva de 20%); tau de ambos é 20 ms. A ordem de eventos e a chegada sináptica são consideradas, e os testes existentes já cobrem causalidade, anti-causalidade, atraso zero, limites e sinapses inibitórias inalteradas.
+- Recompensa usa elegibilidade separada, também pair-based, e aplica delta = taxa × recompensa × elegibilidade. Ela não modula A+/A− nem a atualização STDP; os dois mecanismos são atualizadores independentes e aditivos sobre o mesmo peso. STDP_REWARD deve ser interpretado como coativação, não como STDP cujo ganho é modulado pela recompensa.
+- A recompensa do Target Reaching deriva do progresso incremental de distância e é aplicada a cada passo. Para sinal ilustrativo 1e-4, taxa 0,01 nA e elegibilidade ~1, a atualização por aplicação é ~1e-6 nA, muito menor que um evento causal STDP típico (~0,01 nA). O CSV anterior não registrou o delta por chamada applyReward; portanto não permite atribuir quantitativamente o resultado retrospectivamente.
+
+Foi adicionado PlasticityMechanismAuditTest, teste determinístico mínimo para verificar deltas previstos/observados em STDP causal, anti-causal, atraso zero, elegibilidade/recompensa positiva e negativa, sinal pequeno de progresso e composição aditiva STDP+recompensa. O teste escreve plasticity-mechanism-audit.csv. Execução no Fedora ainda pendente; nenhuma alteração de regra ou default foi feita.
+
+**Decisão provisória:** inspeção não encontrou inversão algébrica evidente. As hipóteses mais fortes são o viés depressivo explícito dos defaults STDP e a escala pequena da recompensa incremental, que não modula diretamente a STDP. Não alterar parâmetros nem reexecutar Target Reaching até validar a auditoria isolada. Não habilitar STDP, recompensa ou homeostase no runtime Android. Ver ADR-0038.
