@@ -736,3 +736,21 @@ A taxa sensorial agregada foi idêntica (22,59375 Hz) nas quatro direções, o q
 **Conclusão e decisão:** a saída motora atual não preserva uma relação confiável com a direção do estímulo. O fan-out associativo simétrico permanece uma hipótese arquitetural plausível, não uma causa isolada comprovada. Encerrar esta auditoria e não iniciar varreduras de parâmetros. A próxima intervenção deve ser arquitetural e delimitada, preservando explicitamente a identidade direcional ao longo do caminho associativo até as populações motoras; validar a mudança contra esta linha de base. Nenhum código de produção foi alterado nesta auditoria.
 
 O relatório deve ser preservado em `docs/experiments/data/directional-transmission-isolation/directional-transmission-isolation.csv` pelo mantenedor.
+
+
+## Intervenção arquitetural — vias associativas direcionais V2 (2026-12-01)
+
+Com base nos resultados da auditoria isolada (6/24 sinais corretos, 7 opostos, 11 nulos), foi implementada uma topologia experimental alternativa, mantendo a V1 como baseline imutável.
+
+- NetworkPopulationLayout.sphere500Directional() distribui os mesmos 500 neurônios e a mesma composição E/I em quatro grupos associativos dedicados, cada um com células excitatórias e inibitórias.
+- SPHERE_SENSORIMOTOR_DIRECTIONAL_V2 roteia os quatro primeiros grupos sensoriais de oito células para as vias LEFT/RIGHT/UP/DOWN correspondentes, restringe recorrência dentro de cada via e projeta cada via somente à respectiva saída motora.
+- Os oito grupos sensoriais restantes continuam podendo alcançar as quatro vias; não há projeção sensorial→motor.
+- Probabilidades de conexão, pesos, dinâmica COMBINED_DAMPING, decoder, smoothing, ganho, estímulos e seeds permanecem iguais aos da linha de base. Nenhuma plasticidade ou configuração do runtime Android foi ativada.
+- Testes estruturais verificam isolamento de canais, recorrência local e correspondência associativo→motor.
+- DirectionalPathwayArchitectureExperimentTest compara V1 e V2 em 6 seeds × 4 direções, totalizando 48 condições independentes e pareadas. O CSV inclui atividade associativa por canal na V2 e contrastes motores.
+
+**Estado:** implementação e documentação publicadas na branch feat/neural-plasticity-learning. Testes Gradle e experimento comparativo ainda aguardam execução local no Fedora. Não declarar eficácia antes de analisar o CSV.
+
+**Limite de integração:** a associação dos quatro primeiros grupos com direções é válida para o adaptador experimental TargetDirectionEncoder. O SpatialPerceptionEncoder de produção possui doze canais semânticos próprios; por isso V2 permanece opt-in e não foi conectada ao serviço Android. Uma futura adoção exige mapeamento semântico explícito.
+
+Ver ADR-0037. Próximo gate: executar os testes estruturais e o experimento comparativo focal; preservar o CSV em docs/experiments/data/directional-pathway-architecture/ e decidir com base na seletividade por seed, não no volume bruto de spikes.
