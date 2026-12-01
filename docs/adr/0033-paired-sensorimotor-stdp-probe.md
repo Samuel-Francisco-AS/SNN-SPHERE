@@ -38,8 +38,6 @@ Esta é uma sonda de mecanismo, não uma demonstração de aprendizagem comporta
 
 Nenhuma configuração de plasticidade foi habilitada em `NeuralSimulationService`. A topologia, o perfil de dinâmica, o decoder, a corrente sensorial e a política motora de produção permanecem inalterados. A análise deve ser limitada aos relatórios e às seis seeds definidos; não abrir uma varredura ampla de parâmetros nesta etapa.
 
-## Histórico
-
 ## Resultados observados (2026-11-30)
 
 O mantenedor executou `./gradlew :core:neural:test --tests dev.snnsphere.neural.SensorimotorStdpExperimentTest`, com `BUILD SUCCESSFUL`.
