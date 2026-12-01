@@ -113,7 +113,7 @@ class NetworkTopologyProfileTest {
             profile = NetworkDynamicsProfile.COMBINED_DAMPING,
             neuronCount = NetworkPopulationLayout.SPHERE_500_NEURON_COUNT,
             populationLayout = NetworkPopulationLayout.sphere500Directional(),
-            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
+            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3,
         )
         val populationById = NetworkNeuronPopulation.entries.flatMap { population ->
             bundle.neuronIdsFor(population).map { it to population }
@@ -123,7 +123,7 @@ class NetworkTopologyProfileTest {
         val motorByChannel = NetworkPopulationLayout.MOTOR_POPULATIONS
 
         assertEquals(
-            NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2.id,
+            NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3.id,
             bundle.topologyProfileId,
         )
         assertEquals(500, bundle.neuronCount)
@@ -142,21 +142,33 @@ class NetworkTopologyProfileTest {
             }
         }
 
-        // BeaconSensorEncoder uses eight groups of four neurons in sensory IDs 64..95.
-        // The two Beacon identities share the same directional pathways, while each
-        // bearing must remain isolated to its matching associative/motor channel.
-        repeat(8) { beaconChannel ->
-            val direction = beaconChannel % 4
-            val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
-                .drop(64 + beaconChannel * 4)
+        // V3 reserves 16 neurons per Beacon: four 3-neuron bearing channels
+        // followed by four valence-context neurons routed broadly to all channels.
+        repeat(2) { beaconIndex ->
+            repeat(4) { direction ->
+                val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
+                    .drop(64 + beaconIndex * 16 + direction * 3)
+                    .take(3)
+                val expectedAssociative = bundle.neuronIdsFor(assocByChannel[direction]).toSet()
+                sensoryIds.forEach { sensoryId ->
+                    val targets = outgoing.getValue(sensoryId).map { it.targetNeuronId }.toSet()
+                    assertTrue(targets.isNotEmpty())
+                    assertTrue(
+                        targets.all { it in expectedAssociative },
+                        "Beacon bearing must route only to its matching directional pathway.",
+                    )
+                }
+            }
+            val valenceContextIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
+                .drop(64 + beaconIndex * 16 + 12)
                 .take(4)
-            val expectedAssociative = bundle.neuronIdsFor(assocByChannel[direction]).toSet()
-            sensoryIds.forEach { sensoryId ->
+            val allAssociativeIds = assocByChannel.flatMap(bundle::neuronIdsFor).toSet()
+            valenceContextIds.forEach { sensoryId ->
                 val targets = outgoing.getValue(sensoryId).map { it.targetNeuronId }.toSet()
                 assertTrue(targets.isNotEmpty())
                 assertTrue(
-                    targets.all { it in expectedAssociative },
-                    "Beacon sensory channel must route only to its matching directional pathway.",
+                    targets.all { it in allAssociativeIds },
+                    "Beacon valence context must remain broad and must not prescribe a motor output.",
                 )
             }
         }
@@ -204,7 +216,7 @@ class NetworkTopologyProfileTest {
                 profile = NetworkDynamicsProfile.COMBINED_DAMPING,
                 neuronCount = NetworkPopulationLayout.SPHERE_500_NEURON_COUNT,
                 populationLayout = NetworkPopulationLayout.sphere500(),
-                topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
+                topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3,
             )
         }
     }
