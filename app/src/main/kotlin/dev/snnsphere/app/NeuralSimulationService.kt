@@ -250,8 +250,10 @@ class NeuralSimulationService : Service() {
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
         )
+        private val beaconSensoryNeuronIds =
+            networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).subList(64, 96).toSet()
         private val beaconSensorEncoder = BeaconSensorEncoder(
-            sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).subList(64, 96),
+            sensoryNeuronIds = beaconSensoryNeuronIds.toList(),
         )
         private val beaconInteractionTask = BeaconInteractionTask()
         private val beaconExperimentController = BeaconExperimentController(maximumBeacons = 2)
@@ -296,6 +298,7 @@ class NeuralSimulationService : Service() {
         private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
         private var lastDecodedNeuralTick = 0L
         private var lastLearningLogNanos = 0L
+        private var lastBeaconSensorLogNanos = 0L
         // Low-frequency diagnostic aggregation; no per-tick logging or UI emissions.
         private var diagnosticWindowStartedAtNanos = System.nanoTime()
         private val recruitedSamplesByChannel = LongArray(SpatialSensoryChannel.entries.size)
@@ -457,6 +460,21 @@ class NeuralSimulationService : Service() {
                             }
                         }
                         val beaconTargets = beaconSensorEncoder.encode(currentMotorState, beaconExperimentController.beacons.value)
+                        if (BuildConfig.DEBUG) {
+                            val nowNanos = System.nanoTime()
+                            if (nowNanos - lastBeaconSensorLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS) {
+                                lastBeaconSensorLogNanos = nowNanos
+                                val beaconSensorySpikes = frame.spikesInWindow.count {
+                                    it.neuronId in beaconSensoryNeuronIds
+                                }
+                                android.util.Log.i(
+                                    TAG,
+                                    "BEACON_SENSORY tick=${frame.snapshot.tick} " +
+                                        "activeBeacons=${beaconExperimentController.beacons.value.count { it.isActive }} " +
+                                        "recruited=${beaconTargets.size} sensorySpikes=$beaconSensorySpikes",
+                                )
+                            }
+                        }
                         val sensoryTargets = sensorimotorEncoding.recruitedNeuronIds + beaconTargets
                         if (sensoryTargets.isNotEmpty()) {
                             try {
