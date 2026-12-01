@@ -92,12 +92,14 @@ class SensorimotorTdCriticExperimentTest {
             it.monteCarloReturn.isFinite() && it.predictedValue.isFinite() &&
                 it.predictedValue in -1.0..1.0
         })
-        assertTrue(meanAbsoluteError < zeroBaselineMae) {
-            "Trained Critic MAE $meanAbsoluteError did not beat zero baseline $zeroBaselineMae"
-        }
-        assertTrue(nearValue > farValue) {
-            "Expected a higher value near the target: near=$nearValue far=$farValue"
-        }
+        assertTrue(
+            meanAbsoluteError < zeroBaselineMae,
+            "Trained Critic MAE $meanAbsoluteError did not beat zero baseline $zeroBaselineMae",
+        )
+        assertTrue(
+            nearValue > farValue,
+            "Expected a higher value near the target: near=$nearValue far=$farValue",
+        )
     }
 
     private fun trajectory(direction: Direction): List<Transition> {
