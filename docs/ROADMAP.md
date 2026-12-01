@@ -233,3 +233,12 @@ cat core/neural/build/reports/experiments/directional-transmission-isolation.csv
 ```
 
 Depois, preservar o CSV em `docs/experiments/data/directional-transmission-isolation/`, analisar contrastes dentro de cada seed e encerrar a auditoria com uma decisão. Não abrir varredura de parâmetros. ADR-0036 registra protocolo, critérios e limites.
+
+
+### Auditoria isolada de transmissão direcional — executada; resultado negativo (2026-12-01)
+
+O mantenedor executou `DirectionalTransmissionIsolationTest` com `BUILD SUCCESSFUL`. As 24 condições (seis seeds × quatro direções) produziram 426 spikes motores, mas apenas 6/24 balanços no eixo esperado tiveram o sinal correto; 7/24 tiveram sinal oposto e 11/24 foram nulos. RIGHT: 1 correta, 4 opostas, 1 nula; LEFT: 0, 2, 4; DOWN: 3, 0, 3; UP: 2, 1, 3. A resposta variou bastante entre seeds.
+
+A taxa sensorial total (22,59375 Hz em todas as condições) é agregada e não distingue qual grupo sensorial foi recrutado. As taxas associativas excitatória/inibitória também são agregadas. Logo, o resultado prova que a saída motora não é direcionalmente confiável sob entrada isolada, mas não determina se a informação se perde no núcleo associativo ou na projeção associativo→motor. A simetria do fan-out associativo segue como hipótese estrutural plausível, não causalmente isolada.
+
+**Decisão:** fechar esta auditoria sem varredura de parâmetros. A próxima etapa de implementação deverá ser uma intervenção arquitetural pequena que preserve explicitamente a identidade dos quatro canais direcionais pelo caminho associativo até as quatro populações motoras, seguida de um teste comparativo focal com a linha de base atual. Não alterar ganho, dinâmica, plasticidade ou runtime como parte dessa intervenção. ADR-0036 registra resultados e limites.
