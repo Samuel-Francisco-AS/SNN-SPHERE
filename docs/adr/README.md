@@ -58,4 +58,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0040](0040-seeded-stdp-temporal-order-audit.md) | Auditoria STDP com sequências temporais semeadas e horizonte de 5.000 passos | Executada; pareamento altera fortemente os pesos; isolamento da ordem temporal inconclusivo |
 | [0041](0041-effective-stdp-event-pair-audit.md) | Auditoria dos pares STDP efetivamente observados e da convenção temporal | Executada e analisada; quantização temporal por passo documentada |
 
-| [0042](0042-sphere500-recurrent-stdp-projection-audit.md) | Auditoria recorrente focal de STDP na projeção associativo→motora da Sphere-500 V2 | Implementada; execução focal pendente |
+| [0042](0042-sphere500-recurrent-stdp-projection-audit.md) | Auditoria recorrente focal de STDP na projeção associativo→motora da Sphere-500 V2 | Executada e analisada; amostragem limitada, continuação causal proposta |
