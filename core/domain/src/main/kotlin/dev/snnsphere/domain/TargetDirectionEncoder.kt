@@ -8,6 +8,7 @@ package dev.snnsphere.domain
 class TargetDirectionEncoder(
     sensoryNeuronIds: List<String>,
     private val neuronsPerDirection: Int = 8,
+    private val minimumActiveIntensity: Double = 0.0,
 ) {
     private val directionPopulations: List<List<String>>
     private val accumulators = DoubleArray(4)
@@ -15,6 +16,7 @@ class TargetDirectionEncoder(
 
     init {
         require(neuronsPerDirection > 0)
+        require(minimumActiveIntensity.isFinite() && minimumActiveIntensity in 0.0..1.0)
         require(sensoryNeuronIds.size >= neuronsPerDirection * 4)
         require(sensoryNeuronIds.toSet().size == sensoryNeuronIds.size)
         directionPopulations = (0 until 4).map { channel ->
@@ -34,7 +36,10 @@ class TargetDirectionEncoder(
             dx.coerceAtLeast(0.0),
             (-dy).coerceAtLeast(0.0),
             dy.coerceAtLeast(0.0),
-        ).map { (it / MAX_OFFSET).coerceIn(0.0, 1.0) }
+        ).map { offset ->
+            val intensity = (offset / MAX_OFFSET).coerceIn(0.0, 1.0)
+            if (intensity == 0.0) 0.0 else maxOf(intensity, minimumActiveIntensity)
+        }
 
         return buildSet {
             signals.forEachIndexed { channel, intensity ->
