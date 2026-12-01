@@ -126,7 +126,7 @@ fun ImmersiveEntityScreen(
                             motorState = state.motorState,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        state.beacons.forEachIndexed { index, beacon ->
+                        state.beacons.forEach { beacon ->
                             // Marker appearance follows stable identity, never reward valence.
                             val color = if (beacon.id.endsWith("-1")) Color(0xFF54E69A) else Color(0xFFFF6478)
                             Box(
