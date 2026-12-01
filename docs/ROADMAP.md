@@ -198,3 +198,10 @@ O harness foi executado e analisado. Foram 72 episódios (3 seeds, 3 condições
 A STDP modificou praticamente todas as sinapses excitatórias (delta médio −0,04401 nA); STDP + recompensa também modificou todas (delta médio −0,03918 nA). A recompensa atenuou modestamente a depressão sináptica, sem benefício comportamental. Não houve mudança de pesos inibitórios nem no controle. Os pesos foram congelados durante avaliação. CSVs preservados em `docs/experiments/data/target-reaching/`; ADR-0034 contém os resultados completos e limitações.
 
 **Decisão:** encerrar esta rodada como resultado nulo. Não realizar varredura de hiperparâmetros nem habilitar plasticidade no runtime. A evidência aponta para a necessidade de uma arquitetura que preserve canais direcionais até as saídas motoras; a simetria do fan-out associativo atual é uma limitação conhecida. Isso ainda não isola a causa do baixo movimento, portanto qualquer continuação deve ser uma proposta arquitetural pequena e uma validação independente do ganho/faixa dinâmica do decoder — não uma otimização de STDP/recompensa.
+
+
+### Investigação decoder–atuador — próximo experimento delimitado (2026-12-01)
+
+Antes de alterar a topologia, foi implementada uma calibração isolada da cadeia NeuralMotorDecoder → SphereMotor. O teste injeta spikes determinísticos e distribuídos em uma população de 28 neurônios, em taxas de 0 a 80 Hz, usando o passo de 1 ms, smoothing de 50 ms, outputGain 0,01 e motor padrão do benchmark. Gera `motor-actuation-calibration.csv` com taxa suavizada, comando e deslocamento. Não altera produção.
+
+**Próximo gate:** executar o teste focal em `:core:domain` e analisar o relatório. Se a transferência controlada gerar deslocamento suficiente, retornar à investigação da geração de spikes e da preservação de direção na topologia; se não, isolar a escala do decoder antes de qualquer alteração de circuito. Não iniciar varredura de parâmetros. ADR-0035 registra protocolo e hipóteses.
