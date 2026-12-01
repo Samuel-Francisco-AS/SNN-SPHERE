@@ -315,3 +315,6 @@ Arquivos e protocolo detalhado em [Intervenção experimental Actor–Critic TD]
 
 
 O harness foi ampliado com um quarto controle negativo `TRAINABLE_WITHOUT_BEACONS`: nenhuma Beacon é codificada e o potencial Beacon fica zerado, permitindo medir deriva por atividade espontânea/exploração sem pista de valor. As quatro condições do protocolo agora são Actor treinável com evidência motora, Actor congelado, Actor treinável com ablação das taxas motoras e Actor treinável sem Beacon. Commit do controle: `38dcb5e1c1f5e28069253e8058a0af5cc0ffd2ff`; documentação: `973b66d89b823da6ccdf162b784a3eeaadf6a9c8`.
+
+
+Refinamento do controle causal: o quarto braço do harness é `TRAINABLE_WITHOUT_SNN_BEACON_INPUT`, não uma remoção da Beacon do ambiente. A Beacon permanece no estado contextual do Actor/Critic e na recompensa, mas o encoder não estimula os neurônios Beacon 64–95. Isso compara a condição completa com a ablação da entrada sensorial para a SNN, mantendo contexto e reforço constantes. O braço `TRAINABLE_WITHOUT_MOTOR_EVIDENCE` continua removendo somente as quatro taxas motoras da observação do Actor. Commit: `eac75635e21af331035d13ea46482e90d40534e6`; documentação atualizada: `7cc9204703d64e49f02ec752e4a8256c891533c6`.
