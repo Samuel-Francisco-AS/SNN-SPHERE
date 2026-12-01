@@ -4,7 +4,7 @@ import kotlin.math.exp
 import kotlin.math.sqrt
 import kotlin.random.Random
 
-/** Per-action decomposition of the linear policy before softmax. */
+/** Per-action decomposition of contextual and neural feature groups before softmax. */
 data class ActorPolicyDiagnostics(
     val logits: Map<MotorAction, Double>,
     val probabilities: Map<MotorAction, Double>,
@@ -51,7 +51,7 @@ class TdActorPolicy(
         policyDiagnostics(observation).probabilities
 
     /**
-     * Exposes the two feature groups' actual contributions to each action logit.
+     * Exposes contextual, associative, and motor evidence contributions to each action logit.
      * This is instrumentation only; it does not mutate weights or eligibility.
      */
     @Synchronized
