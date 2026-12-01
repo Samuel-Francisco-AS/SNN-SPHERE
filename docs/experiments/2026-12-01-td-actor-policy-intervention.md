@@ -374,3 +374,23 @@ A evidência neural afeta a magnitude/estatística de atualização do Actor e p
 Não ampliar o número de seeds nem executar outra varredura de ganhos ainda. O próximo passo é uma auditoria de mecanismo, não outra rodada de otimização: verificar a semântica e a ordem dos canais de `ASSOCIATIVE_LEFT/RIGHT/UP/DOWN`, a janela temporal e a escala dos contadores de spikes, a semântica de `NeuralMotorDecoder`, a correspondência entre `MotorAction` e `SphereMotor`, e se o vetor de features contém sinal espacial/valência suficiente ou apenas atividade global. Incluir testes unitários determinísticos de canal→feature, ação→deslocamento e sinal de shaping em estados controlados. Só depois desenhar uma intervenção causal pequena, com métricas direcionais pré-registradas.
 
 Os dados ainda não demonstram aprendizagem de navegação, plasticidade da SNN, consolidação ou retenção. Runtime Android continua inalterado.
+
+
+## Auditoria determinística de convenções sensório-motoras (2026-12-01)
+
+A inspeção do código confirmou as seguintes convenções:
+
+- BeaconSensorEncoder calcula o bearing com dx = beacon.x - agent.x e dy = beacon.y - agent.y; os canais direcionais são LEFT para X negativo, RIGHT para X positivo, UP para Y negativo e DOWN para Y positivo.
+- Os dois Beacons usam blocos sensoriais separados. Em cada bloco, 12 neurônios codificam os quatro bearings (três por direção) e quatro neurônios codificam valência. Valência positiva e negativa recrutam subgrupos disjuntos e não selecionam uma ação.
+- NeuralMotorDecoder calcula o comando horizontal como taxa RIGHT menos LEFT e o vertical como DOWN menos UP.
+- SphereMotor aplica o sinal do comando diretamente aos eixos X e Y. Portanto, X positivo move à direita e Y positivo move para baixo.
+- No harness Actor–Critic, entretanto, NeuralMotorDecoder.update() é usado para medir as populações motoras e fornecer features ao Actor. A atuação real vem de MotorAction, selecionada pelo Actor e convertida em MotorCommand antes de SphereMotor.advance(). A saída contínua do decoder não atua diretamente a Sphere nesse ensaio.
+
+Foram adicionados testes determinísticos:
+- BeaconSensorEncoderTest: quatro bearings cardinais, separação de valência e invariância do recrutamento direcional à distância para bearing idêntico.
+- NeuralMotorDecoderTest: sinais LEFT/RIGHT/UP/DOWN nos dois eixos.
+- SphereMotorTest: correspondência entre sinal do comando e deslocamento cartesiano.
+
+Os testes foram publicados, mas ainda aguardam execução local do mantenedor. Commits de código: 7147934a6c75621649ce6895ff09d34a53d9fcd6 (novo teste do encoder), e23d2392fde1968804aff91791319e0688dba815 (decoder) e 2d3892ec8d183336947f4de0929019e05c399dc3 (atuador).
+
+**Limite:** esses testes verificam contratos determinísticos e convenções de sinal. Não demonstram que a SNN produza atividade associativa/motora direcional estável, que o Actor aprenda a usá-la, nem que a rede neural controle diretamente o atuador. O próximo gate após validação é testar causalmente a transmissão de cada canal sensorial para sua população associativa correspondente, com estímulos cardinais isolados e controles de valência, antes de qualquer nova simulação de aprendizagem.
