@@ -216,3 +216,8 @@ O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon
 - Build, testes e observação no Moto permanecem pendentes; a integração remota não executou Gradle nem gerou APK.
 
 - Refinamento de isolamento: a tarefa automática deixa de receber observações enquanto o modo Beacon está ativo e também no tick de saída; ao sair do modo, seu episódio é reiniciado a partir da posição atual. Isso evita timeout acumulado e recompensa-alvo atrasada após remover o último Beacon.
+
+
+### Correção de regressão no Critic — 2026-12-01
+
+A primeira execução local após a expansão para 13 features falhou em dois testes TD legados. A causa foi o valor padrão `beaconDistance = 1.0`: estados sem Beacon ganhavam uma segunda feature constante além do bias, duplicando a atualização de valor. O estado sem Beacon agora usa distância neutra `0.0`; o Runtime também emite zero quando não existe Beacon ativo. Foi adicionado teste explícito para esse estado. Nenhum alvo TD nem taxa de aprendizagem foi alterado.
