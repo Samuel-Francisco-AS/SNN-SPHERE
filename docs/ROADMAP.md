@@ -345,3 +345,14 @@ O teste focal `PlasticityMechanismAuditTest` foi executado no Fedora com `BUILD 
 A auditoria confirmou duas propriedades relevantes: a configuração STDP padrão tem viés depressivo explícito de 20% (A−=0,012 nA; A+=0,01 nA); e recompensa é um atualizador aditivo separado, não um modulador do ganho STDP. Com elegibilidade próxima de 1, sinal de progresso 1e-4 e taxa 0,01 nA, a atualização por aplicação é aproximadamente 1e-6 nA.
 
 **Decisão:** fechar a auditoria sem alterar produção, defaults ou parâmetros. Não reexecutar Target Reaching nem abrir varredura nesta rodada. A auditoria matemática local não demonstra aprendizagem e não localiza sozinha a causa dinâmica da supressão motora em rede grande. Qualquer nova intervenção deve ser proposta separadamente, com hipótese causal e teste delimitado. V2 continua experimental; STDP, recompensa e homeostase permanecem desligadas no runtime Android. Ver ADR-0038.
+
+
+## Auditoria causal STDP — assimetria × regra de pareamento (2026-12-01)
+
+A próxima etapa aprovada é um teste causal pequeno, sem Target Reaching e sem ativar plasticidade no Android. O core agora oferece `StdpPairingMode.ALL_TO_ALL` (default histórico) e `NEAREST_NEIGHBOR` (opt-in), com teste de semântica de pares não reutilizáveis.
+
+O teste `StdpProjectionCausalityExperimentTest` compara um fatorial 2×2 (A−/A+ = 1,2 ou 1,0 × all-to-all ou nearest-neighbor) e um braço sem entrada estruturada, com drive espontâneo. Usa seis seeds, microcircuito 4 associativos→4 motores, 16 sinapses excitatórias, 1.000 passos e checkpoints de 100 passos. Registra distribuição dos pesos, fração no piso, deltas líquidos por sinapse e taxas associativas/motoras.
+
+**Interpretação:** o microcircuito isola uma projeção e a regra temporal; não substitui uma auditoria Sphere-500. O braço sem entrada estruturada não é silêncio absoluto. Os deltas por checkpoint não contam pares LTP/LTD individualmente. O CSV ainda aguarda execução local; nenhuma hipótese foi declarada confirmada.
+
+**Gate:** Sam executa o teste focal e compartilha o CSV. Depois decidimos, com base nos dados, se a investigação precisa ser replicada na Sphere-500 com plasticidade seletiva apenas associativo→motor. Não implementar R-STDP, homeostase, plasticidade inibitória ou novas projeções cruzadas nesta rodada. Não alterar o runtime Android.
