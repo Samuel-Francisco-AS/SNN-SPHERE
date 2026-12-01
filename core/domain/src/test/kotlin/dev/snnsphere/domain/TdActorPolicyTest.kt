@@ -43,7 +43,8 @@ class TdActorPolicyTest {
         assertEquals(acquiredPositive, restored.actionProbabilities(positive))
         assertEquals(acquiredNegative, restored.actionProbabilities(negative))
 
-        actor.resetEligibility() // new contingency phase; retain learned parameters, clear transient traces\n        repeat(5_000) {
+        actor.resetEligibility() // new contingency phase; retain learned parameters, clear transient traces
+        repeat(5_000) {
             trainOne(actor, positive, MotorAction.LEFT, random)
             trainOne(actor, negative, MotorAction.RIGHT, random)
         }
