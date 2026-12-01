@@ -39,3 +39,4 @@ Executar o teste focal, analisar o CSV e comparar a resposta do atuador controla
 - `91a901c` — primeira inclusão do teste isolado de calibração.
 - `f003050` — taxa suavizada média adotada como métrica para reduzir dependência da fase final do trem de spikes.
 - `cf388c0` — corrigida a geração de spikes para respeitar taxa média por neurônio e distribuir eventos entre a população.
+- `2026-12-01` — corrigida a chamada ambígua de `assertTrue` identificada na primeira compilação local; cabeçalho CSV alinhado à métrica efetivamente registrada (`mean_smoothed_rate_hz`).
