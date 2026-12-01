@@ -1,0 +1,65 @@
+# ADR-0048 — Habitat imersivo e experimentos interativos com Beacons
+
+- Estado: Decidido; layout imersivo implementado; mecanismo de Beacon planejado para implementação
+- Data: 2026-12-01
+- Relacionado: ADR-0047 — integração online Actor–Critic–STDP
+
+## Contexto
+
+A primeira execução integrada no dispositivo apresentou deslocamento entre alvos: a Sphere alcançou a região superior direita, permaneceu ali e depois se deslocou para a região superior esquerda. Isso demonstra que o Runtime está produzindo movimento observável, mas não demonstra, isoladamente, aprendizagem nem comportamento dirigido por recompensa.
+
+É necessário um ambiente experimental controlável para apresentar estímulos externos com posição e contingência de recompensa conhecidas, permitindo observar aproximação, evitação, discriminação e reversão de preferência.
+
+O habitat também ocupava uma fração pequena da tela, enquanto cartões de telemetria competiam visualmente com a entidade.
+
+## Decisões
+
+### Habitat e navegação
+
+1. A tela principal será dedicada ao habitat, usando toda a área útil entre as barras do sistema.
+2. O corpo visual da Sphere será ampliado e sua posição será limitada ao interior da área do habitat, evitando clipping nas bordas.
+3. Os cartões de atividade, percepção espacial e profiling serão movidos para uma página Diagnósticos separada.
+4. A tela de habitat manterá somente estado da sessão, posição resumida e controles essenciais.
+5. Os controles experimentais de Beacon deverão ser compactos/contextuais e não reduzir permanentemente a área do habitat.
+
+### Modelo experimental de Beacon
+
+1. Serão permitidos inicialmente até dois Beacons simultâneos.
+2. Cada Beacon terá identidade estável, posição normalizada no habitat, raio de interação, intensidade, estado ativo e valência configurável.
+3. Valências iniciais: positiva e negativa (penalidade). A intensidade define a magnitude da recompensa/penalidade.
+4. A posição relativa do Beacon será codificada como entrada sensorial. A valência não será exposta ao encoder sensorial: ela só será revelada como consequência após interação.
+5. A cor será apenas uma apresentação visual e poderá ser mantida enquanto a valência é invertida, para impedir que a cor revele a resposta correta.
+6. A recompensa de Beacon será uma fonte ambiental distinta da tarefa automática de alcance de alvos. Não se deve somar silenciosamente recompensas conflitantes: a integração deverá explicitar qual tarefa está ativa e qual fonte de recompensa produziu cada evento.
+7. Eventos de percepção, entrada no raio, recompensa, TD error e aplicação de plasticidade serão registrados com timestamp e identidade do Beacon.
+8. O controlador deverá permitir criar, reposicionar, ativar/desativar e remover Beacons sem reiniciar a rede nem alterar diretamente o estado físico da Sphere.
+
+## Sequência experimental
+
+1. Um Beacon positivo: aquisição de aproximação.
+2. Um Beacon negativo: observar se o agente aprende a evitar a interação.
+3. Dois Beacons simultâneos, um de cada valência: discriminação.
+4. Reversão das valências sem alterar aparência ou posição: adaptação à contingência invertida.
+5. Período sem recompensa: retenção/extinção, interpretado com cautela.
+6. Comparação com condição sem aprendizagem e controle de política para separar adaptação de exploração aleatória ou viés motor pré-existente.
+
+## Métricas mínimas
+
+- tempo até primeira interação;
+- distância e comprimento de trajetória;
+- frequência de aproximação/interação por valência;
+- escolha relativa entre Beacons;
+- recompensa ambiental acumulada por origem;
+- TD error e valor estimado;
+- sinapses modificadas por evento;
+- mudança de preferência após reversão;
+- condição de controle sem atualização de aprendizagem.
+
+## Limites de interpretação
+
+Movimento, aproximação isolada ou atividade neural não demonstram compreensão. A evidência de aprendizagem exige mudança comportamental replicável, dependente da contingência, que acompanhe reversões e supere controles apropriados. O mecanismo não atribui consciência ou entendimento sem evidência independente.
+
+## Implementação e validação
+
+- 2026-12-01: introduzida a tela imersiva de habitat e página separada de diagnósticos.
+- A implementação do domínio Beacon, codificação sensorial, recompensa ambiental, telemetria CSV e controles de posicionamento permanece pendente.
+- Build Gradle e validação visual no dispositivo ainda precisam ser executados pelo mantenedor.
