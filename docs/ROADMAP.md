@@ -307,3 +307,12 @@ Implementar um experimento headless em `:core:neural` usando V2 e piso 1/8 const
 Usar seeds pareadas e as quatro direções. Cada condição treina em uma instância de rede; depois, exportar os pesos e restaurá-los em uma nova instância com plasticidade desligada para avaliação. O controle também deve passar pelo mesmo ciclo de exportação/restauração. Registrar resultados por episódio e por seed/direção, sucesso, distância final, passos, recompensa acumulada, atividade/comandos motores e estatísticas de alteração de pesos excitatórios/inibitórios. Verificar explicitamente que pesos não mudam durante avaliação.
 
 Critério de aprendizagem: não basta observar alterações sinápticas. É necessário benefício comportamental consistente em avaliação congelada em relação ao controle pareado, sem perda da seletividade direcional. Se o resultado for nulo, registrar e encerrar a rodada sem varredura de parâmetros. Manter V1 como referência histórica e não habilitar V2, STDP, homeostase ou recompensa no runtime Android.
+
+
+## Etapa seguinte implementada — experimento de aprendizagem V2 (execução pendente)
+
+Foi criado `DirectionalTargetReachingLearningExperimentTest` com três condições: controle sem plasticidade, STDP e STDP + recompensa. Usa V2 e piso sensorial 1/8 em todas as condições, seis seeds × quatro direções, 10.000 passos máximos e drive espontâneo zero. O treino mantém uma rede por seed/modo; avaliação restaura os pesos em uma nova rede sem plasticidade e verifica congelamento dos pesos. São esperados 144 episódios e dois CSVs (resultados comportamentais e estatísticas sinápticas).
+
+**Próximo gate:** executar o teste focal no Fedora, analisar treino e avaliação separadamente e arquivar ambos os CSVs em `docs/experiments/data/directional-target-reaching-learning/`. Só considerar aprendizagem demonstrada se houver benefício comportamental em avaliação congelada contra o controle pareado, sem perda de seletividade direcional. Se não houver, registrar resultado nulo e encerrar esta rodada sem ajuste de parâmetros.
+
+Runtime Android permanece inalterado.
