@@ -523,3 +523,16 @@ O ensaio não testa reversão, plasticidade sináptica, consolidação, persist�
 
 
 **Correção de execução (2026-12-01):** a primeira execução do experimento 2/5 falhou em `actor.observe` porque o Critic limita separadamente valor e alvo TD a [-1, 1], mas a diferença TD pode, portanto, alcançar [-2, 2], enquanto o Actor aceita sinal de atualização apenas em [-1, 1]. O harness agora normaliza explicitamente `update.tdError / 2.0` na fronteira Critic→Actor, preservando sinal e escala relativa e mantendo o contrato do Actor. Correção publicada no commit `6194bf7`. A execução completa ainda precisa ser repetida; nenhum CSV dessa tentativa deve ser tratado como resultado válido.
+
+
+## Resultado do experimento 2/5 — aquisição da política (2026-12-01)
+
+Os três relatórios foram publicados em `docs/experiments/data/beacon-policy-acquisition/`: 384 episódios (8 seeds × 3 condições × 16 episódios), contrastes pareados e série temporal comprimida em gzip.
+
+O resultado não demonstra aquisição comportamental. O Actor treinável alterou pesos (delta L1 médio por episódio 0,2571 com contexto+neural; 0,1747 com contexto-only), mas a condição contexto+neural teve progresso médio agregado −0,0443, somente 3 contatos positivos em 128 episódios e probabilidade média de RIGHT de 0,2505. Nas quatro últimas sessões, seu progresso médio foi −0,0880, pior que nas quatro primeiras (−0,0054). O Actor congelado teve progresso médio −0,0020 e nenhum contato; contexto-only teve 7 contatos em 128 episódios e progresso agregado +0,00036, mas também não demonstrou melhora tardia consistente.
+
+Os contrastes pareados por seed mostram progresso tardio contexto+neural menos congelado de −0,08714 (IC95% [−0,16542; −0,00887]) e contexto+neural menos contexto-only de −0,08112 (IC95% [−0,13633; −0,02591]). A mudança de progresso entre últimas e primeiras sessões em contexto+neural foi −0,08257 (IC95% [−0,15851; −0,00663]). A sonda de RIGHT não mostrou aumento útil; a diferença contexto+neural menos contexto-only na janela tardia foi −0,03401 (IC95% [−0,06110; −0,00691]).
+
+A leitura é delimitada ao harness: as features neurais atuais não acrescentaram informação útil ao Actor e estiveram associadas a pior aproximação na janela tardia. Isso não demonstra que a SNN não contenha informação direcional; a representação entregue à política pode ser ruidosa ou mal escalada. O Actor também recebe diretamente o estado privilegiado do habitat, enquanto a rede SNN e o corpo reiniciam a cada episódio. Pesos sinápticos SNN permaneceram invariantes; não houve plasticidade sináptica nem teste de retenção.
+
+**Decisão:** experimento 2/5 concluído sem evidência de aquisição. A reversão planejada como experimento 3/5 não deve começar antes de resolver a falha de aquisição basal; uma política que não se aproxima não fornece referência interpretável para medir reversão. Próximo passo proposto: auditoria focal do caminho Actor–Critic, da escala/ruído das features e do sinal TD, sem sweep de parâmetros. Reatribuir o experimento 3/5 requer aprovação explícita; o teto de cinco permanece. Runtime Android inalterado.
