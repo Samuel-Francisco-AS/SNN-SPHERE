@@ -72,7 +72,7 @@ A inspeção da branch confirma:
 
 ## Resultado da Rodada 1 — auditoria de fonte (parcialmente concluída)
 
-**Inspeção concluída em 2026-12-01; execução Gradle dos testes adicionados ainda pendente.**
+**Inspeção e execução validadas em 2026-12-01.** O mantenedor executou `:core:domain:test` com `BeaconExperimentTest` e `SensorimotorTdCriticTest`; resultado informado: `BUILD SUCCESSFUL`.
 
 Inventário confirmado:
 - O módulo `:core:domain` já possui testes para `BeaconExperimentController`, `BeaconInteractionTask`, separação de bearing/valência, invariância do bearing com a distância, decoder competitivo, encoder sensorimotor e Critic TD(0).
@@ -91,7 +91,7 @@ Inventário confirmado:
   --tests dev.snnsphere.domain.SensorimotorTdCriticTest
 ```
 
-A rodada 1 só será marcada como validada depois do resultado Gradle. Não executar ainda os experimentos de política como se fossem evidência Beacon; eles serão usados como referência/controle na rodada 2.
+**Status: VALIDADA.** Os dois conjuntos de testes acima passaram. Isso confirma os contratos de domínio cobertos, mas não demonstra transmissão sensorimotora causal, aprendizagem comportamental ou retenção. Os experimentos legados de política continuam sendo referência, não evidência Beacon.
 
 ## Plano de auditoria — no máximo três rodadas
 
@@ -126,6 +126,25 @@ Coletas:
 - distribuição de ações LEFT/RIGHT/UP/DOWN/NEUTRAL;
 - latência, duração de comando, trajetória, distância e bloqueio espacial;
 - pesos antes/depois e sinapses modificadas, separados por projeção/polaridade.
+
+
+**Preparação da Rodada 2 — experimento V3 adicionado**
+
+Foi criado `SensorimotorV3CausalityExperimentTest`, sem modificar código de produção. O ensaio usa a topologia Sphere-500 direcional V3, perfil `COMBINED_DAMPING`, drive espontâneo de 2 Hz, pesos congelados (sem STDP/homeostase/recompensa) e 20 seeds pareadas. Para cada seed, compara controle sem entrada direcional com estímulos LEFT/RIGHT/UP/DOWN, iniciando cada condição em uma rede nova com a mesma seed.
+
+O CSV `sensorimotor-v3-causality.csv` registra spikes sensoriais, neurônios sensoriais ativos, taxas por população associativa direcional e motora, balanço horizontal/vertical, neurônios motores distintos ativos, saída média do decoder, taxa global e fração de neurônios em saturação. Contrastes pareados são emitidos com média e IC95%. O ensaio isola transmissão e readout; não avalia aprendizagem nem comportamento com corpo/ambiente fechado.
+
+Comando para execução local:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.SensorimotorV3CausalityExperimentTest
+
+cat core/neural/build/reports/experiments/sensorimotor-v3-causality.csv
+```
+
+A Rodada 2 permanece **pendente de execução e análise do CSV**. Não interpretar a simples geração do relatório como confirmação da hipótese.
 
 ### Rodada 3 — aprendizagem Beacon e retenção em simulação controlada
 
