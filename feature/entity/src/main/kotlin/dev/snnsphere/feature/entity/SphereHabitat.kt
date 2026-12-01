@@ -63,8 +63,8 @@ fun SphereHabitat(
         Box(
             modifier = Modifier
                 .offset(
-                    x = (maxWidth - bodySize) * motorState.positionX.toFloat(),
-                    y = (maxHeight - bodySize) * motorState.positionY.toFloat(),
+                    x = maxWidth * motorState.positionX.toFloat() - bodySize / 2,
+                    y = maxHeight * motorState.positionY.toFloat() - bodySize / 2,
                 )
                 .size(bodySize)
                 .graphicsLayer {
