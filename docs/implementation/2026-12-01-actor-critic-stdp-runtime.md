@@ -182,3 +182,13 @@ O teste em dispositivo reportou ausência de reação motora observável aos Bea
 ### Limitação ainda aberta
 
 O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon explícitos. Portanto, esta correção trata a perda de informação direcional na topologia, mas não prova nem garante aprendizagem condicionada por valência. Os testes e o build desta correção ainda precisam ser executados no ambiente local; nenhuma validação em dispositivo foi realizada após a alteração.
+
+
+## Correção de visibilidade dos controles da simulação — 2026-12-01
+
+- Relato em dispositivo: os controles para iniciar/pausar/retomar e encerrar a simulação não estavam visíveis após a expansão do habitat.
+- Inspeção da tela identificou que as ações estavam posicionadas depois do conteúdo principal, no rodapé da Column, tornando-as vulneráveis à falta de altura disponível em telas menores.
+- Reorganizada a composição: ações de estado da sessão, estímulo e encerramento agora ficam em uma faixa compacta fixa logo abaixo do cabeçalho e antes das abas/habitat. O habitat continua usando o espaço restante (weight(1f)); não foi reduzido para acomodar os controles.
+- O botão de navegação redundante para Diagnósticos foi removido da faixa de ações, pois as abas Habitat/Diagnósticos já oferecem essa navegação.
+- Commit da correção: 291d6b3156e539df9b4b08d640d07f7d777b132d (composição inicial) e d00671b4cbbae16445bf9dc1e1258f9c1b4a8c09 (reposicionamento).
+- Build Android e validação visual em dispositivo ainda pendentes.
