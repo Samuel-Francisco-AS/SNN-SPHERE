@@ -902,14 +902,22 @@ O controle sem plasticidade manteve exatamente todos os pesos em 2,5 nA. O contr
 
 **Decisão:** fechar ADR-0040 como executada, com resultado inconclusivo quanto ao isolamento causal da ordem temporal. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in; não declarar superioridade biológica, não alterar produção/runtime, não fazer varredura e não avançar para Sphere-500 com base neste resultado. Uma retomada deverá instrumentar chegadas pré e spikes pós efetivos por sinapse e contar pares LTP/LTD individuais. O resultado não demonstra aprendizagem nem explica sozinho a supressão motora no Target Reaching.
 
-## ADR-0041 — auditoria dos pares STDP efetivos (implementada; execução pendente — 2026-12-01)
+## ADR-0041 — auditoria dos pares STDP efetivos (executada e analisada — 2026-12-01)
 
-A ADR-0040 deixou em aberto se a ordem dos pulsos externos corresponde à ordem temporal dos eventos STDP efetivamente processados. A inspeção do motor identificou dois relógios relevantes: a chegada pré é entregue no tick corrente, enquanto o spike pós contém `SpikeEvent.tick` no tick seguinte ao início da integração. O atualizador usa traces por passo. Não alterar a regra antes de medir essa diferença.
+Os testes focais passaram e o CSV de 36 condições foi arquivado. Todas as condições tiveram 20 chegadas pré, 20 spikes pós e zero spikes inesperados; fingerprints foram distintos entre seeds e pareados entre modos. A reconstrução pelo índice de passo reproduziu os pesos observados com resíduo da ordem de 1e-15 nA. A reconstrução por timestamps físicos divergiu, sobretudo nos padrões ordenados.
 
-Implementado observer interno e opt-in em `StdpEventObserver.kt`, ligado à rede por propriedade interna. Ele registra, apenas para IDs selecionados, chegadas pré-sinápticas e spikes pós-sinápticos com tick e tempo físico. Sem observer (caso normal), não há criação de objetos de diagnóstico.
+A inspeção confirmou que o atualizador agrupa eventos pelo índice do passo: chegada pré no início da integração e spike pós com timestamp no fim do intervalo são tratados como eventos do mesmo bin. Isso torna pares intra-passo neutros, embora exista uma separação física de um deltaTimeMs. A convenção é internamente consistente, mas perde ordenação subpasso; sua adequação biológica não foi estabelecida.
 
-Implementado `StdpEffectiveEventAuditTest`: circuito mínimo 1 pré → 1 pós, 20 ciclos por condição, pulsos externos independentes, três padrões temporais, seis seeds e dois modos de pareamento (36 condições). O teste verifica 20 chegadas e 20 spikes pós por condição, zero spikes extras, cronogramas distintos entre seeds e comuns entre modos pareados. Reconstrói pares LTP/LTD sob relógio físico e sob índice de passo legado, compara ambos com a mudança real de peso e exige que a reconstrução do relógio legado feche com resíduo ≤1e-9 nA.
+**Decisão:** fechar a auditoria sem alterar regras, defaults, traces ou parâmetros. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in. Avançar para a auditoria recorrente focal na Sphere-500 V2 descrita na ADR-0042. Target Reaching, varreduras e runtime Android continuam fora do escopo.
 
-**Arquivos adicionados:** `StdpEventObserver.kt`, `StdpEffectiveEventAuditTest.kt`, `docs/adr/0041-effective-stdp-event-pair-audit.md`. Nenhum parâmetro, regra STDP, default, topologia, recompensa, homeostase ou runtime Android foi alterado.
+## ADR-0042 — auditoria recorrente focal Sphere-500 V2 (implementada; execução pendente — 2026-12-01)
 
-**Gate do mantenedor:** executar o teste focal `StdpEffectiveEventAuditTest` e `StdpPairingModeSemanticsTest`; revisar `stdp-effective-event-audit.csv`; arquivar o CSV em `docs/experiments/data/stdp-effective-event-audit/`. Só então decidir se a convenção discreta atual é aceitável ou se há erro de temporização a corrigir. A auditoria recorrente na Sphere-500 V2 permanece condicionada a essa decisão; Target Reaching e varreduras estão fora do escopo atual.
+Foi criado `StdpSphere500RecurrentProjectionAuditTest`, com seis seeds, três condições (plasticidade desligada, ALL_TO_ALL e NEAREST_NEIGHBOR), quatro canais direcionais, quatro sinapses excitatórias associativo→motor amostradas por canal e 5.000 passos por condição. São esperadas 18 condições e 288 linhas no relatório por sinapse.
+
+O observer de eventos foi ajustado para registrar chegadas pré e spikes pós nas sinapses selecionadas também na condição sem plasticidade. O registro pós foi centralizado antes da aplicação STDP para evitar duplicação e permitir comparação justa. O teste exige pesos invariantes no controle e a mesma amostra de sinapses entre modos para cada seed.
+
+Relatórios esperados:
+- `stdp-sphere500-recurrent-synapses.csv`
+- `stdp-sphere500-recurrent-conditions.csv`
+
+**Gate atual:** Sam deve executar o teste focal, revisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhum resultado foi presumido. Não alterar parâmetros, topologia, runtime Android nem executar Target Reaching nesta etapa. Ver ADR-0042.
