@@ -274,6 +274,7 @@ class NeuralSimulationService : Service() {
             velocityY = (state.velocityY / 0.42).coerceIn(-1.0, 1.0),
         )
         private var previousCriticState = criticState(MotorState(), activeTarget)
+        private var previousBeaconMode = false
         // Actor reads only the four explicit motor output populations. Critic TD error
         // modulates eligibility after the action and environment transition.
         private val motorDecoder = CompetitiveMotorDecoder(
@@ -440,9 +441,14 @@ class NeuralSimulationService : Service() {
                                 it.neuronId in sensoryNeuronIds
                             }
                         }
+                        val beaconMode = mutableBeacons.value.isNotEmpty()
+                        val currentPosition = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
+                        // While Beacon experiments are active, suppress the automatic
+                        // target-direction cue so it cannot reveal a competing goal.
+                        val criticTarget = if (beaconMode) currentPosition else activeTarget
                         val sensorimotorEncoding = sensorimotorEncoder.encode(
                             state = currentMotorState,
-                            target = activeTarget,
+                            target = criticTarget,
                         )
                         if (BuildConfig.DEBUG) {
                             val diagnosticChannels = mapOf(
@@ -481,7 +487,7 @@ class NeuralSimulationService : Service() {
                                 android.util.Log.w(TAG, "Spatial sensory stimulus was rejected at tick ${frame.snapshot.tick}.", error)
                             }
                         }
-                        val agentPosition = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
+                        val agentPosition = currentPosition
                         val transition = targetTask.observe(agentPosition)
                         val beaconEvents = beaconInteractionTask.observe(agentPosition, mutableBeacons.value)
                         val beaconReward = beaconEvents.sumOf { it.reward }
@@ -493,11 +499,16 @@ class NeuralSimulationService : Service() {
                                     "distance=${"%.4f".format(event.distance)}",
                             )
                         }
-                        val combinedReward = (transition.reward + beaconReward).coerceIn(-1.0, 1.0)
+                        val targetReward = if (beaconMode) 0.0 else transition.reward
+                        if (beaconMode != previousBeaconMode) {
+                            previousCriticState = criticState(currentMotorState, criticTarget)
+                            previousBeaconMode = beaconMode
+                        }
+                        val combinedReward = (targetReward + beaconReward).coerceIn(-1.0, 1.0)
                         val nextCriticState = if (transition.isTerminal) {
                             null
                         } else {
-                            criticState(currentMotorState, activeTarget)
+                            criticState(currentMotorState, criticTarget)
                         }
                         val tdUpdate = critic.update(
                             state = previousCriticState,
@@ -522,7 +533,7 @@ class NeuralSimulationService : Service() {
                                 "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
                                     "distance=${"%.4f".format(transition.distance)} " +
                                     "reward=${"%.5f".format(combinedReward)} " +
-                                    "targetReward=${"%.5f".format(transition.reward)} beaconReward=${"%.5f".format(beaconReward)} " +
+                                    "targetReward=${"%.5f".format(targetReward)} beaconReward=${"%.5f".format(beaconReward)} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
                                     "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0} " +
@@ -537,7 +548,7 @@ class NeuralSimulationService : Service() {
                                 activeTarget,
                             )
                             sensorimotorEncoder.reset()
-                            previousCriticState = criticState(currentMotorState, activeTarget)
+                            previousCriticState = criticState(currentMotorState, if (mutableBeacons.value.isNotEmpty()) agentPosition else activeTarget)
                         } else {
                             previousCriticState = checkNotNull(nextCriticState)
                         }
