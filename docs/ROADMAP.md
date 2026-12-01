@@ -280,3 +280,12 @@ A comparação V1 × V2 em malha fechada foi executada: V1 teve 0/24 sucessos e 
 **Etapa 3 — aprendizagem:** somente depois da intervenção validada, executar V2 com STDP e modulação por recompensa ativos no mesmo cenário Target Reaching. Separar treino e avaliação, congelar pesos durante avaliação e comparar com controle sem plasticidade. Medir sucesso por direção/seed, evolução do desempenho e mudanças de pesos. A topologia direcional continua sendo um prior arquitetural explícito; a alegação de aprendizagem exigirá desempenho que melhore com treino e se mantenha em avaliação sem atualização de pesos.
 
 O runtime Android permanece sem ativação de V2, STDP, homeostase ou recompensa até evidência comportamental suficiente e decisão específica.
+
+
+## Resultado 10.000 passos e intervenção (2026-12-01)
+
+A execução estendida mostrou V2 com 6/24 sucessos sem plasticidade (V1 0/24), entre 3.646 e 9.017 passos. Distância final média V2 ≈0,1243. O horizonte de 2.000 passos era insuficiente para parte dos casos. Não há evidência de overshoot nas distâncias mínimas/finais coletadas; há forte variação entre seed/direção.
+
+**Intervenção única em avaliação:** piso de intensidade sensorial `1/8` para canais direcionais ativos não nulos, equivalente a um neurônio esperado por passo. Comparação com V2 baseline e V1, sem mudar topologia, dinâmica, corrente, decoder, ganho, seeds ou horizonte. Executar e avaliar `directional-target-reaching-intervention.csv`. Não fazer varredura de pisos.
+
+Depois do resultado, decidir se a intervenção melhora consistentemente a taxa de sucesso sem perder seletividade direcional. Só então abrir etapa de aprendizagem com STDP e recompensa, treino separado de avaliação e pesos congelados na avaliação. Android runtime segue inalterado.
