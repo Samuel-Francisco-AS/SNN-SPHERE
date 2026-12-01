@@ -380,11 +380,26 @@ class NeuralSimulationService : Service() {
                 try {
                     val savedState = learnedStateStore.read()
                     if (savedState != null) {
-                        scheduler.restoreLearnedState(savedState)
-                        android.util.Log.i(
-                            TAG,
-                            "Restored ${savedState.synapseWeights.size} learned synaptic weights.",
-                        )
+                        try {
+                            scheduler.restoreLearnedState(savedState)
+                            android.util.Log.i(
+                                TAG,
+                                "Restored ${savedState.synapseWeights.size} learned synaptic weights.",
+                            )
+                        } catch (error: IllegalArgumentException) {
+                            if (error.message != "Learned state belongs to a different neural topology.") {
+                                throw error
+                            }
+                            // A topology change intentionally invalidates old synaptic weights.
+                            // Keep the current network's safe initial weights and allow startup;
+                            // the next explicit start checkpoint will be written for this topology.
+                            android.util.Log.w(
+                                TAG,
+                                "Saved synaptic weights belong to an older neural topology; " +
+                                    "starting with initial weights for the current topology.",
+                                error,
+                            )
+                        }
                     } else {
                         android.util.Log.i(TAG, "No learned state found; initial synaptic weights will be used.")
                     }
