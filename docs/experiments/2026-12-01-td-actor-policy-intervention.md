@@ -116,10 +116,11 @@ O mantenedor confirmou `BUILD SUCCESSFUL` para `TdActorPolicyTest` e para a suí
 
 Foi implementado `SensorimotorBeaconActorCriticClosedLoopExperimentTest` em `:core:neural`. O harness usa Sphere-500 V3 real, `COMBINED_DAMPING`, `BeaconSensorEncoder` aplicado aos neurônios sensoriais 64–95, e mede as taxas das quatro populações motoras após cada passo da SNN. O Actor recebe as 13 features do Critic e as quatro taxas motoras observadas, seleciona uma ação cardinal e a executa via `SphereMotor`. Depois da transição, o ambiente calcula shaping potencial `F(s,s') = 0.95 * Phi(s') - Phi(s)` com `Phi` agregando proximidade assinada das duas Beacons; contato positivo/negativo e timeout têm eventos terminais separados. O Critic calcula TD(0) e seu erro atualiza o Actor apenas nas condições treináveis.
 
-Três condições pareadas são executadas com os mesmos seeds, topologia e sequências de seeds de rede:
+Quatro condições pareadas são executadas com os mesmos seeds, topologia e sequências de seeds de rede:
 - `TRAINABLE_NEURAL`: Actor aprende com evidência motora real da SNN.
 - `FROZEN_NEURAL`: Actor inicial congelado; Critic continua aprendendo.
-- `TRAINABLE_WITHOUT_MOTOR_EVIDENCE`: Actor aprende, mas as quatro features de taxa motora são zeradas (ablação de evidência motora).
+- `TRAINABLE_WITHOUT_MOTOR_EVIDENCE`: Actor aprende, mas as quatro features de taxa motora são zeradas (ablação de evidência motora no Actor).
+- `TRAINABLE_WITHOUT_SNN_BEACON_INPUT`: Actor mantém o estado contextual e a recompensa ambiental Beacon, mas a codificação sensorial Beacon é omitida da SNN. Esse controle isola a contribuição causal da entrada Beacon para a atividade neural observada, sem remover do Actor o estado do ambiente.
 
 Cada seed executa quatro episódios de aquisição e quatro de reversão. As Beacons permanecem nas mesmas posições; suas valências trocam entre as fases. A coleta inclui CSV por passo (atividade sensorial, taxas associativas/motoras, probabilidades, ação, recompensa, valor e erro TD, posição/distância) e CSV por episódio (contatos, recompensa, trajetória, atividade, saturação e deltas L1 dos pesos Actor/Critic), além de contrastes pareados por seed com IC 95%.
 
@@ -133,3 +134,8 @@ Implementação publicada no commit `21b8e3426775b70f3a7c74fea482e2b22ee1d642`; 
 ### Controle negativo adicional sem Beacon
 
 Na revisão do harness, acrescentei uma quarta condição `TRAINABLE_WITHOUT_BEACONS`: a rede e o Actor continuam ativos, mas nenhuma Beacon é apresentada ao encoder e o potencial de proximidade é zero. O estado contextual mantém apenas a velocidade corporal; o timeout permanece como resultado terminal. Esse controle ajuda a distinguir aprendizagem dirigida por pistas/recompensas Beacon de deriva induzida por atividade espontânea ou exploração aleatória. O contraste é pareado com `TRAINABLE_NEURAL`. Commit: `38dcb5e1c1f5e28069253e8058a0af5cc0ffd2ff`.
+
+
+### Refinamento do controle de ablação sensorial
+
+O controle anteriormente descrito como ausência de Beacon foi refinado antes da execução. A versão final `TRAINABLE_WITHOUT_SNN_BEACON_INPUT` mantém as mesmas Beacons no ambiente, no estado contextual do Critic/Actor e na função de recompensa, mas suprime apenas o estímulo sensorial Beacon enviado aos neurônios 64–95 da SNN. Assim, a diferença para `TRAINABLE_NEURAL` isola se a entrada sensorial Beacon altera a evidência motora neural que chega ao Actor, sem confundir a comparação com a remoção do estado/recompensa ambiental. O controle independente `TRAINABLE_WITHOUT_MOTOR_EVIDENCE` continua zerando apenas as quatro taxas motoras na observação do Actor. Commit: `eac75635e21af331035d13ea46482e90d40534e6`.
