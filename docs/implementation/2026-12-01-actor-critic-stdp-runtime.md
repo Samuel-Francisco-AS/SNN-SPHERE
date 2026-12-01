@@ -157,3 +157,9 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 - Incluído reposicionamento: selecionar Mover e tocar no novo ponto do habitat.
 - `BeaconInteractionTask` tem operações sincronizadas, pois a UI pode remover Beacons enquanto o coletor de frames observa interações.
 - Teste adicional cobre limite de dois Beacons e reversão de valência preservando identidade.
+
+
+### Alinhamento espacial do habitat e alcance dos Beacons
+
+- A posição normalizada do motor representa o centro da Sphere. O renderer foi alinhado a essa semântica: o centro visual agora coincide com (x × largura, y × altura), mantendo a escala visual original de 50%.
+- O controlador limita posições de Beacon ao espaço alcançável pelo motor (0,205–0,795 em cada eixo), evitando colocar estímulos em regiões onde a Sphere não consegue chegar.
