@@ -99,13 +99,13 @@ fun ImmersiveEntityScreen(
                 enabled = dashboard.status in setOf(SessionStatus.RUNNING, SessionStatus.PAUSED, SessionStatus.IDLE),
                 modifier = Modifier.weight(1f).height(40.dp),
             ) { Text("Estimular") }
-        }
-        OutlinedButton(
+            OutlinedButton(
             onClick = onStop,
             enabled = dashboard.status == SessionStatus.RUNNING || dashboard.status == SessionStatus.PAUSED,
             modifier = Modifier.weight(1f).height(40.dp),
             colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AAABD)),
         ) { Text("Encerrar", fontSize = 10.sp) }
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
