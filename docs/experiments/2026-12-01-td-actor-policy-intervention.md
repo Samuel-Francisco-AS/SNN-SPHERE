@@ -520,3 +520,6 @@ A variável comportamental primária é o progresso espacial em direção à Bea
 A análise compara as quatro primeiras e as quatro últimas sessões por seed e condição, com contrastes pareados e IC95%. Evidência de aprendizagem comportamental exige mudança de política acompanhada de melhora direcional replicável e superioridade ao Actor congelado. Mudança de pesos sem melhora direcional não será considerada aprendizagem comportamental. A contribuição incremental das features SNN será estimada pela comparação contexto+neural versus contexto-only, sem pressupor efeito.
 
 O ensaio não testa reversão, plasticidade sináptica, consolidação, persistência em disco ou Runtime Android. A execução local está pendente; nenhum resultado é antecipado.
+
+
+**Correção de execução (2026-12-01):** a primeira execução do experimento 2/5 falhou em `actor.observe` porque o Critic limita separadamente valor e alvo TD a [-1, 1], mas a diferença TD pode, portanto, alcançar [-2, 2], enquanto o Actor aceita sinal de atualização apenas em [-1, 1]. O harness agora normaliza explicitamente `update.tdError / 2.0` na fronteira Critic→Actor, preservando sinal e escala relativa e mantendo o contrato do Actor. Correção publicada no commit `6194bf7`. A execução completa ainda precisa ser repetida; nenhum CSV dessa tentativa deve ser tratado como resultado válido.
