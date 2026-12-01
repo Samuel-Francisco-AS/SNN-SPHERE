@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: auditoria de fonte concluída; experimentos 1/5 e 2/5 executados/analisados; protocolo do experimento 3/5 publicado, execução local pendente; Runtime Android inalterado
+- Estado: auditoria de fonte concluída; experimentos 1/5, 2/5 e 3/5 executados/analisados; experimento 3/5 positivo; protocolo 4/5 a definir; Runtime Android inalterado
 - Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
@@ -657,3 +657,16 @@ git pull --ff-only origin feat/neural-plasticity-learning
 
 cat core/neural/build/reports/experiments/general-motor-competence-summary.csv
 ```
+
+
+## Resultado do experimento 3/5 — competência motora geral (2026-12-01)
+
+O mantenedor executou `GeneralMotorCompetenceExperimentTest` e confirmou `BUILD SUCCESSFUL`. Todos os oito seeds passaram por todos os critérios: trajetória 20,0326–20,2618; velocidade média 0,16694–0,16885; movimento ativo 99,33%–99,87%; 16/16 células visitadas; tempo em zona de borda 2,77%–4,45%; quadrantes entre 18,18% e 30,22%; setores direcionais entre 7,04% e 20,21%. O controle neutro também foi executado pelo teste.
+
+**Conclusão:** há evidência de viabilidade de locomoção sustentada e exploração ampla com o `SphereMotor`, sob controlador motor pré-configurado e sem alvo, Beacon, recompensa ou preferência espacial explícita. Isso atende ao objetivo limitado do experimento 3/5. Não demonstra controle motor pela SNN, aprendizagem por plasticidade ou competência neural adquirida. A ausência de viés é limitada às métricas e ao protocolo avaliados.
+
+O resumo por seed foi compartilhado na conversa; os relatórios locais são `general-motor-competence-summary.csv` e `general-motor-competence-trajectory.csv`. A série temporal completa ainda não foi versionada nem analisada, devendo ser preservada se possível para rastreabilidade.
+
+**Decisão de gate:** experimento 3/5 concluído positivamente. O experimento 4/5 fica autorizado como próxima etapa de pesquisa: aquisição de preferência espacial por reforço, partindo da competência motora geral estabelecida. O protocolo deverá separar resposta imediata à Beacon de valor espacial aprendido, testar retirada completa das Beacons e evitar atribuir aprendizagem a simples permanência ou deriva do controlador. O experimento 5/5 permanece reservado para reversão/adaptação e retenção entre sessões. O teto absoluto de cinco experimentos continua vigente.
+
+Nenhuma alteração de produção ou integração Android foi autorizada.
