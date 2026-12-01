@@ -135,3 +135,43 @@ Implementação publicada no commit `21b8e3426775b70f3a7c74fea482e2b22ee1d642`; 
 ### Refinamento do controle de ablação sensorial
 
 O controle anteriormente descrito como ausência de Beacon foi refinado antes da execução. A versão final `TRAINABLE_WITHOUT_SNN_BEACON_INPUT` mantém as mesmas Beacons no ambiente, no estado contextual do Critic/Actor e na função de recompensa, mas suprime apenas o estímulo sensorial Beacon enviado aos neurônios 64–95 da SNN. Assim, a diferença para `TRAINABLE_NEURAL` isola se a entrada sensorial Beacon altera a evidência motora neural que chega ao Actor, sem confundir a comparação com a remoção do estado/recompensa ambiental. O controle independente `TRAINABLE_WITHOUT_MOTOR_EVIDENCE` continua zerando apenas as quatro taxas motoras na observação do Actor. Commit: `eac75635e21af331035d13ea46482e90d40534e6`.
+
+
+## Resultado do primeiro ensaio fechado Sphere-500 V3 — análise dos CSVs (2026-12-01)
+
+O mantenedor executou `SensorimotorBeaconActorCriticClosedLoopExperimentTest` com sucesso e forneceu os três CSVs. Foram coletados 256 episódios (8 seeds × 4 condições × 2 fases × 4 episódios) e 256.000 passos (1.000 por episódio). Todos os 256 episódios terminaram em `TIMEOUT`; não houve contato positivo nem negativo.
+
+### Evidência sensorial e neural
+
+Médias agregadas por condição:
+
+| Condição | Spikes sensoriais/passo | Associativa L/R (Hz) | Associativa U/D (Hz) | Motora L/R (Hz) | Motora U/D (Hz) |
+|---|---:|---:|---:|---:|---:|
+| TRAINABLE_NEURAL | 3,5115 | 37,90 / 41,06 | 8,08 / 8,74 | 3,408 / 3,688 | 0,987 / 1,438 |
+| FROZEN_NEURAL | 3,5026 | 37,90 / 41,07 | 7,71 / 8,87 | 3,399 / 3,682 | 0,988 / 1,430 |
+| TRAINABLE_WITHOUT_MOTOR_EVIDENCE | 3,5115 | 37,90 / 41,06 | 8,08 / 8,74 | 3,408 / 3,688 | 0,987 / 1,438 |
+| TRAINABLE_WITHOUT_SNN_BEACON_INPUT | 0,0643 | 1,76 / 1,79 | 1,76 / 1,72 | 1,304 / 1,348 | 1,370 / 1,470 |
+
+A ablação sensorial reduziu fortemente os spikes Beacon e a atividade associativa, além de alterar as taxas motoras. Portanto, o encoder e a transmissão sensorial/associativa estão funcionalmente ativos no harness. A entrada Beacon da SNN não é ignorada pela rede.
+
+### Falha de acoplamento à política
+
+Apesar da alteração clara na atividade da SNN, as probabilidades médias do Actor permaneceram praticamente uniformes em todas as condições: aproximadamente 0,25 por ação. Na condição treinável, as médias foram LEFT 0,248701; RIGHT 0,250366; UP 0,248616; DOWN 0,252317. As probabilidades das condições sem evidência motora e sem entrada Beacon na SNN coincidiram com essas médias até diferenças na ordem de 10⁻⁷. As sequências de ações agregadas também foram quase uniformes (cerca de 16 mil seleções por direção em 64 mil passos).
+
+A comparação `TRAINABLE_NEURAL_MINUS_TRAINABLE_WITHOUT_MOTOR_EVIDENCE` produziu diferenças exatamente zero para recompensa, contato e trajetória. A comparação com ablação da entrada Beacon na SNN também produziu diferenças exatamente zero nessas métricas, embora a atividade neural medida tenha mudado substancialmente. Isso indica que a atividade alterada não está produzindo uma diferença funcional detectável na política ou na trajetória nesta configuração.
+
+O Actor treinável alterou seus pesos (delta L1 médio 0,06890); o Critic também (0,02323). Entretanto, alteração de parâmetros não se converteu em política diferenciada. A condição congelada teve delta L1 do Actor igual a zero, como esperado. As diferenças de recompensa entre Actor treinável e congelado foram pequenas e inconclusivas: aquisição +0,01979 (IC95% −0,01833 a +0,05791); reversão +0,04095 (IC95% −0,11544 a +0,19733). Não houve contato em nenhuma condição.
+
+### Deslocamento e duração
+
+O comprimento médio de trajetória foi 0,02097 na condição treinável e 0,01828 na congelada, em episódios de apenas 1 segundo simulado. Todas as condições tiveram deslocamento muito pequeno (média global próxima de 0,02 unidade) e terminaram por timeout. A taxa motora média ficou aproximadamente entre 1,37 e 2,38 Hz por episódio, sem saturação registrada. Portanto, o ensaio não demonstrou navegação, aproximação, contato, discriminação comportamental ou reversão motora.
+
+### Hipótese técnica e decisão
+
+A inspeção do código confirma que as quatro taxas motoras são divididas por 500 Hz antes de entrar no vetor de 17 features. As taxas medidas neste ensaio (em geral cerca de 1–4 Hz) viram features de magnitude aproximada 0,002–0,008. Essa escala pode tornar a contribuição neural muito pequena em relação às features contextuais do Critic. É uma hipótese plausível para a quase invariância da política, mas ainda não é causa demonstrada: a distribuição quase uniforme também pode decorrer da escala/normalização geral das features, da magnitude dos pesos/logits, da temperatura softmax ou do pequeno sinal TD por passo.
+
+Há uma limitação adicional do desenho: o Actor recebe diretamente bearing, erro de alvo, distância e valência do estado do Critic. Assim, o harness não isola a aprendizagem a partir da SNN; o Actor pode, em princípio, aprender a partir do estado ambiental direto. O braço sem entrada Beacon na SNN mantém deliberadamente esse contexto direto, e por isso a igualdade comportamental observada revela que a contribuição neural não está sendo aproveitada pela política atual.
+
+**Decisão:** não ajustar arbitrariamente o divisor 500, não aumentar a taxa de aprendizagem para forçar sucesso e não integrar o Actor ao runtime. A próxima intervenção será uma calibração controlada da representação/escala das features e da sensibilidade do softmax, com telemetria explícita de logits, norma das features, norma dos pesos por grupo e contribuição de cada grupo às preferências. O ensaio deve variar somente o ganho/normalização das quatro features motoras em braços pareados, mantendo seeds, ambiente, Critic, recompensas e demais parâmetros constantes. Deve também incluir um controle contextual-only e uma avaliação em que o caminho de informação relevante para a política seja explicitamente distinguível, sem codificar valência diretamente como direção motora.
+
+O horizonte de 1.000 passos (1 segundo) será reavaliado depois da calibração da política: prolongar o episódio antes de demonstrar que as escolhas deixam de ser quase uniformes apenas multiplicaria dados de uma política sem efeito. A SNN e seu encoder permanecem validados como transmissores sensoriais/associativos neste harness; o Actor fechado permanece **não validado comportamentalmente**. Pesos sinápticos SNN continuaram congelados por desenho; não há evidência de plasticidade SNN, retenção em disco ou integração Android.
