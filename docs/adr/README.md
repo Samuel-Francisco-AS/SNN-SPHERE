@@ -54,3 +54,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0037](0037-direction-preserving-associative-pathways.md) | Vias associativas com preservação direcional | Executado; transmissão direcional isolada validada; avaliação comportamental pendente |
 
 | [0038](0038-stdp-reward-mechanism-audit.md) | Auditoria mecanística de STDP e modulação por recompensa | Protocolo implementado; execução pendente |
+| [0039](0039-stdp-projection-causality-audit.md) | Auditoria causal de assimetria e pareamento STDP na projeção associativa→motora | Implementação publicada; execução pendente |
