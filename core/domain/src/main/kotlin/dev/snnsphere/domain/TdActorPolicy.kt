@@ -9,9 +9,13 @@ data class ActorPolicyDiagnostics(
     val logits: Map<MotorAction, Double>,
     val probabilities: Map<MotorAction, Double>,
     val contextContributions: Map<MotorAction, Double>,
+    val associativeContributions: Map<MotorAction, Double>,
     val motorContributions: Map<MotorAction, Double>,
+    val neuralContributions: Map<MotorAction, Double>,
     val contextFeatureL2Norm: Double,
+    val associativeFeatureL2Norm: Double,
     val motorFeatureL2Norm: Double,
+    val neuralFeatureL2Norm: Double,
 )
 
 /**
@@ -56,13 +60,21 @@ class TdActorPolicy(
         val contextContributions = actions.indices.associate { actionIndex ->
             actions[actionIndex] to dotRange(weights[actionIndex], features, 0, CONTEXT_FEATURE_COUNT)
         }
-        val motorContributions = actions.indices.associate { actionIndex ->
+        val associativeContributions = actions.indices.associate { actionIndex ->
             actions[actionIndex] to dotRange(
-                weights[actionIndex], features, CONTEXT_FEATURE_COUNT, FEATURE_COUNT,
+                weights[actionIndex], features, CONTEXT_FEATURE_COUNT, ASSOCIATIVE_END,
             )
         }
+        val motorContributions = actions.indices.associate { actionIndex ->
+            actions[actionIndex] to dotRange(
+                weights[actionIndex], features, ASSOCIATIVE_END, FEATURE_COUNT,
+            )
+        }
+        val neuralContributions = actions.associate { action ->
+            action to (associativeContributions.getValue(action) + motorContributions.getValue(action))
+        }
         val logits = actions.associate { action ->
-            action to (contextContributions.getValue(action) + motorContributions.getValue(action)) / temperature
+            action to (contextContributions.getValue(action) + neuralContributions.getValue(action)) / temperature
         }
         val maximum = logits.values.maxOrNull() ?: 0.0
         val exponentials = actions.map { action ->
@@ -76,9 +88,13 @@ class TdActorPolicy(
             logits = logits,
             probabilities = probabilities,
             contextContributions = contextContributions,
+            associativeContributions = associativeContributions,
             motorContributions = motorContributions,
+            neuralContributions = neuralContributions,
             contextFeatureL2Norm = sqrt(features.take(CONTEXT_FEATURE_COUNT).sumOf { it * it }),
-            motorFeatureL2Norm = sqrt(features.drop(CONTEXT_FEATURE_COUNT).sumOf { it * it }),
+            associativeFeatureL2Norm = sqrt(features.slice(ASSOCIATIVE_START until ASSOCIATIVE_END).sumOf { it * it }),
+            motorFeatureL2Norm = sqrt(features.drop(ASSOCIATIVE_END).sumOf { it * it }),
+            neuralFeatureL2Norm = sqrt(features.drop(CONTEXT_FEATURE_COUNT).sumOf { it * it }),
         )
     }
 
@@ -164,6 +180,8 @@ class TdActorPolicy(
 
     private companion object {
         const val CONTEXT_FEATURE_COUNT = 13
-        const val FEATURE_COUNT = 17
+        const val ASSOCIATIVE_START = CONTEXT_FEATURE_COUNT
+        const val ASSOCIATIVE_END = ASSOCIATIVE_START + 6
+        const val FEATURE_COUNT = ASSOCIATIVE_END + 6
     }
 }
