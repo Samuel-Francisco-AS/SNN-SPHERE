@@ -17,8 +17,14 @@ import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorState
-import dev.snnsphere.domain.NeuralMotorDecoder
-import dev.snnsphere.domain.NeuralMotorDecoderConfig
+import dev.snnsphere.domain.CompetitiveMotorDecoder
+import dev.snnsphere.domain.CompetitiveMotorDecoderConfig
+import dev.snnsphere.domain.HabitatPoint
+import dev.snnsphere.domain.SensorimotorCriticState
+import dev.snnsphere.domain.SensorimotorStateEncoder
+import dev.snnsphere.domain.SensorimotorTdCritic
+import dev.snnsphere.domain.TargetReachingTask
+import dev.snnsphere.domain.TargetReachingTaskConfig
 import dev.snnsphere.domain.MotorNeuronPopulations
 import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SpatialSensoryChannel
@@ -30,6 +36,9 @@ import dev.snnsphere.neural.NetworkDynamicsProfile
 import dev.snnsphere.neural.NetworkNeuronPopulation
 import dev.snnsphere.neural.NetworkPopulationLayout
 import dev.snnsphere.neural.NetworkTopologyProfile
+import dev.snnsphere.neural.RewardModulationConfig
+import dev.snnsphere.neural.RewardSignal
+import dev.snnsphere.neural.StdpConfig
 import dev.snnsphere.neural.SimulationScheduler
 import dev.snnsphere.neural.SimulationStatus
 import androidx.core.content.ContextCompat
@@ -188,21 +197,63 @@ class NeuralSimulationService : Service() {
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
             populationLayout = NetworkPopulationLayout.sphere500(),
             topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1,
+            stdpConfig = StdpConfig(
+                aPlusNanoAmps = 0.002,
+                aMinusNanoAmps = 0.0024,
+                tauPlusMs = 20.0,
+                tauMinusMs = 20.0,
+                maximumWeightNanoAmps = 4.0,
+            ),
+            rewardModulationConfig = RewardModulationConfig(
+                eligibilityTimeConstantMs = 1_000.0,
+                learningRateNanoAmps = 0.0002,
+                maximumEligibility = 2.0,
+                maximumWeightChangePerRewardNanoAmps = 0.002,
+                minimumWeightNanoAmps = 0.0,
+                maximumWeightNanoAmps = 4.0,
+            ),
         )
         private val network = networkBundle.network
         private val neuronIds = networkBundle.neuronIds
         private val spatialPerceptionEncoder = SpatialPerceptionEncoder(neuronIds)
-        // The decoder receives only the four explicitly assigned excitatory output groups.
-        // Sensory and associative neurons can influence the network but never count as
-        // direct motor readout, regardless of their activity or polarity.
-        private val motorDecoder = NeuralMotorDecoder(
+        private val targetSequence = listOf(
+            HabitatPoint(0.78, 0.78),
+            HabitatPoint(0.22, 0.78),
+            HabitatPoint(0.22, 0.22),
+            HabitatPoint(0.78, 0.22),
+        )
+        private var targetIndex = 0
+        private var activeTarget = targetSequence[targetIndex]
+        private val sensorimotorEncoder = SensorimotorStateEncoder(
+            sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
+        )
+        private val targetTask = TargetReachingTask(
+            TargetReachingTaskConfig(maximumSteps = 1_500),
+        ).apply {
+            reset(HabitatPoint(0.5, 0.5), activeTarget)
+        }
+        private val critic = SensorimotorTdCritic(
+            learningRate = 0.025,
+            discountFactor = 0.97,
+            maximumAbsoluteWeight = 4.0,
+        )
+        private fun criticState(state: MotorState, target: HabitatPoint) = SensorimotorCriticState(
+            targetErrorX = ((target.x - state.positionX) / 0.59).coerceIn(-1.0, 1.0),
+            targetErrorY = ((target.y - state.positionY) / 0.59).coerceIn(-1.0, 1.0),
+            velocityX = (state.velocityX / 0.42).coerceIn(-1.0, 1.0),
+            velocityY = (state.velocityY / 0.42).coerceIn(-1.0, 1.0),
+        )
+        private var previousCriticState = criticState(sphereMotor.state, activeTarget)
+        // Actor reads only the four explicit motor output populations. Critic TD error
+        // modulates eligibility after the action and environment transition.
+        private val motorDecoder = CompetitiveMotorDecoder(
             motorNeurons = MotorNeuronPopulations(
                 left = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_LEFT),
                 right = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_RIGHT),
                 up = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_UP),
                 down = networkBundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_DOWN),
             ),
-            config = NeuralMotorDecoderConfig(collectPopulationActivity = BuildConfig.DEBUG),
+            config = CompetitiveMotorDecoderConfig(),
         )
         private val scheduler = SimulationScheduler(
             network = network,
@@ -300,10 +351,14 @@ class NeuralSimulationService : Service() {
                     val elapsedTicks = frame.snapshot.tick - lastDecodedNeuralTick
                     if (elapsedTicks > 0L) {
                         val elapsedSeconds = elapsedTicks * network.deltaTimeMs / 1_000.0
-                        motorCommand.value = motorDecoder.update(
+                        val currentMotorState = mutableMotorState.value
+                        val actorOutput = motorDecoder.update(
                             spikingNeuronIds = frame.spikesInWindow.map { it.neuronId },
                             elapsedSimulationSeconds = elapsedSeconds,
+                            bodyVelocityX = currentMotorState.velocityX,
+                            bodyVelocityY = currentMotorState.velocityY,
                         )
+                        motorCommand.value = actorOutput.command
 
                         if (BuildConfig.DEBUG) {
                             diagnosticPopulationSpikeCount += frame.spikesInWindow.size
@@ -318,18 +373,19 @@ class NeuralSimulationService : Service() {
                             motorSpikeCounts[2] += activity.upSpikeCount
                             motorSpikeCounts[3] += activity.downSpikeCount
                         }
-                        val sensoryTargets = if (BuildConfig.DEBUG) {
+                        if (BuildConfig.DEBUG) {
                             sensorySpikeCount += frame.spikesInWindow.count {
                                 it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
                             }
-                            val encoding = spatialPerceptionEncoder.encodeDetailed(mutableMotorState.value)
-                            encoding.recruitedPerChannel.forEach { (channel, count) ->
+                            val diagnosticEncoding = spatialPerceptionEncoder.encodeDetailed(currentMotorState)
+                            diagnosticEncoding.recruitedPerChannel.forEach { (channel, count) ->
                                 recruitedSamplesByChannel[channel.ordinal] += count
                             }
-                            encoding.recruitedNeuronIds
-                        } else {
-                            spatialPerceptionEncoder.encode(mutableMotorState.value)
                         }
+                        val sensoryTargets = sensorimotorEncoder.encode(
+                            state = currentMotorState,
+                            target = activeTarget,
+                        ).recruitedNeuronIds
                         if (sensoryTargets.isNotEmpty()) {
                             try {
                                 // Completion means the network actor accepted the stimulus;
@@ -349,6 +405,50 @@ class NeuralSimulationService : Service() {
                             } catch (error: Exception) {
                                 android.util.Log.w(TAG, "Spatial sensory stimulus was rejected at tick ${frame.snapshot.tick}.", error)
                             }
+                        }
+                        val transition = targetTask.observe(
+                            HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
+                        )
+                        val nextCriticState = if (transition.isTerminal) {
+                            null
+                        } else {
+                            criticState(currentMotorState, activeTarget)
+                        }
+                        val tdUpdate = critic.update(
+                            state = previousCriticState,
+                            reward = transition.reward,
+                            nextState = nextCriticState,
+                            terminal = transition.isTerminal,
+                        )
+                        val rewardResult = scheduler.applyReward(
+                            RewardSignal(tdUpdate.tdError.coerceIn(-1.0, 1.0)),
+                        )
+                        if (BuildConfig.DEBUG && (transition.reward != 0.0 || transition.isTerminal)) {
+                            android.util.Log.i(
+                                TAG,
+                                "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
+                                    "distance=${"%.4f".format(transition.distance)} " +
+                                    "reward=${"%.5f".format(transition.reward)} " +
+                                    "value=${"%.5f".format(tdUpdate.currentValue)} " +
+                                    "tdError=${"%.5f".format(tdUpdate.tdError)} " +
+                                    "modifiedSynapses=${rewardResult.modifiedSynapseCount} " +
+                                    "reached=${transition.reachedTarget} timeout=${transition.timedOut}",
+                            )
+                        }
+                        if (transition.isTerminal) {
+                            targetIndex = (targetIndex + 1) % targetSequence.size
+                            activeTarget = targetSequence[targetIndex]
+                            val resetState = sphereMotor.reset(MotorState())
+                            mutableMotorState.value = resetState
+                            motorCommand.value = MotorCommand.NEUTRAL
+                            targetTask.reset(
+                                HabitatPoint(resetState.positionX, resetState.positionY),
+                                activeTarget,
+                            )
+                            sensorimotorEncoder.reset()
+                            previousCriticState = criticState(resetState, activeTarget)
+                        } else {
+                            previousCriticState = checkNotNull(nextCriticState)
                         }
                         lastDecodedNeuralTick = frame.snapshot.tick
                         if (BuildConfig.DEBUG) logSpatialDiagnosticsIfDue(frame)
