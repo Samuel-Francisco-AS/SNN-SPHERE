@@ -95,6 +95,15 @@ class NeuralSimulationService : Service() {
         }
         LearnedStateFileStore(File(filesDir, fileName))
     }
+    private val criticStateStore by lazy {
+        val fileName = when (selectedDynamicsProfile) {
+            NetworkDynamicsProfile.BASELINE ->
+                "sensorimotor-critic-baseline-sphere500-v1.bin"
+            NetworkDynamicsProfile.COMBINED_DAMPING ->
+                "sensorimotor-critic-combined-damping-sphere500-v1.bin"
+        }
+        CriticStateFileStore(File(filesDir, fileName))
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -338,6 +347,13 @@ class NeuralSimulationService : Service() {
                     } else {
                         android.util.Log.i(TAG, "No learned state found; initial synaptic weights will be used.")
                     }
+                    val savedCriticWeights = criticStateStore.read()
+                    if (savedCriticWeights != null) {
+                        critic.restoreWeights(savedCriticWeights)
+                        android.util.Log.i(TAG, "Restored ${savedCriticWeights.size} TD critic weights.")
+                    } else {
+                        android.util.Log.i(TAG, "No saved TD critic found; zero-value initialization will be used.")
+                    }
                     initialization.complete(Unit)
                 } catch (error: Throwable) {
                     initializationFailure.value = error.message ?: "Falha ao restaurar o aprendizado salvo."
@@ -571,6 +587,7 @@ class NeuralSimulationService : Service() {
         private suspend fun persistLearnedState() {
             val state = scheduler.exportLearnedState()
             learnedStateStore.write(state)
+            criticStateStore.write(critic.weightsSnapshot())
         }
 
         override suspend fun start() {
