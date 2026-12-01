@@ -404,3 +404,10 @@ O mantenedor executou após atualizar a branch para o commit 0141a168:
 Os testes focais e a suíte completa de domínio passaram. Isso valida os contratos determinísticos de codificação cardinal, separação de valência, sinais do decoder e deslocamento do atuador no ambiente local informado pelo mantenedor. Não amplia a evidência para transmissão causal dentro da SNN, aprendizagem da política ou controle neural direto do atuador.
 
 **Decisão:** encerrar a etapa de convenções geométricas/sinais e avançar para o experimento causal sensorial→associativo, sem alterar o runtime de produção.
+
+
+## Próximo experimento — causalidade Beacon bearing→associativo (2026-12-01)
+
+Publicado `SensorimotorBeaconAssociativeChannelCausalityExperimentTest` no commit `1756998c2b89061c2d37b8f8892c0ebf435cf596`. O protocolo usa 8 seeds e 11 condições: sem estímulo, valência positiva/negativa sem bearing e quatro bearings cardinais cruzados com as duas valências. A rede Sphere-500 V3 recebe apenas os estímulos do encoder Beacon; drive espontâneo e plasticidade ficam desativados. Não há Actor, Critic, decoder motor ou movimento.
+
+A variável primária é a seletividade associativa: taxa da população correspondente ao bearing menos a média das outras três. O relatório CSV inclui taxas por população e atividade sensorial, permitindo distinguir ausência de entrada, falha de propagação e propagação não seletiva. A execução local está pendente; nenhuma conclusão empírica foi registrada ainda.
