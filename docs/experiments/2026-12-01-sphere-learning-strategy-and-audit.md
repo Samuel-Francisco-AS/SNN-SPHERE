@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: estratégia aprovada; auditoria em andamento; nenhuma intervenção comportamental autorizada nesta fase
+- Estado: Rodadas 1 e 2 concluídas; Rodada 3 pendente; nenhuma intervenção comportamental autorizada nesta fase
 - Limite: até três rodadas de testes e coleta de evidências antes de propor alterações práticas no runtime
 
 ## Objetivo científico
@@ -144,7 +144,33 @@ git pull --ff-only origin feat/neural-plasticity-learning
 cat core/neural/build/reports/experiments/sensorimotor-v3-causality.csv
 ```
 
-A Rodada 2 permanece **pendente de execução e análise do CSV**. Não interpretar a simples geração do relatório como confirmação da hipótese.
+
+**Resultado da Rodada 2 — executada e analisada em 2026-12-01**
+
+O mantenedor confirmou `BUILD SUCCESSFUL` para `SensorimotorV3CausalityExperimentTest` e forneceu o CSV completo: 20 seeds, 100 observações (controle + quatro direções por seed) e seis contrastes pareados.
+
+Resultados sensoriais/associativos:
+- Os spikes sensoriais médios passaram de 96,8 no controle para aproximadamente 594–596 sob estímulo direcional.
+- A população associativa correspondente à direção estimulada aumentou em todos os 20 seeds. A elevação média em relação ao controle foi: RIGHT +24,41 Hz; LEFT +25,80 Hz; UP +26,01 Hz; DOWN +25,44 Hz.
+- Não houve saturação global registrada (`saturated_neuron_fraction = 0.0`).
+
+Resultados de readout motor, usando o balanço horizontal (direita menos esquerda) e vertical (baixo menos cima):
+| Contraste pareado | Média (Hz) | IC95% | Interpretação |
+|---|---:|---:|---|
+| RIGHT − CONTROL (horizontal) | +1,243 | −0,158 a +2,644 | inconclusivo |
+| LEFT − CONTROL (horizontal) | −1,411 | −2,282 a −0,539 | efeito na direção esperada |
+| DOWN − CONTROL (vertical) | +1,346 | +0,237 a +2,455 | efeito na direção esperada |
+| UP − CONTROL (vertical) | −1,693 | −3,171 a −0,215 | efeito na direção esperada |
+| RIGHT − LEFT (horizontal) | +2,654 | +1,221 a +4,086 | discriminação horizontal |
+| DOWN − UP (vertical) | +3,039 | +1,495 a +4,583 | discriminação vertical |
+
+Os intervalos são nominais de 95%; os quatro contrastes contra controle são análises direcionais exploratórias e não tiveram correção por comparações múltiplas. Os contrastes entre direções opostas também são positivos e seus IC95% não incluem zero. O resultado de RIGHT contra controle isoladamente permanece inconclusivo.
+
+**Conclusão delimitada:** a V3 demonstra transmissão causal do estímulo para a população associativa apropriada e apresenta evidência de modulação direcional do readout motor em nível agregado. Isso corrige a impressão inicial de que a saída motora seria inteiramente inconsistente. Entretanto, a variabilidade entre seeds é considerável e RIGHT−CONTROL não foi conclusivo. O experimento não mede deslocamento físico, trajetória, controle em malha fechada, aprendizagem, alteração de pesos ou retenção: plasticidade foi desabilitada e cada condição foi avaliada em rede nova.
+
+**Status: RODADA 2 VALIDADA.** A validação confirma os efeitos medidos neste harness congelado, não a capacidade de navegação ou aprendizagem da Sphere no runtime. Nenhuma alteração de produção foi feita.
+
+
 
 ### Rodada 3 — aprendizagem Beacon e retenção em simulação controlada
 
@@ -181,4 +207,4 @@ Não declarar execução de testes, build ou observação que não tenha sido co
 
 **Correção de compilação — 2026-12-01**
 
-A primeira execução local de `SensorimotorV3CausalityExperimentTest` não chegou a executar o ensaio: o compilador Kotlin rejeitou a constante `RECORDING_SECONDS`, que referenciava `RECORDING_STEPS` declarado posteriormente no companion object. A declaração foi reordenada para inicializar primeiro `RECORDING_STEPS`. Correção publicada no commit `13309c5`. A Rodada 2 continua pendente; a correção ainda precisa ser confirmada por nova compilação e execução local.
+A primeira execução local de `SensorimotorV3CausalityExperimentTest` não chegou a executar o ensaio: o compilador Kotlin rejeitou a constante `RECORDING_SECONDS`, que referenciava `RECORDING_STEPS` declarado posteriormente no companion object. A declaração foi reordenada para inicializar primeiro `RECORDING_STEPS`. Correção publicada no commit `13309c5`. A correção foi confirmada pelo mantenedor em nova execução local: `BUILD SUCCESSFUL`, seguida da geração do CSV completo e análise registrada na seção da Rodada 2. A falha inicial foi apenas de compilação; não produziu dados experimentais.
