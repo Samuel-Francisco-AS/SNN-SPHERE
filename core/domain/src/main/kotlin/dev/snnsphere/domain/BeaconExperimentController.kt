@@ -10,6 +10,7 @@ class BeaconExperimentController(
     private val maximumBeacons: Int = 2,
 ) {
     private val sequence = AtomicLong(0L)
+    private companion object { const val MOTOR_BOUNDARY_MARGIN = 0.205 }
     private val mutableBeacons = MutableStateFlow<List<StimulusBeacon>>(emptyList())
     val beacons: StateFlow<List<StimulusBeacon>> = mutableBeacons.asStateFlow()
 
@@ -24,7 +25,7 @@ class BeaconExperimentController(
         }
         val beacon = StimulusBeacon(
             id = "beacon-${sequence.incrementAndGet()}",
-            position = position,
+            position = constrainToReachableArea(position),
             valence = valence,
             intensity = intensity,
         )
@@ -35,8 +36,15 @@ class BeaconExperimentController(
     @Synchronized
     fun update(beacon: StimulusBeacon) {
         require(mutableBeacons.value.any { it.id == beacon.id }) { "Beacon não encontrado." }
-        mutableBeacons.value = mutableBeacons.value.map { if (it.id == beacon.id) beacon else it }
+        mutableBeacons.value = mutableBeacons.value.map {
+            if (it.id == beacon.id) beacon.copy(position = constrainToReachableArea(beacon.position)) else it
+        }
     }
+
+    private fun constrainToReachableArea(point: HabitatPoint) = point.copy(
+        x = point.x.coerceIn(MOTOR_BOUNDARY_MARGIN, 1.0 - MOTOR_BOUNDARY_MARGIN),
+        y = point.y.coerceIn(MOTOR_BOUNDARY_MARGIN, 1.0 - MOTOR_BOUNDARY_MARGIN),
+    )
 
     @Synchronized
     fun remove(id: String) {
