@@ -313,3 +313,37 @@ Implementação publicada; execução local ainda pendente. Não alterar runtime
 **Refinamento da telemetria do atraso temporal:** o CSV registra separadamente as taxas neurais atuais medidas no passo e as taxas efetivamente entregues à observação do Actor (`actor_assoc_*` e `actor_motor_*`). Isso permite verificar que o braço atrasado usa a amostra de 25 passos anteriores, em vez de inferir o atraso apenas pelo nome da condição. A execução local segue pendente.
 
 O CSV de contrastes inclui comparações pareadas diretas `CONTEXT_AND_NEURAL − CONTEXT_ONLY`, `CONTEXT_AND_NEURAL − NEURAL_ONLY`, `NEURAL_ONLY − CONTEXT_ONLY`, `NEURAL_ONLY − NEURAL_ABLATED` e `NEURAL_ONLY − NEURAL_DELAYED_25_STEPS`, por fase e métrica. Assim, tanto a contribuição incremental da SNN quanto o efeito do acesso contextual e do alinhamento temporal podem ser examinados com seeds pareadas.
+
+
+## Resultado da terceira intervenção: isolamento de informação contextual e neural (2026-12-01)
+
+O mantenedor executou o harness de isolamento e forneceu os CSVs de contrastes e episódios. O protocolo comparou cinco condições em oito seeds, nas fases de aquisição e reversão. Os contrastes foram pareados por seed (n=8; IC 95%).
+
+### Resultados principais
+
+- **Nenhum contato positivo ou negativo ocorreu** em qualquer fase/condição: todos os contrastes de taxa de contato são exatamente zero. Os episódios fornecidos terminam em `TIMEOUT`; portanto, não houve aproximação terminal nem interação com Beacon.
+- **Aquisição:** `CONTEXT_AND_NEURAL - CONTEXT_ONLY` em recompensa média = −0,0921 (IC95% −0,2272 a +0,0430); `NEURAL_ONLY - CONTEXT_ONLY` = −0,0786 (−0,1866 a +0,0293); `NEURAL_ONLY - NEURAL_ABLATED` = −0,0603 (−0,1603 a +0,0397). Nenhum desses intervalos exclui zero. Em recompensa, não há evidência de vantagem da informação neural na aquisição.
+- **Aquisição, trajetória:** contexto+neural percorreu +0,00347 unidades em relação a contexto-only (IC95% +0,000195 a +0,006746); neural-only percorreu +0,00346 em relação à ablação neural (IC95% +0,001276 a +0,005647). São diferenças de quantidade de movimento, não de orientação ou sucesso. O braço neural-only não superou contexto-only em trajetória com IC que exclua zero.
+- **Reversão:** `NEURAL_ONLY - NEURAL_DELAYED_25_STEPS` em recompensa média = +0,21948 (IC95% +0,04112 a +0,39784), único contraste de recompensa cujo intervalo exclui zero. Isso é compatível com vantagem da evidência neural temporalmente alinhada sobre a mesma evidência atrasada em 25 passos (25 ms no integrador), mas permanece um achado isolado entre vários contrastes e não foi acompanhado de contatos.
+- **Reversão, trajetória:** neural-only percorreu +0,02907 unidades em relação a contexto-only (IC95% +0,01823 a +0,03992) e +0,03066 em relação à ablação neural (IC95% +0,02089 a +0,04044). A condição contexto+neural também superou contexto-only em +0,03172 (IC95% +0,01576 a +0,04768). Mais uma vez, o efeito demonstrado é aumento de percurso, não aproximação seletiva à Beacon.
+
+### Interpretação e limites
+
+A informação neural entregue ao Actor tem **efeito funcional sobre a política/quantidade de movimento** em alguns contrastes, diferentemente das rodadas anteriores em que as ablações produziam resultados idênticos. Contudo, os dados não demonstram que esse movimento esteja orientado corretamente: não há contatos, a recompensa de aquisição não melhora e os intervalos dos contrastes centrais de recompensa incluem zero. Na reversão, o contraste positivo contra a evidência atrasada merece replicação, mas não basta para afirmar aprendizagem de uma política Beacon.
+
+O aumento de `actor_weight_l1_delta` em condições neurais, visível nos episódios fornecidos, confirma que o Actor atualiza parâmetros com maior magnitude quando recebe features neurais; não prova, por si só, que os pesos codificam uma contingência útil. A ausência de saturação (fração reportada igual a zero nos episódios apresentados) elimina saturação global como explicação óbvia, mas não resolve a falta de sucesso comportamental.
+
+O controle atrasado é útil, mas um atraso fixo não é uma ablação semântica perfeita: ele altera a correspondência temporal entre estado, atividade e consequência. O resultado deve ser tratado como indício de sensibilidade temporal, sujeito a múltiplas comparações e a replicação com maior número de seeds. Não inferir causalidade sináptica: STDP, homeostase e reward-modulated STDP continuam desativados e os pesos da SNN permanecem congelados. O aprendizado testado é do Actor externo.
+
+### Decisão
+
+**Avançar apenas para uma investigação diagnóstica curta; não integrar ao runtime e não habilitar plasticidade SNN ainda.** A próxima pergunta não deve ser simplesmente se o Actor se move mais, mas se os contrastes associativos/motores predizem o gradiente de aproximação à Beacon antes da ação e se a política aprende a inverter esse gradiente quando as valências são trocadas.
+
+Antes de qualquer nova intervenção, analisar o CSV por passo para:
+1. calcular correlação/precedência entre contrastes neurais (LEFT−RIGHT, UP−DOWN), ação selecionada e deslocamento projetado no vetor Beacon;
+2. medir `d(t+1)-d(t)` separadamente para Beacon positiva e negativa, incluindo proporção de passos de aproximação/afastamento;
+3. verificar se os sinais dos contrastes mudam coerentemente na reversão e se isso antecede, em vez de apenas acompanhar, a mudança da ação;
+4. conferir a implementação da recompensa e a associação de episódio/fase no CSV, para excluir desalinhamento entre recompensa, TD error e ação;
+5. replicar somente se surgir uma métrica direcional consistente, com mais seeds e controle atrasado/ablacionado pré-especificado.
+
+O resultado atual atualiza a conclusão de “nenhuma contribuição neural funcional detectável” para “a evidência neural altera o movimento e pode conter informação temporalmente relevante, mas sua utilidade direcional e aprendizagem Beacon não foram demonstradas”. Runtime Android, persistência e plasticidade sináptica permanecem bloqueados.
