@@ -12,7 +12,7 @@ fun EntityRoute(controller: SimulationController) {
         factory = EntityViewModelFactory(controller),
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    EntityScreen(
+    ImmersiveEntityScreen(
         state = state,
         onStart = viewModel::start,
         onPause = viewModel::pause,
