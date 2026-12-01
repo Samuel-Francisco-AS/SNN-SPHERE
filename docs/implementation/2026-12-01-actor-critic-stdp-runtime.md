@@ -48,3 +48,12 @@ Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LE
 - `61e7bc0cf1952e9a1421c85f5edf206c32fdd6b9`: armazenamento Android atômico do Critic com CRC32.
 - `f94c83d6a16d45910ea9074bc9ca8479193e1d88`: restauração e checkpoint do Critic no serviço.
 - `d52d6e4c84ff17a30388641946a52dd09fe99fc8`: diagnóstico do Actor adaptado ao decoder competitivo.
+
+13. Corrigido o diagnóstico do decoder competitivo para expor/consumir a atividade das populações motoras também no agregador de telemetria.
+14. Alinhada a telemetria sensorial aos oito canais realmente codificados pelo Actor: quatro erros relativos ao alvo e quatro velocidades. Os canais de fronteira não são reportados como estímulos ativos nesta integração.
+15. Adicionada seleção defensiva do próximo alvo: o ciclo ignora qualquer alvo que coincida com a posição terminal atual dentro do raio da tarefa.
+
+- `d35ccf7116bc9e82cd43189ba8ff3758a6e6d261`: expõe atividade populacional no decoder competitivo para telemetria.
+- `b9db6aae0e19ccc666b05fb34d00cb7e6d9eb1ac`: telemetria alinhada à codificação alvo-relativa efetivamente estimulada.
+- `53760fc50fbe8bffc06f82f13b9fdc1184f84ea7`: remove estado obsoleto do encoder espacial legado.
+- `79f0f0ad0e699b4464d754cb35560063eb197af5`: seleção defensiva de alvos após término de episódio.
