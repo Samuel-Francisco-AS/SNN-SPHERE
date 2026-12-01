@@ -39,6 +39,9 @@ class CompetitiveMotorDecoder(
         ),
     )
 
+    val lastActivity: MotorPopulationActivity
+        get() = rateDecoder.lastActivity
+
     fun update(
         spikingNeuronIds: Iterable<String>,
         elapsedSimulationSeconds: Double,
