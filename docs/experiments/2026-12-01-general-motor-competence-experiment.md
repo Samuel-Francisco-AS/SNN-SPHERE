@@ -86,3 +86,32 @@ Um resultado negativo exigirá rever o controlador, os limites físicos do atuad
 O experimento 4/5 deverá partir de uma base motora funcional e avaliar aprendizagem de preferência por recompensa: aquisição de valor espacial por Beacons positivas/negativas, retirada dos estímulos e teste de retenção sem Beacon. O experimento 5/5 ficará reservado para reversão/adaptação e persistência entre sessões, conforme suficiência das evidências.
 
 Nenhuma alteração do Runtime Android é autorizada por este ensaio.
+
+
+## Resultado experimental — execução confirmada (2026-12-01)
+
+O mantenedor executou o teste focal e confirmou `BUILD SUCCESSFUL`. Os oito seeds (98401–98408) passaram individualmente por todos os critérios pré-especificados.
+
+Resumo observado:
+- Comprimento de trajetória: 20,0326–20,2618 unidades (critério ≥15).
+- Velocidade média: 0,16694–0,16885 unidades/s (critério 0,12–0,32).
+- Fração do tempo em movimento: 99,33%–99,87% (critério ≥95%).
+- Cobertura: 16/16 células em todos os seeds (critério ≥12/16).
+- Fração em zona de borda: 2,77%–4,45% (limite ≤45%).
+- Ocupação por quadrante: 18,18%–30,22% (faixa permitida 10%–45%).
+- Ocupação por setor direcional: todos os setores entre 7,04% e 20,21% (faixa permitida 4%–28%).
+- O teste também executou o controle neutro, que exige posição inicial e velocidade invariantes.
+
+**Conclusão:** o controlador pré-configurado conseguiu produzir locomoção sustentada e exploração espacial ampla no `SphereMotor`, sem preferência espacial/direcional grosseira detectável pelas métricas estabelecidas. O resultado foi consistente nas oito seeds e superou os limites com margem considerável.
+
+**Limite interpretativo:** esta é evidência de viabilidade de uma competência motora geral fornecida por um controlador externo/preconfigurado. Não é evidência de que a SNN controla o movimento, de aprendizagem motora por plasticidade, nem de aprendizagem de preferências. O controlador usa heading aleatório correlacionado e reflexão junto às bordas; portanto, a ausência de viés é relativa a esse protocolo e às métricas, não uma demonstração matemática de uniformidade ou ausência de toda preferência temporal.
+
+Relatórios locais gerados:
+- `core/neural/build/reports/experiments/general-motor-competence-summary.csv`
+- `core/neural/build/reports/experiments/general-motor-competence-trajectory.csv`
+
+O resumo por seed foi fornecido na conversa e analisado. O CSV temporal completo ainda não foi anexado/versionado, portanto a auditoria atual não inspecionou métricas temporais adicionais além do agregado. Para manter rastreabilidade integral, o próximo passo documental recomendado é versionar ambos os relatórios, preferencialmente comprimindo o CSV temporal se necessário.
+
+**Decisão:** experimento 3/5 concluído com resultado positivo dentro do escopo. A base motora é viável como competência inicial sem preferência espacial explícita. Não promover automaticamente este controlador ao Runtime nem declarar integração neural. O experimento 4/5 poderá avançar para aquisição de preferência espacial por Beacons positivas/negativas, usando essa competência como baseline motora. A retirada das Beacons deverá ser parte do protocolo para testar se o valor aprendido orienta comportamento na ausência do estímulo. O experimento 5/5 permanece reservado para reversão/adaptação e retenção entre sessões.
+
+Nenhuma alteração de produção ou integração Android foi autorizada.
