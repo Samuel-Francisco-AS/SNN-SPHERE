@@ -574,7 +574,7 @@ class NeuralSimulationService : Service() {
                         }
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
-                            (transition.isTerminal ||
+                            (criticTerminal ||
                                 (combinedReward != 0.0 &&
                                     nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS))
                         ) {
