@@ -70,6 +70,29 @@ A inspeção da branch confirma:
 - Existem testes unitários do Critic TD(0), incluindo transições terminais/não terminais, separação de valência e restauração em memória. A auditoria ainda precisa mapear a cobertura completa do encoder, tarefa Beacon, integração do runtime e persistência em disco.
 - Há divergência documental: o README e o início de `docs/IMPLEMENTATION-STATUS.md` ainda afirmam que a topologia associativa não foi implementada e que a plasticidade está desativada no runtime. Isso conflita com o código e os registros mais recentes. A documentação deverá distinguir baseline histórica, implementação atual e evidência validada.
 
+## Resultado da Rodada 1 — auditoria de fonte (parcialmente concluída)
+
+**Inspeção concluída em 2026-12-01; execução Gradle dos testes adicionados ainda pendente.**
+
+Inventário confirmado:
+- O módulo `:core:domain` já possui testes para `BeaconExperimentController`, `BeaconInteractionTask`, separação de bearing/valência, invariância do bearing com a distância, decoder competitivo, encoder sensorimotor e Critic TD(0).
+- O módulo `:core:neural` já possui experimentos de política Actor, observação do Critic com Actor congelado, Target Reaching com STDP/recompensa, auditorias de transmissão direcional, estabilidade, topologia e persistência de pesos.
+- O teste `SensorimotorTdCriticActorObservationExperimentTest` é observacional: o Critic aprende com episódios reais do Actor, mas seus valores não são lidos pelo Actor. Portanto não demonstra que o Critic esteja ensinando uma política.
+- O experimento `DirectionalTargetReachingLearningExperimentTest` mede treino e avaliação congelada em V2; não equivale a aquisição/discriminação Beacon em V3.
+- Não foi localizado diretório `app/src/test` nesta branch. A persistência do Critic tem implementação em `CriticStateFileStore`, mas falta um teste de integração do arquivo em disco no inventário inspecionado.
+- A persistência dos pesos sinápticos já possui testes no módulo neural; isso não substitui teste de retenção comportamental pós-restauração.
+
+**Ampliação de cobertura adicionada:** `BeaconExperimentTest` agora inclui testes para (a) Beacon inativa não recrutar neurônios e (b) duas Beacons simultâneas usarem grupos direcionais e contextuais disjuntos. Os testes verificam contratos do encoder, não aprendizagem nem comportamento emergente.
+
+**Comando de validação local solicitado ao mantenedor:**
+```bash
+./gradlew :core:domain:test \
+  --tests dev.snnsphere.domain.BeaconExperimentTest \
+  --tests dev.snnsphere.domain.SensorimotorTdCriticTest
+```
+
+A rodada 1 só será marcada como validada depois do resultado Gradle. Não executar ainda os experimentos de política como se fossem evidência Beacon; eles serão usados como referência/controle na rodada 2.
+
 ## Plano de auditoria — no máximo três rodadas
 
 ### Rodada 1 — auditoria de fonte e caracterização basal
