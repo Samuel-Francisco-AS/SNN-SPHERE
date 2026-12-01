@@ -212,3 +212,24 @@ Antes de alterar a topologia, foi implementada uma calibração isolada da cadei
 O teste focal `MotorActuationCalibrationTest` passou no Fedora. As taxas suavizadas acompanharam a entrada controlada e o SphereMotor produziu deslocamentos claros e monotônicos (0,0122 em 2 s a 1 Hz; 0,1226 a 10 Hz; saturação de posição a partir de 40 Hz). A cadeia decoder–atuador não é, portanto, o gargalo geral demonstrado pelos dados. O pequeno percurso do Target Reaching é mais compatível com saída motora fraca/esparsa ou cancelamento de populações oponentes, mas essa hipótese ainda requer medição direta.
 
 A próxima execução de `TargetReachingBehaviorExperimentTest` produzirá contagens de spikes por população motora e estatísticas de comandos por episódio. Após análise desses dados, decidir se a próxima alteração será uma intervenção direcional mínima na transmissão/topologia. Não alterar parâmetros de produção nem iniciar varreduras. Ver ADR-0035.
+
+
+
+## Auditoria isolada de transmissão direcional — implementada; execução pendente (2026-12-01)
+
+A calibração decoder–atuador foi executada com sucesso pelo mantenedor e mostrou resposta monotônica a taxas controladas; portanto, não há evidência de gargalo geral no SphereMotor ou na normalização do decoder (ADR-0035). A instrumentação do Target Reaching, por sua vez, registrou atividade nas quatro saídas, mas comandos médios pequenos e desalinhamento direcional entre seeds. O benchmark em malha fechada não permite localizar sozinho onde a informação direcional se perde.
+
+Foi adicionado `DirectionalTransmissionIsolationTest` em `:core:neural`. O protocolo executa seis seeds × quatro direções cardinais (24 condições), cada uma em uma rede nova Sphere-500, com `COMBINED_DAMPING`, topologia `SPHERE_SENSORIMOTOR_V1`, drive espontâneo zero e sem plasticidade. Após 250 passos de aquecimento, mantém uma entrada direcional fixa por 1.000 passos de 1 ms. Não há motor, ambiente, recompensa ou feedback de movimento. O relatório `directional-transmission-isolation.csv` registra taxas sensoriais, associativas E/I e das quatro populações motoras, balanços direcionais e comandos médios do decoder com parâmetros iguais aos do Target Reaching.
+
+**Pergunta decisória:** se o contraste direcional chegar às populações motoras em redes isoladas, a investigação deve voltar à interação e ao feedback do benchmark; se a atividade associativa distinguir as entradas, mas a saída motora não, haverá evidência mais específica para uma intervenção na projeção associativo→motor; se a distinção já desaparecer no núcleo associativo, a investigação deverá se concentrar nessa etapa. O teste não presume nenhum desses resultados e não altera produção, pesos, topologia ou runtime Android.
+
+**Próximo gate:** executar somente o teste focal:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.DirectionalTransmissionIsolationTest
+
+cat core/neural/build/reports/experiments/directional-transmission-isolation.csv
+```
+
+Depois, preservar o CSV em `docs/experiments/data/directional-transmission-isolation/`, analisar contrastes dentro de cada seed e encerrar a auditoria com uma decisão. Não abrir varredura de parâmetros. ADR-0036 registra protocolo, critérios e limites.
