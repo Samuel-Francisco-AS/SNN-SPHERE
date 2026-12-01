@@ -39,3 +39,7 @@ As trajetórias são prescritas e não são produzidas pelo Actor competitivo ne
 Se o gate passar, a próxima intervenção será um experimento de integração observacional com Actor congelado: executar a política existente sem atualizações e registrar previsões/erros TD ao longo dos episódios reais, sem alterar ações ou pesos sinápticos. Só depois avaliar integração de elegibilidade e plasticidade em decisão separada. Se falhar, corrigir a representação/algoritmo com base no CSV, sem varredura ampla.
 
 STDP, modulação por recompensa, homeostase e runtime Android permanecem desligados.
+
+## Histórico de implementação
+
+A primeira tentativa de execução em 2026-12-01 falhou em `compileTestKotlin`: duas chamadas a `assertTrue` usavam trailing lambda incompatível com a resolução das sobrecargas disponíveis no projeto. Ambas foram alteradas para a forma explícita `assertTrue(condition, message)` no commit f3c860f. A execução após a correção está pendente.
