@@ -46,7 +46,8 @@ class CompetitiveMotorDecoder(
         bodyVelocityY: Double,
     ): CompetitiveMotorPolicyOutput {
         require(bodyVelocityX.isFinite() && bodyVelocityY.isFinite())
-        val activity = rateDecoder.update(spikingNeuronIds, elapsedSimulationSeconds)
+        rateDecoder.update(spikingNeuronIds, elapsedSimulationSeconds)
+        val activity = rateDecoder.lastActivity
         val rates = mapOf(
             MotorAction.LEFT to activity.leftRateHz,
             MotorAction.RIGHT to activity.rightRateHz,
