@@ -383,7 +383,7 @@ class NeuralSimulationService : Service() {
                                 diagnosticSpikesByNeuron[spike.neuronId] =
                                     (diagnosticSpikesByNeuron[spike.neuronId] ?: 0L) + 1L
                             }
-                            val activity = motorDecoder.lastActivity
+                            val activity = actorOutput.populationActivity
                             motorSpikeCounts[0] += activity.leftSpikeCount
                             motorSpikeCounts[1] += activity.rightSpikeCount
                             motorSpikeCounts[2] += activity.upSpikeCount
