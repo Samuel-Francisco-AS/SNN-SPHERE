@@ -122,3 +122,28 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 - Não houve alteração no tamanho físico/lógico do agente, no estado motor ou na dinâmica neural; a mudança é exclusivamente de apresentação.
 - Commit: `d79a1deaa4bd347a6c69ed6a69d9a3878c7ae2f0`.
 - Validação Gradle e conferência visual em dispositivo ainda pendentes.
+
+
+## Implementação inicial da trilha Beacon — 2026-12-01
+
+### Componentes entregues
+
+1. `StimulusBeacon`: entidade de domínio imutável com ID, posição normalizada, valência, intensidade (0–1), raio de interação e estado ativo.
+2. `BeaconSensorEncoder`: codifica apenas o bearing relativo em 8 canais (2 Beacons × esquerda/direita/cima/baixo), com 4 neurônios por canal. Usa a faixa sensorial 64–95, sem sobreposição com os oito canais sensório-motores existentes (0–63). Valência e intensidade não são codificadas.
+3. `BeaconInteractionTask`: emite um evento ao entrar no raio e rearma somente após sair. Valência positiva gera recompensa; negativa gera penalidade. Permanecer dentro do raio não gera recompensa repetida.
+4. `BeaconExperimentController`: API integrada ao `SimulationController`, com `StateFlow` observável e operações de criar, atualizar, inverter e remover até dois Beacons.
+
+### Integração Runtime/UI
+
+- A cada janela neural, o Runtime combina os neurônios recrutados pelo encoder sensório-motor com os recrutados pelo encoder Beacon e agenda a corrente sensorial.
+- A recompensa do Beacon entra na atualização do Critic TD e na modulação de plasticidade já existente. O sinal combinado é limitado a [-1, 1].
+- Os logs `BEACON_INTERACTION` identificam tick, ID, valência, recompensa e distância. O log `LEARNING` separa `targetReward` e `beaconReward`.
+- A tela Habitat oferece seleção de Beacon positivo/negativo, posicionamento por toque, ajuste de intensidade em passos de 0,1, inversão de valência sem alterar identidade/aparência e remoção.
+- O limite de dois Beacons é aplicado no Runtime.
+
+### Testes e limitações conhecidas
+
+- Criado `BeaconExperimentTest` para verificar penalidade apenas na entrada/reentrada e independência da codificação sensorial em relação à valência.
+- Não foi executado Gradle nem build Android nesta etapa.
+- A coexistência da tarefa-alvo automática com recompensas Beacon permanece explícita e observável; antes de alegar aprendizagem específica ao Beacon, os ensaios devem controlar a recompensa da tarefa-alvo. Uma opção de modo experimental exclusivo será necessária para a avaliação causal.
+- CSV dedicado de eventos, comparação com política sem aprendizagem e ensaios de reversão permanecem pendentes.
