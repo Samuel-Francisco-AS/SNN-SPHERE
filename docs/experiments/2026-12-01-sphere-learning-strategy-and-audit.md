@@ -420,3 +420,15 @@ O harness foi corrigido para passar exclusivamente `sensoryIds.subList(64, 96)` 
 
 Decisão: repetir o mesmo protocolo e seeds com a faixa correta; não alterar a topologia, os pesos, o runtime ou os parâmetros de dinâmica antes de observar o resultado corrigido.
 
+
+
+## Próximo gate experimental — causalidade associativa→motora (2026-12-01)
+
+Após a repetição válida do ensaio Beacon bearing→associativo, foi autorizado avançar para o próximo elo do circuito, sem alterar runtime ou parâmetros de produção. O novo `SensorimotorAssociativeToMotorCausalityExperimentTest` isola a projeção associativa→motora na topologia Sphere-500 V3.
+
+A intervenção direta estimula exclusivamente os neurônios associativos excitatórios de um canal cardinal e mede todas as populações motoras. A auditoria estrutural acompanha as sinapses de saída e verifica a existência de projeções para o motor homônimo e ausência de projeções para os três motores não correspondentes. O braço de entrada natural usa o encoder Beacon real e mede a série temporal sensorial/associativa/motora; o controle de valência sem bearing remove os 12 alvos sensoriais direcionais e mantém os dois alvos contextuais.
+
+Protocolo: 8 seeds (98101–98108), 10 condições por seed (controle, quatro intervenções diretas, quatro bearings naturais e valência-only), 250 passos de aquecimento e 500 passos registrados por condição. Saídas: CSV agregado por seed/condição e CSV por passo com spikes em cada população. Sem Actor, Critic, decoder motor, movimento, recompensa ou plasticidade; drive espontâneo e mecanismos STDP/homeostáticos estão desativados.
+
+**Critério de interpretação:** (a) a intervenção direta deve recrutar o motor correspondente acima dos não correspondentes de forma replicável; (b) o braço natural deve apresentar sequência temporal compatível com entrada sensorial→associativa→motora; (c) o controle valência-only deve distinguir atividade contextual de recrutamento direcional. A resposta natural, isoladamente, não prova causalidade da projeção associativa→motora; a intervenção direta é o teste causal do elo. Mesmo um resultado positivo não demonstra que a saída motora neural controla o corpo, nem aprendizagem. Execução local e análise dos dois CSVs pendentes. Runtime, pesos e regras de aprendizagem de produção permanecem inalterados.
+
