@@ -101,3 +101,22 @@ O experimento também não usa plasticidade, drive espontâneo, corpo motor, rec
 ### Protocolo comportamental fechado adicionado
 
 O teste DirectionalTargetReachingComparisonTest foi adicionado para o próximo gate. Ele executa 48 episódios independentes (seis seeds × quatro direções × V1/V2), sem plasticidade e sem drive espontâneo, com 2.000 passos máximos por episódio. Mantém o encoder de alvo, decoder, smoothing, ganho, corrente sensorial, dinâmica e motor iguais entre topologias. Gera directional-target-reaching-comparison.csv com sucesso, distância final, caminho, disparos motores e comandos médios. A execução local ainda está pendente.
+
+
+## Resultados — Target Reaching fechado V1 × V2 (2026-12-01)
+
+O mantenedor executou `DirectionalTargetReachingComparisonTest` no Fedora com `BUILD SUCCESSFUL`. Foram 48 episódios (6 seeds × 4 direções × 2 topologias), todos com 2.000 passos máximos e sem plasticidade ou drive espontâneo.
+
+**V1:** 0/24 sucessos; distância final média de aproximadamente 0,500 (praticamente igual à distância inicial de 0,5), com comandos fracos e atividade frequentemente distribuída entre populações motoras incompatíveis.
+
+**V2:** 0/24 sucessos, mas todos os 24 episódios produziram comando no eixo e sentido esperados, com atividade motora restrita à população correspondente. A distância final média foi 0,41173 (progresso médio de 0,08827 unidades normalizadas); a melhor condição terminou a 0,26457 do alvo e a pior a 0,48710. O caminho percorrido confirma deslocamento físico real, mas ainda insuficiente para entrar no raio de sucesso 0,04.
+
+**Interpretação:** a V2 converte a transmissão direcional arquitetural em movimento coerente em malha fechada, mas isso não demonstra convergência, alcance ou aprendizagem. A dispersão entre seeds é relevante. O resultado negativo em sucesso após 2.000 passos não justifica alterar ganho ou plasticidade sem primeiro observar a evolução temporal.
+
+## Investigação ampliada — horizonte de 10.000 passos (2026-12-01)
+
+A hipótese investigativa prioritária é que a intensidade sensorial proporcional ao deslocamento até o alvo diminui conforme a Sphere se aproxima, podendo reduzir a atividade associativa/motora e criar um ponto de equilíbrio antes do raio de sucesso. Uma hipótese secundária é que a variabilidade entre seeds produza velocidades de aproximação muito diferentes.
+
+Para discriminar essas hipóteses, `DirectionalTargetReachingComparisonTest` foi ampliado para 10.000 passos máximos, preservando V1/V2, seis seeds, quatro direções, dinâmica, topologia, encoder, decoder, motor, ganho e ausência de plasticidade. O relatório passa a ser `directional-target-reaching-extended.csv` e inclui distâncias nos passos 2.000 e 5.000, distância mínima, recrutamento sensorial médio e comando ortogonal absoluto médio, além das métricas anteriores. Checkpoints posteriores ao encerramento terminal permanecem vazios; a distância final registra o desfecho real.
+
+**Gate atual:** execução e análise do teste estendido no Fedora. Nenhuma intervenção em dinâmica, decoder, encoder, topologia ou plasticidade foi feita nesta fase. Após analisar o CSV, formular hipótese causal mais específica e aprovar uma única intervenção focal. Somente depois dessa validação comportamental será aberto o experimento de aprendizagem com V2, STDP e modulação por recompensa ativos. O runtime Android continua inalterado.
