@@ -389,8 +389,8 @@ A inspeção do código confirmou as seguintes convenções:
 Foram adicionados testes determinísticos:
 - BeaconSensorEncoderTest: quatro bearings cardinais, separação de valência e invariância do recrutamento direcional à distância para bearing idêntico.
 - NeuralMotorDecoderTest: sinais LEFT/RIGHT/UP/DOWN nos dois eixos.
-- SphereMotorTest: correspondência entre sinal do comando e deslocamento cartesiano.
+- SphereMotorTest: correspondência entre sinal do comando e deslocamento cartesiano, incluindo as quatro ações cardinais emitidas pelo Actor.
 
-Os testes foram publicados, mas ainda aguardam execução local do mantenedor. Commits de código: 7147934a6c75621649ce6895ff09d34a53d9fcd6 (novo teste do encoder), e23d2392fde1968804aff91791319e0688dba815 (decoder) e 2d3892ec8d183336947f4de0929019e05c399dc3 (atuador).
+Os testes foram publicados, mas ainda aguardam execução local do mantenedor. Commits de código: 7147934a6c75621649ce6895ff09d34a53d9fcd6 (novo teste do encoder), e23d2392fde1968804aff91791319e0688dba815 (decoder) 2d3892ec8d183336947f4de0929019e05c399dc3 (atuador) e 9c6dc532df6f0dea63981048f08a36b3110d1df3 (mapeamento das ações do Actor).
 
 **Limite:** esses testes verificam contratos determinísticos e convenções de sinal. Não demonstram que a SNN produza atividade associativa/motora direcional estável, que o Actor aprenda a usá-la, nem que a rede neural controle diretamente o atuador. O próximo gate após validação é testar causalmente a transmissão de cada canal sensorial para sua população associativa correspondente, com estímulos cardinais isolados e controles de valência, antes de qualquer nova simulação de aprendizagem.
