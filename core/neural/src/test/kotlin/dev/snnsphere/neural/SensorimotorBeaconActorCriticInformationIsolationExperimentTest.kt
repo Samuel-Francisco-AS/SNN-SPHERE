@@ -31,11 +31,11 @@ import kotlin.test.assertTrue
  * Closed-loop Beacon learning experiment using the real Sphere-500 V3 SNN.
  *
  * The SNN receives Beacon bearing/valence through its dedicated sensory neurons.
- * Its four motor-population firing rates become explicit Actor observations.
- * The Actor samples a discrete action, SphereMotor executes it, and a potential-
- * based environmental reward updates the TD Critic and (in trainable conditions)
- * the Actor. SNN synaptic plasticity is deliberately disabled in this first
- * closed-loop gate: this isolates learning in the Actor around a fixed neural
+ * The Actor input is experimentally isolated across contextual, associative and
+ * motor population evidence, including a temporally delayed neural control.
+ * SphereMotor executes sampled actions; the environmental Critic always retains
+ * full state access. SNN synaptic plasticity remains disabled so this experiment
+ * isolates the information available to an external Actor around a fixed neural
  * sensorimotor substrate.
  */
 class SensorimotorBeaconActorCriticInformationIsolationExperimentTest {
