@@ -108,3 +108,23 @@ Na revisão do código antes de solicitar execução, foi corrigida uma referên
 O mantenedor executou a versão inicial da extensão. Os dois testes anteriores passaram, mas neuralMotorEvidenceCanConditionLearnedActionPreferences falhou (3 testes focais; 58 testes na suíte de domínio, com apenas essa falha). A falha ocorreu na asserção da preferência RIGHT após treino com evidência motora, portanto não há validação da extensão ainda.
 
 A inspeção do harness mostrou que cada amostra contextual é uma experiência independente de um passo (bandit), mas os rastros de elegibilidade eram carregados para a amostra seguinte. Isso permitia que a atualização associada a uma evidência contaminasse a atualização da evidência oposta. O teste foi corrigido para limpar apenas a elegibilidade entre esses episódios terminais independentes, preservando os pesos aprendidos. Nenhum limiar de sucesso foi reduzido e nenhuma alteração foi feita no runtime. A nova execução local é necessária para confirmar se a correção resolve a falha.
+
+
+## Validação local da observação neural e implementação do harness fechado (2026-12-01)
+
+O mantenedor confirmou `BUILD SUCCESSFUL` para `TdActorPolicyTest` e para a suíte completa `:core:domain:test` (58 testes). A correção foi limpar a elegibilidade entre ensaios contextual-bandit independentes, sem apagar os pesos nem reduzir os limiares. Os três testes focais passaram, incluindo a separação de preferências quando somente as quatro taxas motoras fornecidas à observação são alteradas.
+
+Foi implementado `SensorimotorBeaconActorCriticClosedLoopExperimentTest` em `:core:neural`. O harness usa Sphere-500 V3 real, `COMBINED_DAMPING`, `BeaconSensorEncoder` aplicado aos neurônios sensoriais 64–95, e mede as taxas das quatro populações motoras após cada passo da SNN. O Actor recebe as 13 features do Critic e as quatro taxas motoras observadas, seleciona uma ação cardinal e a executa via `SphereMotor`. Depois da transição, o ambiente calcula shaping potencial `F(s,s') = 0.95 * Phi(s') - Phi(s)` com `Phi` agregando proximidade assinada das duas Beacons; contato positivo/negativo e timeout têm eventos terminais separados. O Critic calcula TD(0) e seu erro atualiza o Actor apenas nas condições treináveis.
+
+Três condições pareadas são executadas com os mesmos seeds, topologia e sequências de seeds de rede:
+- `TRAINABLE_NEURAL`: Actor aprende com evidência motora real da SNN.
+- `FROZEN_NEURAL`: Actor inicial congelado; Critic continua aprendendo.
+- `TRAINABLE_WITHOUT_MOTOR_EVIDENCE`: Actor aprende, mas as quatro features de taxa motora são zeradas (ablação de evidência motora).
+
+Cada seed executa quatro episódios de aquisição e quatro de reversão. As Beacons permanecem nas mesmas posições; suas valências trocam entre as fases. A coleta inclui CSV por passo (atividade sensorial, taxas associativas/motoras, probabilidades, ação, recompensa, valor e erro TD, posição/distância) e CSV por episódio (contatos, recompensa, trajetória, atividade, saturação e deltas L1 dos pesos Actor/Critic), além de contrastes pareados por seed com IC 95%.
+
+**Limite científico explícito:** a topologia SNN é Sphere-500 V3, mas STDP, homeostase e reward-modulated STDP estão desativados neste primeiro circuito fechado. O que aprende é o Actor externo condicionado pela atividade motora real da SNN; o experimento não demonstra ainda alteração de sinapses da SNN, persistência em disco nem integração Android. A ablação testa se as taxas motoras acrescentam informação à política em relação ao Actor que recebe somente o estado contextual.
+
+O teste também verifica que os pesos sinápticos da SNN permanecem idênticos ao fim de cada episódio. Nenhuma alegação de melhoria comportamental é feita antes de o mantenedor executar o ensaio e compartilhar os CSVs.
+
+Implementação publicada no commit `21b8e3426775b70f3a7c74fea482e2b22ee1d642`; correção de encerramento do episódio no commit `d65ba60ed2eaf2c1806a0112a39e647d5f1da85a`. A execução local do novo harness está pendente.
