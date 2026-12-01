@@ -175,3 +175,44 @@ Há uma limitação adicional do desenho: o Actor recebe diretamente bearing, er
 **Decisão:** não ajustar arbitrariamente o divisor 500, não aumentar a taxa de aprendizagem para forçar sucesso e não integrar o Actor ao runtime. A próxima intervenção será uma calibração controlada da representação/escala das features e da sensibilidade do softmax, com telemetria explícita de logits, norma das features, norma dos pesos por grupo e contribuição de cada grupo às preferências. O ensaio deve variar somente o ganho/normalização das quatro features motoras em braços pareados, mantendo seeds, ambiente, Critic, recompensas e demais parâmetros constantes. Deve também incluir um controle contextual-only e uma avaliação em que o caminho de informação relevante para a política seja explicitamente distinguível, sem codificar valência diretamente como direção motora.
 
 O horizonte de 1.000 passos (1 segundo) será reavaliado depois da calibração da política: prolongar o episódio antes de demonstrar que as escolhas deixam de ser quase uniformes apenas multiplicaria dados de uma política sem efeito. A SNN e seu encoder permanecem validados como transmissores sensoriais/associativos neste harness; o Actor fechado permanece **não validado comportamentalmente**. Pesos sinápticos SNN continuaram congelados por desenho; não há evidência de plasticidade SNN, retenção em disco ou integração Android.
+
+
+## Segunda intervenção: calibração da escala e decomposição do Actor (2026-12-01)
+
+A partir da telemetria do primeiro ensaio, foi implementada uma calibração controlada. A normalização fixa por 500 Hz foi substituída por uma referência explícita `referenceRateHz` em `MotorPopulationEvidence`. O valor padrão continua sendo 500 Hz, portanto os chamadores existentes mantêm exatamente a escala anterior. A normalização agora é taxa/referência, sem clipping silencioso em 1,0: a escala experimental fica explícita e taxas acima da referência continuam observáveis, em vez de saturarem a feature.
+
+O ensaio Sphere-500 V3 agora compara, com as mesmas oito seeds, condições, topologia, Critic, recompensa e duração:
+- referência 500 Hz (baseline anterior);
+- referência 50 Hz;
+- referência 10 Hz;
+- referência 2,5 Hz;
+- controle contextual-only (evidência motora zerada);
+- Actor congelado;
+- ablação da entrada Beacon na SNN.
+
+Os três novos braços alteram somente a escala das quatro features motoras observadas. O controle contextual-only é a comparação direta para estimar se a atividade motora acrescenta algo à política. O braço de ablação Beacon continua verificando se a estimulação sensorial altera a atividade neural, sem retirar o contexto ambiental direto.
+
+Foi adicionada instrumentação não-mutável `TdActorPolicy.policyDiagnostics()`, que separa por ação:
+- logits antes do softmax;
+- contribuição linear das 13 features contextuais;
+- contribuição linear das quatro features motoras;
+- norma L2 de cada grupo de features;
+- probabilidades resultantes.
+
+O CSV por passo foi ampliado com essas colunas, permitindo verificar se a evidência motora ganha escala, se os pesos aprendidos passam a utilizá-la e se isso realmente desloca a distribuição de ações. O teste de domínio verifica que a referência de 10 Hz aumenta a norma das features motoras em 50 vezes em relação a 500 Hz, sem alterar a norma contextual, e que a decomposição de logits é consistente.
+
+Com sete condições, o harness coleta 448 episódios (8 seeds × 7 condições × 2 fases × 4 episódios) e até 448.000 passos. As comparações pareadas incluem cada referência alternativa contra o baseline de 500 Hz. O horizonte continua em 1.000 passos; não foi aumentado para não confundir sensibilidade da política com duração de exploração.
+
+**Cuidados de interpretação:** a grade 500/50/10/2,5 Hz é uma análise de sensibilidade, não uma escolha antecipada do melhor parâmetro. A ausência de clipping permite identificar saturação do softmax/logits, mas valores normalizados acima de 1 também podem amplificar ruído. Um ganho que produza logits extremos, probabilidades quase determinísticas ou pesos saturados não será automaticamente considerado melhor. O critério é contribuição mensurável, estável e replicável da evidência neural, acompanhada de mudança comportamental e comparada ao controle contextual-only. Nenhuma direção é associada diretamente à valência.
+
+Arquivos de saída mantêm os nomes existentes:
+- `sensorimotor-beacon-actor-critic-closed-loop-steps.csv` (agora com logits, decomposição contextual/neural e normas L2);
+- `sensorimotor-beacon-actor-critic-closed-loop-episodes.csv`;
+- `sensorimotor-beacon-actor-critic-closed-loop-contrasts.csv`.
+
+Validação local pendente. Executar após atualizar a branch:
+```bash
+./gradlew :core:domain:test --tests dev.snnsphere.domain.TdActorPolicyTest
+./gradlew :core:domain:test
+./gradlew :core:neural:test --tests dev.snnsphere.neural.SensorimotorBeaconActorCriticClosedLoopExperimentTest
+```
