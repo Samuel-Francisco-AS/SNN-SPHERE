@@ -36,3 +36,7 @@ O teste imprime MAE do Critic, MAE da baseline zero, valor previsto longe/perto 
 ## Interpretação permitida
 
 Se aprovado, conclui-se apenas que o Critic aprende valores nas trajetórias prescritas e nessa distribuição. Não demonstra generalização fora da distribuição, aprendizagem comportamental, eficácia do Actor ou benefício de plasticidade. O passo seguinte será observar o Critic durante episódios do Actor congelado, sem influenciar a política nem alterar sinapses.
+
+## Histórico de execução
+
+A primeira tentativa em 2026-12-01 falhou em `compileTestKotlin` devido à resolução ambígua de duas chamadas a `assertTrue` com trailing lambda. O teste foi corrigido para usar mensagem explícita como segundo argumento (commit f3c860f). Ainda não há métricas experimentais; executar novamente após atualizar o branch.
