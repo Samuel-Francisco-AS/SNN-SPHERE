@@ -321,7 +321,6 @@ class NeuralSimulationService : Service() {
 
         override suspend fun removeBeacon(id: String) {
             beaconExperimentController.remove(id)
-            beaconInteractionTask.reset()
             android.util.Log.i(TAG, "BEACON_REMOVED id=$id")
         }
 
