@@ -841,3 +841,16 @@ O teste gera relatórios CSV de episódios (sucesso, passos, distância, caminho
 ```
 
 Após a execução, preservar os dois CSVs em `docs/experiments/data/directional-target-reaching-learning/` e analisar benefício em avaliação por seed/direção. Mudanças sinápticas isoladas não serão consideradas prova de aprendizagem. Nenhuma alteração foi feita no runtime Android.
+
+
+## Aprendizagem Target Reaching — resultado negativo e encerramento (2026-12-01)
+
+O mantenedor executou `DirectionalTargetReachingLearningExperimentTest` com `BUILD SUCCESSFUL`; os dois CSVs foram arquivados em `docs/experiments/data/directional-target-reaching-learning/`. O protocolo cobriu 144 episódios (seis seeds, três condições, quatro direções, treino e avaliação) e 36 registros de pesos.
+
+Na avaliação com pesos congelados, CONTROL repetiu 7/24 sucessos e distância final média 0,12358. STDP_ONLY e STDP_REWARD tiveram 0/24 sucessos, distância final média 0,5 e caminho médio zero. Durante o treino, as duas condições plásticas também tiveram 0/24 sucessos, distância final média ≈0,4744 e caminho médio ≈0,0256; o controle teve 7/24 e caminho médio ≈0,3764.
+
+STDP_ONLY alterou em média 50,87% das sinapses excitatórias (delta médio ≈−0,12490 nA; delta absoluto máximo 1,0 nA). STDP_REWARD alterou 51,34% (delta médio ≈−0,12462 nA; máximo ≈0,9973 nA). Sinapses inibitórias permaneceram inalteradas. A recompensa não produziu benefício comportamental mensurável nem diferença material em relação à STDP isolada. A avaliação restaurou os pesos em uma rede nova e confirmou que permaneceram congelados.
+
+**Conclusão:** não houve aprendizagem comportamental; houve depressão excitatória ampla associada à supressão da saída motora. O resultado não permite localizar sozinho a causa na regra STDP, escala temporal ou interação com recompensa.
+
+**Decisão:** encerrar esta rodada sem varredura de parâmetros ou nova intervenção no benchmark. Manter V2 + piso 1/8 como referência experimental sem plasticidade; não habilitar STDP, recompensa, homeostase ou V2 no runtime Android. Qualquer retomada deverá começar por auditoria mecanística isolada da regra de plasticidade e dos sinais de recompensa, com critérios explícitos de potenciação/depressão antes de novo teste comportamental.
