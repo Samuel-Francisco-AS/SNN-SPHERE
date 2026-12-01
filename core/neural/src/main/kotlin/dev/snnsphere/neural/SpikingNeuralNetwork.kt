@@ -77,6 +77,12 @@ class SpikingNeuralNetwork(
     private val activeStimuli = mutableListOf<IndexedStimulus>()
     private val stimulusIds = mutableSetOf<String>()
 
+    /**
+     * Optional test-only event tap. Null in production; filtering happens before
+     * event allocation so large networks pay no per-event diagnostic cost.
+     */
+    internal var stdpEventObserver: StdpEventObserver? = null
+
     var tick: Long = 0L
         private set
 
@@ -486,7 +492,14 @@ class SpikingNeuralNetwork(
                 SynapseType.INHIBITORY -> -weight
             }
             if (synapse.type == SynapseType.EXCITATORY) {
-                if (stdpConfig != null) recordStdpPreArrival(synapseIndex)
+                if (stdpConfig != null) {
+                    recordStdpPreArrival(synapseIndex)
+                    recordStdpObservedEvent(
+                        synapseIndex = synapseIndex,
+                        kind = StdpObservedEventKind.PRESYNAPTIC_ARRIVAL,
+                        eventTick = tick,
+                    )
+                }
                 if (rewardModulationConfig != null) rewardPreArrivalsThisTick.add(synapseIndex)
             }
         }
@@ -521,6 +534,24 @@ class SpikingNeuralNetwork(
             )
         }
         stdpPreArrivalsThisTick[stdpPreArrivalCount++] = synapseIndex
+    }
+
+    private fun recordStdpObservedEvent(
+        synapseIndex: Int,
+        kind: StdpObservedEventKind,
+        eventTick: Long,
+    ) {
+        val observer = stdpEventObserver ?: return
+        val synapseId = synapsesByIndex[synapseIndex].id
+        if (!observer.observes(synapseId)) return
+        observer.onEvent(
+            StdpObservedEvent(
+                synapseId = synapseId,
+                kind = kind,
+                tick = eventTick,
+                simulationTimeMs = eventTick * deltaTimeMs,
+            ),
+        )
     }
 
     private fun decayRewardTraces() {
@@ -608,6 +639,11 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                recordStdpObservedEvent(
+                    synapseIndex = synapseIndex,
+                    kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
+                    eventTick = spike.tick,
+                )
                 val potentiation = config.aPlusNanoAmps * presynapticTraces[synapseIndex]
                 if (potentiation > 0.0) {
                     synapticWeights[synapseIndex] =
@@ -664,6 +700,11 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                recordStdpObservedEvent(
+                    synapseIndex = synapseIndex,
+                    kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
+                    eventTick = spike.tick,
+                )
                 val previousPreTick = lastPreSpikeTicks[synapseIndex]
                 val previousPostTick = lastPostSpikeTicks[synapseIndex]
                 if (previousPreTick == eventTick) {
