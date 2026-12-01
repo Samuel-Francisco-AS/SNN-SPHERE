@@ -5,11 +5,9 @@ import kotlin.math.roundToInt
 /**
  * Explicit projection policy, kept separate from neuronal dynamics profiles.
  *
- * Probabilities define the sensory and associative recurrent pathways. Associative
- * output uses stratified fixed fan-out per source so every motor population receives
- * the same number of connections from each associative neuron. This balances the
- * four output groups structurally without assigning any sensory meaning to a motor
- * direction.
+ * V1 uses a shared associative core and matched fan-out to all motor outputs. V2 is
+ * an opt-in degree-normalized alternative that confines four directional channels to
+ * dedicated associative and motor pathways.
  */
 data class NetworkTopologyProfile(
     val id: String,
