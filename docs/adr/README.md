@@ -32,7 +32,8 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0026](0026-explicit-sensorimotor-population-layout.md) | Layout explícito de populações sensório-motoras e decoder tipado | Aceito |
 | [0027](0027-associative-sensorimotor-topology.md) | Projeções sensoriais → núcleo associativo → saídas motoras com fan-out equilibrado | Aceito para validação experimental |
 | [0028](0028-continuous-sensory-pulse-density-encoding.md) | Codificação sensorial contínua por densidade temporal de pulsos | Aceito para validação experimental |
-| [0029](0029-sensorimotor-multivariate-validation.md) | Validação multivariada da cadeia sensório-associativa-motora | Executado; resultados analisados |\n| [0030](0030-sensorimotor-transmission-audit.md) | Auditoria causal compacta e distribuição sensorial por canal | Executado, validado e analisado |
+| [0029](0029-sensorimotor-multivariate-validation.md) | Validação multivariada da cadeia sensório-associativa-motora | Executado; resultados analisados |
+| [0030](0030-sensorimotor-transmission-audit.md) | Auditoria causal compacta e distribuição sensorial por canal | Executado, validado e analisado |
 | [0031](0031-serialized-reward-application.md) | Aplicação serializada de recompensa pelo scheduler | Implementado e validado no Fedora |
 
 ## Modelo
@@ -47,4 +48,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 ## Consequências
 ~~~
 | [0032](0032-multiplicative-homeostatic-scaling.md) | Escala homeostática multiplicativa e não saturante | Implementado e validado no Fedora |
-| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Implementado; validação e análise pendentes |
+| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Teste focal validado; validação global pendente |
