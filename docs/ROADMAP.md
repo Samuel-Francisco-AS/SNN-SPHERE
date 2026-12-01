@@ -365,3 +365,14 @@ O teste focal foi executado e o CSV de 300 linhas está preservado em docs/exper
 Limite importante: as seis seeds estruturadas geram trajetórias idênticas, pois os estímulos são determinísticos e o drive espontâneo está desligado. Não devem ser tratadas como seis réplicas independentes. O microcircuito simétrico não reproduz as dinâmicas de Sphere-500 e não localiza a causa da supressão motora no Target Reaching.
 
 **Decisão:** encerrar sem varredura, manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in. Não reexecutar Target Reaching nesta rodada nem alterar runtime Android. Uma continuação futura deverá primeiro instrumentar pares temporais e obter replicação independente em protocolo causal mais informativo; somente depois avaliar uma reprodução focal em Sphere-500 com plasticidade restrita à projeção associativo→motora. ADR-0039 registra resultados, limitações e decisão.
+
+
+## Próxima rodada STDP — ordem temporal semeada e horizonte de 5.000 passos (ADR-0040)
+
+A auditoria anterior revelou que as seis seeds estruturadas repetiam a mesma sequência determinística. A nova rodada corrige isso com cronogramas pseudorrandômicos independentes por seed, mantendo common random numbers entre condições comparadas dentro da mesma seed/padrão.
+
+O experimento foi expandido para 5.000 passos, com amostras em 1.000, 3.000 e 5.000. O fatorial compara A−/A+ = 1,2/1,0, ALL_TO_ALL/NEAREST_NEIGHBOR e três padrões: PRE_THEN_POST, POST_THEN_PRE e JITTERED_BALANCED. Foram incluídos controle sem entrada estruturada com drive espontâneo de 2 Hz e controle sem plasticidade. O desenho contém 14 condições, seis seeds e 252 linhas esperadas. CSV registra fingerprints, taxas intervalares, spikes cumulativos, distribuição de pesos, piso/teto e deltas líquidos.
+
+Testes semânticos dedicados verificam o default ALL_TO_ALL, uso único de eventos nearest-neighbor e temporização pré na chegada sináptica com atraso.
+
+**Gate atual:** Sam deve executar os testes focais no Fedora. Após validar compilação e execução, analisar a trajetória nos três checkpoints, variabilidade entre seeds e contrastes pareados por cronograma. Arquivar o CSV em `docs/experiments/data/stdp-projection-causality/`. Não alterar defaults, não ativar plasticidade no Android e não avançar para Sphere-500 antes de revisar os dados. ADR-0040 registra protocolo, métricas e limites.
