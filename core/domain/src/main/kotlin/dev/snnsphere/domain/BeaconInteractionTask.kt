@@ -13,6 +13,7 @@ data class BeaconInteraction(
 class BeaconInteractionTask {
     private val occupiedBeaconIds = mutableSetOf<String>()
 
+    @Synchronized
     fun observe(position: HabitatPoint, beacons: List<StimulusBeacon>): List<BeaconInteraction> {
         val activeIds = beacons.filter { it.isActive }.mapTo(mutableSetOf()) { it.id }
         occupiedBeaconIds.retainAll(activeIds)
@@ -35,5 +36,6 @@ class BeaconInteractionTask {
         return events
     }
 
+    @Synchronized
     fun reset() = occupiedBeaconIds.clear()
 }
