@@ -366,10 +366,16 @@ object Network200Factory {
                             baseFanOut
                         }
                         outputPopulations.forEach { motorPopulation ->
-                            motorIdsByPopulation.getValue(motorPopulation)
+                            // Preserve the seeded topology draw sequence during ablation:
+                            // select the same targets, but omit the selected channel's edges.
+                            val selectedTargets = motorIdsByPopulation.getValue(motorPopulation)
                                 .shuffled(random)
                                 .take(fanOut)
-                                .forEach { targetId -> addSynapse(sourceId, targetId, sourcePolarity) }
+                            if (sourcePopulation !in topologyProfile.disabledAssociativeMotorChannels) {
+                                selectedTargets.forEach { targetId ->
+                                    addSynapse(sourceId, targetId, sourcePolarity)
+                                }
+                            }
                         }
                     }
 
