@@ -51,4 +51,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0035](0035-isolated-motor-actuation-calibration.md) | Calibração isolada da cadeia decoder–atuador | Executado e analisado; decoder–atuador não é gargalo geral demonstrado |
 | [0036](0036-isolated-directional-transmission-audit.md) | Auditoria isolada de transmissão direcional | Executado; saída motora sem seletividade direcional confiável |
 
-| [0037](0037-direction-preserving-associative-pathways.md) | Vias associativas com preservação direcional | Implementado; validação experimental pendente |
+| [0037](0037-direction-preserving-associative-pathways.md) | Vias associativas com preservação direcional | Executado; transmissão direcional isolada validada; avaliação comportamental pendente |
