@@ -33,8 +33,12 @@ class TdActorPolicy(
     }
 
     @Synchronized
-    fun actionProbabilities(state: SensorimotorCriticState): Map<MotorAction, Double> {
-        val features = state.features()
+    fun actionProbabilities(state: SensorimotorCriticState): Map<MotorAction, Double> =
+        actionProbabilities(SensorimotorActorObservation(state))
+
+    @Synchronized
+    fun actionProbabilities(observation: SensorimotorActorObservation): Map<MotorAction, Double> {
+        val features = observation.features()
         val logits = DoubleArray(actions.size) { index ->
             dot(weights[index], features) / temperature
         }
@@ -46,8 +50,12 @@ class TdActorPolicy(
 
     /** Sample one action from the current learned categorical policy. */
     @Synchronized
-    fun selectAction(state: SensorimotorCriticState, random: Random): MotorAction {
-        val probabilities = actionProbabilities(state)
+    fun selectAction(state: SensorimotorCriticState, random: Random): MotorAction =
+        selectAction(SensorimotorActorObservation(state), random)
+
+    @Synchronized
+    fun selectAction(observation: SensorimotorActorObservation, random: Random): MotorAction {
+        val probabilities = actionProbabilities(observation)
         val sample = random.nextDouble()
         var cumulative = 0.0
         for (action in actions) {
@@ -66,9 +74,16 @@ class TdActorPolicy(
         state: SensorimotorCriticState,
         selectedAction: MotorAction,
         tdError: Double,
+    ) = observe(SensorimotorActorObservation(state), selectedAction, tdError)
+
+    @Synchronized
+    fun observe(
+        observation: SensorimotorActorObservation,
+        selectedAction: MotorAction,
+        tdError: Double,
     ) {
         require(tdError.isFinite() && tdError in -1.0..1.0)
-        val features = state.features()
+        val features = observation.features()
         val probabilities = actionProbabilities(state)
         val selectedIndex = actions.indexOf(selectedAction)
         require(selectedIndex >= 0)
@@ -115,6 +130,6 @@ class TdActorPolicy(
         left.indices.sumOf { left[it] * right[it] }
 
     private companion object {
-        const val FEATURE_COUNT = 13
+        const val FEATURE_COUNT = 17
     }
 }
