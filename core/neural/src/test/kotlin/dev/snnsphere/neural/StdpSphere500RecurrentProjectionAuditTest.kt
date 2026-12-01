@@ -93,6 +93,16 @@ class StdpSphere500RecurrentProjectionAuditTest {
                 it.meanAbsoluteSampledWeightDelta.isFinite() &&
                 listOf(it.sensoryRateHz, it.associativeRateHz, it.motorRateHz).all(Double::isFinite)
         })
+        assertTrue(conditionRows.filter { it.mode == Mode.PLASTICITY_DISABLED }.all {
+            it.changedSampledSynapses == 0 && it.meanSampledWeightDelta == 0.0
+        }, "The no-plasticity control must preserve every sampled weight.")
+        for (seed in SEEDS) {
+            val sampledIdsByMode = synapseRows.filter { it.seed == seed }
+                .groupBy { it.mode }
+                .mapValues { (_, rows) -> rows.map { it.synapse.id }.toSet() }
+            assertEquals(1, sampledIdsByMode.values.toSet().size,
+                "All modes must audit the same sampled synapses for seed=$seed")
+        }
         assertTrue(synapseRows.all {
             it.preArrivals >= 0 && it.postSpikes >= 0 &&
                 it.finalWeight.isFinite() && it.weightDelta.isFinite()
@@ -224,7 +234,7 @@ class StdpSphere500RecurrentProjectionAuditTest {
             totalObservedPostSpikes = rows.sumOf { it.postSpikes },
             changedSampledSynapses = deltas.count { it != 0.0 },
             meanSampledWeightDelta = deltas.average(),
-            meanAbsoluteSampledWeightDelta = deltas.map(::kotlin.math.abs).average(),
+            meanAbsoluteSampledWeightDelta = deltas.map { kotlin.math.abs(it) }.average(),
             sensoryRateHz = rate(spikeCounts, NetworkNeuronPopulation.SENSORY,
                 bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).size),
             associativeRateHz = NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS
