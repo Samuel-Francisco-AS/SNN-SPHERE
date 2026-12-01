@@ -29,6 +29,38 @@ class NetworkPopulationLayoutTest {
     }
 
     @Test
+    fun directionalSphere500SplitsAssociativeExcitatoryAndInhibitoryCellsAcrossFourChannels() {
+        val layout = NetworkPopulationLayout.sphere500Directional()
+
+        assertEquals(NetworkPopulationLayout.SPHERE_500_DIRECTIONAL_LAYOUT_ID, layout.id)
+        assertEquals(500, layout.neuronCount)
+        assertEquals(96, layout.populationCounts.getValue(NetworkNeuronPopulation.SENSORY))
+        assertEquals(28, layout.populationCounts.getValue(NetworkNeuronPopulation.MOTOR_LEFT))
+        assertEquals(28, layout.populationCounts.getValue(NetworkNeuronPopulation.MOTOR_RIGHT))
+        assertEquals(28, layout.populationCounts.getValue(NetworkNeuronPopulation.MOTOR_UP))
+        assertEquals(28, layout.populationCounts.getValue(NetworkNeuronPopulation.MOTOR_DOWN))
+        assertEquals(
+            142,
+            NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.sumOf { population ->
+                layout.assignments.count {
+                    it.population == population && it.polarity == NeuronPolarity.EXCITATORY
+                }
+            },
+        )
+        assertEquals(
+            150,
+            NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.sumOf { population ->
+                layout.assignments.count {
+                    it.population == population && it.polarity == NeuronPolarity.INHIBITORY
+                }
+            },
+        )
+        assertTrue(NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.all {
+            layout.populationCounts.getValue(it) >= 70
+        })
+    }
+
+    @Test
     fun factoryExposesDeterministicIdsAndExpectedPolaritiesForEachPopulation() {
         val bundle = Network200Factory.create(
             seed = 50_017L,
