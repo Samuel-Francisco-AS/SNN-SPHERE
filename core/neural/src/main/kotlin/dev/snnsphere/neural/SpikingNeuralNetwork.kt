@@ -59,6 +59,10 @@ class SpikingNeuralNetwork(
     private val synapsesByIndex = mutableListOf<Synapse>()
     private var synapticWeights = DoubleArray(16)
     private var presynapticTraces = DoubleArray(16)
+    private var lastPreSpikeTicks = LongArray(16) { -1L }
+    private var lastPostSpikeTicks = LongArray(16) { -1L }
+    private var pairedPreSpikeTicks = LongArray(16) { -1L }
+    private var pairedPostSpikeTicks = LongArray(16) { -1L }
     private var rewardPresynapticTraces = DoubleArray(16)
     private var rewardPostsynapticTraces = DoubleArray(16)
     private var eligibilityTraces = DoubleArray(16)
@@ -452,6 +456,10 @@ class SpikingNeuralNetwork(
         spontaneousCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         presynapticTraces.fill(0.0, 0, synapsesByIndex.size)
+        lastPreSpikeTicks.fill(-1L, 0, synapsesByIndex.size)
+        lastPostSpikeTicks.fill(-1L, 0, synapsesByIndex.size)
+        pairedPreSpikeTicks.fill(-1L, 0, synapsesByIndex.size)
+        pairedPostSpikeTicks.fill(-1L, 0, synapsesByIndex.size)
         rewardPresynapticTraces.fill(0.0, 0, synapsesByIndex.size)
         rewardPostsynapticTraces.fill(0.0, 0, neuronNodes.size)
         eligibilityTraces.fill(0.0, 0, synapsesByIndex.size)
@@ -575,6 +583,10 @@ class SpikingNeuralNetwork(
     private fun applyStdp(spikes: List<SpikeEvent>) {
         val config = stdpConfig ?: return
         if (spikes.isEmpty() && stdpPreArrivalCount == 0) return
+        if (config.pairingMode == StdpPairingMode.NEAREST_NEIGHBOR) {
+            applyNearestNeighborStdp(config, spikes)
+            return
+        }
 
         // A presynaptic event depresses a connection if its target fired previously.
         for (arrivalPosition in 0 until stdpPreArrivalCount) {
@@ -613,6 +625,66 @@ class SpikingNeuralNetwork(
         for (spike in spikes) {
             val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
             postsynapticTraces[neuronIndex] += 1.0
+        }
+    }
+
+    /**
+     * Symmetric nearest-neighbor STDP: each event can participate in at most one
+     * pair per synapse. Event times are measured at synaptic arrival for presynaptic
+     * events and at postsynaptic firing for postsynaptic events. Same-tick pairs
+     * remain neutral and are marked consumed.
+     */
+    private fun applyNearestNeighborStdp(config: StdpConfig, spikes: List<SpikeEvent>) {
+        val eventTick = tick
+
+        for (arrivalPosition in 0 until stdpPreArrivalCount) {
+            val synapseIndex = stdpPreArrivalsThisTick[arrivalPosition]
+            if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+            val previousPostTick = lastPostSpikeTicks[synapseIndex]
+            val previousPreTick = lastPreSpikeTicks[synapseIndex]
+            if (
+                previousPostTick >= 0L &&
+                previousPostTick > previousPreTick &&
+                previousPostTick != pairedPostSpikeTicks[synapseIndex]
+            ) {
+                val elapsedMs = (eventTick - previousPostTick) * deltaTimeMs
+                val depression = config.aMinusNanoAmps * exp(-elapsedMs / config.tauMinusMs)
+                synapticWeights[synapseIndex] =
+                    (synapticWeights[synapseIndex] - depression)
+                        .coerceAtLeast(minimumAllowedWeightNanoAmps)
+                pairedPostSpikeTicks[synapseIndex] = previousPostTick
+                pairedPreSpikeTicks[synapseIndex] = eventTick
+            }
+            lastPreSpikeTicks[synapseIndex] = eventTick
+        }
+
+        for (spike in spikes) {
+            val neuronIndex = neuronIndicesById[spike.neuronId] ?: continue
+            val node = neuronNodes[neuronIndex]
+            for (position in node.incomingSynapseIndices.indices) {
+                val synapseIndex = node.incomingSynapseIndices[position]
+                if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                val previousPreTick = lastPreSpikeTicks[synapseIndex]
+                val previousPostTick = lastPostSpikeTicks[synapseIndex]
+                if (previousPreTick == eventTick) {
+                    // Simultaneous pre/post events are neutral and cannot be reused.
+                    pairedPreSpikeTicks[synapseIndex] = eventTick
+                    pairedPostSpikeTicks[synapseIndex] = eventTick
+                } else if (
+                    previousPreTick >= 0L &&
+                    previousPreTick > previousPostTick &&
+                    previousPreTick != pairedPreSpikeTicks[synapseIndex]
+                ) {
+                    val elapsedMs = (eventTick - previousPreTick) * deltaTimeMs
+                    val potentiation = config.aPlusNanoAmps * exp(-elapsedMs / config.tauPlusMs)
+                    synapticWeights[synapseIndex] =
+                        (synapticWeights[synapseIndex] + potentiation)
+                            .coerceAtMost(maximumAllowedWeightNanoAmps)
+                    pairedPreSpikeTicks[synapseIndex] = previousPreTick
+                    pairedPostSpikeTicks[synapseIndex] = eventTick
+                }
+                lastPostSpikeTicks[synapseIndex] = eventTick
+            }
         }
     }
 
@@ -682,6 +754,10 @@ class SpikingNeuralNetwork(
         while (newCapacity < requiredCapacity) newCapacity *= 2
         synapticWeights = synapticWeights.copyOf(newCapacity)
         presynapticTraces = presynapticTraces.copyOf(newCapacity)
+        lastPreSpikeTicks = lastPreSpikeTicks.copyOf(newCapacity).also { it.fill(-1L, lastPreSpikeTicks.size) }
+        lastPostSpikeTicks = lastPostSpikeTicks.copyOf(newCapacity).also { it.fill(-1L, lastPostSpikeTicks.size) }
+        pairedPreSpikeTicks = pairedPreSpikeTicks.copyOf(newCapacity).also { it.fill(-1L, pairedPreSpikeTicks.size) }
+        pairedPostSpikeTicks = pairedPostSpikeTicks.copyOf(newCapacity).also { it.fill(-1L, pairedPostSpikeTicks.size) }
         rewardPresynapticTraces = rewardPresynapticTraces.copyOf(newCapacity)
         eligibilityTraces = eligibilityTraces.copyOf(newCapacity)
         synapseTargetNeuronIndices = synapseTargetNeuronIndices.copyOf(newCapacity)
