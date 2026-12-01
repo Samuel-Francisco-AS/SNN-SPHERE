@@ -142,6 +142,25 @@ class NetworkTopologyProfileTest {
             }
         }
 
+        // BeaconSensorEncoder uses eight groups of four neurons in sensory IDs 64..95.
+        // The two Beacon identities share the same directional pathways, while each
+        // bearing must remain isolated to its matching associative/motor channel.
+        repeat(8) { beaconChannel ->
+            val direction = beaconChannel % 4
+            val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
+                .drop(64 + beaconChannel * 4)
+                .take(4)
+            val expectedAssociative = bundle.neuronIdsFor(assocByChannel[direction]).toSet()
+            sensoryIds.forEach { sensoryId ->
+                val targets = outgoing.getValue(sensoryId).map { it.targetNeuronId }.toSet()
+                assertTrue(targets.isNotEmpty())
+                assertTrue(
+                    targets.all { it in expectedAssociative },
+                    "Beacon sensory channel must route only to its matching directional pathway.",
+                )
+            }
+        }
+
         assocByChannel.forEachIndexed { channel, associativePopulation ->
             val associativeIds = bundle.neuronIdsFor(associativePopulation).toSet()
             val expectedMotor = bundle.neuronIdsFor(motorByChannel[channel]).toSet()
