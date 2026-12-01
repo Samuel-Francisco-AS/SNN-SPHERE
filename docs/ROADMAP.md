@@ -390,3 +390,7 @@ Foi criado experimento headless na topologia direcional V2 com seis seeds, três
 A instrumentação agora observa chegadas pré e spikes pós também no controle sem STDP, sem alterar pesos. O teste verifica invariância de pesos no controle e identidade da amostra entre modos. Gera relatórios por sinapse e por condição.
 
 **Gate atual:** executar `StdpSphere500RecurrentProjectionAuditTest`, analisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhuma conclusão sobre estabilidade, depressão ou efeito causal foi antecipada. Não executar Target Reaching, varreduras ou alterações no runtime Android. Ver ADR-0042.
+
+### ADR-0042 — bloqueio de compilação corrigido (2026-12-01)
+
+A primeira compilação local falhou por passar `List<String>` em `ExternalStimulus.targetNeuronIds`, que exige `Set<String>`. Corrigido com `.toSet()` no teste, sem mudar o protocolo. Aguardando nova execução focal; resultados ainda não disponíveis.
