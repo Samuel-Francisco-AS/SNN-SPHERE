@@ -1,15 +1,21 @@
 package dev.snnsphere.domain
 
 import kotlin.math.exp
+import kotlin.math.sqrt
 import kotlin.random.Random
+
+/** Per-action decomposition of the linear policy before softmax. */
+data class ActorPolicyDiagnostics(
+    val logits: Map<MotorAction, Double>,
+    val probabilities: Map<MotorAction, Double>,
+    val contextContributions: Map<MotorAction, Double>,
+    val motorContributions: Map<MotorAction, Double>,
+    val contextFeatureL2Norm: Double,
+    val motorFeatureL2Norm: Double,
+)
 
 /**
  * Experimental linear Actor trained by TD-error-weighted policy gradients.
- *
- * The policy receives the same sensory state as the value Critic. It does not
- * contain a valence-to-action rule: actions are sampled from learned preferences.
- * The caller supplies the TD error after observing the selected action's outcome.
- *
  * This component is intentionally not wired into the Android runtime yet.
  */
 class TdActorPolicy(
@@ -37,15 +43,43 @@ class TdActorPolicy(
         actionProbabilities(SensorimotorActorObservation(state))
 
     @Synchronized
-    fun actionProbabilities(observation: SensorimotorActorObservation): Map<MotorAction, Double> {
+    fun actionProbabilities(observation: SensorimotorActorObservation): Map<MotorAction, Double> =
+        policyDiagnostics(observation).probabilities
+
+    /**
+     * Exposes the two feature groups' actual contributions to each action logit.
+     * This is instrumentation only; it does not mutate weights or eligibility.
+     */
+    @Synchronized
+    fun policyDiagnostics(observation: SensorimotorActorObservation): ActorPolicyDiagnostics {
         val features = observation.features()
-        val logits = DoubleArray(actions.size) { index ->
-            dot(weights[index], features) / temperature
+        val contextContributions = actions.indices.associate { actionIndex ->
+            actions[actionIndex] to dotRange(weights[actionIndex], features, 0, CONTEXT_FEATURE_COUNT)
         }
-        val maximum = logits.maxOrNull() ?: 0.0
-        val exponentials = logits.map { exp((it - maximum).coerceIn(-60.0, 0.0)) }
+        val motorContributions = actions.indices.associate { actionIndex ->
+            actions[actionIndex] to dotRange(
+                weights[actionIndex], features, CONTEXT_FEATURE_COUNT, FEATURE_COUNT,
+            )
+        }
+        val logits = actions.associate { action ->
+            action to (contextContributions.getValue(action) + motorContributions.getValue(action)) / temperature
+        }
+        val maximum = logits.values.maxOrNull() ?: 0.0
+        val exponentials = actions.map { action ->
+            exp((logits.getValue(action) - maximum).coerceIn(-60.0, 0.0))
+        }
         val denominator = exponentials.sum().coerceAtLeast(1e-12)
-        return actions.indices.associate { actions[it] to exponentials[it] / denominator }
+        val probabilities = actions.indices.associate { index ->
+            actions[index] to exponentials[index] / denominator
+        }
+        return ActorPolicyDiagnostics(
+            logits = logits,
+            probabilities = probabilities,
+            contextContributions = contextContributions,
+            motorContributions = motorContributions,
+            contextFeatureL2Norm = sqrt(features.take(CONTEXT_FEATURE_COUNT).sumOf { it * it }),
+            motorFeatureL2Norm = sqrt(features.drop(CONTEXT_FEATURE_COUNT).sumOf { it * it }),
+        )
     }
 
     /** Sample one action from the current learned categorical policy. */
@@ -65,10 +99,6 @@ class TdActorPolicy(
         return actions.last()
     }
 
-    /**
-     * Update the selected policy using the observed TD error.
-     * Eligibility is the accumulating score-function gradient (REINFORCE trace).
-     */
     @Synchronized
     fun observe(
         state: SensorimotorCriticState,
@@ -103,7 +133,6 @@ class TdActorPolicy(
         }
     }
 
-    /** Clear only short-lived eligibility; learned policy parameters remain intact. */
     @Synchronized
     fun resetEligibility() {
         eligibility.forEach { it.fill(0.0) }
@@ -126,10 +155,15 @@ class TdActorPolicy(
         resetEligibility()
     }
 
-    private fun dot(left: DoubleArray, right: DoubleArray): Double =
-        left.indices.sumOf { left[it] * right[it] }
+    private fun dotRange(
+        left: DoubleArray,
+        right: DoubleArray,
+        start: Int,
+        endExclusive: Int,
+    ): Double = (start until endExclusive).sumOf { left[it] * right[it] }
 
     private companion object {
+        const val CONTEXT_FEATURE_COUNT = 13
         const val FEATURE_COUNT = 17
     }
 }
