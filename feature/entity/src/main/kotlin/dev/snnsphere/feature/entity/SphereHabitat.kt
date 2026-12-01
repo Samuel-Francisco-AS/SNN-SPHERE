@@ -68,6 +68,9 @@ fun SphereHabitat(
                 )
                 .size(bodySize)
                 .graphicsLayer {
+                    // Preserve the original on-screen Sphere size while the habitat expands.
+                    scaleX = 0.5f
+                    scaleY = 0.5f
                     translationY = idleFloat.dp.toPx()
                 },
             contentAlignment = Alignment.Center,
