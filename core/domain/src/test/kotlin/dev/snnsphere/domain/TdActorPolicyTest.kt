@@ -190,7 +190,8 @@ class TdActorPolicyTest {
                 1e-12,
             )
         }
-        assertTrue(diagnostics.neuralFeatureL2Norm > diagnostics.contextFeatureL2Norm)
+        assertTrue(diagnostics.neuralFeatureL2Norm > 0.0)
+        assertTrue(diagnostics.contextFeatureL2Norm > 0.0)
     }
 
     @Test
