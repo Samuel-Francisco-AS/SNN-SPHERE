@@ -1,6 +1,6 @@
 # ADR-0038 — Auditoria mecanística de STDP e modulação por recompensa
 
-- **Estado:** Protocolo implementado; execução no Fedora pendente
+- **Estado:** Auditoria focal executada e aprovada; regras matemáticas confirmadas
 - **Data:** 2026-12-01
 
 ## Contexto
@@ -59,10 +59,47 @@ O teste gera plasticity-mechanism-audit.csv em core/neural/build/reports/experim
 - O teste combinado deve demonstrar e quantificar que os mecanismos atuais são aditivos e independentes.
 - Não deve haver alteração de sinapses inibitórias ou do relógio por aplicação de recompensa.
 
-## Decisões provisórias e limites
+## Decisões e limites
 
-A inspeção estática não identificou inversão de sinal nem erro óbvio nas equações pair-based. Identificou duas características relevantes para explicar o experimento negativo: (a) viés depressivo explícito nos defaults STDP; (b) recompensa incremental muito pequena em relação à atualização STDP por par, sem modulação direta do termo STDP. A execução do teste focal ainda é necessária para fechar a auditoria matemática.
+A inspeção estática e a execução focal confirmam que não há inversão de sinal nem erro algébrico nos casos auditados. O CSV gerado pelo mantenedor no Fedora registra sete casos; todos passaram com `BUILD SUCCESSFUL`. Os deltas previstos e observados coincidem com erro absoluto da ordem de 1e-13 nA ou menor (e, em alguns casos, exatamente zero).
 
 Não alterar os defaults, não introduzir normalização, não reescrever a regra e não reexecutar Target Reaching nesta rodada. Primeiro validar o protocolo e discutir uma única alteração causal, caso os resultados confirmem a hipótese de escala. A homeostase não deve ser ativada como compensação automática: ela introduziria um terceiro mecanismo e impediria atribuição causal.
 
 Nenhum mecanismo será habilitado no runtime Android. A auditoria não constitui evidência de aprendizagem comportamental.
+
+
+## Resultado executado — 2026-12-01
+
+O mantenedor executou:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.PlasticityMechanismAuditTest
+```
+
+Resultado: `BUILD SUCCESSFUL`. O relatório `plasticity-mechanism-audit.csv` contém sete casos:
+
+| Caso | Recompensa | Elegibilidade | Delta esperado (nA) | Delta observado (nA) |
+| --- | ---: | ---: | ---: | ---: |
+| STDP causal | 0 | 0 | +0,00951229424500714 | +0,009512294245007213 |
+| STDP anticausal | 0 | 0 | −0,010858049016431514 | −0,010858049016431615 |
+| STDP atraso zero | 0 | 0 | 0 | 0 |
+| Recompensa causal positiva | +1 | 0,999000499833375 | +0,009990004998333751 | +0,00999000499833369 |
+| Recompensa causal negativa | −1 | 0,999000499833375 | −0,009990004998333751 | −0,00999000499833369 |
+| Recompensa pequena | 1e-4 | 0,999000499833375 | +9,990004998333753e-7 | +9,990004998794433e-7 |
+| STDP + recompensa | +1 | 0,999000499833375 | +0,01950229924334089 | +0,019502299243340904 |
+
+Os valores confirmam quantitativamente:
+- A atualização causal e a anticausal seguem as exponenciais configuradas; a magnitude anticausal observada é maior porque A−=0,012 nA e A+=0,01 nA.
+- O par de atraso zero é neutro.
+- O sinal da recompensa acompanha o produto recompensa × elegibilidade.
+- O sinal incremental 1e-4 gera atualização de aproximadamente 1e-6 nA por aplicação, muito menor que uma atualização STDP típica na ordem de 1e-2 nA.
+- A condição combinada corresponde à soma das contribuições independentes STDP e recompensa, não a uma regra STDP modulada por recompensa.
+
+As diferenças numéricas residuais são compatíveis com arredondamento de ponto flutuante e estão muito abaixo da tolerância do teste. A auditoria fecha a verificação matemática desses caminhos; ela não prova estabilidade em redes grandes, equilíbrio de longo prazo, adequação biológica, eficácia de crédito temporal nem aprendizagem comportamental.
+
+## Decisão após a auditoria
+
+Fechar esta rodada mecanística sem modificar código de produção, defaults ou parâmetros. Não reexecutar Target Reaching nesta etapa e não iniciar varredura de hiperparâmetros. O resultado anterior de supressão motora continua válido; esta auditoria confirma a matemática local, mas não identifica sozinha a causa dinâmica acumulada em rede. Uma eventual próxima intervenção deve ser proposta como hipótese única, com métrica e teste causal delimitados, antes de alterar a regra ou a escala de recompensa.
+
+STDP, recompensa e homeostase permanecem desativadas no runtime Android. V2 com piso sensorial 1/8 permanece uma baseline experimental sem plasticidade.
