@@ -35,7 +35,6 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0029](0029-sensorimotor-multivariate-validation.md) | Validação multivariada da cadeia sensório-associativa-motora | Executado; resultados analisados |
 | [0030](0030-sensorimotor-transmission-audit.md) | Auditoria causal compacta e distribuição sensorial por canal | Executado, validado e analisado |
 | [0031](0031-serialized-reward-application.md) | Aplicação serializada de recompensa pelo scheduler | Implementado e validado no Fedora |
-
 ## Modelo
 
 ~~~markdown
