@@ -412,3 +412,19 @@ Protocolo:
 A valência é testada separadamente por condições centrais e também cruzada com cada bearing, para detectar eventual modulação da seletividade. O resultado é observacional/causal no sentido de intervenção sobre entradas sensoriais em redes pareadas por seed; não prova aprendizagem, ação motora ou causalidade biológica.
 
 **Status:** código publicado no commit `1756998c2b89061c2d37b8f8892c0ebf435cf596`; execução local pendente. Nenhum resultado é antecipado. Se a execução revelar ausência de spikes ou ausência de seletividade, isso será registrado como evidência negativa, não como falha a ser escondida por ajuste de parâmetros.
+
+## Auditoria do primeiro ensaio causal Beacon→associativo: entrada sensorial incorreta (2026-12-01)
+
+O CSV entregue pelo mantenedor contém 88 linhas (8 seeds × 11 condições). O ensaio registrou atividade sensorial (334 spikes nas condições centralizadas e 835 nas cardinais), mas as populações associativas UP e DOWN permaneceram em 0 Hz em todas as 88 observações. A população LEFT respondeu também a estímulos RIGHT; a população RIGHT respondeu a valência e a parte dos estímulos direcionais. À primeira vista, isso parecia uma falha assimétrica de roteamento.
+
+A auditoria cruzada do harness com `BeaconSensorEncoder`, `NetworkPopulationLayout.sphere500Directional()` e `Network200Factory` identificou uma falha no ensaio, não uma evidência válida contra a topologia V3:
+
+- O V3 reserva os IDs sensoriais 64–95 para os dois grupos Beacon: 12 neurônios direcionais + 4 de valência por Beacon.
+- O harness selecionava todos os 96 IDs sensoriais e passava a lista inteira ao encoder.
+- O encoder consome os primeiros 32 IDs recebidos. Assim, o ensaio estimulou os IDs 0–31, que pertencem aos canais legados de bearing/velocidade, e não a faixa Beacon 64–95.
+- A coincidência entre os grupos de 3 neurônios do encoder e os blocos de 8 neurônios da topologia legada explica o padrão observado de atividade LEFT/RIGHT e o silêncio UP/DOWN. A valência também caiu em um grupo direcional legado, em vez de usar a rota contextual ampla do V3.
+
+**Correção publicada:** o experimento agora fornece ao `BeaconSensorEncoder` somente `sensoryIds.subList(64, 96)`, calculado a partir das constantes do layout, e verifica que a faixa contém exatamente 32 IDs. Commit: `d7f7a2cbe05184187b7ba780161f30657078e40d`.
+
+**Status científico:** os dados recebidos são mantidos como diagnóstico de erro de configuração, não como evidência de seletividade, falha de canal ou causalidade da topologia V3. A correção ainda precisa ser executada localmente e o CSV regenerado. O próximo passo é repetir o mesmo protocolo e as mesmas oito seeds; só então avaliar seletividade por canal e efeito da valência. Actor, Critic, decoder, movimento, plasticidade e runtime Android continuam fora deste ensaio.
+
