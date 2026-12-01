@@ -14,12 +14,20 @@ data class SensorimotorCriticState(
     val targetErrorY: Double,
     val velocityX: Double,
     val velocityY: Double,
+    val beaconBearingX: Double = 0.0,
+    val beaconBearingY: Double = 0.0,
+    val beaconDistance: Double = 1.0,
+    val beaconValence: Double = 0.0,
 ) {
     init {
         require(targetErrorX.isFinite() && targetErrorX in -1.0..1.0)
         require(targetErrorY.isFinite() && targetErrorY in -1.0..1.0)
         require(velocityX.isFinite() && velocityX in -1.0..1.0)
         require(velocityY.isFinite() && velocityY in -1.0..1.0)
+        require(beaconBearingX.isFinite() && beaconBearingX in -1.0..1.0)
+        require(beaconBearingY.isFinite() && beaconBearingY in -1.0..1.0)
+        require(beaconDistance.isFinite() && beaconDistance in 0.0..1.0)
+        require(beaconValence.isFinite() && beaconValence in -1.0..1.0)
     }
 
     internal fun features(): DoubleArray {
@@ -36,6 +44,10 @@ data class SensorimotorCriticState(
             velocityY,
             distance,
             directionalAlignment,
+            beaconBearingX,
+            beaconBearingY,
+            beaconDistance,
+            beaconValence,
         )
     }
 
@@ -147,6 +159,6 @@ class SensorimotorTdCritic(
     }
 
     private companion object {
-        const val FEATURE_COUNT = 9
+        const val FEATURE_COUNT = 13
     }
 }
