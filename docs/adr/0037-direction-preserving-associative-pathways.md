@@ -137,3 +137,21 @@ Foi implementada uma condição experimental adicional, mantendo intacta a codif
 O teste agora compara SHARED_V1, DIRECTIONAL_V2 baseline e DIRECTIONAL_V2_MINIMUM_INPUT, gerando `directional-target-reaching-intervention.csv`. Essa intervenção testa especificamente se a atenuação do sinal em pequenos offsets explica parte dos quase-sucessos. Ela não pretende corrigir por si só os episódios de baixa resposta em grandes distâncias. Execução local pendente.
 
 **Gate:** avaliar se o piso melhora a taxa de sucesso e a distância final sem introduzir atividade fora do eixo ou degradar as condições que já alcançam o alvo. Se o resultado não for consistente, não aumentar o piso nem abrir varredura; revisar a hipótese com os dados. STDP/recompensa permanecem desativados até concluir essa comparação.
+
+
+## Resultado — intervenção de piso sensorial (2026-12-01)
+
+O mantenedor executou `DirectionalTargetReachingComparisonTest` no Fedora; `BUILD SUCCESSFUL`. O CSV `directional-target-reaching-intervention.csv` foi preservado no repositório. Foram 72 episódios: seis seeds × quatro direções × três condições (V1 compartilhada, V2 original e V2 com piso sensorial), todos com horizonte máximo de 10.000 passos e sem plasticidade ou drive espontâneo.
+
+**Resultados:**
+- SHARED_V1: 0/24 sucessos.
+- DIRECTIONAL_V2: 6/24 sucessos.
+- DIRECTIONAL_V2_MINIMUM_INPUT: 7/24 sucessos.
+- Os seis episódios bem-sucedidos na V2 original também foram bem-sucedidos com o piso. O tempo de conclusão caiu em todos: seed 93102 DOWN 5.265→5.209; UP 5.270→5.248; seed 93103 DOWN 9.017→6.875; seed 93104 RIGHT 3.646→3.637 e LEFT 6.221→6.076; seed 93105 UP 7.059→6.357 passos.
+- Um sucesso adicional ocorreu em seed 93104 UP: a V2 original terminou a 0,04702 do alvo; com piso, alcançou o raio de sucesso em 8.930 passos.
+- A seletividade da V2 foi preservada: comando ortogonal médio zero e atividade restrita à população motora correspondente. Não houve perda de nenhum sucesso anterior.
+- Os checkpoints de distância em 2.000 e 5.000 passos são idênticos entre V2 original e piso em todas as condições. Em muitos episódios, os resultados finais também são idênticos; o piso só pode atuar quando um canal ativo cai abaixo de 1/8, portanto seu efeito aparece na fase de aproximação final, não corrige a baixa resposta inicial nem os casos de progresso insuficiente.
+
+**Interpretação:** a intervenção tem efeito favorável, porém localizado e de magnitude limitada. Os dados apoiam a hipótese de que a atenuação sensorial perto do alvo contribui para alguns quase-sucessos, mas não explicam as falhas distantes nem a variabilidade entre seeds/direções. Não demonstram causalidade geral ou aprendizagem. Não aumentar o piso e não iniciar varredura de valores.
+
+**Decisão:** aceitar `minimumActiveIntensity = 1/8` somente como configuração fixa do benchmark experimental V2. Manter V1 como baseline histórico e não ativar a V2 ou o piso no runtime Android. O gate da intervenção está concluído; avançar para a etapa de aprendizagem controlada com V2 e piso fixo, comparando controle sem plasticidade, STDP isolada e STDP + recompensa. Treino e avaliação devem permanecer separados; avaliação em rede nova com pesos restaurados e plasticidade desligada. Medir sucesso por seed/direção, progressão, recompensa e alterações de pesos. Não presumir que plasticidade produza aprendizagem funcional.
