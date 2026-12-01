@@ -289,3 +289,21 @@ A execução estendida mostrou V2 com 6/24 sucessos sem plasticidade (V1 0/24), 
 **Intervenção única em avaliação:** piso de intensidade sensorial `1/8` para canais direcionais ativos não nulos, equivalente a um neurônio esperado por passo. Comparação com V2 baseline e V1, sem mudar topologia, dinâmica, corrente, decoder, ganho, seeds ou horizonte. Executar e avaliar `directional-target-reaching-intervention.csv`. Não fazer varredura de pisos.
 
 Depois do resultado, decidir se a intervenção melhora consistentemente a taxa de sucesso sem perder seletividade direcional. Só então abrir etapa de aprendizagem com STDP e recompensa, treino separado de avaliação e pesos congelados na avaliação. Android runtime segue inalterado.
+
+
+## Gate concluído — Target Reaching com piso sensorial (2026-12-01)
+
+A comparação automatizada de 72 episódios foi executada com `BUILD SUCCESSFUL` e o CSV foi arquivado em `docs/experiments/data/directional-target-reaching-intervention/`. V1: 0/24 sucessos; V2: 6/24; V2 com piso mínimo de intensidade 1/8: 7/24. Os seis sucessos da V2 foram preservados e concluídos mais cedo; surgiu um sucesso adicional (seed 93104 UP). A seletividade direcional não foi degradada. Os checkpoints de 2.000/5.000 passos não mudaram, compatível com um efeito localizado na aproximação final.
+
+**Decisão:** piso 1/8 aceito como condição fixa do benchmark, sem varredura ou ativação no Android. A hipótese de atenuação sensorial perto do alvo recebe apoio parcial; ela não explica falhas distantes ou baixa resposta global.
+
+## Próxima etapa — aprendizagem controlada em V2
+
+Implementar um experimento headless em `:core:neural` usando V2 e piso 1/8 constantes, comparando:
+1. Controle sem plasticidade;
+2. STDP sem recompensa;
+3. STDP com modulação por recompensa derivada do progresso/desfecho do Target Reaching.
+
+Usar seeds pareadas e as quatro direções. Cada condição treina em uma instância de rede; depois, exportar os pesos e restaurá-los em uma nova instância com plasticidade desligada para avaliação. O controle também deve passar pelo mesmo ciclo de exportação/restauração. Registrar resultados por episódio e por seed/direção, sucesso, distância final, passos, recompensa acumulada, atividade/comandos motores e estatísticas de alteração de pesos excitatórios/inibitórios. Verificar explicitamente que pesos não mudam durante avaliação.
+
+Critério de aprendizagem: não basta observar alterações sinápticas. É necessário benefício comportamental consistente em avaliação congelada em relação ao controle pareado, sem perda da seletividade direcional. Se o resultado for nulo, registrar e encerrar a rodada sem varredura de parâmetros. Manter V1 como referência histórica e não habilitar V2, STDP, homeostase ou recompensa no runtime Android.
