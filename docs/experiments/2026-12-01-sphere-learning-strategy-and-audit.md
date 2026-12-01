@@ -177,3 +177,8 @@ A auditoria termina após até três rodadas, mesmo que resultados sejam inconcl
 - **Demonstrado:** efeito reproduzível em ensaio controlado, com controles e métricas adequadas.
 
 Não declarar execução de testes, build ou observação que não tenha sido confirmada pelo mantenedor ou por resultado automatizado disponível. Resultados negativos e inconclusivos são evidências válidas.
+
+
+**Correção de compilação — 2026-12-01**
+
+A primeira execução local de `SensorimotorV3CausalityExperimentTest` não chegou a executar o ensaio: o compilador Kotlin rejeitou a constante `RECORDING_SECONDS`, que referenciava `RECORDING_STEPS` declarado posteriormente no companion object. A declaração foi reordenada para inicializar primeiro `RECORDING_STEPS`. Correção publicada no commit `13309c5`. A Rodada 2 continua pendente; a correção ainda precisa ser confirmada por nova compilação e execução local.
