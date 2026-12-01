@@ -17,7 +17,7 @@ data class SensorimotorCriticState(
     val velocityY: Double,
     val beaconBearingX: Double = 0.0,
     val beaconBearingY: Double = 0.0,
-    val beaconDistance: Double = 1.0,
+    val beaconDistance: Double = 0.0,
     val beaconValence: Double = 0.0,
 ) {
     init {
