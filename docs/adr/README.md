@@ -61,3 +61,5 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 
 | [0042](0042-sphere500-recurrent-stdp-projection-audit.md) | Auditoria recorrente focal de STDP na projeção associativo→motora da Sphere-500 V2 | Executada e analisada; amostragem limitada, continuação causal proposta |
 | [0043](0043-competitive-sensorimotor-actor-policy.md) | Estado sensório-motor enriquecido e seleção competitiva de ação na V2 | Aceito; implementação experimental e validação pendente |
+
+| [0044](0044-isolated-sensorimotor-td-critic.md) | Critic sensório-motor linear e isolado com TD(0) | Implementado; validação local pendente |
