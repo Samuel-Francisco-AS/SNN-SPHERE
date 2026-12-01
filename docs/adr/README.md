@@ -47,7 +47,8 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 ## Consequências
 ~~~
 | [0032](0032-multiplicative-homeostatic-scaling.md) | Escala homeostática multiplicativa e não saturante | Implementado e validado no Fedora |
-| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Executado; validação completa no Fedora |\n| [0034](0034-target-reaching-behavioral-benchmark.md) | Benchmark comportamental Target Reaching e recompensa derivada do desfecho | Executado e analisado; resultado comportamental negativo |
+| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Executado; validação completa no Fedora |
+| [0034](0034-target-reaching-behavioral-benchmark.md) | Benchmark comportamental Target Reaching e recompensa derivada do desfecho | Executado e analisado; resultado comportamental negativo |
 | [0035](0035-isolated-motor-actuation-calibration.md) | Calibração isolada da cadeia decoder–atuador | Executado e analisado; decoder–atuador não é gargalo geral demonstrado |
 | [0036](0036-isolated-directional-transmission-audit.md) | Auditoria isolada de transmissão direcional | Executado; saída motora sem seletividade direcional confiável |
 
@@ -58,4 +59,5 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0040](0040-seeded-stdp-temporal-order-audit.md) | Auditoria STDP com sequências temporais semeadas e horizonte de 5.000 passos | Executada; pareamento altera fortemente os pesos; isolamento da ordem temporal inconclusivo |
 | [0041](0041-effective-stdp-event-pair-audit.md) | Auditoria dos pares STDP efetivamente observados e da convenção temporal | Executada e analisada; quantização temporal por passo documentada |
 
-| [0042](0042-sphere500-recurrent-stdp-projection-audit.md) | Auditoria recorrente focal de STDP na projeção associativo→motora da Sphere-500 V2 | Executada e analisada; amostragem limitada, continuação causal proposta |\n| [0043](0043-competitive-sensorimotor-actor-policy.md) | Estado sensório-motor enriquecido e seleção competitiva de ação na V2 | Aceito; implementação experimental e validação pendente |
+| [0042](0042-sphere500-recurrent-stdp-projection-audit.md) | Auditoria recorrente focal de STDP na projeção associativo→motora da Sphere-500 V2 | Executada e analisada; amostragem limitada, continuação causal proposta |
+| [0043](0043-competitive-sensorimotor-actor-policy.md) | Estado sensório-motor enriquecido e seleção competitiva de ação na V2 | Aceito; implementação experimental e validação pendente |
