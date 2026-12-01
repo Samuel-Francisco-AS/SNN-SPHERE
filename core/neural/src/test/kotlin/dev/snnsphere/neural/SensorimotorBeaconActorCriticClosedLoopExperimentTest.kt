@@ -231,10 +231,6 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
             NetworkNeuronPopulation.ASSOCIATIVE_UP to bundle.neuronIdsFor(NetworkNeuronPopulation.ASSOCIATIVE_UP).toSet(),
             NetworkNeuronPopulation.ASSOCIATIVE_DOWN to bundle.neuronIdsFor(NetworkNeuronPopulation.ASSOCIATIVE_DOWN).toSet(),
         )
-        val motorIds = bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_LEFT).toSet() +
-            bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_RIGHT).toSet() +
-            bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_UP).toSet() +
-            bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_DOWN).toSet()
         val sensoryBeaconIds = sensoryIds.subList(BEACON_SENSORY_START, BEACON_SENSORY_END).toSet()
         val neuronIndex = bundle.neuronIds.withIndex().associate { it.value to it.index }
         val spikeCountsByNeuron = IntArray(bundle.neuronCount)
@@ -249,7 +245,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         var stepCount = 0
         var terminal = "TIMEOUT"
 
-        repeat(MAX_STEPS) { step ->
+        for (step in 0 until MAX_STEPS) {
             val before = motor.state
             val currentState = stateFor(before, beacons)
             val currentPotential = potential(before, beacons)
@@ -355,7 +351,7 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
             )
             stepWriter.newLine()
             stepCount = step + 1
-            if (isTerminal) return@repeat
+            if (isTerminal) break
         }
 
         val finalPosition = motor.state
