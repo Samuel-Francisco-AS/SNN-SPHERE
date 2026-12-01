@@ -163,3 +163,22 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 
 - A posição normalizada do motor representa o centro da Sphere. O renderer foi alinhado a essa semântica: o centro visual agora coincide com (x × largura, y × altura), mantendo a escala visual original de 50%.
 - O controlador limita posições de Beacon ao espaço alcançável pelo motor (0,205–0,795 em cada eixo), evitando colocar estímulos em regiões onde a Sphere não consegue chegar.
+
+
+## Correção após ausência de resposta aos Beacons — 2026-12-01
+
+### Diagnóstico estrutural
+
+O teste em dispositivo reportou ausência de reação motora observável aos Beacons. A inspeção de `Network200Factory` revelou uma incompatibilidade: o encoder Beacon ocupa os IDs sensoriais 64–95 em oito grupos de quatro neurônios (dois Beacons × quatro direções), mas a topologia direcional V2 encaminhava todos esses neurônios à população associativa ampla. Assim, a informação de bearing era calculada e estimulada, mas não preservava a direção nas vias associativas/motoras.
+
+### Correção aplicada
+
+- Os oito grupos Beacon (64–95) agora são mapeados por direção para as quatro populações associativas direcionais. Os grupos dos dois Beacons compartilham a mesma via correspondente.
+- Os quatro grupos alvo (0–31) mantêm o roteamento direcional existente.
+- Os canais de velocidade/contexto (32–63) permanecem amplos.
+- Adicionado teste de topologia que verifica isolamento direcional de todos os oito grupos Beacon.
+- Runtime passa a emitir log DEBUG `BEACON_SENSORY` uma vez por segundo, com Beacons ativos, neurônios recrutados e spikes observados na faixa sensorial Beacon.
+
+### Limitação ainda aberta
+
+O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon explícitos. Portanto, esta correção trata a perda de informação direcional na topologia, mas não prova nem garante aprendizagem condicionada por valência. Os testes e o build desta correção ainda precisam ser executados no ambiente local; nenhuma validação em dispositivo foi realizada após a alteração.
