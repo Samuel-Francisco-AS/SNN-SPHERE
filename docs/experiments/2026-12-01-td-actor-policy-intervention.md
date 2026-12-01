@@ -549,3 +549,12 @@ O experimento 3/5 agora avalia uma base motora geral, sem Beacon, recompensa, al
 Este ensaio não pretende provar aprendizagem neural nem promover o controlador diretamente ao Runtime. Seu papel é estabelecer se a competência motora geral pode ser fornecida como base inicial sem impor uma preferência espacial. O experimento 4/5 será dedicado à aprendizagem de preferência espacial por reforço; o experimento 5/5 ficará reservado para reversão/adaptação e retenção entre sessões. O limite absoluto de cinco experimentos permanece vigente.
 
 Nenhuma alteração de produção ou integração Android foi autorizada.
+
+
+## Resultado do experimento 3/5 — nova base motora disponível (2026-12-01)
+
+O experimento 3/5 foi executado pelo mantenedor com `BUILD SUCCESSFUL`; oito seeds passaram pelos critérios de locomoção sustentada e exploração espacial/direcional sem viés grosseiro. O resultado está documentado em `2026-12-01-general-motor-competence-experiment.md`.
+
+A competência foi produzida por controlador motor pré-configurado sobre `SphereMotor`, não pelo Actor-Critic e não pela SNN. Isso estabelece uma alternativa válida para a base de locomoção do agente, sem reabilitar a política Actor-Critic atual como mecanismo comprovado. O resultado negativo do experimento 2/5 permanece inalterado.
+
+O próximo experimento autorizado (4/5) deve partir dessa baseline motora e testar aquisição de preferência espacial por experiência com Beacons positivas/negativas, incluindo retirada dos estímulos para verificar valor aprendido. Não assumir que o controlador exploratório, por si só, representa aprendizagem ou preferência. Nenhuma alteração do Runtime Android foi autorizada.
