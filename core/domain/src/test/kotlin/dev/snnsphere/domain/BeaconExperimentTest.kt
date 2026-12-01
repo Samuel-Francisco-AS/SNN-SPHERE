@@ -27,7 +27,7 @@ class BeaconExperimentTest {
     }
 
     @Test
-    fun sensorEncodingDoesNotDependOnBeaconValence() {
+    fun sensorEncodingSeparatesBearingFromValenceContext() {
         val ids = (0 until 32).map { "sensory-$it" }
         val encoderA = BeaconSensorEncoder(ids)
         val encoderB = BeaconSensorEncoder(ids)
@@ -36,10 +36,13 @@ class BeaconExperimentTest {
         val positive = StimulusBeacon("same", position, BeaconValence.POSITIVE)
         val negative = positive.copy(valence = BeaconValence.NEGATIVE)
 
-        assertEquals(
-            encoderA.encode(agent, listOf(positive)),
-            encoderB.encode(agent, listOf(negative)),
-        )
+        val positiveTargets = encoderA.encode(agent, listOf(positive))
+        val negativeTargets = encoderB.encode(agent, listOf(negative))
+        val positiveContext = setOf(ids[12], ids[13])
+        val negativeContext = setOf(ids[14], ids[15])
+
+        assertEquals(positiveContext, positiveTargets - negativeTargets)
+        assertEquals(negativeContext, negativeTargets - positiveTargets)
     }
     @Test
     fun controllerLimitsBeaconsAndAllowsValenceReversalWithoutChangingIdentity() {
