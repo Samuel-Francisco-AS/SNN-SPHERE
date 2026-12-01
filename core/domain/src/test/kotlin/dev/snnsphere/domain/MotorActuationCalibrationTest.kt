@@ -76,6 +76,7 @@ class MotorActuationCalibrationTest {
         var nextNeuron = 0
         var emittedSpikes = 0
         var commandSum = 0.0
+        var smoothedRateSum = 0.0
         var peakCommand = 0.0
         var pathLength = 0.0
 
@@ -90,6 +91,7 @@ class MotorActuationCalibrationTest {
             }
             val command = decoder.update(spikes, DELTA_TIME_SECONDS)
             commandSum += command.horizontal
+            smoothedRateSum += decoder.lastActivity.rightRateHz
             peakCommand = maxOf(peakCommand, abs(command.horizontal))
 
             val previousX = motor.state.positionX
@@ -100,7 +102,7 @@ class MotorActuationCalibrationTest {
         return CalibrationRow(
             targetRateHz = targetRateHz,
             emittedSpikes = emittedSpikes,
-            measuredRateHz = decoder.lastActivity.rightRateHz,
+            measuredRateHz = smoothedRateSum / STEPS,
             meanCommand = commandSum / STEPS,
             peakCommand = peakCommand,
             finalPositionX = motor.state.positionX,
