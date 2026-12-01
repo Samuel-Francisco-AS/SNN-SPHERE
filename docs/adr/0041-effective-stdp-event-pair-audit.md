@@ -1,6 +1,6 @@
 # ADR-0041 — Auditoria dos pares STDP efetivamente observados
 
-- **Estado:** implementada; execução focal no Fedora pendente
+- **Estado:** executada e analisada; sem alteração da regra STDP
 - **Data:** 2026-12-01
 - **Escopo:** instrumentação interna opt-in e experimento headless 1×1; sem alteração de parâmetros, topologia ou runtime Android
 
