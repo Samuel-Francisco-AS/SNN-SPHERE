@@ -95,6 +95,9 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
         assertTrue(observations.all { row ->
             (row.associativeRates.values + row.motorRates.values).all(Double::isFinite)
         })
+        assertTrue(observations.filter { it.condition.directSource != null }.all {
+            it.matchedProjectionCount > 0 && it.offTargetProjectionCount == 0
+        })
 
         val directory = Path.of("build", "reports", "experiments")
         Files.createDirectories(directory)
@@ -187,6 +190,9 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
         val beaconDirectionIds = beaconSensoryIds.take(12).toSet()
         val indexById = bundle.neuronIds.withIndex().associate { it.value to it.index }
         val counts = IntArray(bundle.neuronCount)
+        val populationByNeuronId = bundle.neuronIdsByPopulation.flatMap { (population, ids) ->
+            ids.map { it to population }
+        }.toMap()
         val stepRows = ArrayList<StepRow>(RECORDING_STEPS)
         var sensorySpikes = 0
         var associativeSpikes = 0
@@ -248,9 +254,7 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
             tickSpikes.forEach { spike ->
                 counts[indexById.getValue(spike.neuronId)]++
                 if (spike.neuronId in sensoryIds) sensorySpikes++
-                val population = bundle.neuronIdsByPopulation.entries.firstOrNull { (_, ids) ->
-                    spike.neuronId in ids
-                }?.key
+                val population = populationByNeuronId[spike.neuronId]
                 if (population != null) countsThisStep[population.ordinal]++
             }
 
