@@ -1,6 +1,6 @@
 # ADR-0033 — Sonda pareada de STDP na Sphere 500
 
-- **Estado:** Implementado; validação local e análise dos relatórios pendentes
+- **Estado:** Executado; teste focal validado no Fedora; análise mecanística concluída; validação global/build pendente
 - **Data:** 2026-11-30
 
 ## Contexto
@@ -40,4 +40,20 @@ Nenhuma configuração de plasticidade foi habilitada em `NeuralSimulationServic
 
 ## Histórico
 
-- 2026-11-30: implementada a sonda pareada STDP vs baseline e geração de relatórios de atividade e pesos; validação local pendente.
+## Resultados observados (2026-11-30)
+
+O mantenedor executou `./gradlew :core:neural:test --tests dev.snnsphere.neural.SensorimotorStdpExperimentTest`, com `BUILD SUCCESSFUL`.
+
+- Foram geradas 36 observações de atividade (6 seeds × 3 condições × 2 modos) e relatórios de pesos por projeção.
+- Nas seis condições QUIET, as taxas por população ficaram idênticas entre BASELINE e STDP, embora o relatório de pesos registre alterações pequenas. QUIET significa ausência de estímulo sensorial dirigido, não silêncio neural: o drive espontâneo de 2 Hz permanece ativo e pode gerar pares pré/pós-sinápticos.
+- Nas 12 comparações rápidas (seis seeds × FAST_RIGHT/FAST_LEFT), a taxa associativa foi menor no braço STDP em todas as comparações. Média agregada calculada das linhas do resumo: 10,32 Hz no baseline e 9,57 Hz com STDP (diferença média de -0,75 Hz, aproximadamente -7,2%).
+- A taxa sensorial permaneceu idêntica entre os modos em cada par. A taxa individual máxima observada foi 252,5 Hz; a fração de neurônios em ou acima de 450 Hz foi zero em todas as observações.
+- Os pesos excitatórios mudaram; as sinapses inibitórias permaneceram inalteradas. As linhas de pesos apresentadas mostram maior alteração média na projeção SENSORY→ASSOCIATIVE; projeções ASSOCIATIVE→MOTOR apresentam deltas médios menores e mistos.
+- O efeito consistente sobre a taxa associativa mostra que as alterações sinápticas influenciam a dinâmica, mas não demonstra melhora comportamental, codificação direcional nem aprendizagem de uma política motora. A STDP padrão tem depressão ligeiramente maior que potenciação (`aMinus=0.012 nA`, `aPlus=0.01 nA`), compatível com o viés depressivo observado, sem provar sozinha a causa de cada mudança.
+
+A execução focal terminou com sucesso. A suíte dos módulos core, a suíte global e `assembleDebug` ainda não foram reportadas após a inclusão desta sonda; esses gates permanecem pendentes.
+
+## Histórico
+
+- 2026-11-30: implementada a sonda pareada STDP vs baseline e geração de relatórios de atividade e pesos.
+- 2026-11-30: teste focal executado com sucesso; resultados iniciais e limites de interpretação registrados.
