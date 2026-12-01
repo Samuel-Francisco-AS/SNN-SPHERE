@@ -973,4 +973,11 @@ O mantenedor executou SensorimotorTdCriticExperimentTest após a correção das 
 
 **Conclusão delimitada:** o Critic aprende valores com precisão nesta distribuição sintética prescrita. Isso não demonstra generalização, aprendizagem comportamental, melhoria do Actor nem eficácia de plasticidade, pois as trajetórias não são geradas pela SNN/Actor.
 
-**Próxima etapa aprovada:** integração estritamente observacional em episódios do Actor congelado. Registrar valores e erros TD por transição, sem permitir que o Critic influencie ações, recompensas do Actor ou pesos sinápticos. O arquivamento literal do CSV em docs/experiments/data ainda depende de cópia local pelo mantenedor. Ver [ADR-0045](adr/0045-controlled-td-critic-value-experiment.md) e [relatório](experiments/2026-12-01-sensorimotor-td-critic-experiment.md).
+**Próxima etapa aprovada:** integração estritamente observacional em episódios do Actor congelado. Registrar valores e erros TD por transição, sem permitir que o Critic influencie ações, recompensas do Actor ou pesos sinápticos. O arquivamento literal do CSV em docs/experiments/data ainda depende de cópia local pelo mantenedor. Ver [ADR-0045](adr/0045-controlled-td-critic-value-experiment.md) e [relatório](experiments/2026-12-01-sensorimotor-td-critic-experiment.md). 
+## Integração observacional Actor-Critic — implementada; execução pendente (2026-12-01)
+
+Foi adicionado SensorimotorTdCriticActorObservationExperimentTest em :core:neural. O experimento reutiliza o Actor competitivo congelado e a V2, em quatro seeds × quatro direções, com drive espontâneo e plasticidade desligados. Um Critic por seed aprende online a partir das recompensas reais, mas só é chamado depois que o Actor seleciona a ação e o motor/ambiente avançam. Os pesos sinápticos são comparados exatamente antes/depois de cada episódio.
+
+Os relatórios registram transições (V(s), V(s'), recompensa, alvo/erro TD, terminalidade e retorno descontado) e métricas por episódio. A implementação e os protocolos estão em [ADR-0046](adr/0046-observational-td-critic-actor-integration.md) e [relatório](experiments/2026-12-01-sensorimotor-td-critic-actor-observation.md).
+
+**Gate atual:** executar o teste focal no Fedora e compartilhar ambos os CSVs. Não habilitar STDP, recompensa moduladora, homeostase ou qualquer influência do Critic sobre a política/runtime Android.
