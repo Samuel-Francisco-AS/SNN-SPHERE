@@ -702,3 +702,12 @@ Foi adicionado `MotorActuationCalibrationTest` em `:core:domain`. O teste usa tr
 ### Correção da calibração decoder–atuador — compilação focal (2026-12-01)
 
 A primeira execução local de `MotorActuationCalibrationTest` falhou na compilação Kotlin por uma chamada ambígua a `assertTrue`: a mensagem havia sido passada como lambda final, forma incompatível com a sobrecarga booleana usada. A chamada foi ajustada para passar a mensagem como segundo argumento explícito. Também foi corrigido o cabeçalho do CSV de `final_smoothed_rate_hz` para `mean_smoothed_rate_hz`, que corresponde à média calculada ao longo dos 2.000 passos. Nenhum código de produção ou parâmetro experimental foi alterado. **Estado:** correção publicada; repetir o teste focal e inspecionar o CSV continuam pendentes.
+
+
+### Calibração decoder–atuador — resultado e diagnóstico neural seguinte (2026-12-01)
+
+O mantenedor executou `./gradlew :core:domain:test --tests dev.snnsphere.domain.MotorActuationCalibrationTest` com `BUILD SUCCESSFUL`. A taxa suavizada acompanhou a taxa de entrada (0,4769 Hz medidos para 0,5 Hz solicitados; 9,7440 Hz para 10 Hz; 78,0115 Hz para 80 Hz). O atuador respondeu de forma monotônica: deslocamento em 2 s de 0,0060 a 0,5 Hz, 0,0122 a 1 Hz, 0,0614 a 5 Hz, 0,1226 a 10 Hz e 0,2430 a 20 Hz. A 40–80 Hz, alcançou o limite de posição. Entrada zero manteve o motor imóvel.
+
+**Conclusão:** não há evidência de falha geral no decoder ou no SphereMotor. O baixo percurso do Target Reaching aponta agora para pouca atividade motora diferencial e/ou cancelamento entre populações oponentes; isso ainda não foi isolado. A comparação de deslocamentos é indicativa, não uma conversão direta entre percurso e taxa de disparo.
+
+Para obter a evidência faltante, `TargetReachingBehaviorExperimentTest` foi instrumentado (somente em código de teste) para registrar contagens de spikes LEFT/RIGHT/UP/DOWN, comandos médios assinados e absolutos, e picos absolutos por episódio. **Próximo gate:** executar novamente o teste focal, examinar os campos adicionais em `target-reaching-episodes.csv` e só então decidir sobre transmissão/topologia direcional. Nenhuma alteração de produção, ganho, dinâmica, topologia ou pesos foi realizada nesta etapa. ADR-0035 registra os resultados e a decisão.
