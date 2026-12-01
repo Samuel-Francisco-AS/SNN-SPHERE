@@ -36,3 +36,8 @@ O ambiente sintético não é a SNN nem o habitat físico. Um resultado positivo
 Após o teste focal passar, o passo seguinte é um harness fechado com Sphere-500 V3, Actor spiking, Critic TD e ambiente Beacon. A saída neural deve continuar sendo evidência observada; o Actor aprendido deve modular a escolha, sem substituir o sinal sensorial nem injetar comandos direcionais. Comparar Actor congelado versus treinável, múltiplas seeds, aquisição e reversão, e registrar probabilidades, ações, TD error, distância, recompensa e alterações de pesos.
 
 A integração Android permanece bloqueada até evidência de ganho comportamental pareado e estabilidade. A persistência do Actor só deve ser conectada depois de sua política ser demonstrada no harness fechado.
+
+
+## Correção de compilação (2026-12-01)
+
+A primeira execução local reportou que o tamanho do snapshot estava declarado como constante usando `MotorAction.entries.size`, que não é uma expressão constante Kotlin. Corrigido para calcular `weightCount` a partir da quantidade de ações da instância. Nenhuma regra de aprendizagem foi alterada. A validação local deve ser repetida após atualizar a branch; ainda não há resultado de teste aprovado para esta intervenção.
