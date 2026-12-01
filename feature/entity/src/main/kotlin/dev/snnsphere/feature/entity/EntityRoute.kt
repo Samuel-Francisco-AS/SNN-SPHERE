@@ -20,5 +20,8 @@ fun EntityRoute(controller: SimulationController) {
         onStop = viewModel::stop,
         onStimulate = viewModel::stimulate,
         onDismissMessage = viewModel::dismissMessage,
+        onAddBeacon = viewModel::addBeacon,
+        onUpdateBeacon = viewModel::updateBeacon,
+        onRemoveBeacon = viewModel::removeBeacon,
     )
 }
