@@ -297,7 +297,7 @@ class SpatialRewardPreferenceAcquisitionExperimentTest {
         repeat(PROBE_STEPS) { step ->
             val before = motor.state
             val next = if (hasLearnedPreference) {
-                advanceToward(motor, preferredCell.first, preferredCell.second)
+                advanceAroundPreferredCell(motor, preferredCell.first, preferredCell.second, step)
             } else {
                 val result = advanceExploration(motor, heading, random, step)
                 heading = result.second
@@ -349,6 +349,21 @@ class SpatialRewardPreferenceAcquisitionExperimentTest {
         return next to heading
     }
 
+    private fun advanceAroundPreferredCell(
+        motor: SphereMotor,
+        centerX: Double,
+        centerY: Double,
+        step: Int,
+    ): MotorState {
+        // Keep moving while expressing a stable regional preference. A fixed
+        // destination would make the controller stop at the target and confound
+        // preference occupancy with locomotor competence.
+        val angle = step * ORBIT_ANGLE_PER_STEP
+        val targetX = (centerX + ORBIT_RADIUS * cos(angle)).coerceIn(MIN_POSITION, MAX_POSITION)
+        val targetY = (centerY + ORBIT_RADIUS * sin(angle)).coerceIn(MIN_POSITION, MAX_POSITION)
+        return advanceToward(motor, targetX, targetY)
+    }
+
     private fun advanceToward(motor: SphereMotor, targetX: Double, targetY: Double): MotorState {
         val state = motor.state
         val dx = targetX - state.positionX
@@ -392,6 +407,8 @@ class SpatialRewardPreferenceAcquisitionExperimentTest {
         const val MAX_TURN_DELTA_RADIANS = 0.9
         const val TARGET_SPEED = 0.28
         const val TARGET_GAIN = 3.0
+        const val ORBIT_RADIUS = 0.045
+        const val ORBIT_ANGLE_PER_STEP = 0.035
         const val VELOCITY_GAIN = 3.0
         const val MAX_ACCELERATION = 1.4
         const val MOVING_SPEED_THRESHOLD = 0.03
@@ -413,7 +430,6 @@ class SpatialRewardPreferenceAcquisitionExperimentTest {
         const val MAX_PREFERRED_MEAN_Y = 0.42
         const val MIN_MOVING_FRACTION = 0.50
         const val MAX_CONTROL_TOP_OCCUPANCY = 0.70
-        const val SAMPLE_EVERY_UNUSED = 10
         val SEEDS = (98_501..98_508).toList()
         const val ACQUISITION_RANDOM_SALT = 0x51A7
         const val PROBE_RANDOM_SALT = 0xA715
