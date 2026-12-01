@@ -775,3 +775,19 @@ A atividade associativa correspondente na V2 variou aproximadamente de 44,06 a 8
 **Decisão:** manter V1 como baseline e V2 opt-in. Não conectar V2 ao runtime Android ainda. Próximo gate é comparar V1 e V2 no Target Reaching em malha fechada, sem plasticidade, mantendo seeds e parâmetros iguais. Avaliar sucesso, distância final, caminho e estabilidade da atividade motora. Não fazer varredura de ganhos.
 
 O CSV está em core/neural/build/reports/experiments/directional-pathway-architecture.csv; preservar em docs/experiments/data/directional-pathway-architecture/ no próximo commit do mantenedor. Ver ADR-0037.
+
+
+## Próximo gate implementado — Target Reaching fechado V1 × V2 (2026-12-01)
+
+Foi adicionado DirectionalTargetReachingComparisonTest. O teste compara a topologia compartilhada V1 e a topologia direcional V2 em 48 episódios (6 seeds × 4 direções × 2 topologias), sem plasticidade e com drive espontâneo zero. Cada episódio tem até 2.000 passos de 1 ms. Encoder TargetDirectionEncoder, decoder, smoothing (50 ms), outputGain (0,01), corrente sensorial (32 nA), dinâmica COMBINED_DAMPING e SphereMotor são iguais entre condições. A entrada sensorial recebe explicitamente os IDs da população SENSORY.
+
+O relatório directional-target-reaching-comparison.csv registra sucesso, passos, distância final, comprimento de trajetória, disparos por população motora e comandos médios/esperados. Esse teste avalia se a transmissão direcional isolada se converte em movimento útil em malha fechada; não avalia aprendizagem.
+
+**Estado:** teste e documentação publicados; compilação e execução Gradle aguardam validação do mantenedor. Comandos:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.DirectionalTargetReachingComparisonTest
+
+cat core/neural/build/reports/experiments/directional-target-reaching-comparison.csv
+```
