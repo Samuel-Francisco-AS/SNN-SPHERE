@@ -664,3 +664,27 @@ Foi adicionado `TargetReachingBehaviorExperimentTest` em :core:neural. O harness
 O protocolo compara CONTROL, STDP_ONLY e STDP_REWARD em três seeds e quatro direções cardinais. Cada condição treina em quatro episódios. O snapshot de pesos é exportado e restaurado em uma nova rede sem plasticidade para quatro episódios de avaliação; o teste verifica que os pesos não mudam durante avaliação. São gerados `target-reaching-episodes.csv` e `target-reaching-weights.csv` em `core/neural/build/reports/experiments/`.
 
 O teste não exige que STDP_REWARD vença os controles: o objetivo é produzir evidência observável sem fabricar um resultado positivo. A execução focal, revisão dos CSVs e validação global ainda estão pendentes. O runtime Android continua inalterado e sem plasticidade habilitada. ADR-0034 descreve o protocolo.
+
+
+## Target Reaching — execução analisada; resultado comportamental negativo (2026-12-01)
+
+O mantenedor confirmou a execução de `./gradlew :core:neural:test --tests dev.snnsphere.neural.TargetReachingBehaviorExperimentTest` com `BUILD SUCCESSFUL` em 12 s. Os dois relatórios foram versionados em `docs/experiments/data/target-reaching/`.
+
+**Protocolo:** 3 seeds × 3 condições (CONTROL, STDP_ONLY, STDP_REWARD) × 4 direções × 2 fases (treino/avaliação) = 72 episódios. Cada episódio terminou por timeout no passo 2.000. A avaliação usou snapshot de pesos restaurado em rede nova sem plasticidade e o teste confirmou pesos congelados.
+
+| Fase | Condição | Sucesso | Distância final média | Percurso médio |
+| --- | --- | ---: | ---: | ---: |
+| Treino | CONTROL | 0/12 | 0,50110 | 0,01333 |
+| Treino | STDP_ONLY | 0/12 | 0,50024 | 0,00582 |
+| Treino | STDP_REWARD | 0/12 | 0,50054 | 0,00588 |
+| Avaliação | CONTROL | 0/12 | 0,50110 | 0,01333 |
+| Avaliação | STDP_ONLY | 0/12 | 0,49963 | 0,00466 |
+| Avaliação | STDP_REWARD | 0/12 | 0,49970 | 0,00432 |
+
+A distância inicial era 0,5 em todos os casos. A distância final permaneceu praticamente inalterada e o percurso foi muito pequeno; não houve alcance do alvo nem política motora funcional.
+
+**Plasticidade:** STDP alterou 99,96% das sinapses excitatórias em média (delta médio −0,04401 nA); STDP + recompensa alterou 100% (delta médio −0,03918 nA). Sinapses inibitórias permaneceram intactas e o controle não alterou pesos. A recompensa reduziu modestamente a depressão média, mas não produziu benefício comportamental. Conclusão: plasticidade sináptica observável, aprendizagem funcional não demonstrada.
+
+O resultado é compatível com a limitação estrutural já identificada: a topologia não preserva uma associação direcional explícita entre os canais sensoriais e as quatro saídas motoras, cujo fan-out associativo é simétrico. Isso é uma hipótese arquitetural consistente com as evidências, não uma causa isolada provada pelo benchmark. Ganho do decoder e dinâmica de disparo também não foram isolados.
+
+**Decisão:** encerrar a rodada Target Reaching como resultado nulo; não fazer varredura de hiperparâmetros nem ativar plasticidade no runtime Android. Uma próxima proposta, se aprovada, deve ser arquitetural e delimitada: preservar informação direcional até as saídas motoras e validar separadamente a faixa dinâmica do decoder antes de repetir o benchmark. ADR-0034 registra os resultados. Apenas o teste focal foi executado nesta entrega; não declarar suíte global ou build Android revalidados.
