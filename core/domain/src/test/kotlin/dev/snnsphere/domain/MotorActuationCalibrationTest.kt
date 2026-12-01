@@ -81,13 +81,12 @@ class MotorActuationCalibrationTest {
         var pathLength = 0.0
 
         repeat(STEPS) {
-            phase += targetRateHz * DELTA_TIME_SECONDS
-            val spikes = if (phase >= 1.0) {
+            phase += targetRateHz * population.size * DELTA_TIME_SECONDS
+            val spikes = mutableListOf<String>()
+            while (phase >= 1.0) {
                 phase -= 1.0
+                spikes += population[nextNeuron++ % population.size]
                 emittedSpikes++
-                listOf(population[nextNeuron++ % population.size])
-            } else {
-                emptyList()
             }
             val command = decoder.update(spikes, DELTA_TIME_SECONDS)
             commandSum += command.horizontal
