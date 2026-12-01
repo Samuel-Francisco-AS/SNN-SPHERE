@@ -540,9 +540,9 @@ class NeuralSimulationService : Service() {
                             }
                         }
                         val agentPosition = currentPosition
-                        // The automatic target task is paused while Beacon mode is active;
-                        // it must not age into a timeout or emit a delayed terminal reward.
-                        val transition = if (beaconMode) null else targetTask.observe(agentPosition)
+                        // Pause the automatic task during Beacon mode and on the mode-exit
+                        // boundary, so it cannot age into a timeout or leak a delayed reward.
+                        val transition = if (beaconMode || previousBeaconMode) null else targetTask.observe(agentPosition)
                         val beaconEvents = beaconInteractionTask.observe(agentPosition, activeBeacons)
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
