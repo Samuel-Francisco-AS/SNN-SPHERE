@@ -86,3 +86,11 @@ Não alterar A+, A−, taus, defaults, traces, topologia, drive, codificador ou 
 - Taxas populacionais são agregadas; não substituem análise de distribuição por neurônio.
 - Diferenças entre modos podem refletir alterações de atividade que retroagem sobre a frequência de eventos; os relatórios não isolam mediação causal.
 - A instrumentação registra eventos efetivos por sinapse selecionada, mas não expõe diretamente cada atualização LTP/LTD individual nem todos os pares internos.
+
+
+## Registro de correção de compilação — 2026-12-01
+
+- Primeira execução local pelo mantenedor falhou em `compileTestKotlin`: `ExternalStimulus.targetNeuronIds` exige `Set<String>`, enquanto a seleção de neurônios sensoriais fornecia `List<String>`.
+- Corrigido o argumento com `.toSet()`; nenhuma alteração no protocolo, topologia, parâmetros ou código de produção.
+- Commit de correção: `8de9f9f80655883483d760b99d0f80dd13c98f24`.
+- Nova execução focal necessária; nenhum resultado experimental foi gerado/validado ainda.
