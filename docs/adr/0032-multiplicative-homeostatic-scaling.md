@@ -1,6 +1,6 @@
 # ADR-0032 — Escala homeostática multiplicativa e não saturante
 
-- **Estado:** Implementado; validação local pendente
+- **Estado:** Implementado e validado no Fedora 44 pelo mantenedor
 - **Data:** 2026-11-30
 
 ## Contexto
@@ -22,7 +22,7 @@ A regra permanece restrita a sinapses excitatórias de entrada, preservando o es
 - O teste de neurônio silencioso verifica o fator multiplicativo esperado.
 - Um teste com dois pesos de entrada verifica a preservação da razão entre eles e confirma que uma atualização pequena não os empurra diretamente ao limite.
 - Os testes existentes de redução em neurônios hiperativos, reset, limites compartilhados e configuração opt-in permanecem aplicáveis.
-- Execução Gradle/Fedora após esta alteração pendente de confirmação do mantenedor.
+- Validação local confirmada em 2026-11-30: testes focais de `SpikingNeuralNetworkTest`, `RewardModulationTest` e `SimulationSchedulerTest`; `:core:domain:test :core:neural:test`; suíte completa `./gradlew test`; e `./gradlew assembleDebug`, todos concluídos com `BUILD SUCCESSFUL`.
 
 ## Consequências e limites
 
@@ -31,3 +31,4 @@ A regra reduz o risco de saturação sistemática causado pelo erro persistente.
 ## Histórico
 
 - 2026-11-30: substituída a aproximação aos limites por escala multiplicativa exponencial; adicionados testes determinísticos.
+- 2026-11-30: mantenedor confirmou no Fedora 44 a aprovação dos testes focais, módulos core, suíte global e build Android. A primeira execução focada foi interrompida manualmente após demora prolongada; a repetição concluiu com sucesso. Uma execução intermediária dos módulos também foi refeita após demora, concluindo com sucesso. As execuções finais de core, suíte global e `assembleDebug` terminaram com `BUILD SUCCESSFUL`.
