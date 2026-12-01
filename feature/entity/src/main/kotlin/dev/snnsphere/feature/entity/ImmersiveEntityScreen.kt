@@ -1,0 +1,251 @@
+package dev.snnsphere.feature.entity
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.weight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.snnsphere.domain.SessionStatus
+import java.util.Locale
+
+private enum class EntityPage { HABITAT, DIAGNOSTICS }
+
+@Composable
+fun ImmersiveEntityScreen(
+    state: EntityScreenState,
+    onStart: () -> Unit,
+    onPause: () -> Unit,
+    onResume: () -> Unit,
+    onStop: () -> Unit,
+    onStimulate: () -> Unit,
+    onDismissMessage: () -> Unit,
+) {
+    var page by rememberSaveable { mutableStateOf(EntityPage.HABITAT) }
+    val dashboard = state.dashboard
+    val active = dashboard.status == SessionStatus.RUNNING
+    val activity = (dashboard.spikesPerSecond / 30.0).toFloat().coerceIn(0f, 1f)
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color(0xFF05070B))
+            .safeDrawingPadding()
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Column {
+                Text("SNN / SPHERE", color = Color(0xFFEAF2FC), fontSize = 13.sp,
+                    fontWeight = FontWeight.Bold, letterSpacing = 2.2.sp)
+                Text(if (page == EntityPage.HABITAT) "HABITAT EXPERIMENTAL" else "OBSERVABILIDADE DO RUNTIME",
+                    color = Color(0xFF66778C), fontSize = 8.sp, letterSpacing = 1.3.sp)
+            }
+            StatusPill(status = dashboard.status)
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PageTab("Habitat", page == EntityPage.HABITAT, Modifier.weight(1f)) { page = EntityPage.HABITAT }
+            PageTab("Diagnósticos", page == EntityPage.DIAGNOSTICS, Modifier.weight(1f)) { page = EntityPage.DIAGNOSTICS }
+        }
+
+        when (page) {
+            EntityPage.HABITAT -> {
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    SphereHabitat(
+                        activity = activity,
+                        isRunning = active,
+                        motorState = state.motorState,
+                        modifier = Modifier.fillMaxSize(),
+                    )
+                    Column(
+                        modifier = Modifier.align(Alignment.TopCenter).padding(top = 8.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Text("SPHERE", color = Color(0xFFB9C8D9), fontSize = 11.sp,
+                            fontWeight = FontWeight.Light, letterSpacing = 5.sp)
+                        Text(statusDescription(dashboard.status), color = Color(0xFF71839A),
+                            fontSize = 8.sp, letterSpacing = 1.2.sp)
+                    }
+                    Text(
+                        "x ${String.format(Locale.US, "%.2f", state.motorState.positionX)}   y ${String.format(Locale.US, "%.2f", state.motorState.positionY)}",
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp),
+                        color = Color(0xFF71839A), fontSize = 9.sp,
+                    )
+                }
+            }
+            EntityPage.DIAGNOSTICS -> {
+                Column(
+                    Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    DiagnosticCard("ATIVIDADE DA REDE") {
+                        DiagnosticValue("Neurônios", dashboard.neuronCount.toString())
+                        DiagnosticValue("Tick", dashboard.tick.toString())
+                        DiagnosticValue("Disparos / s", String.format(Locale.US, "%.1f", dashboard.spikesPerSecond))
+                        DiagnosticValue("Tempo real", String.format(Locale.US, "%.2f×", dashboard.realTimeFactor))
+                        DiagnosticValue("Neurônios ativos", dashboard.firingNeuronCount.toString())
+                    }
+                    val spatial = dashboard.spatialDiagnostics
+                    DiagnosticCard("PERCEPÇÃO ESPACIAL • DEBUG") {
+                        DiagnosticValue("Perfil neural", spatial.dynamicsProfile)
+                        DiagnosticValue("Taxa populacional", String.format(Locale.US, "%.2f Hz/neuronio", spatial.populationRateHz))
+                        DiagnosticValue("Saturação", "${spatial.saturationStatus} • ${String.format(Locale.US, "%.1f%%", spatial.saturationFraction * 100.0)}")
+                        DiagnosticValue("Entrada sensorial", "${spatial.sensoryInputStatus} / ${spatial.sensoryResponseStatus}")
+                        DiagnosticValue("Posição", "(${String.format(Locale.US, "%.3f", state.motorState.positionX)}, ${String.format(Locale.US, "%.3f", state.motorState.positionY)})")
+                        DiagnosticValue("Velocidade", "(${String.format(Locale.US, "%.3f", state.motorState.velocityX)}, ${String.format(Locale.US, "%.3f", state.motorState.velocityY)})")
+                        DiagnosticValue("Estímulos aceitos", spatial.acceptedStimuli.toString())
+                        DiagnosticValue("Amostras neuronais", spatial.acceptedNeuronSamples.toString())
+                        DiagnosticValue("Spikes sensoriais", spatial.sensorySpikes.toString())
+                        DiagnosticValue("Saída motora", "L ${spatial.motorLeftSpikes} • R ${spatial.motorRightSpikes} • ↑ ${spatial.motorUpSpikes} • ↓ ${spatial.motorDownSpikes}")
+                    }
+                    if (dashboard.performanceProfile.enabled) {
+                        val profile = dashboard.performanceProfile
+                        DiagnosticCard("PROFILING • MÉDIA POR TICK") {
+                            DiagnosticValue("Passo total", "${profile.totalStepNanos / 1_000.0} µs")
+                            DiagnosticValue("Integração neuronal", "${profile.neuronIntegrationNanos / 1_000.0} µs")
+                            DiagnosticValue("Entrega / ativação", "${profile.deliveryAndActivationNanos / 1_000.0} µs")
+                            DiagnosticValue("Snapshot", "${profile.snapshotBuildNanos / 1_000.0} µs")
+                            DiagnosticValue("Coordenação", "${profile.unattributedNanos / 1_000.0} µs")
+                        }
+                    }
+                    dashboard.failureMessage?.let { DiagnosticCard("FALHA") { Text(it, color = Color(0xFFFF9EAA), fontSize = 12.sp) } }
+                }
+            }
+        }
+
+        state.actionMessage?.let { message ->
+            Surface(color = Color(0xFF281B22), shape = RoundedCornerShape(10.dp), onClick = onDismissMessage) {
+                Text(message, color = Color(0xFFFFC6CE), modifier = Modifier.fillMaxWidth().padding(9.dp), fontSize = 11.sp)
+            }
+            Spacer(Modifier.height(6.dp))
+        }
+
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            when (dashboard.status) {
+                SessionStatus.IDLE -> Button(onClick = onStart, modifier = Modifier.weight(1f).height(46.dp)) { Text("Iniciar") }
+                SessionStatus.RUNNING -> Button(onClick = onPause, modifier = Modifier.weight(1f).height(46.dp)) { Text("Pausar") }
+                SessionStatus.PAUSED -> Button(onClick = onResume, modifier = Modifier.weight(1f).height(46.dp)) { Text("Retomar") }
+                SessionStatus.STOPPED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(46.dp)) { Text("Encerrada") }
+                SessionStatus.FAILED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(46.dp)) { Text("Falha") }
+            }
+            OutlinedButton(
+                onClick = onStimulate,
+                enabled = dashboard.status in setOf(SessionStatus.RUNNING, SessionStatus.PAUSED, SessionStatus.IDLE),
+                modifier = Modifier.weight(1f).height(46.dp),
+            ) { Text("Estimular") }
+            OutlinedButton(
+                onClick = { page = if (page == EntityPage.HABITAT) EntityPage.DIAGNOSTICS else EntityPage.HABITAT },
+                modifier = Modifier.height(46.dp),
+            ) { Text(if (page == EntityPage.HABITAT) "Dados" else "Voltar") }
+        }
+        OutlinedButton(
+            onClick = onStop,
+            enabled = dashboard.status == SessionStatus.RUNNING || dashboard.status == SessionStatus.PAUSED,
+            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(38.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AAABD)),
+        ) { Text("Encerrar sessão", fontSize = 11.sp) }
+    }
+}
+
+@Composable
+private fun PageTab(label: String, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    Surface(
+        modifier = modifier,
+        onClick = onClick,
+        color = if (selected) Color(0xFF10283A) else Color(0xFF0A1018),
+        shape = RoundedCornerShape(11.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, if (selected) Color(0xFF28799A) else Color(0xFF1B2939)),
+    ) {
+        Text(label, modifier = Modifier.padding(vertical = 9.dp), color = if (selected) Color(0xFF8DEBFF) else Color(0xFF91A2B7),
+            textAlign = TextAlign.Center, fontSize = 10.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+@Composable
+private fun DiagnosticCard(title: String, content: @Composable Column.() -> Unit) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF0A1018),
+        shape = RoundedCornerShape(15.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1B2939)),
+    ) {
+        Column(Modifier.padding(13.dp), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(title, color = Color(0xFF65C8E8), fontSize = 9.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.2.sp)
+            content()
+        }
+    }
+}
+
+@Composable
+private fun DiagnosticValue(label: String, value: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = Color(0xFF91A2B7), fontSize = 10.sp)
+        Text(value, color = Color(0xFFEAF2FC), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+@Composable
+private fun StatusPill(status: SessionStatus) {
+    val color = when (status) {
+        SessionStatus.RUNNING -> Color(0xFF69D6AE)
+        SessionStatus.PAUSED -> Color(0xFFFFC979)
+        SessionStatus.FAILED -> Color(0xFFFF8794)
+        else -> Color(0xFF8190A3)
+    }
+    Surface(color = color.copy(alpha = 0.10f), shape = CircleShape) {
+        Text(
+            when (status) {
+                SessionStatus.IDLE -> "AGUARDANDO"
+                SessionStatus.RUNNING -> "ATIVA"
+                SessionStatus.PAUSED -> "PAUSADA"
+                SessionStatus.STOPPED -> "ENCERRADA"
+                SessionStatus.FAILED -> "FALHA"
+            },
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
+            color = color, fontSize = 8.sp, letterSpacing = 0.8.sp, fontWeight = FontWeight.Bold,
+        )
+    }
+}
+
+private fun statusDescription(status: SessionStatus) = when (status) {
+    SessionStatus.RUNNING -> "ATIVIDADE NEURAL EM CURSO"
+    SessionStatus.PAUSED -> "SESSÃO PAUSADA"
+    SessionStatus.STOPPED -> "SESSÃO ENCERRADA"
+    SessionStatus.FAILED -> "FALHA NA SIMULAÇÃO"
+    SessionStatus.IDLE -> "AGUARDANDO INÍCIO"
+}
