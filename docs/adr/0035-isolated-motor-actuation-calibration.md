@@ -21,7 +21,7 @@ O protocolo conserva os parâmetros usados pelo benchmark:
 - outputGain: 0,01;
 - SphereMotor com configuração padrão.
 
-O relatório `motor-actuation-calibration.csv` registra taxa de entrada, quantidade de spikes, taxa suavizada média, comando médio/pico, posição final, deslocamento, percurso e velocidade final. O objetivo é caracterizar a transferência de ponta a ponta do decoder/atuador sob atividade controlada, não escolher parâmetros nem demonstrar uma política neural.
+O gerador usa acumulador de fase a `taxa-alvo × tamanho da população × dt`, distribuindo cada spike em round-robin entre as 28 células; assim, a taxa configurada é a taxa média por neurônio, não a frequência agregada de eventos. O relatório `motor-actuation-calibration.csv` registra taxa de entrada, quantidade de spikes, taxa suavizada média, comando médio/pico, posição final, deslocamento, percurso e velocidade final. O objetivo é caracterizar a transferência de ponta a ponta do decoder/atuador sob atividade controlada, não escolher parâmetros nem demonstrar uma política neural.
 
 ## Hipóteses e interpretação
 
@@ -38,3 +38,4 @@ Executar o teste focal, analisar o CSV e comparar a resposta do atuador controla
 
 - `91a901c` — primeira inclusão do teste isolado de calibração.
 - `f003050` — taxa suavizada média adotada como métrica para reduzir dependência da fase final do trem de spikes.
+- `cf388c0` — corrigida a geração de spikes para respeitar taxa média por neurônio e distribuir eventos entre a população.
