@@ -451,3 +451,19 @@ git pull --ff-only origin feat/neural-plasticity-learning
   --tests dev.snnsphere.neural.SensorimotorAssociativeToMotorCausalityExperimentTest
 ```
 
+
+
+## Resultados — causalidade associativa→motora (2026-12-01)
+
+Os CSVs foram publicados em `docs/experiments/data/associative-to-motor-causality/`. O agregado contém 112 linhas de observação (14 condições × 8 seeds: 98101–98108). O arquivo temporal `sensorimotor-associative-to-motor-causality-steps.csv` foi encontrado no remoto com conteúdo vazio (0 bytes/conteúdo); portanto, a análise abaixo se limita ao agregado e aos campos de primeiro spike, sem reconstrução independente da série temporal.
+
+**Estimulação direta:** as quatro populações associativas recrutaram exclusivamente o motor homônimo em 8/8 seeds. Taxas motoras médias: LEFT 212,50 Hz; RIGHT 211,84 Hz; UP 209,10 Hz; DOWN 207,90 Hz. O primeiro spike motor ocorreu no passo 3 em todos os seeds/canais. A auditoria estrutural reportou 576 projeções correspondentes por seed para LEFT/RIGHT, 560 para UP/DOWN e zero projeções para motores não correspondentes.
+
+**Ablação global associativo→motor:** nas quatro condições pareadas, a atividade associativa permaneceu (aprox. 211–224 Hz na população estimulada), mas a atividade motora foi zero em todos os oito seeds. A contagem de projeções correspondentes e não correspondentes foi zero. Isso sustenta dependência causal da resposta motora em relação ao conjunto de projeções associativo→motor sob estimulação direta. A ablação é global para essa classe de projeções, não seletiva por canal.
+
+**Entrada natural Beacon:** a população associativa correspondente foi recrutada em todas as oito seeds em cada direção, com taxas médias de 35,43 Hz (LEFT), 29,71 Hz (RIGHT), 34,07 Hz (UP) e 33,05 Hz (DOWN). A saída motora correspondente foi muito menor e variável: LEFT 4,69 Hz (8/8 seeds com spikes); RIGHT 0,95 Hz (6/8); UP 4,85 Hz (7/8); DOWN 3,00 Hz (8/8). Primeiro spike associativo médio entre os passos 9,75–11,75; primeiro spike motor correspondente, quando presente, entre os passos médios 39,0–76,17. Diferença média entre primeiro spike associativo e motor: 29,25 passos (LEFT), 65 (RIGHT), 47,43 (UP), 46,13 (DOWN). Isso é compatível com ordenação temporal sensorial→associativa→motora nos casos com saída, mas os timestamps agregados não permitem avaliar causalidade natural ou latência completa por spike.
+
+**Controle valência-only:** 334 spikes sensoriais por condição, sem spikes motores em qualquer seed. O controle não apresentou recrutamento motor direcional. Controle sem estímulo teve zero spikes sensoriais, associativos e motores.
+
+**Interpretação e limites:** há evidência forte de que estimulação direta de cada canal associativo excitatório recruta o motor homônimo e de que a resposta depende da classe de projeções associativo→motor. A entrada Beacon natural também produz resposta motora direcional em muitos seeds, mas a resposta é fraca, variável e ausente em alguns seeds (RIGHT 2/8; UP 1/8). A estimulação direta é intensa e contínua (32 nA a cada passo de 1 ms por 500 passos) e gera taxas associativas/motoras acima de 200 Hz; não deve ser tomada como regime fisiológico nem comparada diretamente com as taxas naturais. Não foi testado decoder, comando do atuador, deslocamento, Actor/Critic, aprendizagem ou plasticidade. A série temporal detalhada está ausente do remoto e deve ser republicada antes de análises temporais mais finas.
+
