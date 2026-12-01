@@ -2,6 +2,43 @@
 
 **Atualizado:** 2026-12-01  
 **Branch:** feat/neural-plasticity-learning  
+**Auditoria científica:** em andamento; plano limitado a três rodadas em [estratégia de aprendizagem e auditoria](experiments/2026-12-01-sphere-learning-strategy-and-audit.md).
+
+> **Nota de precedência:** a seção histórica abaixo registra decisões e validações de etapas anteriores. Afirmações antigas de que a topologia associativa não existe ou que a plasticidade está desligada no runtime foram superadas pelo código atual e pelos registros de 2026-12-01. Não devem ser usadas como descrição do runtime vigente.
+
+## Estado atual verificado por inspeção de código — 2026-12-01
+
+| Área | Estado no código | Evidência ainda necessária |
+| --- | --- | --- |
+| Rede do runtime | Sphere-500, layout direcional explícito | caracterização dinâmica e causal multiseed |
+| Populações | 96 sensoriais, quatro motores de 28 e quatro associativas direcionais | recrutamento e transmissão por população |
+| Beacon | bearing normalizado e contexto de valência separados | causalidade comportamental e reversão |
+| Proximidade | distância disponível como feature do Critic; sem canal radial progressivo no encoder SNN | testar canal sensorial radial como hipótese isolada |
+| Actor/decoder | decoder competitivo das quatro populações motoras | seletividade, latência, neutralidade e trajetória |
+| Critic | TD(0) linear com 13 features | efeito preditivo em episódios reais e generalização |
+| Plasticidade | STDP e modulação por erro TD conectadas ao scheduler no runtime | demonstrar mudanças úteis e dependentes da contingência |
+| Persistência | pesos sinápticos e pesos do Critic são exportados/restaurados; Critic usa arquivo atômico versionado e checksum | teste ponta a ponta de retenção comportamental após reinício |
+| Memória episódica/espacial | não demonstrada como mecanismo persistente implementado | projetar somente após evidência da aprendizagem Beacon |
+
+### Distinções obrigatórias
+
+- **Implementado:** existe no código.
+- **Testado:** teste automatizado executado e resultado conhecido.
+- **Observado:** comportamento visto no dispositivo, sem inferência causal.
+- **Demonstrado:** efeito reproduzível em ensaio controlado, com controles e métricas adequadas.
+
+### Plano científico vigente
+
+A estratégia tem duas trilhas: (A) dinâmica sensorimotora, percepção e aprendizagem de comportamento; (B) plasticidade, consolidação, memória e retenção entre sessões. A auditoria terá no máximo três rodadas: (1) reconciliação de fonte, testes e linha de base; (2) causalidade sensorimotora; (3) aquisição/discriminação/reversão Beacon e retenção em simulação. Não haverá intervenção na política do runtime durante essas rodadas.
+
+Consulte o documento [Estratégia científica de aprendizagem e plano de auditoria](experiments/2026-12-01-sphere-learning-strategy-and-audit.md) para hipóteses, desenho experimental, métricas e critérios de encerramento.
+
+---
+
+# Estado da implementação
+
+**Atualizado:** 2026-12-01  
+**Branch:** feat/neural-plasticity-learning  
 **Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
 
 ## Decisão atual e trilha aprovada — 2026-11-30
