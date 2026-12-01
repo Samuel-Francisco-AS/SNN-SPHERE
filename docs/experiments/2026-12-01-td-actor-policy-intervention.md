@@ -96,3 +96,8 @@ Commits publicados:
 - Teste de condicionamento neural: 1c763c7e9507abbec359c3bcc3017ddfefc05ffd
 
 Nenhum teste desta nova extensão foi executado localmente ainda; aguarda validação do mantenedor. O runtime Android continua inalterado.
+
+
+### Revisão final da extensão de observação neural
+
+Na revisão do código antes de solicitar execução, foi corrigida uma referência residual ao estado antigo na atualização do Actor, para que o cálculo das probabilidades use a observação completa (estado do Critic + evidência motora neural). O teste sintético de condicionamento neural usa temperatura 0,25 para que as features motoras normalizadas possam produzir uma separação mensurável dentro dos limites de peso definidos. Correções publicadas nos commits 3b9899131ad5ca4ff61fce317a33c7aaaf89273a e 9812cc74f037ad462ebf9dd91ac48cb5cf4c9894. Ainda não há execução local dessa extensão.
