@@ -432,3 +432,17 @@ Protocolo: 8 seeds (98101–98108), 14 condições por seed (controle, quatro in
 
 **Critério de interpretação:** (a) a intervenção direta deve recrutar o motor correspondente acima dos não correspondentes de forma replicável; (b) o braço natural deve apresentar sequência temporal compatível com entrada sensorial→associativa→motora; (c) o controle valência-only deve distinguir atividade contextual de recrutamento direcional. A resposta natural, isoladamente, não prova causalidade da projeção associativa→motora; a intervenção direta é o teste causal do elo. Mesmo um resultado positivo não demonstra que a saída motora neural controla o corpo, nem aprendizagem. Execução local e análise dos dois CSVs pendentes. Runtime, pesos e regras de aprendizagem de produção permanecem inalterados.
 
+
+
+## Evidência obtida — transmissão associativa→motora (2026-12-01)
+
+O experimento `SensorimotorAssociativeToMotorCausalityExperimentTest` foi executado e os relatórios agregados foram versionados em `docs/experiments/data/associative-to-motor-causality/`. O CSV agregado contém 112 observações (14 condições × 8 seeds, 98101–98108). O CSV por passo está presente no caminho remoto, mas seu conteúdo está vazio; conclusões temporais detalhadas ficam pendentes da recuperação desse arquivo.
+
+Na estimulação direta, LEFT/RIGHT/UP/DOWN associativos recrutaram seus motores homônimos em 8/8 seeds, com taxas médias de 212,50/211,84/209,10/207,90 Hz, respectivamente; motores não correspondentes ficaram silenciosos. A primeira resposta motora ocorreu no passo 3. A topologia mostrou 576 projeções correspondentes por seed para LEFT/RIGHT, 560 para UP/DOWN e zero projeções para motores não correspondentes.
+
+Nas quatro condições de ablação global das projeções associativo→motor, a atividade associativa estimulada permaneceu, enquanto todas as populações motoras ficaram em 0 Hz nos oito seeds. Resultado compatível com dependência causal da resposta direta em relação à classe de projeções ablacionada. A ablação não foi seletiva por canal.
+
+Na entrada Beacon natural, a população associativa correspondente foi recrutada em 8/8 seeds por direção. As taxas motoras correspondentes médias foram LEFT 4,69 Hz (8/8 seeds), RIGHT 0,95 Hz (6/8), UP 4,85 Hz (7/8) e DOWN 3,00 Hz (8/8). Os primeiros spikes associativos surgiram em média nos passos 9,75–11,75; os primeiros spikes motores correspondentes, quando presentes, nos passos médios 39,0–76,17. Valence-only não produziu spikes motores; o controle sem estímulo permaneceu silencioso.
+
+Conclusão limitada: a capacidade causal da projeção associativa→motora está demonstrada sob estimulação artificial direta, com dependência da classe de projeções. A entrada sensorial natural apresenta recrutamento motor direcional mais fraco e variável; os agregados são compatíveis com a sequência temporal, mas não provam sozinhos a causalidade da rota natural. O drive direto de 32 nA em cada passo de 1 ms por 500 passos gera taxas >200 Hz e não deve ser interpretado como regime fisiológico. Não há evidência ainda de comando motor corporal, movimento, aprendizagem ou plasticidade. Próximo requisito analítico: recuperar/republicar o CSV temporal vazio antes de conclusões finas sobre a dinâmica por passo.
+
