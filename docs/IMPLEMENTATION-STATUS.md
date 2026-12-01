@@ -711,3 +711,17 @@ O mantenedor executou `./gradlew :core:domain:test --tests dev.snnsphere.domain.
 **Conclusão:** não há evidência de falha geral no decoder ou no SphereMotor. O baixo percurso do Target Reaching aponta agora para pouca atividade motora diferencial e/ou cancelamento entre populações oponentes; isso ainda não foi isolado. A comparação de deslocamentos é indicativa, não uma conversão direta entre percurso e taxa de disparo.
 
 Para obter a evidência faltante, `TargetReachingBehaviorExperimentTest` foi instrumentado (somente em código de teste) para registrar contagens de spikes LEFT/RIGHT/UP/DOWN, comandos médios assinados e absolutos, e picos absolutos por episódio. **Próximo gate:** executar novamente o teste focal, examinar os campos adicionais em `target-reaching-episodes.csv` e só então decidir sobre transmissão/topologia direcional. Nenhuma alteração de produção, ganho, dinâmica, topologia ou pesos foi realizada nesta etapa. ADR-0035 registra os resultados e a decisão.
+
+
+
+## Auditoria isolada de transmissão direcional — implementação publicada; validação local pendente (2026-12-01)
+
+A análise dos 72 episódios de Target Reaching mostrou disparos em LEFT/RIGHT/UP/DOWN, mas comandos direcionais médios pequenos e sem alinhamento consistente com a direção do alvo entre seeds. A calibração isolada do decoder–atuador (ADR-0035) foi executada com sucesso e demonstrou resposta monotônica a taxas controladas. O próximo teste precisa remover a malha fechada para localizar a perda de seletividade direcional.
+
+Foi implementado `DirectionalTransmissionIsolationTest` em `:core:neural`, sem alterações de produção. Cada combinação de seed e direção usa uma rede Sphere-500 nova (seis seeds × quatro direções = 24 condições), perfil `COMBINED_DAMPING`, topologia `SPHERE_SENSORIMOTOR_V1`, drive espontâneo zero e plasticidade desabilitada. Após 250 passos de aquecimento, a entrada de alvo relativa ao centro é mantida por 1.000 passos de 1 ms. O encoder aplica estímulos sensoriais de 32 nA por um passo em cada amostra. A posição virtual permanece fixa: não há SphereMotor, ambiente, recompensa nem feedback motor.
+
+O CSV `directional-transmission-isolation.csv` registra taxas sensoriais, associativas excitatórias/inibitórias e motoras LEFT/RIGHT/UP/DOWN, balanços horizontais/verticais, comandos médios do decoder (smoothing 50 ms; outputGain 0,01) e total de spikes motores. As condições independentes evitam que estado residual de uma direção contamine a seguinte. O teste verifica integridade, finitude e quantidade de observações, sem impor que a hipótese direcional seja confirmada.
+
+**Estado:** código e ADR-0036 publicados na branch `feat/neural-plasticity-learning`; teste focal ainda não executado pelo mantenedor. Nenhum parâmetro de produção, peso, topologia ou configuração Android foi alterado. Não afirmar compilação ou sucesso até a execução local.
+
+**Próximo gate:** executar `./gradlew :core:neural:test --tests dev.snnsphere.neural.DirectionalTransmissionIsolationTest` e inspecionar `core/neural/build/reports/experiments/directional-transmission-isolation.csv`. Preservar o relatório em `docs/experiments/data/directional-transmission-isolation/`, analisar a consistência dos contrastes dentro de cada seed e encerrar com uma decisão arquitetural delimitada. Não iniciar varredura de hiperparâmetros.
