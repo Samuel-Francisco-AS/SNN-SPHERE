@@ -273,3 +273,17 @@ Não declarar execução de testes, build ou observação que não tenha sido co
 **Correção de compilação — 2026-12-01**
 
 A primeira execução local de `SensorimotorV3CausalityExperimentTest` não chegou a executar o ensaio: o compilador Kotlin rejeitou a constante `RECORDING_SECONDS`, que referenciava `RECORDING_STEPS` declarado posteriormente no companion object. A declaração foi reordenada para inicializar primeiro `RECORDING_STEPS`. Correção publicada no commit `13309c5`. A correção foi confirmada pelo mantenedor em nova execução local: `BUILD SUCCESSFUL`, seguida da geração do CSV completo e análise registrada na seção da Rodada 2. A falha inicial foi apenas de compilação; não produziu dados experimentais.
+
+## Intervenção autorizada — política Actor treinável por erro TD (2026-12-01)
+
+Após o encerramento das três rodadas de auditoria, o mantenedor autorizou uma nova intervenção experimental isolada: transformar o erro TD em sinal de aprendizagem da política de ações, sem regra direta valência→movimento.
+
+Foi adicionada a classe `TdActorPolicy` em `:core:domain` e seu teste focal `TdActorPolicyTest`. A política começa uniforme, mantém preferências lineares por ação sobre as 13 features do estado do Critic, amostra ações por softmax e atualiza os parâmetros pelo gradiente da log-política acumulado em traços de elegibilidade, ponderado pelo erro TD observado. O sinal TD negativo reduz a preferência relativa pela ação escolhida; o positivo a reforça. O mecanismo aceita snapshot/restauração em memória e reinicia os traços transitórios.
+
+O teste usa um ambiente contextual sintético com seed fixa para avaliar aquisição, discriminação contextual, efeito de TD negativo, restauração e reversão de contingências. Esse harness testa o algoritmo Actor, não a SNN nem o habitat físico. A execução local ainda está pendente.
+
+**Limite de escopo:** o runtime Android, o decoder competitivo em produção, o encoder, a topologia, a configuração STDP e a persistência existente não foram alterados. O Actor experimental ainda não está conectado ao scheduler nem controla a Sphere. Não declarar aprendizagem comportamental integrada com base apenas no teste sintético.
+
+Próximo gate, após validação local: harness fechado Sphere-500 V3 + Actor spiking + Critic TD + ambiente Beacon, comparando política congelada e treinável em seeds pareadas, aquisição e reversão. Só depois de evidência comportamental consistente considerar integração Android e persistência em disco do Actor.
+
+Detalhes: [Intervenção experimental Actor–Critic TD](2026-12-01-td-actor-policy-intervention.md).
