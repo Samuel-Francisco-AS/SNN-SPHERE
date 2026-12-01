@@ -276,9 +276,18 @@ object Network200Factory {
                         } else {
                             associativeIds
                         }
+                        // V2 restricts this source to one quarter of the associative
+                        // targets. Scale probability by four to preserve expected fan-in.
+                        val sensoryProbability = if (topologyProfile.preserveDirectionalChannels &&
+                            targetAssociativeIds.size < associativeIds.size
+                        ) {
+                            (topologyProfile.sensoryToAssociativeProbability * 4.0).coerceAtMost(1.0)
+                        } else {
+                            topologyProfile.sensoryToAssociativeProbability
+                        }
                         var connected = false
                         targetAssociativeIds.forEach { targetId ->
-                            if (random.nextDouble() < topologyProfile.sensoryToAssociativeProbability) {
+                            if (random.nextDouble() < sensoryProbability) {
                                 addSynapse(sourceId, targetId, sourcePolarity)
                                 connected = true
                             }
@@ -293,10 +302,17 @@ object Network200Factory {
                     NetworkNeuronPopulation.ASSOCIATIVE_UP,
                     NetworkNeuronPopulation.ASSOCIATIVE_DOWN -> {
                         val sourceAssociativeIds = associativeIdsByPopulation.getValue(sourcePopulation)
-                        val recurrentProbability = if (sourcePolarity == NeuronPolarity.EXCITATORY) {
+                        val baseRecurrentProbability = if (sourcePolarity == NeuronPolarity.EXCITATORY) {
                             topologyProfile.associativeExcitatoryRecurrentProbability
                         } else {
                             topologyProfile.associativeInhibitoryRecurrentProbability
+                        }
+                        // Restricting recurrence to one quarter of the original pool
+                        // would otherwise reduce expected recurrent degree fourfold.
+                        val recurrentProbability = if (topologyProfile.preserveDirectionalChannels) {
+                            (baseRecurrentProbability * 4.0).coerceAtMost(1.0)
+                        } else {
+                            baseRecurrentProbability
                         }
                         // V2 confines recurrence to the same directional channel. V1
                         // retains its original shared recurrent core.
@@ -311,7 +327,7 @@ object Network200Factory {
                             }
                         }
 
-                        val fanOut = topologyProfile.motorFanOutPerSource(
+                        val baseFanOut = topologyProfile.motorFanOutPerSource(
                             sourcePolarity = sourcePolarity,
                             motorPopulationSize = motorIdsByPopulation.getValue(motorPopulations.first()).size,
                         )
@@ -319,6 +335,15 @@ object Network200Factory {
                             listOfNotNull(directionalMotorByAssociative[sourcePopulation])
                         } else {
                             motorPopulations
+                        }
+                        // V1 distributes baseFanOut targets to each of four outputs.
+                        // V2 sends the same total degree exclusively to its matched output.
+                        val fanOut = if (topologyProfile.preserveDirectionalChannels) {
+                            (baseFanOut * motorPopulations.size).coerceAtMost(
+                                motorIdsByPopulation.getValue(outputPopulations.first()).size,
+                            )
+                        } else {
+                            baseFanOut
                         }
                         outputPopulations.forEach { motorPopulation ->
                             motorIdsByPopulation.getValue(motorPopulation)
