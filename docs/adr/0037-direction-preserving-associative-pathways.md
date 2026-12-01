@@ -93,6 +93,11 @@ O resultado demonstra transmissão direcional confiável em circuito isolado, ma
 
 O experimento também não usa plasticidade, drive espontâneo, corpo motor, recompensa ou feedback ambiental. Não demonstra navegação, alcance do alvo ou aprendizagem comportamental.
 
-**Decisão:** aceitar V2 como avanço arquitetural experimental e manter V1 como baseline. Não habilitar V2 no runtime Android ainda. Próximo gate: avaliação comportamental pareada V1/V2 no Target Reaching, com a mesma tarefa, seeds, duração, decoder e parâmetros físicos, e sem plasticidade inicialmente. Registrar sucesso, distância final, caminho, comandos e atividade motora. Se V2 não melhorar o comportamento apesar da transmissão isolada, investigar a interface entre a codificação de alvo e o controle fechado; não iniciar varredura de ganhos nesta etapa.
+**Decisão:** aceitar V2 como avanço arquitetural experimental e manter V1 como baseline. Não habilitar V2 no runtime Android ainda. Próximo gate implementado: DirectionalTargetReachingComparisonTest compara V1/V2 em malha fechada, sem plasticidade, com seis seeds × quatro direções, mesma tarefa, duração, decoder e parâmetros físicos. Registrar sucesso, distância final, caminho, comandos e atividade motora. Se V2 não melhorar o comportamento apesar da transmissão isolada, investigar a interface entre codificação de alvo e controle fechado; não iniciar varredura de ganhos nesta etapa.
 
 - 2026-12-01 — testes estruturais e experimento V1/V2 executados com sucesso pelo mantenedor; resultados 24/24 corretos para V2, zero opostos/nulos, zero atividade associativa fora do canal. V2 aceita como arquitetura experimental; validação comportamental pendente.
+
+
+### Protocolo comportamental fechado adicionado
+
+O teste DirectionalTargetReachingComparisonTest foi adicionado para o próximo gate. Ele executa 48 episódios independentes (seis seeds × quatro direções × V1/V2), sem plasticidade e sem drive espontâneo, com 2.000 passos máximos por episódio. Mantém o encoder de alvo, decoder, smoothing, ganho, corrente sensorial, dinâmica e motor iguais entre topologias. Gera directional-target-reaching-comparison.csv com sucesso, distância final, caminho, disparos motores e comandos médios. A execução local ainda está pendente.
