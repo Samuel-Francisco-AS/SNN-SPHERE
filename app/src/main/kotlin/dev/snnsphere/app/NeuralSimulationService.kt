@@ -93,9 +93,9 @@ class NeuralSimulationService : Service() {
     private val learnedStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
             NetworkDynamicsProfile.BASELINE ->
-                "learned-network-state-baseline-sphere500-directional-topology-v2.bin"
+                "learned-network-state-baseline-sphere500-directional-topology-v3.bin"
             NetworkDynamicsProfile.COMBINED_DAMPING ->
-                "learned-network-state-combined-damping-sphere500-directional-topology-v2.bin"
+                "learned-network-state-combined-damping-sphere500-directional-topology-v3.bin"
         }
         LearnedStateFileStore(File(filesDir, fileName))
     }
@@ -209,7 +209,7 @@ class NeuralSimulationService : Service() {
             profile = selectedDynamicsProfile,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
             populationLayout = NetworkPopulationLayout.sphere500Directional(),
-            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
+            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3,
             stdpConfig = StdpConfig(
                 aPlusNanoAmps = 0.002,
                 aMinusNanoAmps = 0.0024,
