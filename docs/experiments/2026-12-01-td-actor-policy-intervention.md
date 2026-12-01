@@ -558,3 +558,10 @@ O experimento 3/5 foi executado pelo mantenedor com `BUILD SUCCESSFUL`; oito see
 A competência foi produzida por controlador motor pré-configurado sobre `SphereMotor`, não pelo Actor-Critic e não pela SNN. Isso estabelece uma alternativa válida para a base de locomoção do agente, sem reabilitar a política Actor-Critic atual como mecanismo comprovado. O resultado negativo do experimento 2/5 permanece inalterado.
 
 O próximo experimento autorizado (4/5) deve partir dessa baseline motora e testar aquisição de preferência espacial por experiência com Beacons positivas/negativas, incluindo retirada dos estímulos para verificar valor aprendido. Não assumir que o controlador exploratório, por si só, representa aprendizagem ou preferência. Nenhuma alteração do Runtime Android foi autorizada.
+
+
+## Protocolo do experimento 4/5 — preferência espacial por reforço (2026-12-01)
+
+O novo experimento não reutiliza o Actor-Critic que falhou em adquirir aproximação útil. Ele introduz um benchmark tabular externo de valor espacial TD(0), sobre a competência motora pré-configurada validada no experimento 3/5. Beacons positiva e negativa são posicionadas em regiões opostas; a aquisição ocorre durante exploração sem alvo; uma prova posterior remove completamente os estímulos e recompensas e mede a preferência espacial resultante. Controles congelado e sham distinguem aprendizado de mapa de viés motor preexistente.
+
+O benchmark não demonstra aprendizagem da SNN nem constitui integração de produção. Seu papel é validar que a tarefa de atribuição de valor espacial, memória e comportamento sem Beacon é viável e mensurável antes de selecionar ou desenvolver o mecanismo neural apropriado. Protocolo completo em `2026-12-01-spatial-reward-preference-acquisition.md`. Execução local pendente; nenhum resultado foi antecipado.
