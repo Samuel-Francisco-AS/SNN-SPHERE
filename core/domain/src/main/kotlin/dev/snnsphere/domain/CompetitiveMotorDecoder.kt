@@ -62,7 +62,8 @@ class CompetitiveMotorDecoder(
         )
         val scores = MotorAction.entries.associateWith { action ->
             rates.getValue(action) - meanRate -
-                velocityProjection.getValue(action) * config.velocityInhibitionHzPerUnitSpeed
+                velocityProjection.getValue(action).coerceAtLeast(0.0) *
+                config.velocityInhibitionHzPerUnitSpeed
         }
         val ranked = scores.entries.sortedByDescending { it.value }
         val winner = ranked.first()
