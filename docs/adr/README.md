@@ -66,3 +66,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0045](0045-controlled-td-critic-value-experiment.md) | Avaliação controlada de aprendizagem de valor TD(0) em trajetórias prescritas | Implementado; execução pendente |
 
 | [0045](0045-controlled-td-critic-value-experiment.md) | Avaliação controlada de aprendizagem de valor TD(0) em trajetórias prescritas | Executada e aprovada; generalização não demonstrada |
+| [0046](0046-observational-td-critic-actor-integration.md) | Observação TD(0) em episódios do Actor congelado sem influência sobre a política | Implementado; execução pendente |
