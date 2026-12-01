@@ -545,6 +545,11 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
+                recordStdpObservedEvent(
+                    synapseIndex = synapseIndex,
+                    kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
+                    eventTick = spike.tick,
+                )
             }
         }
     }
@@ -708,11 +713,6 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                recordStdpObservedEvent(
-                    synapseIndex = synapseIndex,
-                    kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
-                    eventTick = spike.tick,
-                )
                 val previousPreTick = lastPreSpikeTicks[synapseIndex]
                 val previousPostTick = lastPostSpikeTicks[synapseIndex]
                 if (previousPreTick == eventTick) {
