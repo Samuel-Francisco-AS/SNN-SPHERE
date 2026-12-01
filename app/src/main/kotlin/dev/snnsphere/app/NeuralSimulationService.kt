@@ -243,7 +243,7 @@ class NeuralSimulationService : Service() {
             velocityX = (state.velocityX / 0.42).coerceIn(-1.0, 1.0),
             velocityY = (state.velocityY / 0.42).coerceIn(-1.0, 1.0),
         )
-        private var previousCriticState = criticState(sphereMotor.state, activeTarget)
+        private var previousCriticState = criticState(MotorState(), activeTarget)
         // Actor reads only the four explicit motor output populations. Critic TD error
         // modulates eligibility after the action and environment transition.
         private val motorDecoder = CompetitiveMotorDecoder(
@@ -438,15 +438,13 @@ class NeuralSimulationService : Service() {
                         if (transition.isTerminal) {
                             targetIndex = (targetIndex + 1) % targetSequence.size
                             activeTarget = targetSequence[targetIndex]
-                            val resetState = sphereMotor.reset(MotorState())
-                            mutableMotorState.value = resetState
                             motorCommand.value = MotorCommand.NEUTRAL
                             targetTask.reset(
-                                HabitatPoint(resetState.positionX, resetState.positionY),
+                                HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
                                 activeTarget,
                             )
                             sensorimotorEncoder.reset()
-                            previousCriticState = criticState(resetState, activeTarget)
+                            previousCriticState = criticState(currentMotorState, activeTarget)
                         } else {
                             previousCriticState = checkNotNull(nextCriticState)
                         }
