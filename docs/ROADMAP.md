@@ -432,3 +432,8 @@ A primeira compilação do teste experimental revelou ambiguidade nas sobrecarga
 O Critic TD(0) passou nos testes unitários e no experimento controlado de valor. No protocolo prescrito (4 direções × 11 estados; 120 episódios de treino por direção), o CSV apresentou MAE aproximado de 0,0010276 em 44 estados e cumpriu os critérios de previsão finita/limitada, erro inferior à baseline zero e valor maior perto do alvo.
 
 **Decisão:** congelar o Critic e avançar para integração observacional com o Actor competitivo congelado. A execução deve registrar V(s), V(s'), recompensa, alvo TD e erro TD em transições reais, além dos desfechos por episódio. O Critic não poderá influenciar seleção de ações, dinâmica do ambiente ou pesos sinápticos; não haverá STDP, modulação por recompensa, homeostase ou alteração no runtime Android. O resultado controlado não deve ser interpretado como evidência de aprendizagem comportamental ou generalização.
+## Etapa atual — observação do Critic em episódios do Actor (2026-12-01)
+
+O experimento controlado de valor TD(0) foi aprovado. A etapa seguinte foi implementada em SensorimotorTdCriticActorObservationExperimentTest: observar transições reais do Actor competitivo congelado em 4 seeds × 4 direções, com um Critic por seed atualizado online após cada ação/avanço do ambiente. Os pesos sinápticos devem permanecer idênticos antes/depois de cada episódio.
+
+**Gate único pendente:** executar o teste focal e analisar os CSVs de transições e episódios. O Critic não pode participar da seleção de ações; STDP, recompensa moduladora, homeostase e runtime Android permanecem desligados. Após os resultados, decidir se há base para um experimento separado de elegibilidade/plasticidade.
