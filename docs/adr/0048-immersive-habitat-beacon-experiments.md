@@ -29,7 +29,7 @@ O habitat também ocupava uma fração pequena da tela, enquanto cartões de tel
 3. Valências iniciais: positiva e negativa (penalidade). A intensidade define a magnitude da recompensa/penalidade.
 4. A posição relativa do Beacon será codificada como entrada sensorial. A valência não será exposta ao encoder sensorial: ela só será revelada como consequência após interação.
 5. A cor será apenas uma apresentação visual e poderá ser mantida enquanto a valência é invertida, para impedir que a cor revele a resposta correta.
-6. A recompensa de Beacon será uma fonte ambiental distinta da tarefa automática de alcance de alvos. Não se deve somar silenciosamente recompensas conflitantes: a integração deverá explicitar qual tarefa está ativa e qual fonte de recompensa produziu cada evento.
+6. Quando pelo menos um Beacon estiver presente, o Runtime suprime os canais sensoriais direcionais do alvo automático e zera a recompensa dessa tarefa; os canais de velocidade permanecem. Assim, o ensaio passa a ser Beacon-driven. Sem Beacons, a tarefa-alvo original continua ativa.
 7. Eventos de percepção, entrada no raio, recompensa, TD error e aplicação de plasticidade serão registrados com timestamp e identidade do Beacon.
 8. O controlador deverá permitir criar, reposicionar, ativar/desativar e remover Beacons sem reiniciar a rede nem alterar diretamente o estado físico da Sphere.
 
@@ -77,7 +77,7 @@ A decisão inicial de ampliar o corpo visual foi corrigida após esclarecimento 
 - `BeaconInteractionTask` emite recompensa/penalidade uma única vez na entrada no raio; exige saída e reentrada para novo evento, evitando farming enquanto permanece sobre o Beacon.
 - `BeaconExperimentController` foi materializado como API de controle do `SimulationController` e estado observável `StateFlow<List<StimulusBeacon>>` no Runtime Android. Limite inicial de dois Beacons.
 - A interface permite escolher valência, tocar no habitat para posicionar, ajustar intensidade em passos de 0,1, inverter valência sem trocar a aparência e remover.
-- Eventos `BEACON_CREATED`, `BEACON_UPDATED`, `BEACON_REMOVED` e `BEACON_INTERACTION` são registrados no Logcat. O log de aprendizagem discrimina recompensa da tarefa-alvo e recompensa dos Beacons.
-- A recompensa de Beacon é somada à recompensa da tarefa-alvo e limitada a [-1, 1] antes da atualização TD. Essa coexistência é explicitada nos logs; uma etapa posterior deve permitir selecionar exclusivamente a tarefa Beacon para ensaios sem recompensa concorrente.
+- Eventos `BEACON_CREATED`, `BEACON_UPDATED`, `BEACON_REMOVED` e `BEACON_INTERACTION` são registrados no Logcat. O log de aprendizagem discrimina recompensa da tarefa-alvo e recompensa dos Beacons; durante o modo Beacon, targetReward é zero e beaconReward contém os eventos ambientais.
+- Com Beacon ativo, a recompensa-alvo automática é suprimida; somente eventos de Beacon alimentam a recompensa ambiental. A transição de modo ressincroniza o estado anterior do Critic para evitar misturar estados do modo de alvo com estados do modo Beacon.
 - Testes unitários adicionados para penalidade de entrada/reentrada e independência da codificação sensorial em relação à valência.
 - Ainda pendentes: build Gradle, validação visual em dispositivo, CSV dedicado de eventos e ensaios controlados de aquisição/discriminação/reversão.
