@@ -13,6 +13,7 @@ data class StdpConfig(
     val tauPlusMs: Double = 20.0,
     val tauMinusMs: Double = 20.0,
     val maximumWeightNanoAmps: Double = 100.0,
+    val pairingMode: StdpPairingMode = StdpPairingMode.ALL_TO_ALL,
 ) {
     init {
         require(aPlusNanoAmps.isFinite() && aPlusNanoAmps >= 0.0) {
