@@ -1,6 +1,6 @@
 # Estado da implementação
 
-**Atualizado:** 2026-11-30  
+**Atualizado:** 2026-12-01  
 **Branch:** feat/neural-plasticity-learning  
 **Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
 
@@ -887,3 +887,10 @@ Adicionado `StdpProjectionCausalityExperimentTest`: circuito isolado com quatro 
 **Limites importantes:** este é um microcircuito de projeção, não a Sphere-500 nem uma simulação completa da V2. A atividade estruturada é uma sequência externa controlada para gerar pares pré/pós; o controle sem entrada estruturada ainda tem drive espontâneo. Os indicadores de sinapses potenciadas/deprimidas são deltas líquidos entre checkpoints, não contagens exatas de eventos LTP/LTD. O protocolo mede uma única família de projeção, pois não contém sensor→associativo nem recorrência.
 
 **Estado:** implementação e documentação publicadas em ADR-0039; execução local no Fedora e CSV ainda pendentes. Nenhum resultado experimental ou BUILD SUCCESSFUL é presumido. Nenhum default, parâmetro de produção, topologia V2 ou runtime Android foi alterado. STDP, recompensa e homeostase continuam desligadas no aplicativo. Próximo gate: executar o teste focal, inspecionar o CSV e só então decidir se é necessário testar plasticidade seletiva na rede Sphere-500.
+
+
+## Auditoria causal STDP — resultado concluído (2026-12-01)
+
+O StdpProjectionCausalityExperimentTest foi executado pelo mantenedor e seu CSV foi arquivado em docs/experiments/data/stdp-projection-causality/ (300 linhas). No microcircuito 4×4, all-to-all produziu potenciação líquida e nearest-neighbor depressão líquida, tanto com A−/A+=1,2 quanto com 1,0. Os pesos finais médios foram 2,7263/2,8837 nA e 2,1538/2,2115 nA, respectivamente. Nenhuma condição apresentou pesos no piso. O braço sem entrada estruturada e com drive espontâneo de 2 Hz mostrou deriva pequena (média final ≈2,5004 nA).
+
+As seis seeds das condições estruturadas geram trajetórias determinísticas idênticas, pois não há drive espontâneo e os estímulos são fixos; não são seis réplicas independentes. O experimento demonstra sensibilidade ao modo de pareamento neste protocolo, mas não demonstra estado absorvente nem explica sozinho a supressão motora em Sphere-500/Target Reaching. ALL_TO_ALL permanece default; NEAREST_NEIGHBOR permanece opt-in experimental. Nenhuma alteração foi feita no runtime Android. Ver ADR-0039.
