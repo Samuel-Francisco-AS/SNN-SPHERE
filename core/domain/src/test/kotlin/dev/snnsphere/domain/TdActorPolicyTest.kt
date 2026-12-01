@@ -57,7 +57,7 @@ class TdActorPolicyTest {
 
     @Test
     fun neuralMotorEvidenceCanConditionLearnedActionPreferences() {
-        val actor = TdActorPolicy(learningRate = 0.05, temperature = 2.0)
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.25)
         val random = Random(741_210)
         val context = state(0.0)
         val rightEvidence = SensorimotorActorObservation(
