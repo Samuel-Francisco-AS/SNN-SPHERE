@@ -71,7 +71,9 @@ class TdActorPolicyTest {
 
         repeat(2_500) {
             trainOne(actor, rightEvidence, MotorAction.RIGHT, random)
+            actor.resetEligibility() // each contextual-bandit trial is an independent terminal episode
             trainOne(actor, leftEvidence, MotorAction.LEFT, random)
+            actor.resetEligibility()
         }
 
         val rightProbabilities = actor.actionProbabilities(rightEvidence)
