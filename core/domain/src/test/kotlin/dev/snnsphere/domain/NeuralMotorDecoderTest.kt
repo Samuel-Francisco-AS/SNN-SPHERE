@@ -28,6 +28,26 @@ class NeuralMotorDecoderTest {
     }
 
     @Test
+    fun opponentPopulationSignsMatchCartesianAxes() {
+        fun decode(spikeId: String): MotorCommand {
+            val decoder = decoder(
+                NeuralMotorDecoderConfig(
+                    smoothingTimeConstantSeconds = 0.001,
+                    outputGain = 0.1,
+                ),
+            )
+            return decoder.update(listOf(spikeId), 0.1)
+        }
+
+        assertTrue(decode("left-0").horizontal < 0.0)
+        assertTrue(decode("right-0").horizontal > 0.0)
+        assertTrue(decode("up-0").vertical < 0.0)
+        assertTrue(decode("down-0").vertical > 0.0)
+        assertEquals(0.0, decode("left-0").vertical, 1e-12)
+        assertEquals(0.0, decode("up-0").horizontal, 1e-12)
+    }
+
+    @Test
     fun outputIsBoundedAndDecaysWhenActivityStops() {
         val decoder = decoder()
         val active = decoder.update(List(100) { "right-0" }, 0.1)
