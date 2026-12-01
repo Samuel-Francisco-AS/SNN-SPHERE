@@ -251,3 +251,12 @@ A intervenção V2 foi implementada como alternativa opt-in à topologia compart
 **Gate atual:** executar os testes de layout/topologia e DirectionalPathwayArchitectureExperimentTest (6 seeds × 4 direções × V1/V2). Analisar contrastes esperados/oponentes por direção e seed, atividade no grupo associativo correspondente e atividade fora do canal. Arquivar o CSV em docs/experiments/data/directional-pathway-architecture/.
 
 **Decisão posterior:** se V2 melhorar seletividade direcional de forma consistente, avançar para avaliação comportamental isolada e só então considerar integração semântica ao encoder de produção. Se não melhorar, manter V1 como padrão e revisar a hipótese estrutural com base nos registros por canal. Não abrir varredura de hiperparâmetros nem ativar plasticidade/runtime nesta etapa.
+
+
+## Vias direcionais V2 — resultado e próximo gate (2026-12-01)
+
+Os testes estruturais e o experimento comparativo foram executados pelo mantenedor com BUILD SUCCESSFUL. Na comparação pareada de 6 seeds × 4 direções, V1 obteve 6 sinais corretos, 7 opostos e 11 nulos. V2 obteve 24/24 sinais corretos, nenhum oposto ou nulo, e zero atividade nas vias associativas e motoras não correspondentes.
+
+A conclusão é específica: o roteamento dedicado preserva a identidade direcional no circuito isolado. Não é aprendizagem emergente, pois a correspondência canal→via associativa→saída está codificada na topologia. V2 também elevou substancialmente a atividade motora (3.957 spikes versus 426 na V1); grau esperado normalizado não implica dinâmica populacional idêntica. Monitorar atividade e estabilidade sem tentar maximizar spikes.
+
+**Decisão:** aceitar V2 como arquitetura experimental, manter V1 como baseline e não alterar runtime Android. Próximo gate: executar Target Reaching em malha fechada comparando V1 e V2, sem plasticidade, com mesmos seeds e parâmetros. Comparar taxa de sucesso, distância final, caminho e sinais motores. Não iniciar varredura de parâmetros. ADR-0037 registra protocolo, resultados e limites.
