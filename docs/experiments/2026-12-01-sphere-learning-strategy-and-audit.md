@@ -411,3 +411,12 @@ Os testes focais e a suíte completa de domínio passaram. Isso valida os contra
 Publicado `SensorimotorBeaconAssociativeChannelCausalityExperimentTest` no commit `1756998c2b89061c2d37b8f8892c0ebf435cf596`. O protocolo usa 8 seeds e 11 condições: sem estímulo, valência positiva/negativa sem bearing e quatro bearings cardinais cruzados com as duas valências. A rede Sphere-500 V3 recebe apenas os estímulos do encoder Beacon; drive espontâneo e plasticidade ficam desativados. Não há Actor, Critic, decoder motor ou movimento.
 
 A variável primária é a seletividade associativa: taxa da população correspondente ao bearing menos a média das outras três. O relatório CSV inclui taxas por população e atividade sensorial, permitindo distinguir ausência de entrada, falha de propagação e propagação não seletiva. A execução local está pendente; nenhuma conclusão empírica foi registrada ainda.
+
+### Auditoria do primeiro ensaio causal Beacon→associativo — configuração corrigida (2026-12-01)
+
+O CSV inicial (88 observações, oito seeds e 11 condições) apresentou spikes sensoriais, mas atividade associativa exclusivamente horizontal: UP/DOWN ficaram em 0 Hz em todas as observações. A investigação do código identificou que o ensaio instanciava `BeaconSensorEncoder` com a lista completa dos 96 neurônios sensoriais. O encoder usa os primeiros 32 IDs, enquanto a topologia Sphere-500 V3 reserva os IDs 64–95 para os dois canais Beacon e os seus canais de valência. Portanto, o estímulo foi aplicado aos grupos sensoriais legados (IDs 0–31), não à entrada Beacon V3. O padrão medido não permite concluir que os canais associativos V3 estejam defeituosos.
+
+O harness foi corrigido para passar exclusivamente `sensoryIds.subList(64, 96)` ao encoder, com verificação de tamanho e comentário explicando a convenção V3. Commit: `d7f7a2cbe05184187b7ba780161f30657078e40d`. A nova execução local está pendente. Até a repetição, o CSV inicial fica classificado como diagnóstico de configuração inválida e não entra na linha de evidência causal do projeto.
+
+Decisão: repetir o mesmo protocolo e seeds com a faixa correta; não alterar a topologia, os pesos, o runtime ou os parâmetros de dinâmica antes de observar o resultado corrigido.
+
