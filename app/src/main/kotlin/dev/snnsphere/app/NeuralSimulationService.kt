@@ -24,6 +24,7 @@ import dev.snnsphere.domain.StimulusBeacon
 import dev.snnsphere.domain.BeaconValence
 import dev.snnsphere.domain.BeaconSensorEncoder
 import dev.snnsphere.domain.BeaconInteractionTask
+import dev.snnsphere.domain.BeaconExperimentController
 import dev.snnsphere.domain.SensorimotorCriticState
 import dev.snnsphere.domain.SensorimotorStateEncoder
 import dev.snnsphere.domain.SensorimotorTdCritic
@@ -253,9 +254,8 @@ class NeuralSimulationService : Service() {
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).subList(64, 96),
         )
         private val beaconInteractionTask = BeaconInteractionTask()
-        private val mutableBeacons = MutableStateFlow<List<StimulusBeacon>>(emptyList())
-        private val beaconSequence = AtomicLong(0L)
-        override val beacons: StateFlow<List<StimulusBeacon>> = mutableBeacons.asStateFlow()
+        private val beaconExperimentController = BeaconExperimentController(maximumBeacons = 2)
+        override val beacons: StateFlow<List<StimulusBeacon>> = beaconExperimentController.beacons
 
         private val targetTask = TargetReachingTask(
             TargetReachingTaskConfig(maximumSteps = 1_500),
@@ -310,25 +310,17 @@ class NeuralSimulationService : Service() {
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
 
         override suspend fun addBeacon(position: HabitatPoint, valence: BeaconValence, intensity: Double) {
-            require(mutableBeacons.value.size < 2) { "No máximo dois Beacons podem ficar ativos no habitat." }
-            val id = "beacon-${beaconSequence.incrementAndGet()}"
-            mutableBeacons.value = mutableBeacons.value + StimulusBeacon(
-                id = id,
-                position = position,
-                valence = valence,
-                intensity = intensity,
-            )
-            android.util.Log.i(TAG, "BEACON_CREATED id=$id position=(${position.x},${position.y}) valence=$valence intensity=$intensity")
+            val beacon = beaconExperimentController.create(position, valence, intensity)
+            android.util.Log.i(TAG, "BEACON_CREATED id=${beacon.id} position=(${position.x},${position.y}) valence=$valence intensity=$intensity")
         }
 
         override suspend fun updateBeacon(beacon: StimulusBeacon) {
-            require(mutableBeacons.value.any { it.id == beacon.id }) { "Beacon não encontrado." }
-            mutableBeacons.value = mutableBeacons.value.map { if (it.id == beacon.id) beacon else it }
+            beaconExperimentController.update(beacon)
             android.util.Log.i(TAG, "BEACON_UPDATED id=${beacon.id} valence=${beacon.valence} intensity=${beacon.intensity} position=(${beacon.position.x},${beacon.position.y})")
         }
 
         override suspend fun removeBeacon(id: String) {
-            mutableBeacons.value = mutableBeacons.value.filterNot { it.id == id }
+            beaconExperimentController.remove(id)
             beaconInteractionTask.reset()
             android.util.Log.i(TAG, "BEACON_REMOVED id=$id")
         }
@@ -441,7 +433,7 @@ class NeuralSimulationService : Service() {
                                 it.neuronId in sensoryNeuronIds
                             }
                         }
-                        val beaconMode = mutableBeacons.value.isNotEmpty()
+                        val beaconMode = beaconExperimentController.beacons.value.isNotEmpty()
                         val currentPosition = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
                         // While Beacon experiments are active, suppress the automatic
                         // target-direction cue so it cannot reveal a competing goal.
@@ -465,7 +457,7 @@ class NeuralSimulationService : Service() {
                                 recruitedSamplesByChannel[diagnosticChannels.getValue(channel).ordinal] += count
                             }
                         }
-                        val beaconTargets = beaconSensorEncoder.encode(currentMotorState, mutableBeacons.value)
+                        val beaconTargets = beaconSensorEncoder.encode(currentMotorState, beaconExperimentController.beacons.value)
                         val sensoryTargets = sensorimotorEncoding.recruitedNeuronIds + beaconTargets
                         if (sensoryTargets.isNotEmpty()) {
                             try {
@@ -489,7 +481,7 @@ class NeuralSimulationService : Service() {
                         }
                         val agentPosition = currentPosition
                         val transition = targetTask.observe(agentPosition)
-                        val beaconEvents = beaconInteractionTask.observe(agentPosition, mutableBeacons.value)
+                        val beaconEvents = beaconInteractionTask.observe(agentPosition, beaconExperimentController.beacons.value)
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
                             android.util.Log.i(
@@ -524,7 +516,7 @@ class NeuralSimulationService : Service() {
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
                             (transition.isTerminal ||
-                                (transition.reward != 0.0 &&
+                                (combinedReward != 0.0 &&
                                     nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS))
                         ) {
                             lastLearningLogNanos = nowNanos
@@ -548,7 +540,7 @@ class NeuralSimulationService : Service() {
                                 activeTarget,
                             )
                             sensorimotorEncoder.reset()
-                            previousCriticState = criticState(currentMotorState, if (mutableBeacons.value.isNotEmpty()) agentPosition else activeTarget)
+                            previousCriticState = criticState(currentMotorState, if (beaconExperimentController.beacons.value.isNotEmpty()) agentPosition else activeTarget)
                         } else {
                             previousCriticState = checkNotNull(nextCriticState)
                         }
