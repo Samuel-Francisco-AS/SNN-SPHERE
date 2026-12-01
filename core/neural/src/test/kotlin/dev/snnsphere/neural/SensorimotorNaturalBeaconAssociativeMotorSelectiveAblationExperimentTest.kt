@@ -47,6 +47,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
         val firstMotorTick: Int?,
         val matchingProjectionCount: Int,
         val offTargetProjectionCount: Int,
+        val disabledProjectionCount: Int,
     )
 
     private data class StepRow(
@@ -89,7 +90,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
             }
         }
         observations.filter { it.condition.disabledChannel != null }.forEach { row ->
-            assertEquals(0, row.offTargetProjectionCount)
+            assertEquals(0, row.disabledProjectionCount)
         }
         assertTrue(observations.all {
             listOf(it.targetAssociativeHz, it.otherAssociativeHz, it.targetMotorHz, it.offTargetMotorHz)
@@ -103,7 +104,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
             appendLine(
                 "seed,condition,direction,disabled_channel,sensory_spikes,associative_spikes,motor_spikes," +
                     "target_associative_hz,other_associative_hz,target_motor_hz,offtarget_motor_hz," +
-                    "first_associative_tick,first_motor_tick,matching_projection_count,offtarget_projection_count",
+                    "first_associative_tick,first_motor_tick,matching_projection_count,offtarget_projection_count,disabled_projection_count",
             )
             observations.forEach { row ->
                 appendLine(listOf(
@@ -112,7 +113,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
                     row.associativeSpikes, row.motorSpikes, row.targetAssociativeHz,
                     row.otherAssociativeHz, row.targetMotorHz, row.offTargetMotorHz,
                     row.firstAssociativeTick ?: "", row.firstMotorTick ?: "",
-                    row.matchingProjectionCount, row.offTargetProjectionCount,
+                    row.matchingProjectionCount, row.offTargetProjectionCount, row.disabledProjectionCount,
                 ).joinToString(","))
             }
         })
@@ -150,7 +151,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
     private fun runCondition(seed: Long, condition: Condition): Pair<Observation, List<StepRow>> {
         val profile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3.copy(
             id = "sphere-500-v3-natural-selective-${condition.id.lowercase()}",
-            disabledAssociativeMotorChannels = setOfNotNull(condition.disabledChannel),
+            disabledAssociativeMotorChannels = listOfNotNull(condition.disabledChannel).toSet(),
         )
         val bundle = Network200Factory.create(
             seed = seed,
@@ -185,6 +186,18 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
         val matchingProjectionCount = bundle.synapses.count {
             it.sourceNeuronId in sourceIds && it.targetNeuronId in targetMotorIds
         }
+        val disabledProjectionCount = condition.disabledChannel?.let { disabled ->
+            val disabledSources = bundle.neuronIdsFor(disabled).toSet()
+            val disabledMotor = when (disabled) {
+                NetworkNeuronPopulation.ASSOCIATIVE_LEFT -> NetworkNeuronPopulation.MOTOR_LEFT
+                NetworkNeuronPopulation.ASSOCIATIVE_RIGHT -> NetworkNeuronPopulation.MOTOR_RIGHT
+                NetworkNeuronPopulation.ASSOCIATIVE_UP -> NetworkNeuronPopulation.MOTOR_UP
+                NetworkNeuronPopulation.ASSOCIATIVE_DOWN -> NetworkNeuronPopulation.MOTOR_DOWN
+                else -> error("Unsupported selective ablation channel: $disabled")
+            }
+            val disabledTargets = bundle.neuronIdsFor(disabledMotor).toSet()
+            bundle.synapses.count { it.sourceNeuronId in disabledSources && it.targetNeuronId in disabledTargets }
+        } ?: 0
         val offTargetProjectionCount = direction?.let { selected ->
             bundle.synapses.count { synapse ->
                 synapse.sourceNeuronId in sourceIds &&
@@ -255,6 +268,7 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
             seed, condition, sensorySpikes, associativeSpikes, motorSpikes,
             targetAssociativeHz, otherAssociativeHz, targetMotorHz, offTargetMotorHz,
             firstAssociativeTick, firstMotorTick, matchingProjectionCount, offTargetProjectionCount,
+            disabledProjectionCount,
         ) to steps
     }
 
