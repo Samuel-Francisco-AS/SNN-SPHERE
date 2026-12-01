@@ -937,3 +937,10 @@ Iniciada a implantação do item 1 da trilha Actor-Critic, mantendo V1/V2 como r
 
 
 **Correção de integração após primeira execução local:** o mantenedor identificou falha de compilação em CompetitiveMotorDecoder: NeuralMotorDecoder.update retorna MotorCommand, enquanto as taxas/população observadas são expostas pela propriedade lastActivity. O decoder competitivo foi corrigido para consumir o retorno e ler lastActivity separadamente (commit ebafbb9). Os erros em cascata de inferência de tipos provinham desse contrato incorreto. A compilação e os testes focais precisam ser repetidos pelo mantenedor; não há ainda confirmação de BUILD SUCCESSFUL.
+
+
+## Actor sensório-motor competitivo — validado (2026-12-01)
+
+O mantenedor confirmou `BUILD SUCCESSFUL` nos testes `SensorimotorStateEncoderTest`, `CompetitiveMotorDecoderTest` e `SensorimotorActorPolicyExperimentTest`. No benchmark pareado (4 seeds × 4 direções; 16 episódios por política), LEGACY_OPPONENT obteve 2/16 sucessos (12,5%) e COMPETITIVE_VELOCITY 5/16 (31,25%). A política competitiva teve menor distância final média (0,11821 vs. 0,13833), venceu em distância em 12/16 pares, converteu três falhas em sucesso sem perder sucessos da baseline e apresentou menor média de spikes motores (1.012,81 vs. 1.124,25).
+
+**Decisão:** congelar `SensorimotorStateEncoder` + `CompetitiveMotorDecoder` como baseline experimental do Actor. O resultado é uma melhoria inicial, não resolução do Target Reaching nem evidência de aprendizagem; taxa de sucesso ainda é 31,25% e há dependência de seed/direção. Encerrar esta rodada sem varredura adicional e avançar ao Critic TD, mantendo Actor/ambiente fixos. Validar primeiro valor e erro TD em testes controlados antes de integrar plasticidade. STDP, recompensa, homeostase e runtime Android continuam inalterados/desligados. Relatório: [resultados do Actor](experiments/2026-12-01-sensorimotor-actor-policy-results.md); decisão: [ADR-0043](adr/0043-competitive-sensorimotor-actor-policy.md).
