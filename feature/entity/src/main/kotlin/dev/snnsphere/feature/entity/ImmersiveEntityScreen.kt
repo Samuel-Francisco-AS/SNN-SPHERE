@@ -86,6 +86,27 @@ fun ImmersiveEntityScreen(
             StatusPill(status = dashboard.status)
         }
 
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            when (dashboard.status) {
+                SessionStatus.IDLE -> Button(onClick = onStart, modifier = Modifier.weight(1f).height(40.dp)) { Text("Iniciar") }
+                SessionStatus.RUNNING -> Button(onClick = onPause, modifier = Modifier.weight(1f).height(40.dp)) { Text("Pausar") }
+                SessionStatus.PAUSED -> Button(onClick = onResume, modifier = Modifier.weight(1f).height(40.dp)) { Text("Retomar") }
+                SessionStatus.STOPPED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(40.dp)) { Text("Encerrada") }
+                SessionStatus.FAILED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(40.dp)) { Text("Falha") }
+            }
+            OutlinedButton(
+                onClick = onStimulate,
+                enabled = dashboard.status in setOf(SessionStatus.RUNNING, SessionStatus.PAUSED, SessionStatus.IDLE),
+                modifier = Modifier.weight(1f).height(40.dp),
+            ) { Text("Estimular") }
+        }
+        OutlinedButton(
+            onClick = onStop,
+            enabled = dashboard.status == SessionStatus.RUNNING || dashboard.status == SessionStatus.PAUSED,
+            modifier = Modifier.weight(1f).height(40.dp),
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AAABD)),
+        ) { Text("Encerrar", fontSize = 10.sp) }
+
         Row(
             modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -224,30 +245,6 @@ fun ImmersiveEntityScreen(
             Spacer(Modifier.height(6.dp))
         }
 
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            when (dashboard.status) {
-                SessionStatus.IDLE -> Button(onClick = onStart, modifier = Modifier.weight(1f).height(46.dp)) { Text("Iniciar") }
-                SessionStatus.RUNNING -> Button(onClick = onPause, modifier = Modifier.weight(1f).height(46.dp)) { Text("Pausar") }
-                SessionStatus.PAUSED -> Button(onClick = onResume, modifier = Modifier.weight(1f).height(46.dp)) { Text("Retomar") }
-                SessionStatus.STOPPED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(46.dp)) { Text("Encerrada") }
-                SessionStatus.FAILED -> Button(onClick = onStart, enabled = false, modifier = Modifier.weight(1f).height(46.dp)) { Text("Falha") }
-            }
-            OutlinedButton(
-                onClick = onStimulate,
-                enabled = dashboard.status in setOf(SessionStatus.RUNNING, SessionStatus.PAUSED, SessionStatus.IDLE),
-                modifier = Modifier.weight(1f).height(46.dp),
-            ) { Text("Estimular") }
-            OutlinedButton(
-                onClick = { page = if (page == EntityPage.HABITAT) EntityPage.DIAGNOSTICS else EntityPage.HABITAT },
-                modifier = Modifier.height(46.dp),
-            ) { Text(if (page == EntityPage.HABITAT) "Dados" else "Voltar") }
-        }
-        OutlinedButton(
-            onClick = onStop,
-            enabled = dashboard.status == SessionStatus.RUNNING || dashboard.status == SessionStatus.PAUSED,
-            modifier = Modifier.fillMaxWidth().padding(top = 6.dp).height(38.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFF9AAABD)),
-        ) { Text("Encerrar sessão", fontSize = 11.sp) }
     }
 }
 
