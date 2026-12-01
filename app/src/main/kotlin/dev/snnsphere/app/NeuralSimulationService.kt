@@ -88,18 +88,18 @@ class NeuralSimulationService : Service() {
     private val learnedStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
             NetworkDynamicsProfile.BASELINE ->
-                "learned-network-state-baseline-sphere500-sensorimotor-topology-v1.bin"
+                "learned-network-state-baseline-sphere500-directional-topology-v2.bin"
             NetworkDynamicsProfile.COMBINED_DAMPING ->
-                "learned-network-state-combined-damping-sphere500-sensorimotor-topology-v1.bin"
+                "learned-network-state-combined-damping-sphere500-directional-topology-v2.bin"
         }
         LearnedStateFileStore(File(filesDir, fileName))
     }
     private val criticStateStore by lazy {
         val fileName = when (selectedDynamicsProfile) {
             NetworkDynamicsProfile.BASELINE ->
-                "sensorimotor-critic-baseline-sphere500-v1.bin"
+                "sensorimotor-critic-baseline-sphere500-directional-v2.bin"
             NetworkDynamicsProfile.COMBINED_DAMPING ->
-                "sensorimotor-critic-combined-damping-sphere500-v1.bin"
+                "sensorimotor-critic-combined-damping-sphere500-directional-v2.bin"
         }
         CriticStateFileStore(File(filesDir, fileName))
     }
@@ -203,8 +203,8 @@ class NeuralSimulationService : Service() {
             seed = 20261129L,
             profile = selectedDynamicsProfile,
             neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT,
-            populationLayout = NetworkPopulationLayout.sphere500(),
-            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_V1,
+            populationLayout = NetworkPopulationLayout.sphere500Directional(),
+            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
             stdpConfig = StdpConfig(
                 aPlusNanoAmps = 0.002,
                 aMinusNanoAmps = 0.0024,
