@@ -201,6 +201,7 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
             populationLayout = NetworkPopulationLayout.sphere500Directional(),
             topologyProfile = if (condition.projectionAblated) {
                 NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3.copy(
+                    id = "sphere-500-directional-sensorimotor-topology-v3-associative-motor-ablated",
                     associativeExcitatoryToMotorProbability = 0.0,
                     associativeInhibitoryToMotorProbability = 0.0,
                 )
