@@ -106,7 +106,7 @@ class StdpProjectionCausalityExperimentTest {
 
     private fun runCondition(seed: Long, condition: Condition): List<Checkpoint> {
         val schedule = if (condition.temporalPattern == TemporalPattern.NO_STRUCTURED_INPUT) {
-            EventSchedule(Array(TOTAL_STEPS) { emptyMap() }, 0L)
+            EventSchedule(List(TOTAL_STEPS) { emptyMap<String, Double>() }, 0L)
         } else {
             buildSchedule(seed, condition.temporalPattern)
         }
