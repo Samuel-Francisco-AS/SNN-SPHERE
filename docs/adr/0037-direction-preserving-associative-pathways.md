@@ -155,3 +155,31 @@ O mantenedor executou `DirectionalTargetReachingComparisonTest` no Fedora; `BUIL
 **Interpretação:** a intervenção tem efeito favorável, porém localizado e de magnitude limitada. Os dados apoiam a hipótese de que a atenuação sensorial perto do alvo contribui para alguns quase-sucessos, mas não explicam as falhas distantes nem a variabilidade entre seeds/direções. Não demonstram causalidade geral ou aprendizagem. Não aumentar o piso e não iniciar varredura de valores.
 
 **Decisão:** aceitar `minimumActiveIntensity = 1/8` somente como configuração fixa do benchmark experimental V2. Manter V1 como baseline histórico e não ativar a V2 ou o piso no runtime Android. O gate da intervenção está concluído; avançar para a etapa de aprendizagem controlada com V2 e piso fixo, comparando controle sem plasticidade, STDP isolada e STDP + recompensa. Treino e avaliação devem permanecer separados; avaliação em rede nova com pesos restaurados e plasticidade desligada. Medir sucesso por seed/direção, progressão, recompensa e alterações de pesos. Não presumir que plasticidade produza aprendizagem funcional.
+
+
+## Etapa de aprendizagem — experimento implementado (2026-12-01)
+
+Após a conclusão do gate de piso sensorial, foi adicionado `DirectionalTargetReachingLearningExperimentTest` em `:core:neural`. O teste usa exclusivamente a topologia direcional V2 e mantém fixos o piso sensorial 1/8, `COMBINED_DAMPING`, corrente de 32 nA, smoothing de 50 ms, ganho motor 0,01, passo de 1 ms e drive espontâneo zero.
+
+O desenho compara três condições em seis seeds × quatro direções:
+- CONTROL: sem STDP e sem modulação por recompensa;
+- STDP_ONLY: STDP ativa, sem recompensa;
+- STDP_REWARD: STDP e modulação por recompensa derivada do resultado do Target Reaching.
+
+Cada condição treina em uma rede persistente ao longo dos quatro episódios direcionais. Após o treino, os pesos são exportados e restaurados em uma nova rede V2 criada sem plasticidade. Os quatro episódios de avaliação usam essa rede com pesos congelados; o teste compara o estado dos pesos antes/depois da avaliação e exige igualdade. O controle passa pelo mesmo ciclo de exportação/restauração.
+
+São gerados:
+- `directional-target-reaching-learning-episodes.csv`: sucesso, passos, distância final, caminho, recompensa acumulada, spikes motores e estatísticas de comando por seed/modo/fase/direção;
+- `directional-target-reaching-learning-weights.csv`: fração de sinapses alteradas, delta médio e delta absoluto máximo, por seed/modo/tipo sináptico.
+
+O protocolo totaliza 144 episódios (6 seeds × 3 modos × 4 direções × treino/avaliação), com horizonte máximo de 10.000 passos. A implementação foi publicada, mas ainda aguarda execução e validação local pelo mantenedor:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.DirectionalTargetReachingLearningExperimentTest
+
+cat core/neural/build/reports/experiments/directional-target-reaching-learning-episodes.csv
+cat core/neural/build/reports/experiments/directional-target-reaching-learning-weights.csv
+```
+
+**Critério de interpretação:** alterações de peso demonstram atividade do mecanismo, não aprendizagem. Evidência de aprendizagem exige melhora comportamental em avaliação congelada em relação ao controle pareado, examinada por seed e direção, sem perder seletividade. Resultado nulo encerra a rodada sem varredura de parâmetros. Runtime Android permanece sem V2, STDP, homeostase e recompensa.
