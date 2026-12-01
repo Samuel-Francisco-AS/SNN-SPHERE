@@ -128,7 +128,7 @@ fun ImmersiveEntityScreen(
                         )
                         state.beacons.forEachIndexed { index, beacon ->
                             // Marker appearance follows stable identity, never reward valence.
-                            val color = if (index == 0) Color(0xFF54E69A) else Color(0xFFFF6478)
+                            val color = if (beacon.id.endsWith("-1")) Color(0xFF54E69A) else Color(0xFFFF6478)
                             Box(
                                 Modifier.offset(
                                     x = maxWidth * beacon.position.x.toFloat() - 10.dp,
