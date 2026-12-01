@@ -36,3 +36,15 @@ Executar no Fedora:
 ```
 
 Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LEARNING`, estabilidade, atividade motora e checkpoints. O build e a execução em dispositivo não foram executados pela integração remota; dependem do ambiente local do mantenedor.
+
+10. Adicionado `CriticStateFileStore` no app Android: arquivo binário atômico independente, versão explícita, CRC32, validação de tamanho/conteúdo e restauração junto ao estado sináptico.
+11. Checkpoints periódicos, pausa e encerramento agora persistem também os pesos do Critic.
+12. Corrigido o diagnóstico do Actor para consumir `populationActivity` do resultado competitivo, em vez da propriedade do decoder legado.
+
+## Commits adicionais
+
+- `b1f95e48eabe4a15607b2eadd4e8cc7a840b399f`: snapshot/restore validado e thread-safe do Critic.
+- `7fca84440b949a5422a3267157335d59fe0944d1`: teste de restauração e rejeição atômica de snapshots inválidos.
+- `61e7bc0cf1952e9a1421c85f5edf206c32fdd6b9`: armazenamento Android atômico do Critic com CRC32.
+- `f94c83d6a16d45910ea9074bc9ca8479193e1d88`: restauração e checkpoint do Critic no serviço.
+- `d52d6e4c84ff17a30388641946a52dd09fe99fc8`: diagnóstico do Actor adaptado ao decoder competitivo.
