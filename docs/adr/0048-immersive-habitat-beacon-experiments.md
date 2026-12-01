@@ -1,6 +1,6 @@
 # ADR-0048 — Habitat imersivo e experimentos interativos com Beacons
 
-- Estado: Decidido; layout imersivo implementado; mecanismo de Beacon planejado para implementação
+- Estado: Decidido; layout imersivo e integração inicial dos Beacons implementados; validação Gradle/dispositivo e ensaios controlados pendentes
 - Data: 2026-12-01
 - Relacionado: ADR-0047 — integração online Actor–Critic–STDP
 
@@ -61,7 +61,7 @@ Movimento, aproximação isolada ou atividade neural não demonstram compreensã
 ## Implementação e validação
 
 - 2026-12-01: introduzida a tela imersiva de habitat e página separada de diagnósticos.
-- A implementação do domínio Beacon, codificação sensorial, recompensa ambiental, telemetria CSV e controles de posicionamento permanece pendente.
+- Domínio, codificação sensorial, interação/recompensa e controles iniciais implementados; telemetria CSV dedicada e ensaios controlados permanecem pendentes.
 - Build Gradle e validação visual no dispositivo ainda precisam ser executados pelo mantenedor.
 
 
