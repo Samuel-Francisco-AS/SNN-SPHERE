@@ -277,11 +277,16 @@ object Network200Factory {
                                 sourceIndex < NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL * 4 ->
                                     sourceIndex / NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL
 
-                                // BeaconSensorEncoder owns sensory IDs 64..95 as eight
-                                // 4-neuron groups (two Beacons × four bearings). Both
-                                // Beacons share the same four directional motor pathways.
+                                // V3 reserves 16 neurons per Beacon: four 3-neuron bearing
+                                // groups and four broad valence-context neurons. V2 retains
+                                // its original eight groups of four for checkpoint compatibility.
                                 sourceIndex in 64 until NetworkPopulationLayout.SENSORY_NEURON_COUNT ->
-                                    ((sourceIndex - 64) / 4) % directionalPopulationBySensoryChannel.size
+                                    if (topologyProfile.beaconValenceContext) {
+                                        val beaconOffset = (sourceIndex - 64) % 16
+                                        if (beaconOffset < 12) beaconOffset / 3 else null
+                                    } else {
+                                        ((sourceIndex - 64) / 4) % directionalPopulationBySensoryChannel.size
+                                    }
 
                                 else -> null
                             }
