@@ -13,7 +13,7 @@ Verificar se o Critic TD(0) aprende uma aproximação de valor útil em sequênc
 - Quatro trajetórias prescritas e simétricas: RIGHT, LEFT, DOWN e UP.
 - Onze estados por trajetória; erro ao alvo reduz de 0,9 a 0,1.
 - Velocidade normalizada de 0,3 alinhada à direção do alvo.
-- Recompensa por progresso proporcional à redução de distância e recompensa terminal de 0,5.
+- Recompensa por progresso proporcional à redução de distância e recompensa terminal de 0,9.
 - 120 episódios de treinamento por direção; alpha=0,05; gamma=0,95.
 - Avaliação após o treino contra retornos Monte Carlo calculados sobre as mesmas sequências.
 - Baseline: valor constante zero.
