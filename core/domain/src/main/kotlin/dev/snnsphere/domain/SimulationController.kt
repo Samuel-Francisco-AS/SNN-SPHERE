@@ -1,15 +1,21 @@
 package dev.snnsphere.domain
 
 import kotlinx.coroutines.flow.StateFlow
+import dev.snnsphere.domain.StimulusBeacon
+import dev.snnsphere.domain.BeaconValence
 
 /** Application-facing commands and observable state for one simulation session. */
 interface SimulationController {
     val dashboard: StateFlow<SimulationDashboard>
+    val beacons: StateFlow<List<StimulusBeacon>>
     val motorState: StateFlow<MotorState>
     fun submitMotorCommand(command: MotorCommand)
     suspend fun start()
     suspend fun pause()
     suspend fun resume()
     suspend fun stop()
+    suspend fun addBeacon(position: HabitatPoint, valence: BeaconValence, intensity: Double)
+    suspend fun updateBeacon(beacon: StimulusBeacon)
+    suspend fun removeBeacon(id: String)
     suspend fun stimulate()
 }
