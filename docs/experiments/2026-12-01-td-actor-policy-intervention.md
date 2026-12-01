@@ -41,3 +41,8 @@ A integração Android permanece bloqueada até evidência de ganho comportament
 ## Correção de compilação (2026-12-01)
 
 A primeira execução local reportou que o tamanho do snapshot estava declarado como constante usando `MotorAction.entries.size`, que não é uma expressão constante Kotlin. Corrigido para calcular `weightCount` a partir da quantidade de ações da instância. Nenhuma regra de aprendizagem foi alterada. A validação local deve ser repetida após atualizar a branch; ainda não há resultado de teste aprovado para esta intervenção.
+
+
+## Correção do teste focal (2026-12-01)
+
+A compilação seguinte identificou uma segunda falha introduzida no teste: a sequência literal `\\n` ficou dentro do comentário da chamada `resetEligibility()`, comentando inadvertidamente o bloco de reversão e provocando erros sintáticos em cascata. Corrigido o separador para uma quebra de linha real. Trata-se de defeito no código de teste, sem alteração na implementação do Actor. A execução do teste focal e da suíte do domínio continua pendente de confirmação local.
