@@ -99,18 +99,23 @@ fun ImmersiveEntityScreen(
             EntityPage.HABITAT -> {
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     var placementValence by rememberSaveable { mutableStateOf<BeaconValence?>(null) }
+                    var selectedBeaconId by rememberSaveable { mutableStateOf<String?>(null) }
                     BoxWithConstraints(
-                        Modifier.fillMaxSize().pointerInput(placementValence) {
+                        Modifier.fillMaxSize().pointerInput(placementValence, selectedBeaconId, state.beacons) {
                             detectTapGestures { tap ->
-                                placementValence?.let { valence ->
-                                    onAddBeacon(
-                                        HabitatPoint(
-                                            (tap.x / size.width).coerceIn(0f, 1f).toDouble(),
-                                            (tap.y / size.height).coerceIn(0f, 1f).toDouble(),
-                                        ),
-                                        valence,
-                                    )
-                                    placementValence = null
+                                val position = HabitatPoint(
+                                    (tap.x / size.width).coerceIn(0f, 1f).toDouble(),
+                                    (tap.y / size.height).coerceIn(0f, 1f).toDouble(),
+                                )
+                                val selected = state.beacons.firstOrNull { it.id == selectedBeaconId }
+                                if (selected != null) {
+                                    onUpdateBeacon(selected.copy(position = position))
+                                    selectedBeaconId = null
+                                } else {
+                                    placementValence?.let { valence ->
+                                        onAddBeacon(position, valence)
+                                        placementValence = null
+                                    }
                                 }
                             }
                         },
@@ -121,8 +126,9 @@ fun ImmersiveEntityScreen(
                             motorState = state.motorState,
                             modifier = Modifier.fillMaxSize(),
                         )
-                        state.beacons.forEach { beacon ->
-                            val color = if (beacon.valence == BeaconValence.POSITIVE) Color(0xFF54E69A) else Color(0xFFFF6478)
+                        state.beacons.forEachIndexed { index, beacon ->
+                            // Marker appearance follows stable identity, never reward valence.
+                            val color = if (index == 0) Color(0xFF54E69A) else Color(0xFFFF6478)
                             Box(
                                 Modifier.offset(
                                     x = maxWidth * beacon.position.x.toFloat() - 10.dp,
@@ -147,8 +153,9 @@ fun ImmersiveEntityScreen(
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity - 0.1).coerceAtLeast(0.1))) }) { Text("−", color = Color.White) }
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(intensity = (beacon.intensity + 0.1).coerceAtMost(1.0))) }) { Text("+", color = Color.White) }
+                                TextButton(onClick = { selectedBeaconId = beacon.id; placementValence = null }) { Text("Mover", color = Color.White) }
                                 TextButton(onClick = { onUpdateBeacon(beacon.copy(valence = if (beacon.valence == BeaconValence.POSITIVE) BeaconValence.NEGATIVE else BeaconValence.POSITIVE)) }) { Text("↔", color = Color.White) }
-                                TextButton(onClick = { onRemoveBeacon(beacon.id) }) { Text("×", color = Color(0xFFFF8794)) }
+                                TextButton(onClick = { onRemoveBeacon(beacon.id); if (selectedBeaconId == beacon.id) selectedBeaconId = null }) { Text("×", color = Color(0xFFFF8794)) }
                             }
                         }
                     }
