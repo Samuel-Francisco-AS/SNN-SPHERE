@@ -536,3 +536,16 @@ Os contrastes pareados por seed mostram progresso tardio contexto+neural menos c
 A leitura é delimitada ao harness: as features neurais atuais não acrescentaram informação útil ao Actor e estiveram associadas a pior aproximação na janela tardia. Isso não demonstra que a SNN não contenha informação direcional; a representação entregue à política pode ser ruidosa ou mal escalada. O Actor também recebe diretamente o estado privilegiado do habitat, enquanto a rede SNN e o corpo reiniciam a cada episódio. Pesos sinápticos SNN permaneceram invariantes; não houve plasticidade sináptica nem teste de retenção.
 
 **Decisão:** experimento 2/5 concluído sem evidência de aquisição. A reversão planejada como experimento 3/5 não deve começar antes de resolver a falha de aquisição basal; uma política que não se aproxima não fornece referência interpretável para medir reversão. Próximo passo proposto: auditoria focal do caminho Actor–Critic, da escala/ruído das features e do sinal TD, sem sweep de parâmetros. Reatribuir o experimento 3/5 requer aprovação explícita; o teto de cinco permanece. Runtime Android inalterado.
+
+
+## Decisão estratégica posterior — competência motora geral antes da aprendizagem individual (2026-12-01)
+
+O mantenedor esclareceu que a Sphere deve chegar ao Runtime com competências motoras gerais e básicas, mas sem preferência espacial ou de movimento no habitat. A locomoção é uma competência inicial; valores, preferências e hábitos devem ser adquiridos por experiência com o usuário. Exemplo-alvo: aprender que a região superior é melhor após receber Beacons positivas ali e Beacons negativas na região inferior, mantendo essa preferência na ausência de Beacons e podendo revê-la após inversão das contingências.
+
+A conclusão negativa do experimento 2/5 permanece: o Actor-Critic atual alterou pesos sem adquirir aproximação útil, e contexto+neural apresentou desempenho tardio inferior aos controles. Portanto, a reversão prevista originalmente como próxima etapa foi adiada. Não faz sentido medir reversão de uma política cuja aquisição basal ainda não foi demonstrada.
+
+O experimento 3/5 agora avalia uma base motora geral, sem Beacon, recompensa, alvo espacial, Actor, Critic ou entrada SNN. O protocolo está em `docs/experiments/2026-12-01-general-motor-competence-experiment.md`; o harness é `GeneralMotorCompetenceExperimentTest`. Ele utiliza o `SphereMotor` com controlador pré-configurado de heading correlacionado, oito seeds, 120 s simulados por seed e coleta de trajetória/cobertura espacial/direcional. A execução local está pendente.
+
+Este ensaio não pretende provar aprendizagem neural nem promover o controlador diretamente ao Runtime. Seu papel é estabelecer se a competência motora geral pode ser fornecida como base inicial sem impor uma preferência espacial. O experimento 4/5 será dedicado à aprendizagem de preferência espacial por reforço; o experimento 5/5 ficará reservado para reversão/adaptação e retenção entre sessões. O limite absoluto de cinco experimentos permanece vigente.
+
+Nenhuma alteração de produção ou integração Android foi autorizada.
