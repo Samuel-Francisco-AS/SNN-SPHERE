@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: Rodadas 1 e 2 concluídas; Rodada 3 implementada e aguardando execução local; nenhuma intervenção comportamental autorizada nesta fase
+- Estado: três rodadas concluídas; auditoria encerrada; nenhuma intervenção comportamental de produção realizada
 - Limite: até três rodadas de testes e coleta de evidências antes de propor alterações práticas no runtime
 
 ## Objetivo científico
@@ -67,7 +67,7 @@ A inspeção da branch confirma:
 - `BeaconInteractionTask` gera recompensa/penalidade uma vez na entrada no raio; sair e reentrar é necessário para novo evento. Não há, nessa tarefa, recompensa progressiva de aproximação/afastamento.
 - O serviço Android integra decoder competitivo, Critic, erro TD e aplicação de recompensa ao scheduler/STDP. Também persiste snapshots do Critic e estado sináptico em checkpoints; a retenção comportamental, porém, ainda não foi demonstrada experimentalmente.
 - `CriticStateFileStore` usa AtomicFile, versão de formato e CRC32. O Critic valida dimensão e limites ao restaurar.
-- Existem testes unitários do Critic TD(0), incluindo transições terminais/não terminais, separação de valência e restauração em memória. A auditoria ainda precisa mapear a cobertura completa do encoder, tarefa Beacon, integração do runtime e persistência em disco.
+- Existem testes unitários do Critic TD(0), incluindo transições terminais/não terminais, separação de valência e restauração em memória. A auditoria mapeou a cobertura do encoder e da tarefa Beacon; integração comportamental de ponta a ponta e retenção após persistência em disco continuam sem demonstração.
 - Há divergência documental: o README e o início de `docs/IMPLEMENTATION-STATUS.md` ainda afirmam que a topologia associativa não foi implementada e que a plasticidade está desativada no runtime. Isso conflita com o código e os registros mais recentes. A documentação deverá distinguir baseline histórica, implementação atual e evidência validada.
 
 ## Resultado da Rodada 1 — auditoria de fonte (parcialmente concluída)
@@ -198,7 +198,44 @@ git pull --ff-only origin feat/neural-plasticity-learning
 cat core/domain/build/reports/experiments/beacon-value-acquisition-reversal-retention.csv
 ```
 
-A Rodada 3 só será considerada validada após a execução local e análise do CSV. Nenhuma mudança de política, decoder, encoder ou runtime foi feita.
+**Resultado da Rodada 3 — executada e analisada em 2026-12-01**
+
+O mantenedor confirmou `BUILD SUCCESSFUL` para `BeaconValueAcquisitionReversalRetentionExperimentTest` e forneceu o CSV completo.
+
+| Etapa | Valor Beacon positiva | Valor Beacon negativa | Diferença |
+|---|---:|---:|---:|
+| BASELINE | 0,000000 | 0,000000 | 0,000000 |
+| ACQUISITION_DISCRIMINATION | +0,999980 | −0,999983 | +1,999963 |
+| REWARD_FREE_RETENTION | +0,999980 | −0,999983 | +1,999963 |
+| IN_MEMORY_SNAPSHOT_RESTORE | +0,999980 | −0,999983 | +1,999963 |
+| VALENCE_CONTINGENCY_REVERSAL | −1,000000 | +1,000000 | −2,000000 |
+
+Interpretação:
+- **Aquisição/discriminação:** a partir de valores basais iguais a zero, o Critic aprendeu valores quase máximos e opostos para estados cuja única diferença era a valência Beacon. Bearing, distância e estado corporal foram mantidos iguais.
+- **Estabilidade sem recompensa:** os valores e parâmetros permaneceram inalterados durante 50 observações sem atualização. Isso demonstra estabilidade quando o Critic não é atualizado, não resistência ao esquecimento sob atividade concorrente.
+- **Restauração em memória:** uma nova instância recebeu o snapshot e reproduziu exatamente os pesos/valores da instância treinada. Isso valida a transferência do snapshot em memória, não o armazenamento em disco nem o ciclo Android stop/restart.
+- **Reversão:** mantendo os estados e suas valências, mas invertendo as contingências de recompensa, o Critic inverteu os sinais dos valores estimados. Isso é evidência de adaptação da representação de valor à contingência aprendida.
+
+**Conclusão delimitada:** a implementação atual do Critic demonstra aquisição, discriminação, estabilidade sem atualização, restauração de snapshot em memória e reversão de valor em um harness controlado. Não demonstra que a Sphere aprendeu uma política de aproximação/evitação, que o Critic influencia a seleção de ações, que houve alteração comportamental fechada, ou que a aprendizagem sobrevive a uma reinicialização real. O Critic estima valor e não seleciona ações motoras.
+
+**Status: RODADA 3 VALIDADA.** Com isso, as três rodadas autorizadas foram concluídas. Nenhuma alteração em política, decoder, encoder ou runtime de produção foi feita durante a auditoria.
+
+### Encerramento da auditoria — síntese e decisão
+
+As evidências sustentam três conclusões em níveis distintos:
+
+1. **Transmissão sensorial/associativa V3 — demonstrada no harness congelado.** Estímulos direcionais recrutam de forma consistente as populações associativas correspondentes em 20 seeds; há também modulação direcional agregada do readout motor, embora RIGHT−CONTROL isoladamente tenha permanecido inconclusivo.
+2. **Aprendizagem de valor Beacon pelo Critic — demonstrada no harness controlado.** O Critic adquire valores opostos para valências distintas, mantém esses valores sem atualização, transfere o snapshot em memória e adapta os valores quando as contingências são invertidas.
+3. **Aprendizagem de política motora e retenção entre sessões — ainda não demonstradas.** Não temos evidência de que a informação de valor modifique a escolha motora da Sphere, nem de que uma política comportamental adquirida sobreviva a parar/reiniciar o runtime.
+
+Decisão por etapa:
+- **Avançar:** preservar a arquitetura e as evidências atuais como baseline; não descartar a V3 nem o Critic.
+- **Corrigir/pré-requisito antes de declarar aprendizagem comportamental:** estabelecer uma ligação causal mensurável entre valor/erro TD, plasticidade nas projeções relevantes e seleção de ações, sem converter valência diretamente em comando motor. A ausência de um canal sensorial radial progressivo de proximidade também permanece uma limitação da representação atual.
+- **Não declarar ainda:** navegação aprendida, aproximação/evitação aprendida, política motora consolidada ou retenção comportamental pós-restauração.
+
+A próxima intervenção, caso aprovada, deve ser uma alteração experimental isolada e instrumentada para testar se a experiência e o sinal de aprendizagem conseguem modificar a política motora de forma mensurável. A integração em produção deve aguardar evidência de mudança de comportamento, e a persistência deve ser avaliada separadamente por um ciclo real de exportação/restauração.
+
+O limite de três rodadas foi respeitado. Qualquer nova rodada investigativa ou alteração de comportamento requer uma nova decisão explícita do mantenedor.
 
 ### Rodada 3 — aprendizagem Beacon e retenção em simulação controlada
 
