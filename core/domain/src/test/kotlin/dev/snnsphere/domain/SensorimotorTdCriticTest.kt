@@ -118,3 +118,25 @@ class SensorimotorTdCriticTest {
         }
     }
 }
+
+
+    @Test
+    fun criticWeightsCanBeRestoredAndRejectInvalidSnapshotsAtomically() {
+        val source = SensorimotorTdCritic(learningRate = 0.1)
+        source.update(neutral, reward = 0.5, nextState = null, terminal = true)
+        val snapshot = source.weightsSnapshot()
+
+        val restored = SensorimotorTdCritic(learningRate = 0.1)
+        restored.restoreWeights(snapshot)
+        assertEquals(source.evaluate(neutral), restored.evaluate(neutral), 1e-12)
+        assertEquals(snapshot, restored.weightsSnapshot())
+
+        val beforeInvalidRestore = restored.weightsSnapshot()
+        assertFailsWith<IllegalArgumentException> {
+            restored.restoreWeights(listOf(0.0))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            restored.restoreWeights(List(snapshot.size) { Double.NaN })
+        }
+        assertEquals(beforeInvalidRestore, restored.weightsSnapshot())
+    }
