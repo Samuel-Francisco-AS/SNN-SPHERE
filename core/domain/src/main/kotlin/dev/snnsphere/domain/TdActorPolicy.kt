@@ -22,6 +22,7 @@ class TdActorPolicy(
     private val actions = MotorAction.entries
     private val weights = Array(actions.size) { DoubleArray(FEATURE_COUNT) }
     private val eligibility = Array(actions.size) { DoubleArray(FEATURE_COUNT) }
+    private val weightCount = actions.size * FEATURE_COUNT
 
     init {
         require(learningRate.isFinite() && learningRate > 0.0 && learningRate <= 1.0)
@@ -98,8 +99,8 @@ class TdActorPolicy(
 
     @Synchronized
     fun restoreWeights(snapshot: List<Double>) {
-        require(snapshot.size == WEIGHT_COUNT) {
-            "Actor snapshot must contain exactly $WEIGHT_COUNT weights."
+        require(snapshot.size == weightCount) {
+            "Actor snapshot must contain exactly $weightCount weights."
         }
         require(snapshot.all { it.isFinite() && kotlin.math.abs(it) <= maximumAbsoluteWeight }) {
             "Actor snapshot contains a non-finite or out-of-range weight."
@@ -115,6 +116,5 @@ class TdActorPolicy(
 
     private companion object {
         const val FEATURE_COUNT = 13
-        const val WEIGHT_COUNT = MotorAction.entries.size * FEATURE_COUNT
     }
 }
