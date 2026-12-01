@@ -147,3 +147,13 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 - Não foi executado Gradle nem build Android nesta etapa.
 - A coexistência da tarefa-alvo automática com recompensas Beacon permanece explícita e observável; antes de alegar aprendizagem específica ao Beacon, os ensaios devem controlar a recompensa da tarefa-alvo. Uma opção de modo experimental exclusivo será necessária para a avaliação causal.
 - CSV dedicado de eventos, comparação com política sem aprendizagem e ensaios de reversão permanecem pendentes.
+
+
+### Ajustes de integração após revisão
+
+- Criada a classe explícita `BeaconExperimentController` no domínio, proprietária do `StateFlow` e das operações sincronizadas de criação, atualização e remoção; o Runtime Android delega nela em vez de manter uma implementação ad hoc.
+- Ao existir pelo menos um Beacon, a entrada direcional do alvo automático é neutralizada (os canais de velocidade continuam), e a recompensa da tarefa-alvo é zerada. Isso evita que a tarefa automática concorra silenciosamente com o ensaio Beacon.
+- A aparência do marcador é baseada na identidade/ordem estável do Beacon, não na valência. Inverter valência mantém o marcador visual; o controle ↔ altera somente a consequência.
+- Incluído reposicionamento: selecionar Mover e tocar no novo ponto do habitat.
+- `BeaconInteractionTask` tem operações sincronizadas, pois a UI pode remover Beacons enquanto o coletor de frames observa interações.
+- Teste adicional cobre limite de dois Beacons e reversão de valência preservando identidade.
