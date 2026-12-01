@@ -88,6 +88,41 @@ class TdActorPolicyTest {
         )
     }
 
+
+    @Test
+    fun policyDiagnosticsExposeContextAndMotorFeatureScaleSeparately() {
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
+        val context = state(0.0)
+        val rates = MotorPopulationEvidence(
+            leftRateHz = 4.0,
+            rightRateHz = 2.0,
+            upRateHz = 1.0,
+            downRateHz = 3.0,
+            referenceRateHz = 500.0,
+        )
+        val baseline = actor.policyDiagnostics(SensorimotorActorObservation(context, rates))
+        val calibrated = actor.policyDiagnostics(
+            SensorimotorActorObservation(
+                context,
+                rates.copy(referenceRateHz = 10.0),
+            ),
+        )
+
+        assertEquals(baseline.contextFeatureL2Norm, calibrated.contextFeatureL2Norm)
+        assertEquals(
+            baseline.motorFeatureL2Norm * 50.0,
+            calibrated.motorFeatureL2Norm,
+            1e-9,
+        )
+        assertTrue(baseline.motorContributions.values.all { it == 0.0 })
+        assertTrue(calibrated.motorContributions.values.all { it == 0.0 })
+        assertEquals(
+            calibrated.logits.getValue(MotorAction.LEFT),
+            (calibrated.contextContributions.getValue(MotorAction.LEFT) +
+                calibrated.motorContributions.getValue(MotorAction.LEFT)) / 0.5,
+        )
+    }
+
     @Test
     fun negativeTdErrorReducesSelectedActionPreference() {
         val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
