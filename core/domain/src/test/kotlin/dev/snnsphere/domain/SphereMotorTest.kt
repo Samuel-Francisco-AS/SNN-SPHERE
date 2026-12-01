@@ -19,6 +19,21 @@ class SphereMotorTest {
     }
 
     @Test
+    fun actuatorCommandsUsePositiveXRightAndPositiveYDown() {
+        val right = SphereMotor().advance(MotorCommand(horizontal = 1.0), 0.05)
+        val left = SphereMotor().advance(MotorCommand(horizontal = -1.0), 0.05)
+        val down = SphereMotor().advance(MotorCommand(vertical = 1.0), 0.05)
+        val up = SphereMotor().advance(MotorCommand(vertical = -1.0), 0.05)
+
+        assertTrue(right.positionX > 0.5)
+        assertTrue(left.positionX < 0.5)
+        assertTrue(down.positionY > 0.5)
+        assertTrue(up.positionY < 0.5)
+        assertEquals(0.5, right.positionY)
+        assertEquals(0.5, up.positionX)
+    }
+
+    @Test
     fun diagonalCommandIsNormalizedAndSpeedIsCapped() {
         val config = MotorConfig(
             maximumAcceleration = 100.0,
