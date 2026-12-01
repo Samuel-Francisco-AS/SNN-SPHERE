@@ -1,6 +1,6 @@
 # ADR-0046 — Integração observacional do Critic TD com Actor congelado
 
-- Estado: Implementado; execução local pendente
+- Estado: Etapa observacional histórica; substituída para integração de produção pelo ADR-0047
 - Data: 2026-12-01
 
 ## Contexto
@@ -38,3 +38,8 @@ Após analisar os CSVs, decidir separadamente se existe evidência suficiente pa
 ## Histórico
 
 Implementado em 2026-12-01. A execução local pelo mantenedor ainda está pendente.
+
+
+## Atualização de direção — 2026-12-01
+
+A etapa observacional foi encerrada como gate obrigatório. Seus resultados e limites permanecem como evidência histórica, mas a integração Android ponta a ponta passa a ser conduzida pelo ADR-0047. A decisão não afirma que o Critic melhora o comportamento; permite integrar e medir o sistema completo no Runtime real.
