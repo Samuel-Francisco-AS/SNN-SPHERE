@@ -42,7 +42,7 @@ Esses valores são parâmetros iniciais de integração, não parâmetros finais
 ## Limitações conhecidas e trabalho restante
 
 - A integração inicial está escrita, mas ainda precisa compilar e executar no Fedora e no dispositivo Android.
-- O Critic é atualmente reinicializado quando o processo/serviço é recriado; persistir os pesos do Critic em snapshot versionado é uma tarefa explícita antes de considerar o ciclo de aprendizagem totalmente persistente.
+- Os pesos do Critic agora são persistidos em arquivo binário atômico separado, com versão, CRC32, validação de tamanho e validação de limites pelo domínio. A validação de round-trip no Android ainda está pendente.
 - O decoder competitivo é o readout do Actor, mas não possui parâmetros próprios persistidos; a adaptação do Actor ocorre indiretamente pela plasticidade das vias sinápticas que alimentam as populações motoras.
 - A estabilidade da rede com STDP ativo, a quantidade de sinapses modificadas, o desempenho do dispositivo e a melhoria comportamental ainda não foram medidos.
 - Os parâmetros iniciais devem ser revistos se houver saturação, ausência de elegibilidade ou deriva dos pesos.
@@ -53,7 +53,7 @@ Esses valores são parâmetros iniciais de integração, não parâmetros finais
 2. Testes de integração verificam transição → TD error → aplicação serializada de recompensa.
 3. Logs confirmam recompensas não nulas, elegibilidade aplicada e alterações de pesos sob atividade.
 4. Checkpoint e restauração dos pesos sinápticos funcionam após reinício.
-5. Persistência do Critic implementada e validada.
+5. Persistência do Critic implementada e validada em execução Android.
 6. Runtime Android executa episódios contínuos sem falha, saturação sustentada ou degradação inaceitável.
 7. Uma comparação comportamental curta verifica se o aprendizado altera o resultado, sem pressupor que a alteração seja positiva.
 
@@ -61,3 +61,5 @@ Esses valores são parâmetros iniciais de integração, não parâmetros finais
 
 - 2026-12-01: decisão de encerrar a sequência de gates exclusivamente observacionais e iniciar a integração ponta a ponta.
 - 2026-12-01: primeira conexão no serviço Android: STDP e modulação por recompensa habilitados; encoder alvo-relativo, decoder competitivo, tarefa de alcance e Critic TD(0) conectados; erro TD encaminhado ao scheduler como sinal avaliativo. Validação local/dispositivo ainda pendente.
+
+- 2026-12-01: adicionado snapshot validado e thread-safe dos nove pesos TD, arquivo Android atômico versionado com CRC32 e restauração junto ao estado sináptico. Teste de domínio cobre round-trip lógico e rejeição atômica de snapshots inválidos; validação Android ainda pendente.
