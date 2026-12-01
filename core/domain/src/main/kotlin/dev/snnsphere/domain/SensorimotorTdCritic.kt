@@ -6,8 +6,9 @@ import kotlin.math.hypot
 /**
  * Compact normalized state consumed by the experimental sensorimotor value critic.
  *
- * Target errors and velocities are normalized to [-1, 1]. The caller owns the
- * normalization and must keep the same convention between training and evaluation.
+ * Target errors, velocities and Beacon bearing/valence are normalized to [-1, 1].
+ * Beacon distance is normalized to [0, 1]. The caller owns normalization and must
+ * keep the same convention between training and evaluation.
  */
 data class SensorimotorCriticState(
     val targetErrorX: Double,
