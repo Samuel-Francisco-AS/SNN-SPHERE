@@ -230,7 +230,7 @@ class GeneralMotorCompetenceExperimentTest {
         const val TRAJECTORY_REPORT = "general-motor-competence-trajectory.csv"
         const val DURATION_SECONDS = 120.0
         const val DELTA_SECONDS = 0.02
-        const val STEPS = (DURATION_SECONDS / DELTA_SECONDS).toInt()
+        const val STEPS = 6_000
         const val SAMPLE_EVERY = 10
         const val HEADING_UPDATE_STEPS = 75 // 1.5 seconds
         const val MAX_TURN_DELTA_RADIANS = 0.9
