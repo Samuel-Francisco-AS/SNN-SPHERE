@@ -325,3 +325,14 @@ O teste focal foi executado pelo mantenedor com `BUILD SUCCESSFUL`; os relatóri
 A STDP alterou aproximadamente 50,9% das sinapses excitatórias, com delta médio próximo de −0,125 nA; STDP + recompensa alterou 51,3%, com delta médio semelhante. Pesos inibitórios permaneceram constantes. A recompensa não resgatou o comportamento nem gerou diferença material em relação à STDP isolada. A verificação do teste confirmou que os pesos restaurados permaneceram congelados durante avaliação.
 
 **Decisão:** encerrar a rodada como resultado negativo, sem varredura ou ajuste empírico de hiperparâmetros. A evidência aponta para depressão excitatória excessiva e supressão da saída motora, mas não localiza definitivamente a causa. V2 com piso sensorial 1/8 permanece como baseline experimental sem plasticidade. Runtime Android permanece inalterado e sem STDP/recompensa. Uma possível continuação deverá ser proposta separadamente como auditoria mecanística isolada da regra STDP e da escala dos sinais de recompensa; não iniciar automaticamente outra rodada de Target Reaching.
+
+
+## Auditoria mecanística — etapa focal implementada (execução pendente)
+
+A rodada comportamental foi encerrada com resultado negativo. A próxima etapa é estritamente mecanística, sem Target Reaching e sem alterações no runtime.
+
+A inspeção do código identificou STDP aditiva all-to-all com A−=0,012 nA e A+=0,01 nA (viés depressivo de 20%) e recompensa aplicada por elegibilidade separada. A condição STDP_REWARD não modula o ganho da STDP: soma dois atualizadores independentes. O sinal de progresso incremental do Target Reaching pode ser da ordem de 1e-4; com taxa 0,01 nA e elegibilidade ~1, o delta de recompensa por aplicação é ~1e-6 nA, enquanto um par causal STDP típico altera ~0,01 nA. A magnitude total depende da sequência de elegibilidade e recompensas.
+
+Foi adicionado PlasticityMechanismAuditTest para conferir matematicamente causalidade, anti-causalidade, neutralidade de atraso zero, sinal e escala da recompensa e soma dos dois mecanismos. O relatório focal será plasticity-mechanism-audit.csv.
+
+**Gate atual:** Sam deve executar o teste no Fedora e compartilhar o CSV. Não alterar defaults, não fazer varredura, não reexecutar Target Reaching e não ativar mecanismos no Android até analisar a evidência. ADR-0038 documenta inspeção, protocolo e limites.
