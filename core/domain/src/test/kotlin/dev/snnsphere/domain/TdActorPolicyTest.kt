@@ -54,6 +54,38 @@ class TdActorPolicyTest {
         assertTrue(reversedNegative.getValue(MotorAction.RIGHT) > 0.75, reversedNegative.toString())
     }
 
+
+    @Test
+    fun neuralMotorEvidenceCanConditionLearnedActionPreferences() {
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 2.0)
+        val random = Random(741_210)
+        val context = state(0.0)
+        val rightEvidence = SensorimotorActorObservation(
+            criticState = context,
+            motorEvidence = MotorPopulationEvidence(rightRateHz = 120.0),
+        )
+        val leftEvidence = SensorimotorActorObservation(
+            criticState = context,
+            motorEvidence = MotorPopulationEvidence(leftRateHz = 120.0),
+        )
+
+        repeat(2_500) {
+            trainOne(actor, rightEvidence, MotorAction.RIGHT, random)
+            trainOne(actor, leftEvidence, MotorAction.LEFT, random)
+        }
+
+        val rightProbabilities = actor.actionProbabilities(rightEvidence)
+        val leftProbabilities = actor.actionProbabilities(leftEvidence)
+        assertTrue(
+            rightProbabilities.getValue(MotorAction.RIGHT) > 0.75,
+            rightProbabilities.toString(),
+        )
+        assertTrue(
+            leftProbabilities.getValue(MotorAction.LEFT) > 0.75,
+            leftProbabilities.toString(),
+        )
+    }
+
     @Test
     fun negativeTdErrorReducesSelectedActionPreference() {
         val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
@@ -62,6 +94,18 @@ class TdActorPolicyTest {
         repeat(20) { actor.observe(context, MotorAction.RIGHT, tdError = -1.0) }
         val after = actor.actionProbabilities(context).getValue(MotorAction.RIGHT)
         assertTrue(after < before, "Expected negative TD error to reduce selected action probability.")
+    }
+
+
+    private fun trainOne(
+        actor: TdActorPolicy,
+        observation: SensorimotorActorObservation,
+        rewardedAction: MotorAction,
+        random: Random,
+    ) {
+        val selected = actor.selectAction(observation, random)
+        val reward = if (selected == rewardedAction) 1.0 else -1.0
+        actor.observe(observation, selected, tdError = reward)
     }
 
     private fun trainOne(
