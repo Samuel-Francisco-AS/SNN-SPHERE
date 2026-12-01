@@ -63,3 +63,8 @@ Movimento, aproximação isolada ou atividade neural não demonstram compreensã
 - 2026-12-01: introduzida a tela imersiva de habitat e página separada de diagnósticos.
 - A implementação do domínio Beacon, codificação sensorial, recompensa ambiental, telemetria CSV e controles de posicionamento permanece pendente.
 - Build Gradle e validação visual no dispositivo ainda precisam ser executados pelo mantenedor.
+
+
+### Emenda — escala visual da Sphere (2026-12-01)
+
+A decisão inicial de ampliar o corpo visual foi corrigida após esclarecimento do mantenedor: somente o habitat deve ocupar a área expandida. A Sphere deve conservar exatamente a escala visual anterior à mudança de layout. As escalas de apresentação `0.5f` nos eixos X e Y foram restauradas em `SphereHabitat`; a expansão do habitat e os limites de posicionamento permanecem. Essa alteração é exclusivamente visual e não modifica a escala do agente no domínio ou sua dinâmica motora.
