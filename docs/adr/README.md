@@ -46,4 +46,5 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 ## Alternativas consideradas
 ## Consequências
 ~~~
-| [0032](0032-multiplicative-homeostatic-scaling.md) | Escala homeostática multiplicativa e não saturante | Implementado; validação local pendente |
+| [0032](0032-multiplicative-homeostatic-scaling.md) | Escala homeostática multiplicativa e não saturante | Implementado e validado no Fedora |
+| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Implementado; validação e análise pendentes |
