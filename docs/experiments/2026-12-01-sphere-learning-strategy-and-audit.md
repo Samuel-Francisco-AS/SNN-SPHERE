@@ -581,3 +581,29 @@ git pull --ff-only origin feat/neural-plasticity-learning
 
 
 **Correção de execução (2026-12-01):** a primeira execução do experimento 2/5 falhou em `actor.observe` porque o Critic limita separadamente valor e alvo TD a [-1, 1], mas a diferença TD pode, portanto, alcançar [-2, 2], enquanto o Actor aceita sinal de atualização apenas em [-1, 1]. O harness agora normaliza explicitamente `update.tdError / 2.0` na fronteira Critic→Actor, preservando sinal e escala relativa e mantendo o contrato do Actor. Correção publicada no commit `6194bf7`. A execução completa ainda precisa ser repetida; nenhum CSV dessa tentativa deve ser tratado como resultado válido.
+
+
+## Resultado do experimento 2/5 — aquisição da política de aproximação (2026-12-01)
+
+Os relatórios publicados em `docs/experiments/data/beacon-policy-acquisition/` contêm 384 episódios (8 seeds × 3 condições × 16 episódios) e os respectivos registros temporais comprimidos em gzip. Foram analisados os relatórios de episódios e contrastes pareados; a saída textual do Gradle não foi incluída na mensagem que acompanhou o push, portanto este registro não declara independentemente `BUILD SUCCESSFUL`.
+
+**Resultado primário — não houve aquisição comportamental demonstrada:**
+- `TRAINABLE_CONTEXT_AND_NEURAL`: 3 contatos positivos em 128 episódios; progresso médio agregado −0,0443; progresso médio nas quatro últimas sessões −0,0880, contra −0,0054 nas quatro primeiras.
+- `FROZEN_CONTEXT_AND_NEURAL`: nenhum contato em 128 episódios; progresso médio agregado −0,0020. O delta L1 dos pesos do Actor foi zero, conforme esperado.
+- `TRAINABLE_CONTEXT_ONLY`: 7 contatos positivos em 128 episódios; progresso médio agregado +0,00036; progresso médio nas quatro últimas sessões −0,0069, contra +0,0075 nas quatro primeiras.
+- Todos os episódios que não terminaram em contato chegaram ao limite de 1.600 passos. Os contatos não se acumularam na condição contexto+neural nas quatro últimas sessões: houve zero contato nessa janela.
+
+O Actor treinável alterou parâmetros (delta L1 médio por episódio: 0,2571 em contexto+neural e 0,1747 em contexto-only), mas isso não se traduziu em uma preferência estável por RIGHT nem em melhora espacial. Na condição contexto+neural, a probabilidade média de RIGHT foi 0,2505; a média da sonda sobre a mesma observação do primeiro passo foi 0,2565 antes e 0,2564 depois do episódio. Portanto, alteração de pesos não pode ser confundida com aquisição de uma política útil.
+
+**Contrastes pareados por seed (n=8; IC 95%):**
+- Progresso nas quatro últimas sessões, contexto+neural menos Actor congelado: −0,08714 [−0,16542; −0,00887].
+- Progresso nas quatro últimas sessões, contexto+neural menos contexto-only: −0,08112 [−0,13633; −0,02591].
+- Progresso médio por passo nas quatro últimas sessões, contexto+neural menos contexto-only: −0,0000527 [−0,0000917; −0,0000138].
+- Mudança de progresso (últimas menos primeiras sessões) na condição contexto+neural: −0,08257 [−0,15851; −0,00663]. O braço congelado ficou próximo de zero: −0,00051 [−0,01298; +0,01196].
+- Diferença de probabilidade de RIGHT na sonda, contexto+neural menos contexto-only nas últimas sessões: −0,03401 [−0,06110; −0,00691].
+
+Os intervalos indicam que, neste protocolo, a condição contexto+neural teve desempenho espacial inferior ao controle contexto-only e ao Actor congelado na janela tardia. Isso não prova que a atividade SNN seja intrinsecamente prejudicial: mostra que a representação neural fornecida, combinada com este Actor, Critic e sinal de atualização, não acrescentou informação útil e esteve associada a pior resultado. O braço contexto-only também não demonstrou aquisição robusta: seus contrastes de progresso tardio contra o Actor congelado incluem zero.
+
+**Integridade e limites:** os pesos sinápticos da SNN foram verificados como invariantes ao fim de cada episódio; STDP, homeostase e modulação por recompensa estavam desativados. A rede SNN e o corpo são reinicializados a cada episódio, enquanto Actor e Critic persistem dentro de cada seed/condição. O Actor recebe diretamente features privilegiadas do estado do habitat (bearing, erro de alvo, distância e velocidade), portanto o braço contexto-only não representa aprendizagem a partir da SNN. A sonda de RIGHT é medida sobre a observação inicial de cada episódio, antes e depois das atualizações daquele episódio.
+
+**Decisão:** experimento 2/5 concluído com resultado negativo para aquisição comportamental. Não há base para afirmar que o Actor aprendeu a aproximar-se da Beacon, nem que as features neurais melhoraram a política. O experimento de reversão originalmente planejado como 3/5 fica bloqueado por enquanto: sem aquisição de uma política basal útil, uma reversão não distinguiria adaptação de valência de mera instabilidade/deriva. O próximo passo deve ser uma auditoria focal do acoplamento Actor–Critic e da utilidade/informatividade das features, sem varredura de hiperparâmetros nem mudança no Runtime. Qualquer nova execução conta dentro do teto absoluto de cinco experimentos; a reatribuição do experimento 3/5 requer decisão explícita do mantenedor. Nenhuma integração Android é autorizada.
