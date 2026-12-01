@@ -136,6 +136,63 @@ class TdActorPolicyTest {
         )
     }
 
+
+    @Test
+    fun associativeOpponentEvidenceCanConditionLearnedActionPreferences() {
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.25)
+        val random = Random(741_211)
+        val context = state(0.0)
+        val rightEvidence = SensorimotorActorObservation(
+            criticState = context,
+            associativeEvidence = AssociativePopulationEvidence(rightRateHz = 50.0),
+        )
+        val leftEvidence = SensorimotorActorObservation(
+            criticState = context,
+            associativeEvidence = AssociativePopulationEvidence(leftRateHz = 50.0),
+        )
+
+        repeat(2_500) {
+            trainOne(actor, rightEvidence, MotorAction.RIGHT, random)
+            actor.resetEligibility()
+            trainOne(actor, leftEvidence, MotorAction.LEFT, random)
+            actor.resetEligibility()
+        }
+
+        val rightProbabilities = actor.actionProbabilities(rightEvidence)
+        val leftProbabilities = actor.actionProbabilities(leftEvidence)
+        assertTrue(rightProbabilities.getValue(MotorAction.RIGHT) > 0.75, rightProbabilities.toString())
+        assertTrue(leftProbabilities.getValue(MotorAction.LEFT) > 0.75, leftProbabilities.toString())
+    }
+
+    @Test
+    fun policyDiagnosticsSeparateAssociativeAndMotorNeuralContributions() {
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
+        val observation = SensorimotorActorObservation(
+            criticState = state(0.0),
+            motorEvidence = MotorPopulationEvidence(rightRateHz = 5.0, referenceRateHz = 10.0),
+            associativeEvidence = AssociativePopulationEvidence(
+                leftRateHz = 10.0,
+                rightRateHz = 30.0,
+                referenceRateHz = 50.0,
+            ),
+        )
+        repeat(30) {
+            actor.observe(observation, MotorAction.RIGHT, tdError = 1.0)
+        }
+        val diagnostics = actor.policyDiagnostics(observation)
+        assertTrue(diagnostics.associativeContributions.values.any { kotlin.math.abs(it) > 0.0 })
+        assertTrue(diagnostics.motorContributions.values.any { kotlin.math.abs(it) > 0.0 })
+        diagnostics.logits.forEach { (action, logit) ->
+            assertEquals(
+                logit,
+                (diagnostics.contextContributions.getValue(action) +
+                    diagnostics.neuralContributions.getValue(action)) / 0.5,
+                1e-12,
+            )
+        }
+        assertTrue(diagnostics.neuralFeatureL2Norm > diagnostics.contextFeatureL2Norm)
+    }
+
     @Test
     fun negativeTdErrorReducesSelectedActionPreference() {
         val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
