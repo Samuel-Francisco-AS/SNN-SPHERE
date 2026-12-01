@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: auditoria de fonte concluída; experimento 1/5 executado e analisado; nenhuma intervenção comportamental de produção realizada
+- Estado: auditoria de fonte concluída; experimentos 1/5 e 2/5 executados/analisados; protocolo do experimento 3/5 publicado, execução local pendente; Runtime Android inalterado
 - Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
@@ -607,3 +607,53 @@ Os intervalos indicam que, neste protocolo, a condição contexto+neural teve de
 **Integridade e limites:** os pesos sinápticos da SNN foram verificados como invariantes ao fim de cada episódio; STDP, homeostase e modulação por recompensa estavam desativados. A rede SNN e o corpo são reinicializados a cada episódio, enquanto Actor e Critic persistem dentro de cada seed/condição. O Actor recebe diretamente features privilegiadas do estado do habitat (bearing, erro de alvo, distância e velocidade), portanto o braço contexto-only não representa aprendizagem a partir da SNN. A sonda de RIGHT é medida sobre a observação inicial de cada episódio, antes e depois das atualizações daquele episódio.
 
 **Decisão:** experimento 2/5 concluído com resultado negativo para aquisição comportamental. Não há base para afirmar que o Actor aprendeu a aproximar-se da Beacon, nem que as features neurais melhoraram a política. O experimento de reversão originalmente planejado como 3/5 fica bloqueado por enquanto: sem aquisição de uma política basal útil, uma reversão não distinguiria adaptação de valência de mera instabilidade/deriva. O próximo passo deve ser uma auditoria focal do acoplamento Actor–Critic e da utilidade/informatividade das features, sem varredura de hiperparâmetros nem mudança no Runtime. Qualquer nova execução conta dentro do teto absoluto de cinco experimentos; a reatribuição do experimento 3/5 requer decisão explícita do mantenedor. Nenhuma integração Android é autorizada.
+
+
+## Decisão estratégica atualizada — competência antes da preferência (2026-12-01)
+
+Esta decisão do mantenedor substitui prioridades anteriores que pressupunham que a próxima etapa deveria continuar a aquisição do Actor-Critic atual.
+
+A Sphere deverá chegar ao Runtime com competências gerais e básicas, mas sem preferências espaciais ou comportamentais pré-definidas. Deve saber locomover-se, explorar, mudar de direção e controlar a velocidade; não deve chegar preferindo uma região, posição ou trajetória específica. Valores, preferências e hábitos devem ser construídos na convivência com o usuário.
+
+O exemplo de referência para o aprendizado individual é:
+- Beacons positivas apresentadas repetidamente na região superior do habitat;
+- Beacons negativas apresentadas na região inferior;
+- aquisição de valor associado às regiões a partir das consequências;
+- preferência pela região superior mesmo após a retirada das Beacons;
+- possibilidade de rever essa preferência quando as contingências forem invertidas.
+
+**Princípio orientador: a Sphere deve saber agir, mas não deve chegar sabendo o que desejar.**
+
+Competência motora prévia não é considerada uma preferência aprendida nem uma substituição do aprendizado online. O sistema deverá distinguir o que foi disponibilizado como competência inicial do que o indivíduo adquiriu durante a convivência.
+
+### Nova organização do teto experimental
+
+Os experimentos 1/5 e 2/5 permanecem concluídos e imutáveis como registros históricos. A alocação anterior de reversão imediata foi substituída porque não há aquisição comportamental basal demonstrada pelo Actor-Critic atual.
+
+- **Experimento 1/5 — concluído:** ablação associativa→motora seletiva sob Beacon natural. Demonstrou necessidade da projeção correspondente para spikes motores nas condições em que havia resposta.
+- **Experimento 2/5 — concluído, resultado negativo:** aquisição da política Actor-Critic. Houve alteração de pesos sem aquisição de aproximação útil; contexto+neural teve desempenho tardio inferior aos controles.
+- **Experimento 3/5 — em execução pelo mantenedor:** competência motora geral, sustentada e sem preferência espacial. O protocolo foi publicado em `GeneralMotorCompetenceExperimentTest`; a execução local ainda está pendente.
+- **Experimento 4/5 — planejado:** aprendizagem de preferência espacial por reforço, usando uma base motora funcional. O alvo conceitual é aprender valor de regiões a partir de Beacons positivas/negativas e manter a preferência sem estímulos.
+- **Experimento 5/5 — reservado:** reversão/adaptação e retenção/persistência entre sessões, conforme a suficiência das evidências anteriores.
+
+O teto continua absoluto: não haverá experimento adicional fora desses cinco. O plano poderá ser encerrado antes se as evidências forem suficientes ou se um resultado negativo tornar a hipótese inviável.
+
+### Protocolo do experimento 3/5 — competência motora geral
+
+Publicado `core/neural/src/test/kotlin/dev/snnsphere/neural/GeneralMotorCompetenceExperimentTest.kt` e o protocolo `docs/experiments/2026-12-01-general-motor-competence-experiment.md`.
+
+O harness avalia o `SphereMotor` com um controlador de baixo nível pré-configurado, de heading correlacionado e velocidade-alvo. O heading inicial é aleatório por seed e muda gradualmente; próximo às bordas, sua componente externa é refletida. Não há Beacon, recompensa, destino, mapa espacial, Actor, Critic ou entrada SNN. O ensaio usa oito seeds, 120 segundos simulados por seed e passo de 20 ms, com controle neutro e relatórios agregado/temporal.
+
+Critérios pré-especificados: trajetória mínima de 15 unidades normalizadas; movimento ativo em pelo menos 95% dos passos; velocidade média entre 0,12 e 0,32; cobertura de pelo menos 12/16 células; tempo em zona de borda ≤45%; ocupação de cada quadrante entre 10% e 45%; e ocupação de cada setor direcional entre 4% e 28%. O controle neutro deve permanecer imóvel.
+
+**Limite essencial:** resultado positivo validará a viabilidade de uma base motora geral pré-configurada no atuador atual. Não demonstrará que a SNN controla a locomoção, que a competência foi aprendida por plasticidade ou que houve aprendizagem de preferência. A implementação de produção e a integração Android continuam não autorizadas.
+
+Comando de execução:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.GeneralMotorCompetenceExperimentTest
+
+cat core/neural/build/reports/experiments/general-motor-competence-summary.csv
+```
