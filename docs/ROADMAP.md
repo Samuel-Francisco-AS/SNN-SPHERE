@@ -425,3 +425,10 @@ O `SensorimotorTdCritic` passou nos testes focais e na suíte completa `:core:do
 ### Ajuste pontual — compilação do experimento TD
 
 A primeira compilação do teste experimental revelou ambiguidade nas sobrecargas de `assertTrue`. O código foi corrigido para passar as mensagens como argumento explícito. Próximo passo permanece executar novamente o teste focal e analisar o CSV; nenhum resultado do experimento foi declarado.
+
+
+## Próxima etapa — observação TD em episódios reais (2026-12-01)
+
+O Critic TD(0) passou nos testes unitários e no experimento controlado de valor. No protocolo prescrito (4 direções × 11 estados; 120 episódios de treino por direção), o CSV apresentou MAE aproximado de 0,0010276 em 44 estados e cumpriu os critérios de previsão finita/limitada, erro inferior à baseline zero e valor maior perto do alvo.
+
+**Decisão:** congelar o Critic e avançar para integração observacional com o Actor competitivo congelado. A execução deve registrar V(s), V(s'), recompensa, alvo TD e erro TD em transições reais, além dos desfechos por episódio. O Critic não poderá influenciar seleção de ações, dinâmica do ambiente ou pesos sinápticos; não haverá STDP, modulação por recompensa, homeostase ou alteração no runtime Android. O resultado controlado não deve ser interpretado como evidência de aprendizagem comportamental ou generalização.
