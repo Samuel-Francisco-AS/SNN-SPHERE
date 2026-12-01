@@ -214,3 +214,5 @@ O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon
 - Testes adicionados: recrutamento direcional constante ao aproximar-se na mesma direção; Critic atribui valores diferentes a estados Beacon idênticos exceto pela valência.
 - Limitação mantida explícita: não há ainda um canal sensorial de valência dedicado ao Actor. Dois Beacons com valências opostas no mesmo bearing podem competir pelas mesmas vias direcionais; discriminação robusta ainda não foi demonstrada.
 - Build, testes e observação no Moto permanecem pendentes; a integração remota não executou Gradle nem gerou APK.
+
+- Refinamento de isolamento: a tarefa automática deixa de receber observações enquanto o modo Beacon está ativo e também no tick de saída; ao sair do modo, seu episódio é reiniciado a partir da posição atual. Isso evita timeout acumulado e recompensa-alvo atrasada após remover o último Beacon.
