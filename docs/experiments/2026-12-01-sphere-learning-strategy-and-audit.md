@@ -376,3 +376,19 @@ Foi realizada análise por passo pareando features neurais pré-ação ao desloc
 A análise anterior que correlacionava atividade neural ao vetor até a Beacon positiva foi metodologicamente inadequada para inferir predição motora. Foi substituída pela análise atual, que usa deslocamento efetivo após a ação e a atividade registrada antes dela.
 
 **Decisão:** suspender novas varreduras de ganhos e expansão de seeds. O próximo trabalho será auditoria de mecanismo: canais/populações e ordem das features, janelas e escalas de spike-rate, decoder motor, mapeamento de ações e sinal de potencial/recompensa. Criar testes determinísticos de canal→feature, ação→deslocamento e shaping antes de nova experiência integrada. Não há base para integrar ao runtime ou habilitar plasticidade sináptica.
+
+
+## Auditoria determinística do caminho sensório-motor — implementação publicada (2026-12-01)
+
+A auditoria do código-fonte confirmou consistência nominal entre os eixos: o encoder Beacon usa LEFT/RIGHT para X negativo/positivo e UP/DOWN para Y negativo/positivo; o decoder motor calcula RIGHT−LEFT e DOWN−UP; o atuador aplica comandos positivos diretamente aos eixos X/Y. A valência ocupa neurônios contextuais separados dos 12 neurônios direcionais de cada Beacon.
+
+Uma distinção arquitetural foi explicitada: no harness de isolamento Actor–Critic, o NeuralMotorDecoder fornece taxas observadas como features; ele não comanda o SphereMotor. A ação efetiva é amostrada pelo Actor como MotorAction e convertida em MotorCommand. Assim, o movimento obtido nesse harness não pode ser descrito como saída motora direta da SNN.
+
+Foram publicados testes determinísticos para:
+- quatro canais cardinais do BeaconSensorEncoder, separação de valência e invariância direcional com a distância;
+- sinais oponentes do NeuralMotorDecoder;
+- sinal dos comandos e deslocamento no SphereMotor.
+
+Commits: 7147934a6c75621649ce6895ff09d34a53d9fcd6, e23d2392fde1968804aff91791319e0688dba815 e 2d3892ec8d183336947f4de0929019e05c399dc3. A execução local ainda está pendente; não registrar esses testes como aprovados até receber os resultados.
+
+Próxima etapa, condicionada à validação: teste causal isolado de cada canal sensorial cardinal até sua população associativa correspondente, incluindo controles de valência e estímulos sem bearing. A avaliação deve usar taxas/spikes da população-alvo e populações não-alvo, com múltiplas seeds e janelas temporais definidas. Somente depois disso voltar a investigar a influência neural sobre a seleção de ação. Runtime Android, STDP de produção e persistência permanecem inalterados.
