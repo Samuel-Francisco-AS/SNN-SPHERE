@@ -175,7 +175,7 @@ class TargetReachingBehaviorExperimentTest {
         var cumulativeReward = 0.0
         var last: TargetReachingStep? = null
 
-        repeat(MAX_STEPS) { step ->
+        for (step in 0 until MAX_STEPS) {
             val position = HabitatPoint(motor.state.positionX, motor.state.positionY)
             val recruited = sensory.encode(position, task.target)
             if (recruited.isNotEmpty()) {
@@ -200,7 +200,7 @@ class TargetReachingBehaviorExperimentTest {
             last = result
             cumulativeReward += result.reward
             if (applyReward) bundle.network.applyReward(RewardSignal(result.reward))
-            if (result.isTerminal) return@repeat
+            if (result.isTerminal) break
         }
 
         val outcome = checkNotNull(last)
