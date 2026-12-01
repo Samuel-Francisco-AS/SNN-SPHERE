@@ -120,3 +120,20 @@ A hipótese investigativa prioritária é que a intensidade sensorial proporcion
 Para discriminar essas hipóteses, `DirectionalTargetReachingComparisonTest` foi ampliado para 10.000 passos máximos, preservando V1/V2, seis seeds, quatro direções, dinâmica, topologia, encoder, decoder, motor, ganho e ausência de plasticidade. O relatório passa a ser `directional-target-reaching-extended.csv` e inclui distâncias nos passos 2.000 e 5.000, distância mínima, recrutamento sensorial médio e comando ortogonal absoluto médio, além das métricas anteriores. Checkpoints posteriores ao encerramento terminal permanecem vazios; a distância final registra o desfecho real.
 
 **Gate atual:** execução e análise do teste estendido no Fedora. Nenhuma intervenção em dinâmica, decoder, encoder, topologia ou plasticidade foi feita nesta fase. Após analisar o CSV, formular hipótese causal mais específica e aprovar uma única intervenção focal. Somente depois dessa validação comportamental será aberto o experimento de aprendizagem com V2, STDP e modulação por recompensa ativos. O runtime Android continua inalterado.
+
+
+## Resultado — Target Reaching estendido a 10.000 passos (2026-12-01)
+
+O mantenedor executou o benchmark estendido com sucesso (48 episódios; 6 seeds × 4 direções × V1/V2). V1 permaneceu com 0/24 sucessos. V2 alcançou **6/24 sucessos (25%)**, em 3.646–9.017 passos. As seis condições bem-sucedidas foram: seed 93102 DOWN/UP, 93103 DOWN, 93104 RIGHT/LEFT e 93105 UP. A distância final média da V2 foi aproximadamente 0,1243; a mediana, 0,0838. O melhor resultado foi 0,03994, dentro do raio de sucesso 0,04.
+
+Nos 18 episódios V2 sem sucesso, a distância mínima registrada coincide com a distância final; não há evidência nesses dados de aproximação seguida de afastamento/overshoot. Há, porém, grande variação entre condições: alguns episódios chegam muito perto do alvo, enquanto outros terminam entre ~0,11 e ~0,42. Os comandos ortogonais médios permanecem zero na V2, e a saída é direcionalmente coerente.
+
+**Revisão da hipótese:** a ausência de sucesso em 2.000 passos era em parte efeito de horizonte insuficiente. O teste de 10.000 passos refuta a hipótese forte de que o circuito não consegue alcançar o alvo. A codificação sensorial é linear em relação ao offset: perto do alvo, o número esperado de neurônios sensoriais recrutados por passo cai abaixo de um por canal. Isso pode contribuir para os casos que terminam pouco fora do raio de sucesso, mas não explica sozinho os casos que permanecem distantes. A variabilidade da resposta entre seeds e direções também é relevante. O CSV atual não registra séries temporais completas de comando/recrutamento, portanto não permite atribuir causalidade definitiva.
+
+## Intervenção focal — piso mínimo de entrada sensorial (2026-12-01)
+
+Foi implementada uma condição experimental adicional, mantendo intacta a codificação original como baseline: `DIRECTIONAL_V2_MINIMUM_INPUT`. Nela, sinais direcionais não nulos recebem intensidade mínima de `1/8`, equivalente a um neurônio sensorial esperado por direção por passo na população de oito neurônios. Sinais de direções não ativas continuam exatamente zero. Topologia V2, dinâmica, corrente sensorial, decoder, ganho motor, seeds, tarefas e horizonte de 10.000 passos permanecem iguais.
+
+O teste agora compara SHARED_V1, DIRECTIONAL_V2 baseline e DIRECTIONAL_V2_MINIMUM_INPUT, gerando `directional-target-reaching-intervention.csv`. Essa intervenção testa especificamente se a atenuação do sinal em pequenos offsets explica parte dos quase-sucessos. Ela não pretende corrigir por si só os episódios de baixa resposta em grandes distâncias. Execução local pendente.
+
+**Gate:** avaliar se o piso melhora a taxa de sucesso e a distância final sem introduzir atividade fora do eixo ou degradar as condições que já alcançam o alvo. Se o resultado não for consistente, não aumentar o piso nem abrir varredura; revisar a hipótese com os dados. STDP/recompensa permanecem desativados até concluir essa comparação.
