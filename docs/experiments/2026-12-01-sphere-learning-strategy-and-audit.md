@@ -287,3 +287,12 @@ O teste usa um ambiente contextual sintético com seed fixa para avaliar aquisi�
 Próximo gate, após validação local: harness fechado Sphere-500 V3 + Actor spiking + Critic TD + ambiente Beacon, comparando política congelada e treinável em seeds pareadas, aquisição e reversão. Só depois de evidência comportamental consistente considerar integração Android e persistência em disco do Actor.
 
 Detalhes: [Intervenção experimental Actor–Critic TD](2026-12-01-td-actor-policy-intervention.md).
+
+
+## Resultado do Actor contextual e gate seguinte (2026-12-01)
+
+O mantenedor executou `TdActorPolicyTest` e a suíte completa `:core:domain:test`; ambos reportaram `BUILD SUCCESSFUL`, com 57 testes na suíte. O resultado valida aquisição, discriminação contextual, efeito de TD negativo, restauração em memória e reversão no contextual bandit sintético. Não demonstra integração SNN–Actor, navegação Beacon, política motora aprendida ou retenção após reinicialização.
+
+A intervenção autorizada permanece experimental e isolada. A análise arquitetural do passo seguinte exige que o Actor receba também taxas observadas das quatro populações motoras da SNN, além do estado contextual do Critic. Sem isso, o Actor poderia aprender diretamente do estado do habitat e ignorar a cadeia neural, o que não responderia ao objetivo científico do projeto. O protocolo fechado, com V3, encoder Beacon, Actor congelado versus treinável, Critic TD, shaping de potencial experimental, aquisição/reversão e telemetria pareada, foi especificado no documento [Intervenção experimental Actor–Critic TD](2026-12-01-td-actor-policy-intervention.md).
+
+O runtime Android permanece inalterado. O próximo trabalho autorizado é implementar esse harness e a extensão experimental de contexto neural; a integração de produção e persistência em disco continuam bloqueadas até evidência comportamental replicável.
