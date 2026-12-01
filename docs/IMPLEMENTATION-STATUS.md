@@ -961,3 +961,7 @@ O mantenedor confirmou `BUILD SUCCESSFUL` tanto em `SensorimotorTdCriticTest` qu
 Foi adicionado `SensorimotorTdCriticExperimentTest`: quatro trajetórias direcionais prescritas, 11 estados por trajetória, 120 episódios de treinamento por direção, alpha=0,05 e gamma=0,95. A avaliação compara valores previstos a retornos Monte Carlo e ao baseline zero, registrando MAE e valores próximo/distante do alvo em `core/domain/build/reports/experiments/sensorimotor-td-critic.csv`.
 
 **Limite:** as trajetórias são sintéticas/prescritas e não são geradas pelo Actor nem pela SNN. Um resultado positivo valida aprendizagem de valor nesse protocolo, não aprendizagem comportamental nem generalização. Próximo gate: executar o experimento focal, analisar o CSV e, se aprovado, observar o Critic em episódios do Actor congelado sem influenciar ações ou sinapses. Ver [ADR-0045](adr/0045-controlled-td-critic-value-experiment.md) e [protocolo](experiments/2026-12-01-sensorimotor-td-critic-experiment.md).
+
+### Correção de compilação do experimento TD (2026-12-01)
+
+A primeira execução local de `SensorimotorTdCriticExperimentTest` falhou na compilação Kotlin devido à resolução ambígua da sobrecarga de `kotlin.test.assertTrue` com trailing lambda nas duas asserções finais. As asserções foram reescritas usando o parâmetro explícito `message` (commit f3c860f). A correção está publicada; a compilação e a execução do experimento ainda precisam ser repetidas pelo mantenedor.
