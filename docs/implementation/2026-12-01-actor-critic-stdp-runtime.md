@@ -95,7 +95,7 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 - Até dois objetos simultâneos, com identidade, posição, raio, intensidade, valência e estado ativo.
 - Encoder sensorial recebe posição relativa, mas não recebe valência.
 - Quando há Beacon, a recompensa da tarefa automática é suprimida; o log separa targetReward e beaconReward para confirmar a fonte ativa.
-- UI inicial permite adicionar, mover, ajustar intensidade, inverter valência e remover Beacons; ativação/desativação ainda não tem controle visual.
+- UI inicial permite adicionar, mover, ajustar intensidade, inverter valência, ativar/desativar e remover Beacons.
 - Telemetria registra interações, recompensa, TD error e plasticidade.
 - Experimentos incluem aproximação, evitação, discriminação, reversão de valência e período sem recompensa, com controles para separar aprendizagem de exploração ou viés motor.
 
