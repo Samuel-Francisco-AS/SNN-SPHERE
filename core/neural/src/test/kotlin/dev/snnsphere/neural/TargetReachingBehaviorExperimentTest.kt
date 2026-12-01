@@ -36,6 +36,16 @@ class TargetReachingBehaviorExperimentTest {
         val finalDistance: Double,
         val pathLength: Double,
         val cumulativeReward: Double,
+        val motorLeftSpikes: Int,
+        val motorRightSpikes: Int,
+        val motorUpSpikes: Int,
+        val motorDownSpikes: Int,
+        val meanHorizontalCommand: Double,
+        val meanVerticalCommand: Double,
+        val meanAbsoluteHorizontalCommand: Double,
+        val meanAbsoluteVerticalCommand: Double,
+        val peakAbsoluteHorizontalCommand: Double,
+        val peakAbsoluteVerticalCommand: Double,
     )
 
     private data class WeightSummary(
@@ -104,7 +114,12 @@ class TargetReachingBehaviorExperimentTest {
         assertEquals(SEEDS.size * Mode.entries.size * TASKS.size * 2, episodes.size)
         assertTrue(episodes.all {
             it.finalDistance.isFinite() && it.pathLength.isFinite() &&
-                it.cumulativeReward.isFinite() && it.finalDistance >= 0.0
+                it.cumulativeReward.isFinite() && it.finalDistance >= 0.0 &&
+                it.meanHorizontalCommand.isFinite() && it.meanVerticalCommand.isFinite() &&
+                it.meanAbsoluteHorizontalCommand.isFinite() && it.meanAbsoluteVerticalCommand.isFinite() &&
+                it.peakAbsoluteHorizontalCommand.isFinite() && it.peakAbsoluteVerticalCommand.isFinite() &&
+                it.motorLeftSpikes >= 0 && it.motorRightSpikes >= 0 &&
+                it.motorUpSpikes >= 0 && it.motorDownSpikes >= 0
         })
         assertTrue(weights.all {
             it.changedFraction in 0.0..1.0 &&
@@ -168,11 +183,23 @@ class TargetReachingBehaviorExperimentTest {
             NeuralMotorDecoderConfig(
                 smoothingTimeConstantSeconds = MOTOR_SMOOTHING_SECONDS,
                 outputGain = MOTOR_OUTPUT_GAIN,
+                collectPopulationActivity = true,
             ),
         )
 
         var pathLength = 0.0
         var cumulativeReward = 0.0
+        var motorLeftSpikes = 0
+        var motorRightSpikes = 0
+        var motorUpSpikes = 0
+        var motorDownSpikes = 0
+        var horizontalCommandSum = 0.0
+        var verticalCommandSum = 0.0
+        var absoluteHorizontalCommandSum = 0.0
+        var absoluteVerticalCommandSum = 0.0
+        var peakAbsoluteHorizontalCommand = 0.0
+        var peakAbsoluteVerticalCommand = 0.0
+        var observedSteps = 0
         var last: TargetReachingStep? = null
 
         for (step in 0 until MAX_STEPS) {
@@ -191,6 +218,18 @@ class TargetReachingBehaviorExperimentTest {
             }
             val spikes = bundle.network.advanceStep().map { it.neuronId }
             val command = decoder.update(spikes, DELTA_TIME_SECONDS)
+            val activity = decoder.lastActivity
+            motorLeftSpikes += activity.leftSpikeCount
+            motorRightSpikes += activity.rightSpikeCount
+            motorUpSpikes += activity.upSpikeCount
+            motorDownSpikes += activity.downSpikeCount
+            horizontalCommandSum += command.horizontal
+            verticalCommandSum += command.vertical
+            absoluteHorizontalCommandSum += kotlin.math.abs(command.horizontal)
+            absoluteVerticalCommandSum += kotlin.math.abs(command.vertical)
+            peakAbsoluteHorizontalCommand = maxOf(peakAbsoluteHorizontalCommand, kotlin.math.abs(command.horizontal))
+            peakAbsoluteVerticalCommand = maxOf(peakAbsoluteVerticalCommand, kotlin.math.abs(command.vertical))
+            observedSteps++
             val previousX = motor.state.positionX
             val previousY = motor.state.positionY
             motor.advance(command, DELTA_TIME_SECONDS)
@@ -214,6 +253,16 @@ class TargetReachingBehaviorExperimentTest {
             finalDistance = outcome.distance,
             pathLength = pathLength,
             cumulativeReward = cumulativeReward,
+            motorLeftSpikes = motorLeftSpikes,
+            motorRightSpikes = motorRightSpikes,
+            motorUpSpikes = motorUpSpikes,
+            motorDownSpikes = motorDownSpikes,
+            meanHorizontalCommand = horizontalCommandSum / observedSteps,
+            meanVerticalCommand = verticalCommandSum / observedSteps,
+            meanAbsoluteHorizontalCommand = absoluteHorizontalCommandSum / observedSteps,
+            meanAbsoluteVerticalCommand = absoluteVerticalCommandSum / observedSteps,
+            peakAbsoluteHorizontalCommand = peakAbsoluteHorizontalCommand,
+            peakAbsoluteVerticalCommand = peakAbsoluteVerticalCommand,
         )
     }
 
@@ -238,11 +287,15 @@ class TargetReachingBehaviorExperimentTest {
 
     private fun writeEpisodes(rows: List<Episode>): Path {
         val csv = buildString {
-            appendLine("seed,mode,phase,direction,success,steps,final_distance,path_length,cumulative_reward")
+            appendLine("seed,mode,phase,direction,success,steps,final_distance,path_length,cumulative_reward,motor_left_spikes,motor_right_spikes,motor_up_spikes,motor_down_spikes,mean_horizontal_command,mean_vertical_command,mean_absolute_horizontal_command,mean_absolute_vertical_command,peak_absolute_horizontal_command,peak_absolute_vertical_command")
             rows.forEach { row ->
                 appendLine(listOf(
                     row.seed, row.mode.name, row.phase, row.direction, row.success,
                     row.steps, row.finalDistance, row.pathLength, row.cumulativeReward,
+                    row.motorLeftSpikes, row.motorRightSpikes, row.motorUpSpikes, row.motorDownSpikes,
+                    row.meanHorizontalCommand, row.meanVerticalCommand,
+                    row.meanAbsoluteHorizontalCommand, row.meanAbsoluteVerticalCommand,
+                    row.peakAbsoluteHorizontalCommand, row.peakAbsoluteVerticalCommand,
                 ).joinToString(","))
             }
         }
