@@ -26,7 +26,6 @@ import dev.snnsphere.domain.SensorimotorTdCritic
 import dev.snnsphere.domain.TargetReachingTask
 import dev.snnsphere.domain.TargetReachingTaskConfig
 import dev.snnsphere.domain.MotorNeuronPopulations
-import dev.snnsphere.domain.SpatialPerceptionEncoder
 import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
@@ -224,7 +223,7 @@ class NeuralSimulationService : Service() {
         )
         private val network = networkBundle.network
         private val neuronIds = networkBundle.neuronIds
-        private val spatialPerceptionEncoder = SpatialPerceptionEncoder(neuronIds)
+        private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val targetSequence = listOf(
             HabitatPoint(0.78, 0.78),
             HabitatPoint(0.22, 0.78),
@@ -391,17 +390,29 @@ class NeuralSimulationService : Service() {
                         }
                         if (BuildConfig.DEBUG) {
                             sensorySpikeCount += frame.spikesInWindow.count {
-                                it.neuronId in spatialPerceptionEncoder.sensoryNeuronIds
-                            }
-                            val diagnosticEncoding = spatialPerceptionEncoder.encodeDetailed(currentMotorState)
-                            diagnosticEncoding.recruitedPerChannel.forEach { (channel, count) ->
-                                recruitedSamplesByChannel[channel.ordinal] += count
+                                it.neuronId in sensoryNeuronIds
                             }
                         }
-                        val sensoryTargets = sensorimotorEncoder.encode(
+                        val sensorimotorEncoding = sensorimotorEncoder.encode(
                             state = currentMotorState,
                             target = activeTarget,
-                        ).recruitedNeuronIds
+                        )
+                        if (BuildConfig.DEBUG) {
+                            val diagnosticChannels = mapOf(
+                                dev.snnsphere.domain.SensorimotorStateChannel.TARGET_LEFT to SpatialSensoryChannel.POSITION_LEFT,
+                                dev.snnsphere.domain.SensorimotorStateChannel.TARGET_RIGHT to SpatialSensoryChannel.POSITION_RIGHT,
+                                dev.snnsphere.domain.SensorimotorStateChannel.TARGET_UP to SpatialSensoryChannel.POSITION_TOP,
+                                dev.snnsphere.domain.SensorimotorStateChannel.TARGET_DOWN to SpatialSensoryChannel.POSITION_BOTTOM,
+                                dev.snnsphere.domain.SensorimotorStateChannel.VELOCITY_LEFT to SpatialSensoryChannel.VELOCITY_LEFT,
+                                dev.snnsphere.domain.SensorimotorStateChannel.VELOCITY_RIGHT to SpatialSensoryChannel.VELOCITY_RIGHT,
+                                dev.snnsphere.domain.SensorimotorStateChannel.VELOCITY_UP to SpatialSensoryChannel.VELOCITY_UP,
+                                dev.snnsphere.domain.SensorimotorStateChannel.VELOCITY_DOWN to SpatialSensoryChannel.VELOCITY_DOWN,
+                            )
+                            sensorimotorEncoding.recruitedPerChannel.forEach { (channel, count) ->
+                                recruitedSamplesByChannel[diagnosticChannels.getValue(channel).ordinal] += count
+                            }
+                        }
+                        val sensoryTargets = sensorimotorEncoding.recruitedNeuronIds
                         if (sensoryTargets.isNotEmpty()) {
                             try {
                                 // Completion means the network actor accepted the stimulus;
