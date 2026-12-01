@@ -65,3 +65,6 @@ Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LE
 18. Reduzido o custo/ruído operacional: comandos de recompensa com TD error numericamente nulo são omitidos e logs de aprendizagem em DEBUG são limitados a uma emissão por segundo, exceto eventos terminais.
 - `bd8d7188c2577430fcbc080786ad497cb0e2d336`: limitação de telemetria e omissão de recompensas TD nulas.
 - `4922b817ae704d3b610c135e1b28ba406bbafc15`: simplifica a condição de throttling dos logs.
+
+19. Revisada a posição do novo teste de restauração do Critic: o caso foi inserido dentro da classe de testes existente antes do fechamento da classe.
+- `68ed94b4f8afa3dd361773406ffcbbf93c58e9f4`: corrige o escopo do teste de persistência do Critic.
