@@ -1,0 +1,137 @@
+# Estratégia científica de aprendizagem da Sphere e plano de auditoria
+
+- Data: 2026-12-01
+- Branch: `feat/neural-plasticity-learning`
+- Estado: estratégia aprovada; auditoria em andamento; nenhuma intervenção comportamental autorizada nesta fase
+- Limite: até três rodadas de testes e coleta de evidências antes de propor alterações práticas no runtime
+
+## Objetivo científico
+
+O objetivo não é apenas produzir movimento. A Sphere deverá desenvolver uma política de comportamento por experiência, modificar essa política com aprendizagem e preservar parte das mudanças após o encerramento e a restauração de uma sessão.
+
+Esses objetivos são relacionados, mas serão avaliados separadamente:
+
+1. **Dinâmica sensorimotora:** movimento sustentado, estável e responsivo.
+2. **Aprendizagem comportamental:** percepção, atribuição de valor, seleção de ações e adaptação às contingências.
+3. **Aprendizagem persistente:** consolidação, memória e retenção/adaptação entre sessões.
+
+Movimento isolado, atividade neural ou alteração de pesos não bastam para afirmar que houve aprendizagem.
+
+## Estratégia aprovada: duas trilhas complementares
+
+### Trilha A — desenvolvimento sensorimotor e aprendizagem de comportamento
+
+A1. Demonstrar dinâmica motora sustentada em várias direções, sem saturação, bloqueio espacial ou dependência de alvo automático. Separar movimento espontâneo, resposta sensorial, recorrência e ausência de evidência motora.
+
+A2. Representar independentemente:
+- **Bearing:** direção da Beacon.
+- **Proximidade:** sinal radial crescente conforme a distância diminui.
+- **Valência:** contexto positivo/negativo, sem mapeamento direto para uma ação.
+
+A função candidata para proximidade é (P(d)=\operatorname{clamp}(1-d/R,0,1)). A implementação deverá respeitar o orçamento sensorial e versionar o fingerprint/topologia. A proximidade hoje chega ao Critic, mas não constitui ainda um canal radial progressivo da SNN que participa do readout motor.
+
+A3. Avaliar aprendizagem por consequências graduais, mantendo bearing, proximidade e valência separados. A hipótese de reward shaping é baseada em potencial:
+(F(s,s')=\gamma\Phi(s')-\Phi(s)).
+Aproximação/afastamento de Beacons positivas e negativas deve produzir diferenças de progresso. Recompensa de contato permanece evento separado. Valência não poderá ser convertida diretamente em comando motor.
+
+A4. Ensaios de aquisição, discriminação e reversão: Beacon positiva isolada; negativa isolada; duas simultâneas; troca de valências mantendo posição/aparência; período sem recompensa; recuperação após retorno da contingência.
+
+### Trilha B — plasticidade, memória e desenvolvimento contínuo
+
+B1. Distinguir estados transitórios (potenciais, eventos pendentes, elegibilidade), parâmetros consolidados (pesos sinápticos e Critic) e memória de experiência (eventos, recompensas, posições e contexto temporal).
+
+B2. Investigar consolidação sináptica inspirada em Synaptic Intelligence/EWC: estimar importância, estabilizar conexões relevantes e preservar plasticidade para adaptação. Não implementar antes de medir a aprendizagem atual e a interferência entre tarefas.
+
+B3. Avaliar memória espacial/episódica como contexto aprendido, sem substituir o processo de decisão da SNN. Motivação intrínseca/novidade fica adiada até a aprendizagem Beacon estar isolada; não recompensar distância percorrida indiscriminadamente.
+
+B4. Medir retenção após parar/reiniciar/restaurar, adaptação a novas contingências e esquecimento/interferência. Comparar comportamento antes e depois do ciclo de persistência.
+
+## Evidências anteriores e interpretação
+
+- Experimento recorrente de 2026-11-30: drive espontâneo de 2 Hz levou a aproximadamente 327 Hz/neuron, população quase toda ativa e 98,4% perto do teto. Controle sem recorrência permaneceu próximo de 2 Hz. COMBINED_DAMPING conteve a propagação nos dois seeds testados, mas também reduziu responsividade. É candidato experimental, não conclusão geral.
+  - [Relatório de dinâmica recorrente](2026-11-30-final-recurrent-dynamics.md)
+- Experimento de causalidade sensório-motora anterior à V3: 30 seeds; contrastes direcionais vs. controle com intervalos de confiança incluindo zero. Não demonstra transmissão direcional robusta naquela versão, mas não invalida a topologia V3 posterior.
+  - [Relatório de causalidade sensório-motora](2026-11-30-sensorimotor-causality.md)
+- Observação no dispositivo relatada pelo mantenedor: resposta inicial e aproximação parcial à Beacon positiva, seguida de retorno ao centro/ausência de resposta sustentada; Beacon negativa sem evitação observável. Observação útil para formular hipóteses, não evidência controlada de aprendizagem.
+- Atividade instantânea de 3–15 neurônios observada na UI não é, isoladamente, diagnóstico de falha. É necessário separar contagem instantânea, neurônios distintos ativos na janela, spikes/taxa por população e saturação.
+
+## Auditoria do código — constatações preliminares
+
+A inspeção da branch confirma:
+
+- Runtime usa Sphere-500 e `NetworkPopulationLayout.sphere500Directional()`; o nome legado `Network200Factory` não representa o tamanho real do runtime.
+- A topologia direcional contém 96 sensoriais, quatro populações motoras com 28 neurônios e quatro populações associativas direcionais.
+- `BeaconSensorEncoder` representa bearing normalizado, com três neurônios por direção e contexto de valência separado (dois neurônios por sinal e Beacon). A valência é, portanto, exposta como contexto sensorial na implementação atual, apesar de trechos históricos da ADR-0048 descreverem uma versão anterior em que não era.
+- O encoder Beacon não possui canal radial de proximidade progressiva. O Critic recebe bearing X/Y, distância normalizada e valência, além de variáveis de estado corporal/alvo.
+- `SensorimotorTdCritic` é um Critic linear TD(0) com 13 features. Ele estima valor; não seleciona diretamente a ação motora.
+- `BeaconInteractionTask` gera recompensa/penalidade uma vez na entrada no raio; sair e reentrar é necessário para novo evento. Não há, nessa tarefa, recompensa progressiva de aproximação/afastamento.
+- O serviço Android integra decoder competitivo, Critic, erro TD e aplicação de recompensa ao scheduler/STDP. Também persiste snapshots do Critic e estado sináptico em checkpoints; a retenção comportamental, porém, ainda não foi demonstrada experimentalmente.
+- `CriticStateFileStore` usa AtomicFile, versão de formato e CRC32. O Critic valida dimensão e limites ao restaurar.
+- Existem testes unitários do Critic TD(0), incluindo transições terminais/não terminais, separação de valência e restauração em memória. A auditoria ainda precisa mapear a cobertura completa do encoder, tarefa Beacon, integração do runtime e persistência em disco.
+- Há divergência documental: o README e o início de `docs/IMPLEMENTATION-STATUS.md` ainda afirmam que a topologia associativa não foi implementada e que a plasticidade está desativada no runtime. Isso conflita com o código e os registros mais recentes. A documentação deverá distinguir baseline histórica, implementação atual e evidência validada.
+
+## Plano de auditoria — no máximo três rodadas
+
+### Rodada 1 — auditoria de fonte e caracterização basal
+
+Objetivo: reconciliar documentação/código/testes e definir contratos experimentais, sem alterar a política de produção.
+
+Verificações:
+- mapear configuração real do runtime (tamanho, layout, perfil de dinâmica, STDP, modulação, Critic, decoder e persistência);
+- mapear encoders, roteamento de projeções, tarefa Beacon e transições do Critic;
+- verificar fingerprints/versões e restauração de pesos sinápticos e do Critic;
+- inventariar testes existentes e lacunas; corrigir documentação desatualizada;
+- estabelecer métricas e contratos CSV para atividade por população, ação, trajetória, recompensa, TD error e mudanças sinápticas.
+
+Entregável: matriz Implementado / Testado / Observado / Demonstrado; inventário de testes e plano fechado das rodadas 2 e 3.
+
+### Rodada 2 — causalidade sensorimotora controlada
+
+Objetivo: medir se os sinais sensoriais V3 alteram de modo reproduzível as populações associativas, o decoder e a trajetória.
+
+Condições mínimas:
+- drive espontâneo sem estímulo direcional;
+- estímulos direcionais pareados e controle neutro;
+- comparação de perfis de dinâmica já existentes, sem escolher parâmetros com base em um único seed;
+- política/readout congelado versus atualização habilitada, quando aplicável;
+- múltiplas seeds pareadas e intervalos de confiança.
+
+Coletas:
+- spikes e neurônios distintos ativos por população/janela;
+- taxa e saturação por população;
+- atividade de cada canal sensorial e associativo direcional;
+- distribuição de ações LEFT/RIGHT/UP/DOWN/NEUTRAL;
+- latência, duração de comando, trajetória, distância e bloqueio espacial;
+- pesos antes/depois e sinapses modificadas, separados por projeção/polaridade.
+
+### Rodada 3 — aprendizagem Beacon e retenção em simulação controlada
+
+Objetivo: verificar se a cadeia atual consegue adquirir, discriminar, inverter e reter contingências; testar shaping somente como condição experimental isolada, sem ativá-lo no runtime de produção.
+
+Condições:
+- positiva e negativa isoladas;
+- Beacons simultâneas;
+- reversão de valência sem mudança de posição/aparência;
+- controles sem atualização de aprendizagem e com valência/posição permutadas;
+- persistência: treinar, exportar, restaurar em instância nova e repetir avaliação;
+- adaptação pós-restauração e medição de interferência.
+
+Coletas:
+- aproximação/evitação, escolha relativa, distância ao longo do tempo e sucesso de interação;
+- recompensa ambiental, valor do Critic e erro TD;
+- mudanças sinápticas por população/projeção;
+- retenção pré/pós-restauração e adaptação após reversão;
+- CSV determinístico com seed, condição e parâmetros.
+
+## Critérios para encerrar a auditoria
+
+A auditoria termina após até três rodadas, mesmo que resultados sejam inconclusivos. Não será aberta uma quarta rodada sem nova decisão explícita. Ao final, emitir decisão por etapa: avançar, corrigir pré-requisito, ou rejeitar hipótese. Nenhuma alteração prática na política do runtime será feita durante essas rodadas; novos mecanismos (proximidade sensorial, reward shaping, SI/EWC, memória espacial/episódica) poderão ser avaliados em harnesses isolados e só depois submetidos a decisão de implementação.
+
+## Convenções de evidência
+
+- **Implementado:** existe no código.
+- **Testado:** teste automatizado executado e resultado conhecido.
+- **Observado:** comportamento visto no dispositivo, sem inferência causal.
+- **Demonstrado:** efeito reproduzível em ensaio controlado, com controles e métricas adequadas.
+
+Não declarar execução de testes, build ou observação que não tenha sido confirmada pelo mantenedor ou por resultado automatizado disponível. Resultados negativos e inconclusivos são evidências válidas.
