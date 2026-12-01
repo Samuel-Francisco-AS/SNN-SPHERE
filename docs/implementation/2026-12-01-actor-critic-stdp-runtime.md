@@ -61,3 +61,7 @@ Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LE
 16. Promovida a topologia direcional V2 no Runtime: `sphere500Directional()` + `SPHERE_SENSORIMOTOR_DIRECTIONAL_V2`. A codificação dos quatro erros de alvo passa, assim, pelas quatro vias associativas/motoras correspondentes, em vez de compartilhar o núcleo associativo V1.
 17. Separados os arquivos de persistência sináptica e do Critic para a identidade direcional V2; snapshots V1 não serão restaurados inadvertidamente numa topologia incompatível.
 - `e2ac7791cdeb01ae098ea7194654cfc6ada30ee3`: ativa topologia direcional V2 e isola persistência por versão topológica.
+
+18. Reduzido o custo/ruído operacional: comandos de recompensa com TD error numericamente nulo são omitidos e logs de aprendizagem em DEBUG são limitados a uma emissão por segundo, exceto eventos terminais.
+- `bd8d7188c2577430fcbc080786ad497cb0e2d336`: limitação de telemetria e omissão de recompensas TD nulas.
+- `4922b817ae704d3b610c135e1b28ba406bbafc15`: simplifica a condição de throttling dos logs.
