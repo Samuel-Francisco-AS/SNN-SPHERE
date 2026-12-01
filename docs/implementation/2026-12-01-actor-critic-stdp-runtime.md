@@ -57,3 +57,7 @@ Em seguida, instalar o APK no dispositivo, iniciar o Runtime e observar logs `LE
 - `b9db6aae0e19ccc666b05fb34d00cb7e6d9eb1ac`: telemetria alinhada à codificação alvo-relativa efetivamente estimulada.
 - `53760fc50fbe8bffc06f82f13b9fdc1184f84ea7`: remove estado obsoleto do encoder espacial legado.
 - `79f0f0ad0e699b4464d754cb35560063eb197af5`: seleção defensiva de alvos após término de episódio.
+
+16. Promovida a topologia direcional V2 no Runtime: `sphere500Directional()` + `SPHERE_SENSORIMOTOR_DIRECTIONAL_V2`. A codificação dos quatro erros de alvo passa, assim, pelas quatro vias associativas/motoras correspondentes, em vez de compartilhar o núcleo associativo V1.
+17. Separados os arquivos de persistência sináptica e do Critic para a identidade direcional V2; snapshots V1 não serão restaurados inadvertidamente numa topologia incompatível.
+- `e2ac7791cdeb01ae098ea7194654cfc6ada30ee3`: ativa topologia direcional V2 e isola persistência por versão topológica.
