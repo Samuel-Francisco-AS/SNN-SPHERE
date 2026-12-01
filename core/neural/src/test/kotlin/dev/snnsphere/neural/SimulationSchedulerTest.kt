@@ -241,12 +241,13 @@ class SimulationSchedulerTest {
             scheduler.start()
             scheduler.pause()
             val tickBeforeReward = scheduler.frames.value.snapshot.tick
-            val weightBeforeReward = network.synapseState("ex").weightNanoAmps
+            val weightBeforeReward = scheduler.exportLearnedState().synapseWeights.single().weightNanoAmps
 
             val result = scheduler.applyReward(RewardSignal(1.0))
+            val weightAfterReward = scheduler.exportLearnedState().synapseWeights.single().weightNanoAmps
 
             assertEquals(1, result.modifiedSynapseCount)
-            assertTrue(network.synapseState("ex").weightNanoAmps > weightBeforeReward)
+            assertTrue(weightAfterReward > weightBeforeReward)
             assertEquals(tickBeforeReward, scheduler.frames.value.snapshot.tick)
             assertEquals(SimulationStatus.PAUSED, scheduler.status.value)
         } finally {
