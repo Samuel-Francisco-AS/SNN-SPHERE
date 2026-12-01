@@ -82,4 +82,44 @@ class BeaconExperimentTest {
         )
     }
 
+
+    @Test
+    fun inactiveBeaconDoesNotRecruitSensoryNeurons() {
+        val ids = (0 until 32).map { "sensory-$it" }
+        val encoder = BeaconSensorEncoder(ids)
+        val inactive = StimulusBeacon(
+            id = "inactive",
+            position = HabitatPoint(0.8, 0.5),
+            valence = BeaconValence.POSITIVE,
+            isActive = false,
+        )
+
+        assertTrue(encoder.encode(MotorState(), listOf(inactive)).isEmpty())
+    }
+
+    @Test
+    fun simultaneousBeaconsUseDisjointBearingAndValencePopulations() {
+        val ids = (0 until 32).map { "sensory-$it" }
+        val encoder = BeaconSensorEncoder(ids)
+        val agent = MotorState(positionX = 0.5, positionY = 0.5)
+        val positiveRight = StimulusBeacon(
+            id = "a",
+            position = HabitatPoint(0.8, 0.5),
+            valence = BeaconValence.POSITIVE,
+        )
+        val negativeLeft = StimulusBeacon(
+            id = "b",
+            position = HabitatPoint(0.2, 0.5),
+            valence = BeaconValence.NEGATIVE,
+        )
+
+        val recruited = encoder.encode(agent, listOf(negativeLeft, positiveRight))
+
+        assertTrue((3..5).map { ids[it] }.all(recruited::contains))
+        assertTrue((12..13).map { ids[it] }.all(recruited::contains))
+        assertTrue((16..18).map { ids[it] }.all(recruited::contains))
+        assertTrue((30..31).map { ids[it] }.all(recruited::contains))
+        assertEquals(10, recruited.size)
+    }
+
 }
