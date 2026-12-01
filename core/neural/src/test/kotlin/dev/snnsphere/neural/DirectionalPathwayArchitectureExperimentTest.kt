@@ -59,7 +59,7 @@ class DirectionalPathwayArchitectureExperimentTest {
                 row.motorLeftRateHz, row.motorRightRateHz, row.motorUpRateHz, row.motorDownRateHz,
                 row.expectedAxisBalanceHz, row.expectedMotorRateHz, row.opponentMotorRateHz,
                 row.meanHorizontalCommand, row.meanVerticalCommand,
-            ).all(Double::isFinite) && row.totalMotorSpikes >= 0
+            ).all { it.isFinite() } && row.totalMotorSpikes >= 0
         })
 
         val report = writeReport(results)
