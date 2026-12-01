@@ -617,9 +617,10 @@ class SpikingNeuralNetwork(
     }
 
     /**
-     * Updates low-pass firing-rate estimates and periodically scales excitatory
-     * incoming weights toward their bounds. The normalized error is clamped to
-     * [-1, 1], preventing a transient spike burst from causing a large jump.
+     * Updates low-pass firing-rate estimates and periodically applies multiplicative
+     * scaling to excitatory incoming weights. The normalized error is clamped to
+     * [-1, 1], so the bounded exponential factor adjusts weights gradually without
+     * driving every persistently quiet/active neuron directly toward a hard bound.
      */
     private fun updateHomeostasis(spikes: List<SpikeEvent>) {
         val config = homeostasisConfig ?: return
@@ -647,19 +648,16 @@ class SpikingNeuralNetwork(
                 ).coerceIn(-1.0, 1.0)
             if (normalizedError == 0.0) continue
 
-            val fraction = 1.0 - exp(
-                -config.learningRatePerSecond * kotlin.math.abs(normalizedError) * elapsedSeconds,
+            val scaleFactor = exp(
+                config.learningRatePerSecond * normalizedError * elapsedSeconds,
             )
             val node = neuronNodes[neuronIndex]
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                val weight = synapticWeights[synapseIndex]
-                synapticWeights[synapseIndex] = if (normalizedError > 0.0) {
-                    weight + (maximumAllowedWeightNanoAmps - weight) * fraction
-                } else {
-                    weight - (weight - minimumAllowedWeightNanoAmps) * fraction
-                }
+                synapticWeights[synapseIndex] = (
+                    synapticWeights[synapseIndex] * scaleFactor
+                    ).coerceIn(minimumAllowedWeightNanoAmps, maximumAllowedWeightNanoAmps)
             }
         }
     }

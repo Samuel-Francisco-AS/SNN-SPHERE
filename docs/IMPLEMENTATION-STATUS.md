@@ -614,3 +614,12 @@ A recompensa permanece estritamente avaliativa: não injeta corrente, não agend
 **Testes adicionados, aguardando execução local:** aplicação positiva através do scheduler sem avanço de tick; erro explícito quando a plasticidade por recompensa está desabilitada, mantendo o actor operacional.
 
 **Não ativado:** NeuralSimulationService continua sem StdpConfig, HomeostasisConfig ou RewardModulationConfig. Não há política automática de recompensa, mudança topológica, mudança de corrente sensorial, decoder ou comportamento motor. A integração de tarefa e a validação de aprendizagem comportamental permanecem futuras. ADR-0031 registra a decisão.
+
+
+## Validação e correção da homeostase — 2026-11-30
+
+O mantenedor confirmou no Fedora a aprovação de `SimulationSchedulerTest`, `RewardModulationTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` para a integração serializada de recompensa (ADR-0031).
+
+Na revisão para a etapa seguinte, foi identificado que a homeostase anterior movia cada peso diretamente em direção ao limite mínimo ou máximo conforme o erro de frequência. Uma diferença persistente, mesmo pequena, podia conduzir à saturação. A regra foi substituída por escala multiplicativa exponencial, proporcional ao erro normalizado e ao intervalo decorrido, com clamp apenas nos limites de segurança configurados. Testes determinísticos agora verificam a atualização multiplicativa e a preservação da proporção entre conexões. A validação local desta correção está pendente (ADR-0032).
+
+STDP, homeostase e recompensa continuam desativadas no `NeuralSimulationService`; esta alteração modifica apenas a regra opt-in no motor. Nenhuma política de recompensa ou comportamento de navegação foi introduzido.

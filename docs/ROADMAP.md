@@ -150,3 +150,12 @@ O motor já continha STDP e homeostase opt-in, além de elegibilidade pareada e 
 A recompensa é avaliativa e não altera correntes, estímulos ou tempo simulado. A API propaga a ausência de configuração sem falhar o scheduler. Testes de integração cobrem aplicação em sessão pausada, ausência de avanço do tick e erro quando a configuração está desligada.
 
 **Estado:** código e testes publicados; validação Fedora pelo mantenedor pendente. O runtime Android permanece sem STDP, homeostase e recompensa habilitadas. Não existe ainda política de recompensa por tarefa; portanto, esta entrega habilita o canal seguro de integração, não aprendizagem comportamental demonstrada. Ver ADR-0031.
+
+
+## Plasticidade — validação da integração e correção homeostática (2026-11-30)
+
+O mantenedor confirmou sucesso local no Fedora para `SimulationSchedulerTest`, `RewardModulationTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`, fechando a validação do canal serializado de recompensa (ADR-0031).
+
+Antes de avançar para ativação experimental, a revisão identificou risco de saturação na regra homeostática: os pesos eram deslocados diretamente em direção aos limites rígidos sempre que a taxa estimada estivesse acima/abaixo do alvo. A regra agora usa fator multiplicativo exponencial derivado do erro normalizado, com limites rígidos apenas como proteção. Foi acrescentado teste que verifica preservação da proporção entre pesos de entradas excitatórias. Esta correção está publicada, mas aguarda validação local do mantenedor (ADR-0032).
+
+A configuração permanece opt-in; o serviço Android não habilita STDP, homeostase nem modulação por recompensa. Não há recompensa automática nem alegação de aprendizagem comportamental.

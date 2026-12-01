@@ -1,6 +1,6 @@
 # ADR-0031 — Aplicação serializada de recompensa no scheduler
 
-- **Estado:** Implementado; validação local pendente
+- **Estado:** Implementado e validado no Fedora pelo mantenedor
 - **Data:** 2026-11-30
 - **Escopo:** completar a integração da plasticidade modulada por recompensa sem ativá-la no runtime Android.
 
@@ -26,7 +26,7 @@ A configuração de recompensa permanece opcional e desabilitada por padrão. N�
 - O relógio neural não avança em consequência da recompensa.
 - A operação pode ser executada em sessão pausada.
 - A ausência de configuração propaga erro ao chamador e mantém o actor operacional.
-- A execução focal, suíte global e build Android ainda dependem da confirmação local do mantenedor.
+- Validação local confirmada em 2026-11-30: `SimulationSchedulerTest`, `RewardModulationTest`, `:core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` passaram.
 
 ## Consequências e limites
 
@@ -35,3 +35,7 @@ A API fecha a fronteira de concorrência necessária para que uma camada superio
 ## Histórico
 
 - 2026-11-30: implementação do comando ApplyReward no actor e testes de integração no scheduler.
+
+## Validação local
+
+O mantenedor executou no Fedora, em 2026-11-30, os testes focais de scheduler e modulação por recompensa, os testes dos módulos de domínio e neural, a suíte Gradle completa e `assembleDebug`. Todos finalizaram com `BUILD SUCCESSFUL`.

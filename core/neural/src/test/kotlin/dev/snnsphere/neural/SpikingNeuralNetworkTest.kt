@@ -637,7 +637,7 @@ class SpikingNeuralNetworkTest {
 
 
     @Test
-    fun homeostasisScalesSilentNeuronsTowardUpperWeightBound() {
+    fun homeostasisScalesSilentNeuronsMultiplicativelyWithoutDrivingThemToUpperBound() {
         val config = HomeostasisConfig(
             targetFiringRateHz = 5.0,
             rateTimeConstantMs = 1_000.0,
@@ -657,8 +657,37 @@ class SpikingNeuralNetworkTest {
 
         network.step()
 
-        val expected = 2.0 + (10.0 - 2.0) * (1.0 - kotlin.math.exp(-1.0))
+        val expected = 2.0 * kotlin.math.exp(1.0)
         assertEquals(expected, network.synapseState("silent-input").weightNanoAmps, 1e-12)
+    }
+
+    @Test
+    fun homeostasisPreservesRelativeExcitatoryWeightRatiosDuringScaling() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 100.0,
+            homeostasisConfig = HomeostasisConfig(
+                targetFiringRateHz = 5.0,
+                rateTimeConstantMs = 1_000.0,
+                learningRatePerSecond = 1.0,
+                updateIntervalSteps = 1,
+                minimumWeightNanoAmps = 0.1,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source-a"))
+            addNeuron(LifNeuron("source-b"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("small", "source-a", "target", SynapseType.EXCITATORY, 2.0))
+            addSynapse(Synapse("large", "source-b", "target", SynapseType.EXCITATORY, 4.0))
+        }
+
+        network.step()
+
+        val small = network.synapseState("small").weightNanoAmps
+        val large = network.synapseState("large").weightNanoAmps
+        assertEquals(2.0, large / small, 1e-12)
+        assertTrue(small > 2.0)
+        assertTrue(large < 10.0)
     }
 
     @Test
