@@ -41,4 +41,23 @@ class BeaconExperimentTest {
             encoderB.encode(agent, listOf(negative)),
         )
     }
+    @Test
+    fun controllerLimitsBeaconsAndAllowsValenceReversalWithoutChangingIdentity() {
+        val controller = BeaconExperimentController(maximumBeacons = 2)
+        val first = controller.create(HabitatPoint(0.2, 0.3), BeaconValence.POSITIVE, 0.4)
+        controller.create(HabitatPoint(0.8, 0.7), BeaconValence.NEGATIVE, 0.6)
+
+        val reversed = first.copy(valence = BeaconValence.NEGATIVE)
+        controller.update(reversed)
+
+        assertEquals(first.id, controller.beacons.value.first().id)
+        assertEquals(BeaconValence.NEGATIVE, controller.beacons.value.first().valence)
+        try {
+            controller.create(HabitatPoint(0.5, 0.5), BeaconValence.POSITIVE, 0.5)
+            throw AssertionError("Expected maximum Beacon count to be enforced.")
+        } catch (_: IllegalArgumentException) {
+            // Expected.
+        }
+    }
+
 }
