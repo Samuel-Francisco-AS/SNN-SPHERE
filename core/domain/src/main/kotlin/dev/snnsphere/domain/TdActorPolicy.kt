@@ -84,7 +84,7 @@ class TdActorPolicy(
     ) {
         require(tdError.isFinite() && tdError in -1.0..1.0)
         val features = observation.features()
-        val probabilities = actionProbabilities(state)
+        val probabilities = actionProbabilities(observation)
         val selectedIndex = actions.indexOf(selectedAction)
         require(selectedIndex >= 0)
 
