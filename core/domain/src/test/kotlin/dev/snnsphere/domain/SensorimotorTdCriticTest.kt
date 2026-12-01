@@ -117,8 +117,6 @@ class SensorimotorTdCriticTest {
             SensorimotorCriticState(1.1, 0.0, 0.0, 0.0)
         }
     }
-}
-
 
     @Test
     fun criticWeightsCanBeRestoredAndRejectInvalidSnapshotsAtomically() {
@@ -140,3 +138,6 @@ class SensorimotorTdCriticTest {
         }
         assertEquals(beforeInvalidRestore, restored.weightsSnapshot())
     }
+}
+
+
