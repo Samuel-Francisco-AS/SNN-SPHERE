@@ -247,11 +247,7 @@ class SensorimotorBeaconActorCriticInformationIsolationExperimentTest {
             val currentState = stateFor(before, beacons)
             val currentPotential = potential(before, beacons)
 
-            val recruited = if (condition == Condition.TRAINABLE_WITHOUT_SNN_BEACON_INPUT) {
-                emptySet()
-            } else {
-                beaconEncoder.encode(before, beacons)
-            }
+            val recruited = beaconEncoder.encode(before, beacons)
             if (recruited.isNotEmpty()) {
                 bundle.network.scheduleStimulus(
                     ExternalStimulus(
@@ -366,8 +362,6 @@ class SensorimotorBeaconActorCriticInformationIsolationExperimentTest {
                     associativeRates.getValue(NetworkNeuronPopulation.ASSOCIATIVE_UP),
                     associativeRates.getValue(NetworkNeuronPopulation.ASSOCIATIVE_DOWN),
                     activity.leftRateHz, activity.rightRateHz, activity.upRateHz, activity.downRateHz,
-                    currentAssociativeEvidence.leftRateHz, currentAssociativeEvidence.rightRateHz,
-                    currentAssociativeEvidence.upRateHz, currentAssociativeEvidence.downRateHz,
                     probabilities.getValue(MotorAction.LEFT),
                     probabilities.getValue(MotorAction.RIGHT),
                     probabilities.getValue(MotorAction.UP),
@@ -554,7 +548,6 @@ class SensorimotorBeaconActorCriticInformationIsolationExperimentTest {
             "seed,condition,phase,episode,step,x,y,nearest_beacon,distance,beacon_valence," +
                 "sensory_spikes,assoc_left_hz,assoc_right_hz,assoc_up_hz,assoc_down_hz," +
                 "motor_left_hz,motor_right_hz,motor_up_hz,motor_down_hz," +
-                "assoc_left_hz,assoc_right_hz,assoc_up_hz,assoc_down_hz," +
                 "p_left,p_right,p_up,p_down,logit_left,logit_right,logit_up,logit_down," +
                 "context_logit_left,context_logit_right,context_logit_up,context_logit_down," +
                 "associative_logit_left,associative_logit_right,associative_logit_up,associative_logit_down," +
