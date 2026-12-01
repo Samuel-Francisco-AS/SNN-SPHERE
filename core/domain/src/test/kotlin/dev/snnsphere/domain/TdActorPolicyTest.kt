@@ -1,0 +1,76 @@
+package dev.snnsphere.domain
+
+import kotlin.random.Random
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/** Synthetic contextual-bandit harness: reward is supplied by the environment, not the policy. */
+class TdActorPolicyTest {
+    private fun state(valence: Double) = SensorimotorCriticState(
+        targetErrorX = 0.0,
+        targetErrorY = 0.0,
+        velocityX = 0.0,
+        velocityY = 0.0,
+        beaconBearingX = 1.0,
+        beaconBearingY = 0.0,
+        beaconDistance = 0.5,
+        beaconValence = valence,
+    )
+
+    @Test
+    fun tdErrorTrainsContextualActionPreferencesAndReverses() {
+        val actor = TdActorPolicy(learningRate = 0.035, temperature = 0.25)
+        val random = Random(741_209)
+        val positive = state(1.0)
+        val negative = state(-1.0)
+
+        val initial = actor.actionProbabilities(positive)
+        assertTrue(initial.values.all { kotlin.math.abs(it - 0.25) < 1e-9 })
+
+        repeat(2_500) {
+            trainOne(actor, positive, MotorAction.RIGHT, random)
+            trainOne(actor, negative, MotorAction.LEFT, random)
+        }
+        val acquiredPositive = actor.actionProbabilities(positive)
+        val acquiredNegative = actor.actionProbabilities(negative)
+        assertTrue(acquiredPositive.getValue(MotorAction.RIGHT) > 0.75, acquiredPositive.toString())
+        assertTrue(acquiredNegative.getValue(MotorAction.LEFT) > 0.75, acquiredNegative.toString())
+
+        val snapshot = actor.weightsSnapshot()
+        val restored = TdActorPolicy(learningRate = 0.035, temperature = 0.25)
+        restored.restoreWeights(snapshot)
+        assertEquals(acquiredPositive, restored.actionProbabilities(positive))
+        assertEquals(acquiredNegative, restored.actionProbabilities(negative))
+
+        repeat(5_000) {
+            trainOne(actor, positive, MotorAction.LEFT, random)
+            trainOne(actor, negative, MotorAction.RIGHT, random)
+        }
+        val reversedPositive = actor.actionProbabilities(positive)
+        val reversedNegative = actor.actionProbabilities(negative)
+        assertTrue(reversedPositive.getValue(MotorAction.LEFT) > 0.75, reversedPositive.toString())
+        assertTrue(reversedNegative.getValue(MotorAction.RIGHT) > 0.75, reversedNegative.toString())
+    }
+
+    @Test
+    fun negativeTdErrorReducesSelectedActionPreference() {
+        val actor = TdActorPolicy(learningRate = 0.05, temperature = 0.5)
+        val context = state(1.0)
+        val before = actor.actionProbabilities(context).getValue(MotorAction.RIGHT)
+        repeat(20) { actor.observe(context, MotorAction.RIGHT, tdError = -1.0) }
+        val after = actor.actionProbabilities(context).getValue(MotorAction.RIGHT)
+        assertTrue(after < before, "Expected negative TD error to reduce selected action probability.")
+    }
+
+    private fun trainOne(
+        actor: TdActorPolicy,
+        state: SensorimotorCriticState,
+        rewardedAction: MotorAction,
+        random: Random,
+    ) {
+        val selected = actor.selectAction(state, random)
+        val reward = if (selected == rewardedAction) 1.0 else -1.0
+        actor.observe(state, selected, tdError = reward)
+    }
+}
