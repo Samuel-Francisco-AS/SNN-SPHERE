@@ -390,3 +390,14 @@ A auditoria recorrente Sphere-500 V2 foi executada e arquivada (18 condições; 
 **Limitação decisiva:** as quatro sinapses selecionadas por canal vêm essencialmente de um único neurônio pré-sináptico por canal/seed, devido à seleção das primeiras IDs. E STDP foi aplicada globalmente à rede excitatória; a filtragem do observer não restringiu a plasticidade à projeção monitorada. Portanto, o resultado não sustenta uma conclusão causal local nem uma generalização populacional.
 
 **Decisão:** fechar a rodada como exploratória, sem alteração de STDP, topologia ou runtime, sem Target Reaching e sem varredura. Se houver continuação, será apenas um experimento corrigido com amostragem estratificada por vários neurônios pré-sinápticos e STDP seletiva na projeção associativo→motora, com controles pareados. ADR-0042 documenta o resultado e a proposta; nenhum novo experimento foi iniciado.
+
+
+## Trilha Actor-Critic — item 1 em implantação (2026-12-01)
+
+O item 1 foi iniciado como uma mudança isolada de política e representação, sem abrir nova auditoria de STDP:
+
+1. SensorimotorStateEncoder apresenta erro relativo ao alvo e velocidade corporal em oito canais pulse-density.
+2. CompetitiveMotorDecoder implementa competição determinística entre LEFT/RIGHT/UP/DOWN, remove atividade comum e usa velocidade como sinal de inibição para ações que prolongariam o movimento atual.
+3. SensorimotorActorPolicyExperimentTest compara o novo readout com o decoder legado na mesma V2, com quatro seeds, quatro direções e 32 episódios no total, sem plasticidade.
+
+**Próximo gate único:** executar testes unitários focais e o experimento no Fedora; avaliar sucesso, distância final, caminho, seleções/neutros e spikes. Não ajustar parâmetros em varredura. Se a política competitiva não superar a baseline, corrigir a interface de estado/ação com base no resultado antes de construir o Critic. Se superar, congelar a arquitetura do Actor e avançar ao Critic TD. A topologia V2 permanece experimental e o runtime Android inalterado.
