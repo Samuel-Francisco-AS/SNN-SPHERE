@@ -494,11 +494,13 @@ class SpikingNeuralNetwork(
             if (synapse.type == SynapseType.EXCITATORY) {
                 if (stdpConfig != null) {
                     recordStdpPreArrival(synapseIndex)
-                    recordStdpObservedEvent(
-                        synapseIndex = synapseIndex,
-                        kind = StdpObservedEventKind.PRESYNAPTIC_ARRIVAL,
-                        eventTick = tick,
-                    )
+                    if (stdpEventObserver != null) {
+                        recordStdpObservedEvent(
+                            synapseIndex = synapseIndex,
+                            kind = StdpObservedEventKind.PRESYNAPTIC_ARRIVAL,
+                            eventTick = tick,
+                        )
+                    }
                 }
                 if (rewardModulationConfig != null) rewardPreArrivalsThisTick.add(synapseIndex)
             }
@@ -639,11 +641,13 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                recordStdpObservedEvent(
-                    synapseIndex = synapseIndex,
-                    kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
-                    eventTick = spike.tick,
-                )
+                if (stdpEventObserver != null) {
+                    recordStdpObservedEvent(
+                        synapseIndex = synapseIndex,
+                        kind = StdpObservedEventKind.POSTSYNAPTIC_SPIKE,
+                        eventTick = spike.tick,
+                    )
+                }
                 val potentiation = config.aPlusNanoAmps * presynapticTraces[synapseIndex]
                 if (potentiation > 0.0) {
                     synapticWeights[synapseIndex] =
