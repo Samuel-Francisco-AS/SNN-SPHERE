@@ -1,6 +1,6 @@
 # ADR-0043 — Política motora competitiva e estado sensório-motor enriquecido
 
-- Estado: Aceito para implementação experimental
+- Estado: Implementado e validado como baseline experimental do Actor
 - Data: 2026-12-01
 
 ## Contexto
@@ -33,14 +33,20 @@ Implementar uma primeira política experimental sobre V2, sem alterar a topologi
 
 O teste focal registra sucesso, distância final, comprimento do caminho, número de passos com ação selecionada, passos neutros e spikes motores. A política só será considerada uma melhoria se o resultado comportamental superar a baseline de forma consistente, sem instabilidade ou atividade motora excessiva. Taxa de seleção ou mudança de spikes, isoladamente, não constitui sucesso.
 
+## Resultado do benchmark e decisão (2026-12-01)
+
+Os testes focais de domínio e o experimento comportamental foram executados pelo mantenedor com `BUILD SUCCESSFUL`. O benchmark pareado cobriu quatro seeds × quatro direções (16 episódios por política), totalizando 32 episódios. `LEGACY_OPPONENT` obteve 2/16 sucessos (12,5%) e `COMPETITIVE_VELOCITY` obteve 5/16 (31,25%). A distância final média caiu de 0,13833 para 0,11821; a política competitiva terminou mais perto do alvo em 12/16 pares. Houve três conversões de falha em sucesso e nenhuma regressão de sucesso para falha. A média de spikes motores também foi menor (1.012,81 contra 1.124,25).
+
+**Decisão:** aceitar e congelar `SensorimotorStateEncoder` + `CompetitiveMotorDecoder` como baseline experimental do Actor. O ganho é real, mas ainda limitado: 31,25% de sucesso em apenas quatro seeds e dependência residual de seed/direção. Não abrir nova varredura nem investigação do Actor nesta etapa. Avançar para a implementação do Critic de valor/erro temporal (TD), mantendo Actor e ambiente fixos para isolar a contribuição do Critic. Primeiro validar estimativa de valor e sinal TD em testes controlados; só depois considerar integração com plasticidade do Actor. O resultado completo está em [relatório do benchmark Actor](../experiments/2026-12-01-sensorimotor-actor-policy-results.md).
+
 ## Limitações conhecidas
 
 - A correspondência entre os quatro canais de erro e as vias V2 permanece codificada na topologia; não é aprendizagem emergente.
 - Os canais de velocidade ainda não têm projeções dedicadas por direção.
 - A competição determinística cardinal não produz diagonal contínua; movimentos diagonais são realizados por alternância de ações.
 - O feedback de velocidade é aplicado no readout motor e não é, por si só, uma sinapse aprendida.
-- A primeira compilação local revelou integração incorreta com a API de NeuralMotorDecoder: update retorna MotorCommand e lastActivity contém as taxas. CompetitiveMotorDecoder foi corrigido para respeitar esse contrato (commit ebafbb9). A recompilação e os testes locais permanecem pendentes de confirmação pelo mantenedor.
+- A primeira compilação local revelou integração incorreta com a API de NeuralMotorDecoder: update retorna MotorCommand e lastActivity contém as taxas. CompetitiveMotorDecoder foi corrigido para respeitar esse contrato (commit ebafbb9). O mantenedor confirmou `BUILD SUCCESSFUL` nos dois testes focais de domínio e no experimento do Actor.
 
 ## Consequências e próximo passo
 
-Esta etapa estabelece um Actor spiking com seleção explícita de ação e estado sensório-motor mais rico. Após a execução do benchmark, corrigir apenas defeitos demonstrados pelo resultado. A etapa seguinte da trilha será o Critic de valor/erro temporal; a plasticidade modulada por recompensa será integrada somente depois que a política de ação apresentar comportamento estável e mensurável.
+Esta etapa estabelece um Actor spiking com seleção explícita de ação e estado sensório-motor mais rico. Com o benchmark concluído, o Actor competitivo foi aceito como baseline experimental. A etapa seguinte é implementar o Critic de valor/erro temporal (TD), sem alterar Actor ou ambiente. A plasticidade modulada por recompensa será integrada somente após validação independente do Critic.
