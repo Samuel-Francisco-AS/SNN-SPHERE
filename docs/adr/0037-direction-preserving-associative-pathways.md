@@ -1,6 +1,6 @@
 # ADR-0037 — Vias associativas com preservação direcional
 
-- Estado: Implementação publicada; validação experimental pendente
+- Estado: Executado e analisado; transmissão direcional isolada validada; avaliação comportamental pendente
 - Data: 2026-12-01
 - Escopo: alternativa arquitetural opt-in para a rede Sphere-500; sem ativação no runtime Android
 
@@ -64,8 +64,35 @@ A V2 é uma hipótese arquitetural de preservação de informação, não uma af
 cat core/neural/build/reports/experiments/directional-pathway-architecture.csv
 ```
 
-Após a execução, preservar o CSV em docs/experiments/data/directional-pathway-architecture/ e atualizar este ADR com análise quantitativa e decisão. Não executar varreduras de hiperparâmetros nesta etapa.
+Relatório gerado em core/neural/build/reports/experiments/directional-pathway-architecture.csv. Preservar o CSV em docs/experiments/data/directional-pathway-architecture/ no próximo commit do mantenedor.
 
 ## Histórico
 
 - 2026-12-01 — adicionados layout V2, projeções direcionais, testes estruturais e experimento comparativo pareado. Revisão de grau sináptico: probabilidade de entrada e recorrência ×4 nas populações reduzidas e fan-out motor total ×4, mantendo o número esperado de conexões por fonte comparável à V1. Validação Gradle e resultados experimentais aguardam execução no Fedora.
+
+
+## Resultados — execução comparativa (2026-12-01)
+
+O mantenedor executou os testes estruturais e o experimento comparativo no Fedora; ambos terminaram com BUILD SUCCESSFUL.
+
+Nas 24 condições V2 (seis seeds × quatro direções):
+- 24/24 produziram balanço motor positivo no eixo e sentido esperados;
+- 0/24 produziram balanço oposto;
+- 0/24 foram nulas;
+- a população motora correspondente foi a única população motora com disparos em cada condição;
+- a atividade associativa fora do canal correspondente foi zero nas 24 condições;
+- todos os 24 casos produziram disparos motores.
+
+A V1, nas mesmas condições, manteve o resultado da auditoria anterior: 6/24 balanços corretos, 7/24 opostos e 11/24 nulos. A V2, portanto, valida que o roteamento dedicado remove a mistura direcional observada na V1 sob este protocolo isolado.
+
+A atividade associativa no canal correspondente da V2 variou de aproximadamente 44,06 a 80,46 Hz. O total de disparos motores V2 foi 3.957, contra 426 na V1. Esse aumento expressivo não deve ser interpretado automaticamente como melhora: apesar da normalização do grau esperado por fonte, a partição do núcleo e a concentração das projeções alteram a dinâmica coletiva e a distribuição efetiva das conexões. O próximo teste deve avaliar estabilidade e comportamento, não buscar maximizar disparos.
+
+## Interpretação e decisão
+
+O resultado demonstra transmissão direcional confiável em circuito isolado, mas a seletividade é imposta explicitamente pela topologia: cada canal experimental é ligado a uma via associativa dedicada e cada via só alcança a saída motora correspondente. Portanto, 24/24 não é evidência de que a rede aprendeu a distinguir direções; é evidência de que o circuito arquitetural preserva e transmite a identidade do canal conforme projetado.
+
+O experimento também não usa plasticidade, drive espontâneo, corpo motor, recompensa ou feedback ambiental. Não demonstra navegação, alcance do alvo ou aprendizagem comportamental.
+
+**Decisão:** aceitar V2 como avanço arquitetural experimental e manter V1 como baseline. Não habilitar V2 no runtime Android ainda. Próximo gate: avaliação comportamental pareada V1/V2 no Target Reaching, com a mesma tarefa, seeds, duração, decoder e parâmetros físicos, e sem plasticidade inicialmente. Registrar sucesso, distância final, caminho, comandos e atividade motora. Se V2 não melhorar o comportamento apesar da transmissão isolada, investigar a interface entre a codificação de alvo e o controle fechado; não iniciar varredura de ganhos nesta etapa.
+
+- 2026-12-01 — testes estruturais e experimento V1/V2 executados com sucesso pelo mantenedor; resultados 24/24 corretos para V2, zero opostos/nulos, zero atividade associativa fora do canal. V2 aceita como arquitetura experimental; validação comportamental pendente.
