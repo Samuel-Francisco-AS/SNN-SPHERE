@@ -408,3 +408,10 @@ O item 1 foi iniciado como uma mudança isolada de política e representação, 
 A implementação do estado sensório-motor enriquecido e do readout competitivo foi validada pelos testes focais e pelo benchmark pareado (4 seeds × 4 direções). COMPETITIVE_VELOCITY obteve 5/16 sucessos contra 2/16 da LEGACY_OPPONENT, menor distância final média (0,11821 contra 0,13833) e menor distância em 12/16 pares, sem regressão dos sucessos da baseline. O Actor competitivo fica congelado como baseline experimental; a taxa de sucesso ainda é baixa e o resultado não demonstra aprendizagem.
 
 **Próxima etapa aprovada:** implementar o Critic de valor/erro temporal (TD), mantendo Actor, encoder, decoder, V2 e ambiente fixos. Começar por testes controlados da estimativa de valor, transição, bootstrap/terminal e sinal TD; não integrar ainda atualizações sinápticas nem recompensa no Actor. Após validar o Critic isoladamente, planejar sua integração com elegibilidade/plasticidade em etapa separada. STDP, homeostase, recompensa e integração Android permanecem desligadas. Ver [ADR-0043](adr/0043-competitive-sensorimotor-actor-policy.md) e [relatório do benchmark](experiments/2026-12-01-sensorimotor-actor-policy-results.md).
+
+
+## Etapa Critic TD(0) — implementação inicial (2026-12-01)
+
+Criado `SensorimotorTdCritic` em `:core:domain`: aproximação linear de valor sobre estado sensório-motor normalizado e atualização semi-gradient TD(0), com bootstrap descontado em transições não terminais e bootstrap zero em terminais. O componente é isolado do Actor, da SNN e de qualquer plasticidade. Testes focais cobrem valor inicial, terminal, bootstrap, sinal TD, aprendizado de retorno consistente, reset/snapshot e entradas inválidas.
+
+**Gate atual:** executar `./gradlew :core:domain:test --tests dev.snnsphere.domain.SensorimotorTdCriticTest`. Se aprovado, revisar semântica e então planejar um experimento de valor/TD com Actor congelado. Não conectar Critic ao Actor, não aplicar recompensa a sinapses e não habilitar STDP/homeostase/runtime Android nesta etapa. Ver [ADR-0044](adr/0044-isolated-sensorimotor-td-critic.md).
