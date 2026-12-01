@@ -316,3 +316,12 @@ Foi criado `DirectionalTargetReachingLearningExperimentTest` com três condiçõ
 **Próximo gate:** executar o teste focal no Fedora, analisar treino e avaliação separadamente e arquivar ambos os CSVs em `docs/experiments/data/directional-target-reaching-learning/`. Só considerar aprendizagem demonstrada se houver benefício comportamental em avaliação congelada contra o controle pareado, sem perda de seletividade direcional. Se não houver, registrar resultado nulo e encerrar esta rodada sem ajuste de parâmetros.
 
 Runtime Android permanece inalterado.
+
+
+## Resultado da etapa de aprendizagem — rodada encerrada (2026-12-01)
+
+O teste focal foi executado pelo mantenedor com `BUILD SUCCESSFUL`; os relatórios de episódios e pesos foram preservados no repositório. Em 144 episódios, o controle sem plasticidade obteve 7/24 sucessos no treino e repetiu os mesmos 7/24 na avaliação congelada (distância final média 0,12358). STDP isolada e STDP + recompensa obtiveram 0/24 em treino e avaliação. As duas condições plásticas terminaram a avaliação imóveis, com distância final 0,5 e caminho zero.
+
+A STDP alterou aproximadamente 50,9% das sinapses excitatórias, com delta médio próximo de −0,125 nA; STDP + recompensa alterou 51,3%, com delta médio semelhante. Pesos inibitórios permaneceram constantes. A recompensa não resgatou o comportamento nem gerou diferença material em relação à STDP isolada. A verificação do teste confirmou que os pesos restaurados permaneceram congelados durante avaliação.
+
+**Decisão:** encerrar a rodada como resultado negativo, sem varredura ou ajuste empírico de hiperparâmetros. A evidência aponta para depressão excitatória excessiva e supressão da saída motora, mas não localiza definitivamente a causa. V2 com piso sensorial 1/8 permanece como baseline experimental sem plasticidade. Runtime Android permanece inalterado e sem STDP/recompensa. Uma possível continuação deverá ser proposta separadamente como auditoria mecanística isolada da regra STDP e da escala dos sinais de recompensa; não iniciar automaticamente outra rodada de Target Reaching.
