@@ -19,7 +19,7 @@ class TargetReachingTaskTest {
 
         val fartherTask = TargetReachingTask()
         fartherTask.reset(HabitatPoint(0.25, 0.5), HabitatPoint(0.75, 0.5))
-        val farther = fartherTask.observe(HabitatPoint(0.15, 0.5))
+        val farther = fartherTask.observe(HabitatPoint(0.22, 0.5))
         assertTrue(farther.progressReward < 0.0)
     }
 
