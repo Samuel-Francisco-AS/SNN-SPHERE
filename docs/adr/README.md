@@ -63,3 +63,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0043](0043-competitive-sensorimotor-actor-policy.md) | Estado sensório-motor enriquecido e seleção competitiva de ação na V2 | Aceito; implementação experimental e validação pendente |
 
 | [0044](0044-isolated-sensorimotor-td-critic.md) | Critic sensório-motor linear e isolado com TD(0) | Implementado; validação local pendente |
+| [0045](0045-controlled-td-critic-value-experiment.md) | Avaliação controlada de aprendizagem de valor TD(0) em trajetórias prescritas | Implementado; execução pendente |
