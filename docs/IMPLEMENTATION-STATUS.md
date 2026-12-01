@@ -919,3 +919,18 @@ Na amostra de 96 sinapses por modo (peso inicial 1,0 nA), ALL_TO_ALL teve delta 
 **Limitação decisiva:** a seleção das quatro primeiras sinapses por ID concentra as quatro conexões de cada canal no mesmo neurônio pré-sináptico em cinco seeds (e em dois neurônios no canal DOWN da seed 93106). Além disso, STDP foi ativada globalmente em todas as sinapses excitatórias; o observer apenas filtrou os registros, não restringiu a plasticidade às 16 conexões monitoradas. Assim, o resultado é exploratório e não identifica causalmente o efeito local da projeção associativo→motora, nem representa toda a população.
 
 **Decisão:** fechar a auditoria sem alterar regras, parâmetros, topologia ou runtime Android, e sem reexecutar Target Reaching ou abrir varredura. Se houver retomada, propor um único protocolo corrigido com amostragem estratificada por múltiplos neurônios pré-sinápticos e plasticidade seletiva na projeção alvo, com controles pareados. ADR-0042 contém os dados, interpretação e limites.
+
+
+## ADR-0043 — política Actor competitiva (2026-12-01)
+
+Iniciada a implantação do item 1 da trilha Actor-Critic, mantendo V1/V2 como referências e sem alterar o runtime Android.
+
+- Adicionado SensorimotorStateEncoder em :core:domain: quatro canais de erro relativo ao alvo e quatro canais de velocidade corporal, com acumuladores pulse-density independentes.
+- Adicionado CompetitiveMotorDecoder: remove atividade comum, condiciona a competição à velocidade atual, exige evidência/margem mínimas e emite no máximo uma ação cardinal por passo (ou comando neutro).
+- Adicionados testes unitários para codificação de erro/velocidade, reset, seleção competitiva, atividade comum e inibição de continuidade por velocidade.
+- Adicionado SensorimotorActorPolicyExperimentTest: comparação pareada da política competitiva contra o decoder legado em V2, quatro seeds × quatro direções × duas políticas (32 episódios), sem plasticidade, drive espontâneo zero e horizonte de 10.000 passos.
+- Relatório esperado: core/neural/build/reports/experiments/sensorimotor-actor-policy.csv.
+
+**Limites explícitos:** os quatro grupos de erro usam as vias direcionais dedicadas existentes; os grupos de velocidade são contexto amplo na V2 atual, não vias dedicadas. A competição seleciona ações cardinais, não um vetor diagonal contínuo. Esta implementação é uma política/readout experimental, não aprendizagem sináptica.
+
+**Validação:** testes e experimento ainda não foram executados pelo mantenedor após esta alteração. Não declarar sucesso comportamental nem ativar qualquer mecanismo no Android. ADR-0043 registra a decisão, alternativas e critérios de avaliação.
