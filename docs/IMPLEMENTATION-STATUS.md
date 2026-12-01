@@ -965,3 +965,12 @@ Foi adicionado `SensorimotorTdCriticExperimentTest`: quatro trajetórias direcio
 ### Correção de compilação do experimento TD (2026-12-01)
 
 A primeira execução local de `SensorimotorTdCriticExperimentTest` falhou na compilação Kotlin devido à resolução ambígua da sobrecarga de `kotlin.test.assertTrue` com trailing lambda nas duas asserções finais. As asserções foram reescritas usando o parâmetro explícito `message` (commit f3c860f). A correção está publicada; a compilação e a execução do experimento ainda precisam ser repetidas pelo mantenedor.
+
+
+## Critic TD(0) — experimento controlado executado e aprovado (2026-12-01)
+
+O mantenedor executou SensorimotorTdCriticExperimentTest após a correção das asserções e confirmou BUILD SUCCESSFUL. O CSV com 44 estados (quatro trajetórias × 11 estados) foi produzido em core/domain/build/reports/experiments/sensorimotor-td-critic.csv. O MAE do Critic, calculado sobre o CSV, é aproximadamente 0,0010276; as estimativas são finitas, limitadas a [-1,1], inferiores em erro à baseline zero e crescentes em direção ao alvo.
+
+**Conclusão delimitada:** o Critic aprende valores com precisão nesta distribuição sintética prescrita. Isso não demonstra generalização, aprendizagem comportamental, melhoria do Actor nem eficácia de plasticidade, pois as trajetórias não são geradas pela SNN/Actor.
+
+**Próxima etapa aprovada:** integração estritamente observacional em episódios do Actor congelado. Registrar valores e erros TD por transição, sem permitir que o Critic influencie ações, recompensas do Actor ou pesos sinápticos. O arquivamento literal do CSV em docs/experiments/data ainda depende de cópia local pelo mantenedor. Ver [ADR-0045](adr/0045-controlled-td-critic-value-experiment.md) e [relatório](experiments/2026-12-01-sensorimotor-td-critic-experiment.md).
