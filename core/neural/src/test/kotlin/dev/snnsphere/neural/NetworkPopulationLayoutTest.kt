@@ -55,8 +55,10 @@ class NetworkPopulationLayoutTest {
                 }
             },
         )
-        assertTrue(NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.all {
-            layout.populationCounts.getValue(it) >= 70
+        assertTrue(NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.all { population ->
+            layout.populationCounts.getValue(population) >= 70 &&
+                layout.assignments.any { it.population == population && it.polarity == NeuronPolarity.EXCITATORY } &&
+                layout.assignments.any { it.population == population && it.polarity == NeuronPolarity.INHIBITORY }
         })
     }
 
