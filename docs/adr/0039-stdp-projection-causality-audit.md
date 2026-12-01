@@ -1,6 +1,6 @@
 # ADR-0039 — Auditoria causal da STDP na projeção associativa→motora
 
-- **Estado:** implementação publicada; execução local e análise dos CSVs pendentes
+- **Estado:** concluído; resultados analisados; sem alteração de runtime
 - **Data:** 2026-12-01
 - **Escopo:** experimento focal em circuito de projeção isolado; nenhuma alteração no runtime Android
 
@@ -72,10 +72,30 @@ As contagens de sinapses potenciadas/deprimidas são **mudanças líquidas por s
 3. Adicionado teste unitário de semântica do nearest-neighbor.
 4. Adicionado experimento fatorial 2×2 mais controle sem entrada estruturada, com seis seeds e checkpoints automatizados.
 5. Nenhum parâmetro de produção, topologia V2, decoder, encoder ou configuração Android foi alterado.
-6. **Validação pendente:** o mantenedor deve executar o teste focal no Fedora e fornecer o CSV. Nenhum resultado empírico, BUILD SUCCESSFUL ou conclusão sobre estado absorvente é declarado nesta atualização.
+6. O teste focal foi executado pelo mantenedor e o CSV foi arquivado em docs/experiments/data/stdp-projection-causality/stdp-projection-causality.csv (300 linhas: 6 seeds × 5 condições × 10 checkpoints).
 
-## Próxima decisão
+## Resultados — execução focal (2026-12-01)
 
-Após a execução, analisar se a assimetria e/ou o pareamento explicam a deriva no circuito isolado. Se houver saturação, a etapa seguinte será localizar se o fenômeno também ocorre na rede Sphere-500 com plasticidade seletiva apenas em associativo→motor. Se não houver saturação, não ampliar a varredura: revisar as diferenças entre o circuito isolado e o regime de rede do Target Reaching. Não implementar ainda R-STDP, homeostase, plasticidade inibitória ou novas projeções cruzadas.
+O mantenedor executou o teste e publicou o CSV com 300 linhas. Nas quatro condições estruturadas, as taxas associativa/motora ficaram em 50/100 Hz. Os resultados finais (passo 1.000) foram:
+
+| Condição | Peso médio final (nA) | Delta líquido | Fração no piso |
+| --- | ---: | --- | ---: |
+| A−/A+=1,2, all-to-all | 2,726330 | Potenciação | 0% |
+| A−/A+=1,0, all-to-all | 2,883690 | Potenciação | 0% |
+| A−/A+=1,2, nearest | 2,153830 | Depressão | 0% |
+| A−/A+=1,0, nearest | 2,211525 | Depressão | 0% |
+| Sem entrada estruturada, all-to-all, drive espontâneo 2 Hz | 2,500444 | Deriva pequena | 0% |
+
+No braço sem entrada estruturada, as taxas médias foram baixas (associativa ≈0,83 Hz; motora ≈2,08 Hz), com pequenas alterações positivas e negativas. Nenhuma condição apresentou concentração no piso.
+
+**Resultado principal:** neste protocolo, all-to-all potenciou as 16 sinapses, enquanto nearest-neighbor deprimiu as 16, tanto com A−/A+=1,2 quanto com 1,0. Reduzir a assimetria depressiva elevou o peso final dentro de cada modo, mas não inverteu o sinal líquido. A razão A−/A+ isoladamente não explica o sentido da mudança; o padrão temporal e a política de pareamento são determinantes neste microcircuito.
+
+**Limitação de replicação:** as seis seeds não são réplicas independentes nas condições estruturadas: o drive espontâneo está desligado e os estímulos são determinísticos, produzindo séries numericamente idênticas. O braço espontâneo varia entre seeds. As 16 sinapses também são estruturalmente simétricas e recebem a mesma sequência. As contagens no CSV são deltas líquidos por sinapse entre checkpoints, não contagens de eventos LTP/LTD individuais.
+
+**Conclusão delimitada:** o experimento não sustenta estado absorvente nem deriva depressiva inevitável no microcircuito. Demonstra forte sensibilidade ao pareamento sob uma sequência temporal artificial, mas não atribui a supressão no Target Reaching à projeção associativo→motora nem identifica a regra superior em Sphere-500.
+
+## Decisão e próximo passo
+
+Encerrar ADR-0039 sem varredura, sem mudar o modo ALL_TO_ALL como default e sem ativar NEAREST_NEIGHBOR no runtime. Não iniciar outra rodada de Target Reaching. Se a investigação for retomada, corrigir primeiro a limitação de replicação e instrumentar explicitamente a sequência de pares temporais; somente depois considerar uma replicação focal em Sphere-500 com plasticidade seletiva associativo→motor. Não implementar R-STDP, homeostase ou plasticidade inibitória nesta etapa.
 
 STDP, recompensa e homeostase continuam desligadas no runtime Android.
