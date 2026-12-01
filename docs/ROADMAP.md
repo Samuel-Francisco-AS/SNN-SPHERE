@@ -421,3 +421,7 @@ Criado `SensorimotorTdCritic` em `:core:domain`: aproximação linear de valor s
 O `SensorimotorTdCritic` passou nos testes focais e na suíte completa `:core:domain:test`, conforme confirmação do mantenedor. Foi adicionado um experimento controlado em `:core:domain` com quatro trajetórias direcionais prescritas, 11 estados por trajetória, 120 episódios de treino por direção e comparação com retornos Monte Carlo/baseline zero. O CSV esperado é `core/domain/build/reports/experiments/sensorimotor-td-critic.csv`.
 
 **Gate atual:** executar `./gradlew :core:domain:test --tests dev.snnsphere.domain.SensorimotorTdCriticExperimentTest` e compartilhar métricas/CSV. Critérios: previsões finitas e limitadas, MAE abaixo da baseline zero e valor maior perto do alvo. As trajetórias são sintéticas e não envolvem Actor/SNN; resultado positivo valida somente a aprendizagem de valor nessa distribuição. Se aprovado, executar observação do Critic em episódios reais do Actor congelado, sem influenciar ações ou pesos. Não ativar STDP, recompensa moduladora, homeostase ou runtime Android. Ver ADR-0044 e ADR-0045.
+
+### Ajuste pontual — compilação do experimento TD
+
+A primeira compilação do teste experimental revelou ambiguidade nas sobrecargas de `assertTrue`. O código foi corrigido para passar as mensagens como argumento explícito. Próximo passo permanece executar novamente o teste focal e analisar o CSV; nenhum resultado do experimento foi declarado.
