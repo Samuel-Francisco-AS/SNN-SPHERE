@@ -489,3 +489,21 @@ A ablação seletiva foi desenhada para comparar, em seeds pareadas, a Beacon na
 Critério de decisão após o CSV: a resposta motora correspondente deverá cair especificamente na condição de ablação correspondente, enquanto a ablação não correspondente deverá preservar a resposta; a atividade sensorial e associativa de entrada deverá permanecer comparável. Se esse padrão não aparecer de forma consistente entre seeds, não trataremos a projeção como mecanismo causal estabelecido e não a promoveremos ao Runtime.
 
 Nenhuma execução local foi realizada pela assistente. O comando de Gradle e os caminhos dos dois CSVs estão registrados no documento de estratégia e auditoria. A integração Android continua bloqueada até concluir a evidência necessária e revisar explicitamente as hipóteses de aplicação.
+
+
+## Resultado do experimento 1/5 — ablação seletiva Beacon natural (2026-12-01)
+
+O teste focal `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest` foi executado pelo mantenedor com `BUILD SUCCESSFUL`. Os relatórios agregado e temporal estão versionados no diretório `docs/experiments/data/natural-beacon-selective-ablation/`.
+
+O relatório temporal possui 52.000 linhas de dados (104 condições-seed × 500 passos). A análise por passo confirma:
+- Ablação correspondente: zero spikes motores em 8/8 seeds para cada uma das quatro direções.
+- Ablação não correspondente: a série motora permaneceu idêntica à condição intacta em 8/8 seeds por direção.
+- Spikes sensoriais e associativos permaneceram idênticos entre intacta, ablação correspondente e ablação não correspondente, passo a passo.
+- Nas condições intactas, houve resposta motora em LEFT 6/8, RIGHT 7/8, UP 8/8 e DOWN 6/8 seeds. Portanto, cinco de 32 condições intactas não recrutaram o motor-alvo, apesar da atividade sensorial/associativa.
+- Primeiro spike associativo médio: LEFT 11,00; RIGHT 10,75; UP 11,13; DOWN 11,50 passos. Primeiro spike motor médio entre respondedores: LEFT 34,67; RIGHT 39,43; UP 65,88; DOWN 40,83 passos.
+
+A interpretação é forte, mas estritamente delimitada: a projeção associativa→motora correspondente é necessária para a resposta motora natural em spikes quando essa resposta ocorre. A ablação não correspondente e a preservação das séries sensorial/associativa descartam a hipótese de que o efeito seja apenas silenciamento geral. O resultado não demonstra suficiência da entrada Beacon para produzir saída motora em todo seed, pois cinco condições intactas ficaram sem spikes motores.
+
+Não houve Actor, Critic, decoder, atuador, deslocamento, recompensa ou plasticidade neste ensaio. Não há evidência de aquisição de política, navegação ou retenção. O Runtime Android permanece inalterado.
+
+**Estado do plano:** experimento 1/5 concluído. Próximo gate previsto: experimento 2/5, aquisição comportamental, comparando política treinável e congelada com controles pré-especificados. O teto absoluto de cinco experimentos permanece; não abrir varreduras exploratórias adicionais.
