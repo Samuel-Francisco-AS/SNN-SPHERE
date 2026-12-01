@@ -208,11 +208,11 @@ O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon
 
 - Corrigido BeaconSensorEncoder: o vetor relativo é normalizado antes da codificação. A taxa de recrutamento direcional deixa de cair só porque o agente se aproxima; distância/proximidade é representada separadamente no estado do Critic.
 - SensorimotorCriticState ampliado de 9 para 13 features: bearing X/Y, distância Beacon normalizada e valência (-1/0/+1), além do estado sensório-motor existente.
-- Runtime escolhe o Beacon ativo mais próximo para construir o estado contextual do Critic. A valência não é adicionada ao sinal sensorial do Actor; condiciona o valor TD e a modulação da plasticidade.
+- Runtime escolhe o Beacon ativo mais próximo para construir o estado contextual do Critic. O Actor também recebe dois neurônios contextuais por Beacon para valência positiva/negativa; esses neurônios são roteados amplamente às populações associativas, sem prescrever uma saída motora. O valor TD continua condicionado por bearing, distância e valência.
 - Terminais e timeouts da tarefa automática não encerram transições do Critic enquanto houver modo Beacon ativo. A recompensa-alvo permanece zerada e o ciclo de alvo não é reiniciado por esses terminais.
-- Arquivo de pesos do Critic versionado para V3 para impedir a restauração de snapshots V2 com dimensão incompatível. O arquivo sináptico e sua identidade topológica não foram alterados.
+- Arquivo de pesos do Critic versionado para V3 para impedir a restauração de snapshots V2 com dimensão incompatível. A topologia passou a V3, com roteamento contextual de valência, e os arquivos sinápticos também foram isolados em V3; checkpoints antigos não são aplicados à topologia nova.
 - Testes adicionados: recrutamento direcional constante ao aproximar-se na mesma direção; Critic atribui valores diferentes a estados Beacon idênticos exceto pela valência.
-- Limitação mantida explícita: não há ainda um canal sensorial de valência dedicado ao Actor. Dois Beacons com valências opostas no mesmo bearing podem competir pelas mesmas vias direcionais; discriminação robusta ainda não foi demonstrada.
+- A topologia direcional V3 reserva, por Beacon, 12 neurônios para bearing (quatro grupos de três) e quatro neurônios de contexto de valência (dois positivos, dois negativos). Os canais de valência alcançam amplamente as quatro vias associativas, mas não mapeiam diretamente para motores. A discriminação e a aprendizagem ainda precisam ser demonstradas no dispositivo.
 - Build, testes e observação no Moto permanecem pendentes; a integração remota não executou Gradle nem gerou APK.
 
 - Refinamento de isolamento: a tarefa automática deixa de receber observações enquanto o modo Beacon está ativo e também no tick de saída; ao sair do modo, seu episódio é reiniciado a partir da posição atual. Isso evita timeout acumulado e recompensa-alvo atrasada após remover o último Beacon.
