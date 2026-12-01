@@ -910,23 +910,6 @@ A inspeção confirmou que o atualizador agrupa eventos pelo índice do passo: c
 
 **Decisão:** fechar a auditoria sem alterar regras, defaults, traces ou parâmetros. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in. Avançar para a auditoria recorrente focal na Sphere-500 V2 descrita na ADR-0042. Target Reaching, varreduras e runtime Android continuam fora do escopo.
 
-## ADR-0042 — auditoria recorrente focal Sphere-500 V2 (implementada; execução pendente — 2026-12-01)
-
-Foi criado `StdpSphere500RecurrentProjectionAuditTest`, com seis seeds, três condições (plasticidade desligada, ALL_TO_ALL e NEAREST_NEIGHBOR), quatro canais direcionais, quatro sinapses excitatórias associativo→motor amostradas por canal e 5.000 passos por condição. São esperadas 18 condições e 288 linhas no relatório por sinapse.
-
-O observer de eventos foi ajustado para registrar chegadas pré e spikes pós nas sinapses selecionadas também na condição sem plasticidade. O registro pós foi centralizado antes da aplicação STDP para evitar duplicação e permitir comparação justa. O teste exige pesos invariantes no controle e a mesma amostra de sinapses entre modos para cada seed.
-
-Relatórios esperados:
-- `stdp-sphere500-recurrent-synapses.csv`
-- `stdp-sphere500-recurrent-conditions.csv`
-
-**Gate atual:** Sam deve executar o teste focal, revisar ambos os CSVs e arquivá-los em `docs/experiments/data/stdp-sphere500-recurrent-projection-audit/`. Nenhum resultado foi presumido. Não alterar parâmetros, topologia, runtime Android nem executar Target Reaching nesta etapa. Ver ADR-0042.
-
-### ADR-0042 — correção de compilação (2026-12-01)
-
-A primeira execução local revelou incompatibilidade de tipo no teste: `ExternalStimulus.targetNeuronIds` requer `Set<String>`; o experimento fornecia uma lista. Corrigido com conversão explícita para conjunto. Commit `8de9f9f80655883483d760b99d0f80dd13c98f24`. A execução deve ser repetida; ainda não há CSVs nem resultados para interpretar.
-
-
 ## ADR-0042 — auditoria recorrente Sphere-500 V2 executada e analisada (2026-12-01)
 
 O teste focal passou no Fedora e os dois CSVs foram arquivados em docs/experiments/data/stdp-sphere500-recurrent-projection-audit/: 18 condições e 288 registros por sinapse. O controle sem plasticidade registrou 4.479 chegadas pré e 604 spikes pós na amostra, mantendo 96/96 pesos exatamente constantes. ALL_TO_ALL registrou 5.409 chegadas pré e 705 spikes pós; NEAREST_NEIGHBOR, 5.556 e 718, respectivamente.
