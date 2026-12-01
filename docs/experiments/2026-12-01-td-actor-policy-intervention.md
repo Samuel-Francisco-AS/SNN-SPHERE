@@ -216,3 +216,52 @@ Validação local pendente. Executar após atualizar a branch:
 ./gradlew :core:domain:test
 ./gradlew :core:neural:test --tests dev.snnsphere.neural.SensorimotorBeaconActorCriticClosedLoopExperimentTest
 ```
+
+
+## Resultado da calibração de escala e diagnóstico da política (2026-12-01)
+
+O mantenedor confirmou execução local bem-sucedida de:
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.TdActorPolicyTest`;
+- `./gradlew :core:domain:test`;
+- `./gradlew :core:neural:test --tests dev.snnsphere.neural.SensorimotorBeaconActorCriticClosedLoopExperimentTest`.
+
+Os três comandos reportaram `BUILD SUCCESSFUL`. O harness atualizado gerou 448 episódios e 448.000 passos possíveis (8 seeds × 7 condições × 2 fases × 4 episódios; o CSV fornecido contém 64.000 passos por condição).
+
+### Resultado comportamental
+
+Nenhuma condição registrou contato positivo ou negativo. As diferenças entre o baseline de 500 Hz e os braços 50/10 Hz foram pequenas e inconclusivas para recompensa e trajetória. A condição 2,5 Hz alterou mais a distribuição de ações e a trajetória, mas não demonstrou melhor comportamento: na reversão, `TRAINABLE_NEURAL_MINUS_TRAINABLE_NEURAL_REFERENCE_2_5HZ` para comprimento de trajetória foi −0,02867 (IC95% −0,04174 a −0,01561), isto é, o braço 2,5 Hz percorreu mais distância; isso não prova aproximação nem sucesso. A diferença de recompensa em aquisição foi +0,06231 para baseline menos 2,5 Hz, com IC95% [−0,04510; +0,16973], portanto inconclusiva. Na reversão, a diferença de recompensa também foi inconclusiva e muito variável.
+
+Os contrastes de recompensa, contato e trajetória entre baseline, contexto-only e ablação da entrada Beacon na SNN permaneceram exatamente zero. Não houve evidência de aquisição comportamental, discriminação de valência, reversão motora ou contato.
+
+### Diagnóstico dos logits
+
+Médias agregadas fornecidas pelo mantenedor:
+
+| Condição | Norma L2 contexto | Norma L2 motora | Maior magnitude aproximada de contribuição motora |
+|---|---:|---:|---:|
+| 500 Hz | 1,8449 | 0,0122 | 0,0000003 |
+| 50 Hz | 1,8449 | 0,1219 | 0,000027 |
+| 10 Hz | 1,8447 | 0,6098 | 0,00058 |
+| 2,5 Hz | 1,8438 | 2,4444 | 0,0181 |
+
+Em 500/50/10 Hz, a contribuição motora aprendida aos logits permanece muito pequena. Em 2,5 Hz, ela deixa de ser desprezível e, para algumas ações, supera a contribuição contextual. Portanto, a hipótese inicial de que a escala de entrada era insuficiente explica parte do efeito no baseline, mas não explica sozinha a ausência de comportamento útil: amplificar a evidência muda logits/probabilidades sem produzir contato ou benefício comportamental replicável.
+
+A condição sem entrada Beacon na SNN reduz a norma motora de forma mensurável (0,0060 contra 0,0122 no baseline), mas mantém logits e probabilidades praticamente idênticos. A ablação de evidência motora também é indistinguível do baseline em resultados comportamentais. Isso reforça que, na configuração de 500 Hz, o Actor aprendeu quase exclusivamente a partir das 13 features contextuais privilegiadas.
+
+### Interpretação e decisão
+
+O problema não é mais apenas a escala. O Actor recebe bearing, erro de alvo, distância e valência diretamente do estado calculado pelo ambiente/Critic. Essas features permitem contornar a SNN. As quatro taxas motoras absolutas, por sua vez, são um sinal fraco e predominantemente não contrastivo; a política não demonstra depender delas. A grade de escala mostra que forçar ganho aumenta a influência matemática, mas não garante que a evidência carregue informação direcional útil nem que a política aprenda uma navegação eficaz.
+
+**Decisão:** encerrar a calibração sem eleger 2,5 Hz como parâmetro vencedor e sem alterar o runtime. Não aumentar a duração dos episódios, taxa de aprendizagem ou temperatura para mascarar a falta de acoplamento. A hipótese de aprendizagem comportamental permanece não demonstrada.
+
+### Próximo experimento proposto — isolar a informação neural
+
+Uma nova rodada deve separar explicitamente as fontes de informação da política, mantendo o Critic ambiental completo apenas para calcular TD/recompensa:
+1. **Context-only:** Actor recebe o estado contextual privilegiado, sem evidência neural.
+2. **Neural-only:** Actor recebe evidência extraída exclusivamente das populações SNN; as features de bearing/distância/valência do ambiente são zeradas na observação do Actor, mas continuam disponíveis ao Critic e à função de recompensa.
+3. **Context + neural:** condição combinada, para medir se a SNN acrescenta informação além do atalho contextual.
+4. **Ablation/shuffle neural:** controle que remove ou desalinha temporalmente a evidência neural, preservando o restante do protocolo.
+
+A representação neural deve ser avaliada além das taxas motoras absolutas: incluir atividade associativa direcional e contrastes entre populações motoras oponentes pode separar sinal direcional de atividade comum/espontânea. Nenhuma feature neural deve codificar diretamente valência como uma ação. A coleta deve registrar previsibilidade direcional das populações antes de atribuir sucesso ao Actor, pesos/contribuições por grupo, TD-error, logits, ações, trajetória e contatos.
+
+Esse protocolo responde à questão que a calibração não resolveu: a SNN contém informação direcional suficiente para sustentar uma política quando o Actor não tem acesso ao estado privilegiado do habitat? A execução dessa nova rodada requer autorização explícita do mantenedor. Runtime Android, plasticidade SNN e persistência continuam fora do escopo.
