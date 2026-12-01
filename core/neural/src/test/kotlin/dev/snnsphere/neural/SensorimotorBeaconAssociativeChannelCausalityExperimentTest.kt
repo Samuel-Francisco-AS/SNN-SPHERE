@@ -121,7 +121,17 @@ class SensorimotorBeaconAssociativeChannelCausalityExperimentTest {
         )
         val network = bundle.network
         val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
-        val encoder = BeaconSensorEncoder(sensoryIds)
+        // Sphere-500 V3 reserves sensory IDs 64..95 for the two Beacon encoders.
+        // The first 64 sensory neurons belong to legacy bearing/velocity channels.
+        val beaconSensoryStart = NetworkPopulationLayout.SENSORY_NEURONS_PER_CHANNEL * 8
+        val beaconSensoryIds = sensoryIds.subList(
+            beaconSensoryStart,
+            NetworkPopulationLayout.SENSORY_NEURON_COUNT,
+        )
+        require(beaconSensoryIds.size == 32) {
+            "Sphere-500 V3 Beacon input requires sensory IDs 64..95."
+        }
+        val encoder = BeaconSensorEncoder(beaconSensoryIds)
         val indexById = bundle.neuronIds.withIndex().associate { it.value to it.index }
         val counts = IntArray(bundle.neuronCount)
         var sensorySpikes = 0
