@@ -631,3 +631,11 @@ O mantenedor confirmou no Fedora 44 a validação da correção registrada em AD
 A correção multiplicativa está, portanto, validada localmente. A demora/interrupção das primeiras tentativas fica registrada como observação operacional, não como falha funcional reproduzida. A integração serializada de recompensa (ADR-0031) e a correção homeostática (ADR-0032) estão validadas no Fedora 44.
 
 **Próxima etapa:** implementar um experimento controlado e reversível de plasticidade na configuração Sphere 500, comparando baseline sem aprendizagem com um único regime opt-in bem delimitado. Medir alterações e distribuição de pesos, atividade neural e estabilidade; manter o runtime Android sem STDP, homeostase ou recompensa até haver evidência suficiente. Evitar varreduras amplas de parâmetros e não declarar aprendizagem comportamental sem avaliação de tarefa.
+
+## Plasticidade — sonda pareada de STDP publicada (2026-11-30)
+
+Adicionado `SensorimotorStdpExperimentTest` para comparar, por seed e condição, a Sphere 500 sem plasticidade e com STDP excitatória opt-in. O protocolo mantém constantes `COMBINED_DAMPING`, `SPHERE_SENSORIMOTOR_V1`, encoder sensorial de produção, drive espontâneo de 2 Hz, corrente sensorial de 32 nA, 250 passos de aquecimento e 400 passos de registro. Usa seis seeds (93101–93106) e três condições (QUIET, FAST_RIGHT, FAST_LEFT). Homeostase e modulação por recompensa ficam desligadas para isolar STDP.
+
+O teste gera `sensorimotor-stdp-summary.csv` (taxas por população e indicadores de estabilidade) e `sensorimotor-stdp-weights.csv` (mudanças agregadas por tipo de sinapse e projeção). As invariantes verificam que o controle não altera pesos e que a regra STDP atual não modifica sinapses inibitórias. Resultado nulo de mudança excitatória é permitido e será interpretado como evidência, não como falha fabricada.
+
+**Estado:** implementação e ADR-0033 publicados; execução focal, análise dos CSVs e validação global/build pendentes. O runtime Android permanece sem STDP, homeostase e recompensa habilitadas.
