@@ -807,3 +807,12 @@ A V2, portanto, converte a transmissão direcional em deslocamento coerente no l
 **Próximo teste:** o mesmo `DirectionalTargetReachingComparisonTest` foi ampliado para 10.000 passos, sem alterar os parâmetros comportamentais. O relatório mudou para `directional-target-reaching-extended.csv` e registra distância nos passos 2.000/5.000, distância mínima, recrutamento sensorial médio e comando ortogonal médio, além dos resultados finais e atividade motora. Execução local pendente.
 
 **Trilha aprovada:** (1) concluir investigação de 10.000 passos e formular hipótese específica; (2) implementar uma única intervenção focal e testá-la contra a baseline; (3) somente após a validação da intervenção, ativar STDP e modulação por recompensa no benchmark V2 para testar aprendizagem, com avaliação separada e pesos congelados. Nenhuma dessas configurações será ativada no runtime Android nesta fase.
+
+
+## Target Reaching — resultado de 10.000 passos e intervenção focal (2026-12-01)
+
+O teste estendido executado pelo mantenedor terminou com BUILD SUCCESSFUL e 48 episódios. V1: 0/24 sucessos. V2: **6/24 sucessos (25%)**, entre 3.646 e 9.017 passos. Sucessos: 93102 DOWN/UP, 93103 DOWN, 93104 RIGHT/LEFT, 93105 UP. Distância final média V2 ≈0,1243 e mediana ≈0,0838. Nos casos sem sucesso, distância mínima = distância final, sem evidência de overshoot nos dados coletados. A V2 preservou comandos no eixo esperado, sem comando ortogonal médio.
+
+A hipótese foi refinada: 2.000 passos eram insuficientes para parte dos episódios; a rede consegue alcançar o alvo sem plasticidade em algumas condições. A entrada sensorial proporcional ao offset cai abaixo de um neurônio esperado por passo quando o erro é pequeno, potencialmente contribuindo para quase-sucessos. Não explica necessariamente os episódios que terminam longe do alvo, nos quais variabilidade de resposta por seed/direção continua sendo hipótese. O CSV não contém séries temporais completas para causalidade conclusiva.
+
+**Intervenção implementada, execução pendente:** `TargetDirectionEncoder` aceita `minimumActiveIntensity` (default 0.0, preserva comportamento existente). O benchmark compara V1, V2 baseline e V2 com piso mínimo `1/8` para canais ativos não nulos, equivalente a um neurônio esperado por passo. O novo relatório é `directional-target-reaching-intervention.csv`; horizonte 10.000, seeds/direções e demais parâmetros permanecem constantes. Avaliar sucesso, distância final, recrutamento sensorial e pureza direcional. STDP e recompensa continuam desativados.
