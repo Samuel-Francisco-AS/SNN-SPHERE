@@ -265,3 +265,46 @@ Uma nova rodada deve separar explicitamente as fontes de informação da políti
 A representação neural deve ser avaliada além das taxas motoras absolutas: incluir atividade associativa direcional e contrastes entre populações motoras oponentes pode separar sinal direcional de atividade comum/espontânea. Nenhuma feature neural deve codificar diretamente valência como uma ação. A coleta deve registrar previsibilidade direcional das populações antes de atribuir sucesso ao Actor, pesos/contribuições por grupo, TD-error, logits, ações, trajetória e contatos.
 
 Esse protocolo responde à questão que a calibração não resolveu: a SNN contém informação direcional suficiente para sustentar uma política quando o Actor não tem acesso ao estado privilegiado do habitat? A execução dessa nova rodada requer autorização explícita do mantenedor. Runtime Android, plasticidade SNN e persistência continuam fora do escopo.
+
+
+## Terceira intervenção: isolamento da informação contextual e neural (2026-12-01)
+
+### Pergunta e desenho
+
+A calibração anterior mostrou que aumentar o ganho motor pode alterar os logits, mas não demonstrou comportamento útil. A hipótese seguinte é que o Actor contorna a SNN porque recebe bearing, erro de alvo, distância e valência diretamente do estado ambiental. Esta rodada separa as fontes de informação disponíveis à política, sem privar Critic ou recompensa do estado completo.
+
+O contrato de observação experimental foi ampliado:
+- **Contexto privilegiado:** as 13 features existentes de `SensorimotorCriticState`.
+- **Atividade associativa:** taxas das populações ASSOCIATIVE_LEFT/RIGHT/UP/DOWN, mais dois contrastes oponentes assinados (LEFT−RIGHT e UP−DOWN), normalizados por 50 Hz.
+- **Atividade motora:** taxas MOTOR_LEFT/RIGHT/UP/DOWN, mais dois contrastes oponentes assinados, normalizados por 2,5 Hz.
+- **Diagnóstico:** contribuições separadas para contexto, associação, motor e soma neural, além das normas L2 dos grupos.
+
+A dimensão da observação experimental do Actor passa a 25 features: 13 contextuais, 6 associativas e 6 motoras. Os contrastes oponentes não codificam valência nem selecionam diretamente uma ação; são representações assinadas derivadas das populações medidas.
+
+### Condições pareadas
+
+Novo teste: `SensorimotorBeaconActorCriticInformationIsolationExperimentTest`.
+
+1. `CONTEXT_ONLY`: estado ambiental completo; evidências associativa e motora zeradas.
+2. `NEURAL_ONLY`: contexto ambiental zerado (exceto o intercepto constante do modelo); Actor recebe atividade associativa e motora atual.
+3. `CONTEXT_AND_NEURAL`: estado contextual e atividade neural atual.
+4. `NEURAL_DELAYED_25_STEPS`: somente evidência neural, atrasada em 25 passos de integração (25 ms), como controle de alinhamento temporal.
+5. `NEURAL_ABLATED`: contexto neutralizado e evidência neural removida da observação do Actor.
+
+Em todas as condições, a SNN recebe o mesmo estímulo Beacon e executa a mesma topologia; a ablação remove a evidência da entrada do Actor, não o estímulo da rede. O Critic TD, shaping, recompensa terminal e avaliação de transição continuam usando o estado ambiental completo. Assim, a intervenção isola o que a política pode observar, sem mudar a função de avaliação do ambiente.
+
+Protocolo: oito seeds pareadas, aquisição e reversão, quatro episódios por fase e condição, até 1.000 passos por episódio: 320 episódios / até 320.000 passos. SNN STDP, homeostase e reward-modulated STDP permanecem desativados; pesos sinápticos são verificados invariantes. CSVs próprios para passos, episódios e contrastes evitam sobrescrever os resultados das rodadas anteriores.
+
+### Hipóteses discrimináveis e limites
+
+- `NEURAL_ONLY` acima de `NEURAL_ABLATED` sugere que as features neurais carregam informação útil à política, mas não prova causalidade sináptica: o Actor externo continua aprendendo.
+- `NEURAL_ONLY` acima de `NEURAL_DELAYED_25_STEPS` sugere que alinhamento temporal importa.
+- `CONTEXT_AND_NEURAL` acima de `CONTEXT_ONLY` sugere valor incremental da atividade neural além do atalho contextual.
+- Se `CONTEXT_ONLY` funcionar e `NEURAL_ONLY` falhar, a representação neural disponível ao Actor ainda não sustenta a tarefa.
+- Se todas falharem, o ensaio continua inconclusivo sobre qualidade da representação: pode haver também limitação de horizonte, dinâmica motora ou sinal TD.
+
+A telemetria deve ser lida em conjunto: logits/contribuições por grupo, taxas associativas/motoras, TD-error, distribuição de ações, trajetória, recompensa e contatos. Maior percurso ou logits maiores, isoladamente, não contam como aprendizagem.
+
+### Estado de validação
+
+Implementação publicada; execução local ainda pendente. Não alterar runtime Android, não ativar plasticidade SNN e não integrar a política experimental antes de analisar os resultados e decidir o próximo gate.
