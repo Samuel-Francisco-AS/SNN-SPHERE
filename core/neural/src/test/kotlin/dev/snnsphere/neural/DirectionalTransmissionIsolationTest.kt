@@ -57,7 +57,7 @@ class DirectionalTransmissionIsolationTest {
                 it.motorLeftRateHz, it.motorRightRateHz, it.motorUpRateHz, it.motorDownRateHz,
                 it.horizontalBalanceHz, it.verticalBalanceHz,
                 it.meanHorizontalCommand, it.meanVerticalCommand,
-            ).all(Double::isFinite) && it.totalMotorSpikes >= 0
+            ).all { value -> value.isFinite() } && it.totalMotorSpikes >= 0
         })
 
         val report = writeReport(results)
