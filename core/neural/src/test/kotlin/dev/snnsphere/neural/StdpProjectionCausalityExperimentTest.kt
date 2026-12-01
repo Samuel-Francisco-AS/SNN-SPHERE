@@ -31,7 +31,7 @@ class StdpProjectionCausalityExperimentTest {
     )
 
     private data class EventSchedule(
-        val currentsByStep: Array<Map<String, Double>>,
+        val currentsByStep: List<Map<String, Double>>,
         val fingerprint: Long,
     )
 
@@ -178,6 +178,9 @@ class StdpProjectionCausalityExperimentTest {
             val step = zeroBasedStep + 1
             if (step in CHECKPOINT_STEPS) {
                 val weights = synapseIds.map { network.synapseState(it).weightNanoAmps }
+                if (condition.pairingMode == null) {
+                    assertTrue(weights.all { kotlin.math.abs(it - INITIAL_WEIGHT_NANO_AMPS) <= 1e-12 })
+                }
                 val deltas = weights.zip(previousWeights) { current, previous -> current - previous }
                 val intervalSteps = step - previousCheckpointStep
                 val associativeWindowSpikes = cumulativeAssociativeSpikes - previousAssociativeSpikes
@@ -219,7 +222,7 @@ class StdpProjectionCausalityExperimentTest {
 
     private fun buildSchedule(seed: Long, pattern: TemporalPattern): EventSchedule {
         val random = Random(seed + pattern.ordinal * 100_003L)
-        val events = Array(TOTAL_STEPS) { linkedMapOf<String, Double>() }
+        val events: Array<MutableMap<String, Double>> = Array(TOTAL_STEPS) { linkedMapOf() }
         var fingerprint = FNV_OFFSET_BASIS
 
         fun addEvent(step: Int, neuronId: String) {
@@ -261,7 +264,7 @@ class StdpProjectionCausalityExperimentTest {
                 TemporalPattern.NO_STRUCTURED_INPUT -> Unit
             }
         }
-        return EventSchedule(events, fingerprint)
+        return EventSchedule(events.map { it.toMap() }, fingerprint)
     }
 
     private fun percentile(sorted: List<Double>, fraction: Double): Double {
