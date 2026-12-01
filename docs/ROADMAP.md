@@ -246,7 +246,7 @@ A taxa sensorial total (22,59375 Hz em todas as condições) é agregada e não 
 
 ## Próxima validação — vias associativas direcionais V2 (2026-12-01)
 
-A intervenção V2 foi implementada como alternativa opt-in à topologia compartilhada V1. O objetivo é preservar a identidade de quatro canais direcionais em grupos associativos separados até as saídas motoras, sem alterar dinâmica, ganho, pesos ou plasticidade. A rede permanece com 500 neurônios e composição E/I original.
+A intervenção V2 foi implementada como alternativa opt-in à topologia compartilhada V1. O objetivo é preservar a identidade de quatro canais direcionais em grupos associativos separados até as saídas motoras, sem alterar dinâmica, ganho, pesos ou plasticidade. A rede permanece com 500 neurônios e composição E/I original. As probabilidades efetivas nas populações reduzidas e o fan-out motor foram normalizados por fator quatro para preservar graus esperados por fonte, concentrando as conexões nos caminhos correspondentes.
 
 **Gate atual:** executar os testes de layout/topologia e DirectionalPathwayArchitectureExperimentTest (6 seeds × 4 direções × V1/V2). Analisar contrastes esperados/oponentes por direção e seed, atividade no grupo associativo correspondente e atividade fora do canal. Arquivar o CSV em docs/experiments/data/directional-pathway-architecture/.
 
