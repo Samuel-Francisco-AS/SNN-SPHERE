@@ -507,3 +507,16 @@ A interpretação é forte, mas estritamente delimitada: a projeção associativ
 Não houve Actor, Critic, decoder, atuador, deslocamento, recompensa ou plasticidade neste ensaio. Não há evidência de aquisição de política, navegação ou retenção. O Runtime Android permanece inalterado.
 
 **Estado do plano:** experimento 1/5 concluído. Próximo gate previsto: experimento 2/5, aquisição comportamental, comparando política treinável e congelada com controles pré-especificados. O teto absoluto de cinco experimentos permanece; não abrir varreduras exploratórias adicionais.
+
+
+## Experimento 2/5 — protocolo de aquisição comportamental (2026-12-01)
+
+Publicado `SensorimotorBeaconPolicyAcquisitionExperimentTest` no commit de código `e02f9f292ca759fb9ab53e2c1002d2fbbfbe43fd`. O teste focaliza uma Beacon positiva fixa a leste e episódios reiniciados no centro. O Actor e o Critic retêm parâmetros entre 16 episódios por seed/condição; rede SNN e corpo são reinicializados por episódio. São usadas oito seeds, três condições e até 1.600 passos por episódio.
+
+Condições: (1) Actor treinável com contexto + evidência associativa/motora; (2) mesmo Actor congelado, com Critic ainda atualizando; (3) Actor treinável com contexto apenas, enquanto a SNN continua recebendo a Beacon. A condição 3 isola a informação neural entregue ao Actor, não desativa a SNN. STDP, homeostase e modulação por recompensa permanecem desativados.
+
+A variável comportamental primária é o progresso espacial em direção à Beacon, complementado por progresso médio por passo e taxa de contato positivo. A mudança de política é medida reavaliando a probabilidade de RIGHT sobre a mesma observação capturada no primeiro passo, antes e depois do episódio. Também são coletados pesos Actor/Critic, ações, recompensa, taxas associativas/motoras, spikes e saturação. Pesos SNN devem permanecer invariantes; o Actor congelado deve ter delta de pesos zero.
+
+A análise compara as quatro primeiras e as quatro últimas sessões por seed e condição, com contrastes pareados e IC95%. Evidência de aprendizagem comportamental exige mudança de política acompanhada de melhora direcional replicável e superioridade ao Actor congelado. Mudança de pesos sem melhora direcional não será considerada aprendizagem comportamental. A contribuição incremental das features SNN será estimada pela comparação contexto+neural versus contexto-only, sem pressupor efeito.
+
+O ensaio não testa reversão, plasticidade sináptica, consolidação, persistência em disco ou Runtime Android. A execução local está pendente; nenhum resultado é antecipado.
