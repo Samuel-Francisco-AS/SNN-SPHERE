@@ -878,15 +878,9 @@ O mantenedor executou `PlasticityMechanismAuditTest` no Fedora com `BUILD SUCCES
 **Decisão:** auditoria fechada. Nenhum código de produção, default ou parâmetro foi alterado; sem nova execução Target Reaching ou varredura nesta rodada. A validação matemática local não explica integralmente a dinâmica acumulada na rede grande nem demonstra aprendizagem comportamental. STDP, recompensa e homeostase permanecem desativadas no runtime Android. ADR-0038 registra protocolo, dados, conclusão e limites.
 
 
-## Auditoria causal STDP na projeção associativa→motora — implementação publicada (2026-12-01)
+## Auditoria causal STDP — protocolo original (ADR-0039)
 
-A partir das duas revisões independentes, foi iniciada uma etapa causal delimitada para separar a contribuição da assimetria A−/A+ da regra de pareamento. Adicionado `StdpPairingMode`: `ALL_TO_ALL` continua sendo o padrão histórico; `NEAREST_NEIGHBOR` é opt-in e impede que um mesmo evento pré/pós seja reutilizado em múltiplos pares. Pares simultâneos continuam neutros. Um teste focal verifica a semântica de pareamento causal, anticausal e de uso único.
-
-Adicionado `StdpProjectionCausalityExperimentTest`: circuito isolado com quatro fontes associativas, quatro alvos motores e 16 sinapses excitatórias associativo→motor. Compara A−/A+ = 1,2 ou 1,0 com all-to-all ou nearest-neighbor; um quinto braço remove a entrada estruturada e mantém drive espontâneo de 2 Hz. São seis seeds, 1.000 passos por condição e checkpoints de 100 passos (30 condições, 300 linhas esperadas). O CSV `stdp-projection-causality.csv` inclui taxas associativas/motoras, média e percentis dos pesos, fração no piso e deltas líquidos por sinapse em cada intervalo.
-
-**Limites importantes:** este é um microcircuito de projeção, não a Sphere-500 nem uma simulação completa da V2. A atividade estruturada é uma sequência externa controlada para gerar pares pré/pós; o controle sem entrada estruturada ainda tem drive espontâneo. Os indicadores de sinapses potenciadas/deprimidas são deltas líquidos entre checkpoints, não contagens exatas de eventos LTP/LTD. O protocolo mede uma única família de projeção, pois não contém sensor→associativo nem recorrência.
-
-**Estado:** implementação e documentação publicadas em ADR-0039; execução local no Fedora e CSV ainda pendentes. Nenhum resultado experimental ou BUILD SUCCESSFUL é presumido. Nenhum default, parâmetro de produção, topologia V2 ou runtime Android foi alterado. STDP, recompensa e homeostase continuam desligadas no aplicativo. Próximo gate: executar o teste focal, inspecionar o CSV e só então decidir se é necessário testar plasticidade seletiva na rede Sphere-500.
+A execução original de 1.000 passos foi concluída e analisada; seus resultados e limitações estão registrados na seção seguinte e no ADR-0039. A repetição determinística dos cronogramas estruturados entre seeds motivou a nova auditoria semeada ADR-0040.
 
 
 ## Auditoria causal STDP — resultado concluído (2026-12-01)
@@ -894,3 +888,14 @@ Adicionado `StdpProjectionCausalityExperimentTest`: circuito isolado com quatro 
 O StdpProjectionCausalityExperimentTest foi executado pelo mantenedor e seu CSV foi arquivado em docs/experiments/data/stdp-projection-causality/ (300 linhas). No microcircuito 4×4, all-to-all produziu potenciação líquida e nearest-neighbor depressão líquida, tanto com A−/A+=1,2 quanto com 1,0. Os pesos finais médios foram 2,7263/2,8837 nA e 2,1538/2,2115 nA, respectivamente. Nenhuma condição apresentou pesos no piso. O braço sem entrada estruturada e com drive espontâneo de 2 Hz mostrou deriva pequena (média final ≈2,5004 nA).
 
 As seis seeds das condições estruturadas geram trajetórias determinísticas idênticas, pois não há drive espontâneo e os estímulos são fixos; não são seis réplicas independentes. O experimento demonstra sensibilidade ao modo de pareamento neste protocolo, mas não demonstra estado absorvente nem explica sozinho a supressão motora em Sphere-500/Target Reaching. ALL_TO_ALL permanece default; NEAREST_NEIGHBOR permanece opt-in experimental. Nenhuma alteração foi feita no runtime Android. Ver ADR-0039.
+
+
+## Auditoria STDP com ordem temporal semeada — implementada; execução pendente (2026-12-01)
+
+O teste `StdpProjectionCausalityExperimentTest` foi expandido para 5.000 passos e checkpoints em 1.000, 3.000 e 5.000. O fatorial principal combina duas razões A−/A+, duas regras de pareamento e três padrões temporais (pré→pós, pós→pré e jitter balanceado). Há ainda um controle sem estímulo estruturado com drive espontâneo de 2 Hz e um controle com plasticidade desabilitada. São 14 condições × seis seeds × três checkpoints = 252 linhas esperadas.
+
+Os cronogramas são pseudorrandômicos e semeados por seed/padrão. As comparações de parâmetros dentro da mesma seed/padrão reutilizam exatamente o mesmo cronograma. O teste valida fingerprints distintos entre seeds e idênticos entre condições pareadas. O CSV passa a registrar taxas por intervalo, spikes cumulativos, distribuição de pesos, frações no piso/teto, deltas líquidos e fingerprint do cronograma.
+
+Foi criado `StdpPairingModeSemanticsTest` para validar ALL_TO_ALL como default, não reutilização de eventos no nearest-neighbor e medição do evento pré na chegada sináptica respeitando o atraso.
+
+**Estado:** implementação e documentação publicadas em ADR-0040; execução local no Fedora ainda pendente. Nenhuma conclusão empírica é presumida. Nenhum default, parâmetro de produção ou runtime Android foi alterado.
