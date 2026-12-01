@@ -55,4 +55,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 
 | [0038](0038-stdp-reward-mechanism-audit.md) | Auditoria mecanística de STDP e modulação por recompensa | Executada e analisada; sem alteração de produção |
 | [0039](0039-stdp-projection-causality-audit.md) | Auditoria causal de assimetria e pareamento STDP na projeção associativa→motora | Executada; limitação de repetição determinística documentada |
-| [0040](0040-seeded-stdp-temporal-order-audit.md) | Auditoria STDP com sequências temporais semeadas e horizonte de 5.000 passos | Implementada; execução local pendente |
+| [0040](0040-seeded-stdp-temporal-order-audit.md) | Auditoria STDP com sequências temporais semeadas e horizonte de 5.000 passos | Executada; pareamento altera fortemente os pesos; isolamento da ordem temporal inconclusivo |
