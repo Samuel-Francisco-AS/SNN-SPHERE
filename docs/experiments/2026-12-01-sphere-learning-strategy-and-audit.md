@@ -578,3 +578,6 @@ git pull --ff-only origin feat/neural-plasticity-learning
 ```
 
 **Status:** protocolo e teste publicados; execução local e resultados pendentes. Experimento 2/5 em andamento. Runtime Android permanece inalterado.
+
+
+**Correção de execução (2026-12-01):** a primeira execução do experimento 2/5 falhou em `actor.observe` porque o Critic limita separadamente valor e alvo TD a [-1, 1], mas a diferença TD pode, portanto, alcançar [-2, 2], enquanto o Actor aceita sinal de atualização apenas em [-1, 1]. O harness agora normaliza explicitamente `update.tdError / 2.0` na fronteira Critic→Actor, preservando sinal e escala relativa e mantendo o contrato do Actor. Correção publicada no commit `6194bf7`. A execução completa ainda precisa ser repetida; nenhum CSV dessa tentativa deve ser tratado como resultado válido.
