@@ -1,6 +1,6 @@
 # ADR-0036 — Auditoria isolada de transmissão direcional
 
-- Estado: Implementação publicada; execução focal pendente
+- Estado: Executado e analisado; ausência de seletividade motora direcional consistente
 - Data: 2026-12-01
 - Escopo: separar transmissão sensorial→associativa→motora do comportamento em malha fechada
 
@@ -36,6 +36,21 @@ Cada condição usa uma rede nova para impedir que estímulos anteriores ou esta
 - Se houver spikes motores, mas sem contraste direcional estável, a simetria do fan-out e a mistura recorrente são candidatas arquiteturais, ainda não uma causa provada.
 - A execução não exige que uma direção específica vença; o teste valida integridade dos dados e gera evidência. A conclusão depende da análise do CSV.
 
+## Resultados da execução (2026-12-01)
+
+O mantenedor executou o teste focal no Fedora com `BUILD SUCCESSFUL`. Foram geradas as 24 linhas esperadas.
+
+- Total de disparos nas quatro populações motoras: 426 em 24 segundos agregados de simulação (média de 17,75 por condição).
+- Distribuição por seed: 93101=27; 93102=32; 93103=156; 93104=29; 93105=54; 93106=128. A atividade é fortemente dependente do seed.
+- Considerando apenas o eixo esperado para cada entrada cardinal, 6/24 condições apresentaram balanço com sinal correto, 7/24 apresentaram sinal oposto e 11/24 tiveram balanço zero.
+- Por direção: RIGHT 1 correta / 4 opostas / 1 zero; LEFT 0 / 2 / 4; DOWN 3 / 0 / 3; UP 2 / 1 / 3.
+- A taxa sensorial agregada foi 22,59375 Hz em todas as condições. Isso não significa que o encoder enviou o mesmo canal: os quatro estímulos têm magnitude igual e o relatório soma os 96 neurônios sensoriais, ocultando qual grupo de oito foi recrutado.
+- As taxas associativas E/I foram registradas apenas de forma agregada; elas confirmam atividade no núcleo, mas não demonstram se padrões associativos distintos codificaram cada direção.
+
+**Conclusão:** a topologia atual não produziu uma saída motora direcional confiável sob estímulo isolado, sem feedback, drive espontâneo ou plasticidade. A hipótese de perda de seletividade na transmissão é reforçada, e o fan-out associativo simétrico permanece uma limitação estrutural plausível. Entretanto, este relatório não localiza causalmente a perda entre a etapa sensorial→associativa e a associativa→motora, porque não registra atividade sensorial por canal nem assinaturas associativas por direção. Não declarar que a projeção associativo→motor foi isoladamente provada como causa.
+
+**Decisão:** encerrar esta auditoria como evidência de falha de seletividade na saída, sem iniciar varredura de parâmetros. Uma intervenção arquitetural deve preservar explicitamente a identidade dos canais direcionais ao longo do caminho associativo até as saídas motoras. A validação seguinte deve ser um teste focal da nova organização, comparado com esta linha de base; não reabrir ajuste de ganho, dinâmica ou plasticidade.
+
 ## Limites
 
 O protocolo é uma sonda de transmissão com entrada artificialmente mantida e sem realimentação. Não demonstra controle motor, aprendizagem ou comportamento funcional. Como as quatro direções são testadas em redes independentes, diferenças de seed/topologia permanecem uma fonte de variabilidade; a análise deve comparar direções dentro de cada seed e procurar consistência entre seeds. O experimento não altera runtime Android, parâmetros de produção ou topologia.
@@ -53,4 +68,4 @@ Após a execução, preservar o CSV em `docs/experiments/data/directional-transm
 
 ## Histórico
 
-- 2026-12-01 — teste implementado com seis seeds, quatro direções, redes independentes e relatório populacional; validação local pendente.
+- 2026-12-01 — teste implementado, executado no Fedora e analisado. Resultado: 6/24 sinais motores corretos, 7 opostos e 11 nulos; saída direcional não confiável. Limitação de granularidade documentada.
