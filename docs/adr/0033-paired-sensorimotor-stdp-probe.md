@@ -1,6 +1,6 @@
 # ADR-0033 — Sonda pareada de STDP na Sphere 500
 
-- **Estado:** Executado; teste focal validado no Fedora; análise mecanística concluída; validação global/build pendente
+- **Estado:** Executado; teste focal validado; suíte global e build Android validados no Fedora; validação combinada dos módulos core interrompida
 - **Data:** 2026-11-30
 
 ## Contexto
@@ -49,9 +49,10 @@ O mantenedor executou `./gradlew :core:neural:test --tests dev.snnsphere.neural.
 - Os pesos excitatórios mudaram; as sinapses inibitórias permaneceram inalteradas. As linhas de pesos apresentadas mostram maior alteração média na projeção SENSORY→ASSOCIATIVE; projeções ASSOCIATIVE→MOTOR apresentam deltas médios menores e mistos.
 - O efeito consistente sobre a taxa associativa mostra que as alterações sinápticas influenciam a dinâmica, mas não demonstra melhora comportamental, codificação direcional nem aprendizagem de uma política motora. A STDP padrão tem depressão ligeiramente maior que potenciação (`aMinus=0.012 nA`, `aPlus=0.01 nA`), compatível com o viés depressivo observado, sem provar sozinha a causa de cada mudança.
 
-A execução focal terminou com sucesso. A suíte dos módulos core, a suíte global e `assembleDebug` ainda não foram reportadas após a inclusão desta sonda; esses gates permanecem pendentes.
+A validação após a inclusão da sonda foi parcialmente concluída no Fedora: `./gradlew test` e `./gradlew assembleDebug` terminaram normalmente com `BUILD SUCCESSFUL`. A execução combinada `./gradlew :core:domain:test :core:neural:test` foi interrompida manualmente pelo mantenedor antes de sua conclusão; portanto, não há resultado final confirmado para esse comando nesta rodada. A interrupção não foi reportada como falha de teste e não invalida o teste focal `SensorimotorStdpExperimentTest`, que já havia concluído com sucesso. Os módulos core precisam apenas de uma reexecução dedicada para fechar esse gate.
 
 ## Histórico
 
 - 2026-11-30: implementada a sonda pareada STDP vs baseline e geração de relatórios de atividade e pesos.
 - 2026-11-30: teste focal executado com sucesso; resultados iniciais e limites de interpretação registrados.
+- 2026-11-30: suíte global (`./gradlew test`) e `assembleDebug` concluídos com sucesso no Fedora; execução combinada dos módulos core interrompida manualmente, sem resultado final.
