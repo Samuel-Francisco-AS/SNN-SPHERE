@@ -791,3 +791,19 @@ O relatório directional-target-reaching-comparison.csv registra sucesso, passos
 
 cat core/neural/build/reports/experiments/directional-target-reaching-comparison.csv
 ```
+
+
+## Target Reaching fechado V1 × V2 — resultado e investigação ampliada (2026-12-01)
+
+O mantenedor executou `DirectionalTargetReachingComparisonTest` com `BUILD SUCCESSFUL`: 48 episódios (6 seeds × 4 direções × V1/V2), sem plasticidade e drive espontâneo zero, com horizonte de 2.000 passos.
+
+- V1: 0/24 sucessos; distância final média aproximadamente 0,500, sem progresso comportamental relevante.
+- V2: 0/24 sucessos; distância final média 0,41173, progresso médio de 0,08827. Todos os 24 episódios produziram comando no eixo e sentido esperados, com atividade motora somente na população correspondente. Distância final mínima entre condições: 0,26457; máxima: 0,48710. O alvo tem raio 0,04.
+
+A V2, portanto, converte a transmissão direcional em deslocamento coerente no loop fechado, mas não alcança o alvo. A variação entre seeds impede tratar a média como comportamento robusto. Não há evidência de aprendizagem.
+
+**Hipótese investigativa:** o encoder experimental reduz a intensidade dos pulsos proporcionalmente ao offset restante; esse sinal pode enfraquecer perto do alvo até a saída motora deixar de sustentar o movimento antes do raio de sucesso. Variabilidade de intensidade entre seeds é hipótese secundária, ainda não causalmente isolada.
+
+**Próximo teste:** o mesmo `DirectionalTargetReachingComparisonTest` foi ampliado para 10.000 passos, sem alterar os parâmetros comportamentais. O relatório mudou para `directional-target-reaching-extended.csv` e registra distância nos passos 2.000/5.000, distância mínima, recrutamento sensorial médio e comando ortogonal médio, além dos resultados finais e atividade motora. Execução local pendente.
+
+**Trilha aprovada:** (1) concluir investigação de 10.000 passos e formular hipótese específica; (2) implementar uma única intervenção focal e testá-la contra a baseline; (3) somente após a validação da intervenção, ativar STDP e modulação por recompensa no benchmark V2 para testar aprendizagem, com avaliação separada e pesos congelados. Nenhuma dessas configurações será ativada no runtime Android nesta fase.
