@@ -47,4 +47,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 ## Consequências
 ~~~
 | [0032](0032-multiplicative-homeostatic-scaling.md) | Escala homeostática multiplicativa e não saturante | Implementado e validado no Fedora |
-| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Executado; validação completa no Fedora |\n| [0034](0034-target-reaching-behavioral-benchmark.md) | Benchmark comportamental Target Reaching e recompensa derivada do desfecho | Fundação de domínio implementada; harness neural pendente |
+| [0033](0033-paired-sensorimotor-stdp-probe.md) | Sonda pareada de STDP na Sphere 500 | Executado; validação completa no Fedora |\n| [0034](0034-target-reaching-behavioral-benchmark.md) | Benchmark comportamental Target Reaching e recompensa derivada do desfecho | Ambiente, encoder e harness implementados; validação experimental pendente |
