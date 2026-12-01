@@ -231,6 +231,17 @@ class NeuralSimulationService : Service() {
         )
         private var targetIndex = 0
         private var activeTarget = targetSequence[targetIndex]
+        private fun advanceTarget(from: MotorState) {
+            repeat(targetSequence.size) {
+                targetIndex = (targetIndex + 1) % targetSequence.size
+                val candidate = targetSequence[targetIndex]
+                if (kotlin.math.hypot(candidate.x - from.positionX, candidate.y - from.positionY) > 0.04) {
+                    activeTarget = candidate
+                    return
+                }
+            }
+            error("No valid next target exists outside the configured target radius.")
+        }
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
         )
@@ -462,8 +473,7 @@ class NeuralSimulationService : Service() {
                             )
                         }
                         if (transition.isTerminal) {
-                            targetIndex = (targetIndex + 1) % targetSequence.size
-                            activeTarget = targetSequence[targetIndex]
+                            advanceTarget(currentMotorState)
                             motorCommand.value = MotorCommand.NEUTRAL
                             targetTask.reset(
                                 HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
