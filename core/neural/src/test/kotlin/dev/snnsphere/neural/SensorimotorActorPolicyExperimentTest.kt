@@ -127,7 +127,7 @@ class SensorimotorActorPolicyExperimentTest {
         var neutralSteps = 0
         var motorSpikes = 0
         var outcome: dev.snnsphere.domain.TargetReachingStep? = null
-        repeat(MAX_STEPS) { step ->
+        for (step in 0 until MAX_STEPS) {
             val state = motor.state
             val recruited = when (policy) {
                 Policy.LEGACY_OPPONENT -> checkNotNull(targetEncoder).encode(
@@ -179,7 +179,7 @@ class SensorimotorActorPolicyExperimentTest {
                 motor.state.positionY - previous.positionY,
             )
             outcome = environment.observe(HabitatPoint(motor.state.positionX, motor.state.positionY))
-            if (outcome!!.isTerminal) return@repeat
+            if (outcome!!.isTerminal) break
         }
         val finalOutcome = checkNotNull(outcome)
         return Result(
