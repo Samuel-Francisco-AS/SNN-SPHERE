@@ -374,3 +374,13 @@ O experimento semeado foi executado e arquivado (252 linhas; seis seeds; 14 cond
 **Limite decisivo:** a ordem controlada foi a dos pulsos de corrente, não a dos spikes efetivos e das chegadas pré por sinapse. A taxa motora excedeu a estimulação direta de 50 Hz em várias condições, indicando spikes adicionais; os traços de 20 ms também se sobrepõem ao ciclo de estímulo de 20 passos. O relatório não conta pares LTP/LTD individuais. Portanto, o efeito do modo de pareamento é observado, mas o isolamento causal da ordem temporal é inconclusivo.
 
 **Decisão:** encerrar esta rodada. Manter ALL_TO_ALL como default e NEAREST_NEIGHBOR opt-in; não alterar produção/runtime, não fazer varredura e não avançar para Sphere-500 com base nestes dados. Se houver retomada, fazer apenas uma instrumentação focal dos eventos pré/pós efetivos e dos pares por sinapse antes de qualquer inferência causal. A auditoria não demonstra aprendizagem funcional nem explica sozinha a supressão motora no Target Reaching.
+
+## ADR-0041 — pares STDP efetivos e relógio temporal (implementada; aguardando execução local)
+
+A próxima intervenção é uma auditoria focal, não uma varredura. Foi adicionado um observer interno opt-in para registrar chegada pré-sináptica e spike pós-sináptico efetivos por sinapse selecionada. O caminho normal não aloca eventos de diagnóstico quando o observer está ausente.
+
+O teste `StdpEffectiveEventAuditTest` compara relógio físico (`tick` de chegada e `SpikeEvent.tick` de spike) com o índice de passo legado usado pelo atualizador. Circuito 1×1, 20 ciclos por condição, seis seeds, três padrões temporais e dois modos de pareamento (36 condições). Reconstrói contagens e magnitudes de pares causais/anticausais e compara o delta previsto com a alteração de peso observada.
+
+**Gate imediato:** executar somente `StdpEffectiveEventAuditTest` e `StdpPairingModeSemanticsTest`; conferir o CSV de 36 condições e arquivá-lo em `docs/experiments/data/stdp-effective-event-audit/`. O resíduo do modelo por índice de passo deve ficar ≤1e-9 nA.
+
+**Decisão suspensa:** não corrigir ainda a temporização, traces ou pareamento. Primeiro determinar com dados se a convenção discreta é coerente e intencional. Apenas após esse gate será definido um teste recorrente focal na Sphere-500 V2, limitado a projeções associativo→motor selecionadas. Não executar Target Reaching, não fazer varredura e não habilitar plasticidade no Android nesta etapa.
