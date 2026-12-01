@@ -205,3 +205,10 @@ A STDP modificou praticamente todas as sinapses excitatórias (delta médio −0
 Antes de alterar a topologia, foi implementada uma calibração isolada da cadeia NeuralMotorDecoder → SphereMotor. O teste injeta spikes determinísticos e distribuídos em uma população de 28 neurônios, em taxas de 0 a 80 Hz, usando o passo de 1 ms, smoothing de 50 ms, outputGain 0,01 e motor padrão do benchmark. Gera `motor-actuation-calibration.csv` com taxa suavizada, comando e deslocamento. Não altera produção.
 
 **Próximo gate:** executar o teste focal em `:core:domain` e analisar o relatório. Se a transferência controlada gerar deslocamento suficiente, retornar à investigação da geração de spikes e da preservação de direção na topologia; se não, isolar a escala do decoder antes de qualquer alteração de circuito. Não iniciar varredura de parâmetros. ADR-0035 registra protocolo e hipóteses.
+
+
+### Calibração decoder–atuador concluída; instrumentação neural em andamento (2026-12-01)
+
+O teste focal `MotorActuationCalibrationTest` passou no Fedora. As taxas suavizadas acompanharam a entrada controlada e o SphereMotor produziu deslocamentos claros e monotônicos (0,0122 em 2 s a 1 Hz; 0,1226 a 10 Hz; saturação de posição a partir de 40 Hz). A cadeia decoder–atuador não é, portanto, o gargalo geral demonstrado pelos dados. O pequeno percurso do Target Reaching é mais compatível com saída motora fraca/esparsa ou cancelamento de populações oponentes, mas essa hipótese ainda requer medição direta.
+
+A próxima execução de `TargetReachingBehaviorExperimentTest` produzirá contagens de spikes por população motora e estatísticas de comandos por episódio. Após análise desses dados, decidir se a próxima alteração será uma intervenção direcional mínima na transmissão/topologia. Não alterar parâmetros de produção nem iniciar varreduras. Ver ADR-0035.
