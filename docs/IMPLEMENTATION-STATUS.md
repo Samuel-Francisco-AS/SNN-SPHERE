@@ -825,3 +825,19 @@ O mantenedor executou `DirectionalTargetReachingComparisonTest` com `BUILD SUCCE
 A V1 obteve 0/24 sucessos; V2 original, 6/24; V2 com piso mínimo de intensidade sensorial 1/8, 7/24. Todos os seis sucessos anteriores foram mantidos e terminaram mais cedo (9 a 2.142 passos); houve um sucesso adicional em seed 93104 UP (8.930 passos). A seletividade direcional permaneceu intacta, sem comando ortogonal médio nem atividade motora fora da população correspondente. Os checkpoints em 2.000 e 5.000 passos não mudaram, indicando que o efeito aparece na aproximação final. O piso não resolve os episódios de baixa resposta/progresso insuficiente.
 
 **Decisão:** aceitar o piso 1/8 como configuração fixa do benchmark V2, não como ajuste de produção. Não aumentar o piso nem executar varredura. A intervenção concluiu o gate comportamental e abre a etapa experimental de aprendizagem: comparar controle V2 sem plasticidade, V2 + STDP e V2 + STDP/recompensa, mantendo encoder/piso, topologia, dinâmica e parâmetros iguais. Cada condição terá treino e avaliação separados; avaliação em nova rede com pesos treinados restaurados e plasticidade desligada. Medir sucesso por seed/direção, progresso durante treino e avaliação, recompensa e alterações de pesos. Nenhuma ativação no runtime Android está autorizada por esse resultado.
+
+
+## Aprendizagem Target Reaching — experimento implementado; execução pendente (2026-12-01)
+
+Foi adicionado `DirectionalTargetReachingLearningExperimentTest` para comparar controle sem plasticidade, STDP isolada e STDP + recompensa na topologia V2, com piso sensorial 1/8 fixo. Protocolo pareado: seis seeds, quatro direções, quatro episódios de treino por condição e quatro episódios de avaliação após restauração dos pesos em uma rede nova sem plasticidade. Horizonte máximo de 10.000 passos; drive espontâneo zero.
+
+O teste gera relatórios CSV de episódios (sucesso, passos, distância, caminho, recompensa, atividade e comandos motores) e de pesos (fração alterada e deltas por tipo sináptico). Verifica que o controle não altera pesos e que nenhuma condição altera pesos durante avaliação congelada. Total esperado: 144 episódios.
+
+**Ainda não executado pelo mantenedor.** Comando focal:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.DirectionalTargetReachingLearningExperimentTest
+```
+
+Após a execução, preservar os dois CSVs em `docs/experiments/data/directional-target-reaching-learning/` e analisar benefício em avaliação por seed/direção. Mudanças sinápticas isoladas não serão consideradas prova de aprendizagem. Nenhuma alteração foi feita no runtime Android.
