@@ -43,6 +43,9 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
         FROZEN_NEURAL,
         TRAINABLE_WITHOUT_MOTOR_EVIDENCE,
         TRAINABLE_WITHOUT_SNN_BEACON_INPUT,
+        TRAINABLE_NEURAL_REFERENCE_50HZ,
+        TRAINABLE_NEURAL_REFERENCE_10HZ,
+        TRAINABLE_NEURAL_REFERENCE_2_5HZ,
     }
 
     private enum class Phase { ACQUISITION, REVERSAL }
@@ -279,6 +282,12 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
             ).average()
             totalMotorRate += motorRateMean
 
+            val referenceRateHz = when (condition) {
+                Condition.TRAINABLE_NEURAL_REFERENCE_50HZ -> 50.0
+                Condition.TRAINABLE_NEURAL_REFERENCE_10HZ -> 10.0
+                Condition.TRAINABLE_NEURAL_REFERENCE_2_5HZ -> 2.5
+                else -> 500.0
+            }
             val motorEvidence = if (condition == Condition.TRAINABLE_WITHOUT_MOTOR_EVIDENCE) {
                 MotorPopulationEvidence()
             } else {
@@ -287,10 +296,12 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
                     rightRateHz = activity.rightRateHz,
                     upRateHz = activity.upRateHz,
                     downRateHz = activity.downRateHz,
+                    referenceRateHz = referenceRateHz,
                 )
             }
             val observation = SensorimotorActorObservation(currentState, motorEvidence)
-            val probabilities = actor.actionProbabilities(observation)
+            val diagnostics = actor.policyDiagnostics(observation)
+            val probabilities = diagnostics.probabilities
             val action = actor.selectAction(observation, random)
             val previousPosition = HabitatPoint(before.positionX, before.positionY)
             motor.advance(MotorCommand(action.horizontal, action.vertical), DELTA_TIME_SECONDS)
@@ -345,6 +356,20 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
                     probabilities.getValue(MotorAction.RIGHT),
                     probabilities.getValue(MotorAction.UP),
                     probabilities.getValue(MotorAction.DOWN),
+                    diagnostics.logits.getValue(MotorAction.LEFT),
+                    diagnostics.logits.getValue(MotorAction.RIGHT),
+                    diagnostics.logits.getValue(MotorAction.UP),
+                    diagnostics.logits.getValue(MotorAction.DOWN),
+                    diagnostics.contextContributions.getValue(MotorAction.LEFT),
+                    diagnostics.contextContributions.getValue(MotorAction.RIGHT),
+                    diagnostics.contextContributions.getValue(MotorAction.UP),
+                    diagnostics.contextContributions.getValue(MotorAction.DOWN),
+                    diagnostics.motorContributions.getValue(MotorAction.LEFT),
+                    diagnostics.motorContributions.getValue(MotorAction.RIGHT),
+                    diagnostics.motorContributions.getValue(MotorAction.UP),
+                    diagnostics.motorContributions.getValue(MotorAction.DOWN),
+                    diagnostics.contextFeatureL2Norm,
+                    diagnostics.motorFeatureL2Norm,
                     action.name, reward, update.currentValue, update.tdError, pathLength,
                 ).joinToString(","),
             )
@@ -458,6 +483,9 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
             Condition.TRAINABLE_NEURAL to Condition.FROZEN_NEURAL,
             Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_WITHOUT_MOTOR_EVIDENCE,
             Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_WITHOUT_SNN_BEACON_INPUT,
+            Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_NEURAL_REFERENCE_50HZ,
+            Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_NEURAL_REFERENCE_10HZ,
+            Condition.TRAINABLE_NEURAL to Condition.TRAINABLE_NEURAL_REFERENCE_2_5HZ,
         )
         return Phase.entries.flatMap { phase ->
             metrics.flatMap { (metric, value) ->
@@ -507,7 +535,10 @@ class SensorimotorBeaconActorCriticClosedLoopExperimentTest {
             "seed,condition,phase,episode,step,x,y,nearest_beacon,distance,beacon_valence," +
                 "sensory_spikes,assoc_left_hz,assoc_right_hz,assoc_up_hz,assoc_down_hz," +
                 "motor_left_hz,motor_right_hz,motor_up_hz,motor_down_hz," +
-                "p_left,p_right,p_up,p_down,action,reward,critic_value,td_error,path_length",
+                "p_left,p_right,p_up,p_down,logit_left,logit_right,logit_up,logit_down," +
+                "context_logit_left,context_logit_right,context_logit_up,context_logit_down," +
+                "motor_logit_left,motor_logit_right,motor_logit_up,motor_logit_down," +
+                "context_feature_l2,motor_feature_l2,action,reward,critic_value,td_error,path_length",
         )
         writer.newLine()
     }
