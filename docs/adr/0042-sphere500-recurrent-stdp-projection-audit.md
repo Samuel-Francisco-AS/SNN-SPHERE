@@ -80,11 +80,11 @@ Não alterar A+, A−, taus, defaults, traces, topologia, drive, codificador ou 
 
 ## Limitações
 
-- Apenas 16 sinapses excitatórias associativo→motor são amostradas por condição; os resultados não descrevem todas as sinapses da rede.
+- Apenas 16 sinapses excitatórias associativo→motor são amostradas por condição; a seleção pelas primeiras IDs concentra as quatro conexões de cada canal no mesmo neurônio pré-sináptico em cinco seeds (e em dois neurônios no canal DOWN da seed 93106), portanto não é uma amostra representativa por fonte.
 - O protocolo usa entrada sensorial artificial e periódica, não o loop comportamental do Target Reaching.
 - As seeds alteram conectividade e drive espontâneo; cada condição continua sendo uma simulação determinística dada sua seed.
 - Taxas populacionais são agregadas; não substituem análise de distribuição por neurônio.
-- Diferenças entre modos podem refletir alterações de atividade que retroagem sobre a frequência de eventos; os relatórios não isolam mediação causal.
+- STDP é aplicada globalmente às sinapses excitatórias; o observer filtra somente os registros, não a aplicação da plasticidade. Diferenças entre modos podem refletir alterações globais de atividade que retroagem sobre a frequência de eventos; os relatórios não isolam mediação causal local.
 - A instrumentação registra eventos efetivos por sinapse selecionada, mas não expõe diretamente cada atualização LTP/LTD individual nem todos os pares internos.
 
 
@@ -93,7 +93,7 @@ Não alterar A+, A−, taus, defaults, traces, topologia, drive, codificador ou 
 - Primeira execução local pelo mantenedor falhou em `compileTestKotlin`: `ExternalStimulus.targetNeuronIds` exige `Set<String>`, enquanto a seleção de neurônios sensoriais fornecia `List<String>`.
 - Corrigido o argumento com `.toSet()`; nenhuma alteração no protocolo, topologia, parâmetros ou código de produção.
 - Commit de correção: `8de9f9f80655883483d760b99d0f80dd13c98f24`.
-- Nova execução focal necessária; nenhum resultado experimental foi gerado/validado ainda.
+- A execução focal subsequente passou; os dois CSVs foram arquivados e analisados na seção de resultados.
 
 
 ## Resultado experimental — 2026-12-01
