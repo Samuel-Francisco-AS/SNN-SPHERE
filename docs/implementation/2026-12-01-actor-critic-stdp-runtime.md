@@ -202,3 +202,15 @@ O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon
 - O checkpoint antigo não é mesclado nem aplicado à topologia nova. Ao iniciar explicitamente, o Runtime persiste o estado da topologia atual, substituindo o checkpoint incompatível.
 - Commit: `c660946c7f487422c45145bf4849afc8eacd0269`.
 - Validação Gradle, build APK e confirmação em dispositivo ainda pendentes.
+
+
+## Intervenção Beacon — bearing estável, Critic contextual e isolamento de terminais (2026-12-01)
+
+- Corrigido BeaconSensorEncoder: o vetor relativo é normalizado antes da codificação. A taxa de recrutamento direcional deixa de cair só porque o agente se aproxima; distância/proximidade é representada separadamente no estado do Critic.
+- SensorimotorCriticState ampliado de 9 para 13 features: bearing X/Y, distância Beacon normalizada e valência (-1/0/+1), além do estado sensório-motor existente.
+- Runtime escolhe o Beacon ativo mais próximo para construir o estado contextual do Critic. A valência não é adicionada ao sinal sensorial do Actor; condiciona o valor TD e a modulação da plasticidade.
+- Terminais e timeouts da tarefa automática não encerram transições do Critic enquanto houver modo Beacon ativo. A recompensa-alvo permanece zerada e o ciclo de alvo não é reiniciado por esses terminais.
+- Arquivo de pesos do Critic versionado para V3 para impedir a restauração de snapshots V2 com dimensão incompatível. O arquivo sináptico e sua identidade topológica não foram alterados.
+- Testes adicionados: recrutamento direcional constante ao aproximar-se na mesma direção; Critic atribui valores diferentes a estados Beacon idênticos exceto pela valência.
+- Limitação mantida explícita: não há ainda um canal sensorial de valência dedicado ao Actor. Dois Beacons com valências opostas no mesmo bearing podem competir pelas mesmas vias direcionais; discriminação robusta ainda não foi demonstrada.
+- Build, testes e observação no Moto permanecem pendentes; a integração remota não executou Gradle nem gerou APK.
