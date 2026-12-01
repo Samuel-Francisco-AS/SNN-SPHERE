@@ -103,8 +103,11 @@ class StdpSphere500RecurrentProjectionAuditTest {
             assertEquals(1, sampledIdsByMode.values.toSet().size,
                 "All modes must audit the same sampled synapses for seed=$seed")
         }
+        assertTrue(conditionRows.all {
+            it.totalObservedPreArrivals > 0 && it.totalObservedPostSpikes > 0
+        }, "The recurrent protocol must produce observed events in the selected projection.")
         assertTrue(synapseRows.all {
-            it.preArrivals >= 0 && it.postSpikes >= 0 &&
+            it.preArrivals >= 0 && it.postSpikes > 0 &&
                 it.finalWeight.isFinite() && it.weightDelta.isFinite()
         })
 
@@ -173,6 +176,7 @@ class StdpSphere500RecurrentProjectionAuditTest {
             ids.map { it to population }
         }.toMap()
         val spikeCounts = NetworkNeuronPopulation.entries.associateWith { 0 }.toMutableMap()
+        val spikesByNeuron = mutableMapOf<String, Int>()
         val sensoryChannels = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
             .take(CHANNELS.size * SENSORY_NEURONS_PER_CHANNEL)
             .chunked(SENSORY_NEURONS_PER_CHANNEL)
@@ -193,6 +197,7 @@ class StdpSphere500RecurrentProjectionAuditTest {
                 )
             }
             bundle.network.advanceStep().forEach { spike ->
+                spikesByNeuron[spike.neuronId] = spikesByNeuron.getOrDefault(spike.neuronId, 0) + 1
                 val population = populationByNeuron[spike.neuronId] ?: return@forEach
                 spikeCounts[population] = spikeCounts.getValue(population) + 1
             }
@@ -202,6 +207,11 @@ class StdpSphere500RecurrentProjectionAuditTest {
             val events = observer.events.filter { it.synapseId == synapse.id }
             val preCount = events.count { it.kind == StdpObservedEventKind.PRESYNAPTIC_ARRIVAL }
             val postCount = events.count { it.kind == StdpObservedEventKind.POSTSYNAPTIC_SPIKE }
+            assertEquals(
+                spikesByNeuron.getOrDefault(synapse.targetId, 0),
+                postCount,
+                "Observed postsynaptic events must match target spikes for ${synapse.id}",
+            )
             val finalWeight = bundle.network.synapseState(synapse.id).weightNanoAmps
             SynapseRow(
                 seed = seed,
