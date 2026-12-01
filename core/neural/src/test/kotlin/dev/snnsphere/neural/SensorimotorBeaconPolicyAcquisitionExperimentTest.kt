@@ -449,7 +449,7 @@ class SensorimotorBeaconPolicyAcquisitionExperimentTest {
             }
             return if (selected.size != episodes.count()) null else selected.map(value).average()
         }
-        val metrics = listOf(
+        val metrics: List<Pair<String, (EpisodeSummary) -> Double>> = listOf(
             "progress" to EpisodeSummary::progress,
             "mean_approach_progress_per_step" to EpisodeSummary::meanApproachProgressPerStep,
             "positive_contact" to { row: EpisodeSummary -> if (row.terminal == "POSITIVE_CONTACT") 1.0 else 0.0 },
