@@ -31,6 +31,7 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
         val expectedAssociative: NetworkNeuronPopulation?,
         val expectedMotor: NetworkNeuronPopulation?,
         val valenceOnly: Boolean = false,
+        val projectionAblated: Boolean = false,
     ) {
         CONTROL(null, null, null, null),
         DIRECT_LEFT(NetworkNeuronPopulation.ASSOCIATIVE_LEFT, null,
@@ -41,6 +42,18 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
             NetworkNeuronPopulation.ASSOCIATIVE_UP, NetworkNeuronPopulation.MOTOR_UP),
         DIRECT_DOWN(NetworkNeuronPopulation.ASSOCIATIVE_DOWN, null,
             NetworkNeuronPopulation.ASSOCIATIVE_DOWN, NetworkNeuronPopulation.MOTOR_DOWN),
+        DIRECT_LEFT_PROJECTION_ABLATED(NetworkNeuronPopulation.ASSOCIATIVE_LEFT, null,
+            NetworkNeuronPopulation.ASSOCIATIVE_LEFT, NetworkNeuronPopulation.MOTOR_LEFT,
+            projectionAblated = true),
+        DIRECT_RIGHT_PROJECTION_ABLATED(NetworkNeuronPopulation.ASSOCIATIVE_RIGHT, null,
+            NetworkNeuronPopulation.ASSOCIATIVE_RIGHT, NetworkNeuronPopulation.MOTOR_RIGHT,
+            projectionAblated = true),
+        DIRECT_UP_PROJECTION_ABLATED(NetworkNeuronPopulation.ASSOCIATIVE_UP, null,
+            NetworkNeuronPopulation.ASSOCIATIVE_UP, NetworkNeuronPopulation.MOTOR_UP,
+            projectionAblated = true),
+        DIRECT_DOWN_PROJECTION_ABLATED(NetworkNeuronPopulation.ASSOCIATIVE_DOWN, null,
+            NetworkNeuronPopulation.ASSOCIATIVE_DOWN, NetworkNeuronPopulation.MOTOR_DOWN,
+            projectionAblated = true),
         NATURAL_LEFT(null, LEFT, NetworkNeuronPopulation.ASSOCIATIVE_LEFT, NetworkNeuronPopulation.MOTOR_LEFT),
         NATURAL_RIGHT(null, RIGHT, NetworkNeuronPopulation.ASSOCIATIVE_RIGHT, NetworkNeuronPopulation.MOTOR_RIGHT),
         NATURAL_UP(null, UP, NetworkNeuronPopulation.ASSOCIATIVE_UP, NetworkNeuronPopulation.MOTOR_UP),
@@ -95,8 +108,13 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
         assertTrue(observations.all { row ->
             (row.associativeRates.values + row.motorRates.values).all(Double::isFinite)
         })
-        assertTrue(observations.filter { it.condition.directSource != null }.all {
+        assertTrue(observations.filter {
+            it.condition.directSource != null && !it.condition.projectionAblated
+        }.all {
             it.matchedProjectionCount > 0 && it.offTargetProjectionCount == 0
+        })
+        assertTrue(observations.filter { it.condition.projectionAblated }.all {
+            it.matchedProjectionCount == 0 && it.offTargetProjectionCount == 0
         })
 
         val directory = Path.of("build", "reports", "experiments")
@@ -181,7 +199,14 @@ class SensorimotorAssociativeToMotorCausalityExperimentTest {
             homeostasisConfig = null,
             rewardModulationConfig = null,
             populationLayout = NetworkPopulationLayout.sphere500Directional(),
-            topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3,
+            topologyProfile = if (condition.projectionAblated) {
+                NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3.copy(
+                    associativeExcitatoryToMotorProbability = 0.0,
+                    associativeInhibitoryToMotorProbability = 0.0,
+                )
+            } else {
+                NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V3
+            },
         )
         val network = bundle.network
         val sensoryIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY)
