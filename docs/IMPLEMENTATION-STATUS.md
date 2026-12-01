@@ -655,3 +655,12 @@ Foi adicionada a fundação headless do benchmark em :core:domain:
 A revisão do contrato sensorial mostrou que SpatialPerceptionEncoder não codifica um alvo arbitrário: seus canais POSITION representam posição em relação ao centro do habitat. O adaptador de alvo separado evita mascarar essa lacuna ou alterar o comportamento de produção.
 
 **Estado:** fundação do ambiente e codificação direcional implementadas no repositório; validação Gradle local pendente. Ainda não existe harness neural ponta a ponta nem evidência de aprendizagem. A próxima entrega deve integrar estímulos, decoder motor, SphereMotor e RewardSignal em um teste determinístico com três condições pareadas (sem plasticidade, STDP sem recompensa, STDP com recompensa), treino separado de avaliação congelada e CSVs automáticos. ADR-0034 registra o protocolo e os limites. Nenhuma plasticidade foi ativada no serviço Android.
+
+
+### Harness neural Target Reaching — implementado, validação pendente (2026-11-30)
+
+Foi adicionado `TargetReachingBehaviorExperimentTest` em :core:neural. O harness fecha o ciclo TargetDirectionEncoder → ExternalStimulus → SNN → NeuralMotorDecoder → SphereMotor → TargetReachingTask → RewardSignal.
+
+O protocolo compara CONTROL, STDP_ONLY e STDP_REWARD em três seeds e quatro direções cardinais. Cada condição treina em quatro episódios. O snapshot de pesos é exportado e restaurado em uma nova rede sem plasticidade para quatro episódios de avaliação; o teste verifica que os pesos não mudam durante avaliação. São gerados `target-reaching-episodes.csv` e `target-reaching-weights.csv` em `core/neural/build/reports/experiments/`.
+
+O teste não exige que STDP_REWARD vença os controles: o objetivo é produzir evidência observável sem fabricar um resultado positivo. A execução focal, revisão dos CSVs e validação global ainda estão pendentes. O runtime Android continua inalterado e sem plasticidade habilitada. ADR-0034 descreve o protocolo.
