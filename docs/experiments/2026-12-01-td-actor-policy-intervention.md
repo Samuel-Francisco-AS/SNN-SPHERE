@@ -447,7 +447,7 @@ Comando após atualizar a branch:
 ```bash
 git pull --ff-only origin feat/neural-plasticity-learning
 
-./gradlew :core:neural:test \\
+./gradlew :core:neural:test \
   --tests dev.snnsphere.neural.SensorimotorAssociativeToMotorCausalityExperimentTest
 ```
 
