@@ -183,3 +183,33 @@ cat core/neural/build/reports/experiments/directional-target-reaching-learning-w
 ```
 
 **Critério de interpretação:** alterações de peso demonstram atividade do mecanismo, não aprendizagem. Evidência de aprendizagem exige melhora comportamental em avaliação congelada em relação ao controle pareado, examinada por seed e direção, sem perder seletividade. Resultado nulo encerra a rodada sem varredura de parâmetros. Runtime Android permanece sem V2, STDP, homeostase e recompensa.
+
+
+## Resultado — aprendizagem controlada V2 (2026-12-01)
+
+O mantenedor executou `DirectionalTargetReachingLearningExperimentTest` com `BUILD SUCCESSFUL`. Os dois relatórios foram preservados em `docs/experiments/data/directional-target-reaching-learning/`: 144 episódios (6 seeds × 3 modos × 4 direções × treino/avaliação) e 36 linhas de estatísticas de pesos (6 seeds × 3 modos × 2 tipos sinápticos).
+
+**Resultados comportamentais:**
+
+| Condição | Treino | Avaliação congelada | Distância final média (avaliação) |
+|---|---:|---:|---:|
+| CONTROL | 7/24 sucessos | 7/24 sucessos | 0,12358 |
+| STDP_ONLY | 0/24 | 0/24 | 0,50000 |
+| STDP_REWARD | 0/24 | 0/24 | 0,50000 |
+
+O controle reproduziu exatamente o comportamento de referência do benchmark com piso sensorial 1/8. Os sete sucessos foram mantidos na avaliação após exportação/restauração, sem plasticidade. Em contraste, STDP_ONLY e STDP_REWARD reduziram o movimento já durante o treino: distância final média ≈0,4744 e caminho médio ≈0,0256, contra 0,1236 e 0,3764 no controle. Na avaliação, ambas as condições permaneceram imóveis: distância final 0,5, caminho zero e nenhum spike motor nas 24 tarefas de cada modo.
+
+A degradação ocorreu nas quatro direções, não em um único canal. Portanto, não é evidência de perda seletiva de uma direção; é compatível com supressão global da atividade motora após o treino.
+
+**Efeito sináptico:**
+- STDP_ONLY alterou em média 50,87% das sinapses excitatórias; delta médio de peso ≈−0,12490 nA e delta absoluto máximo de 1,0 nA.
+- STDP_REWARD alterou em média 51,34% das sinapses excitatórias; delta médio ≈−0,12462 nA e delta absoluto máximo ≈0,9973 nA.
+- Sinapses inibitórias permaneceram inalteradas nas duas condições.
+- Controle não alterou pesos.
+- A recompensa quase não alterou o resultado em relação à STDP isolada: taxas de sucesso e comportamento de avaliação foram idênticos; os deltas excitatórios médios também foram praticamente iguais.
+
+O teste verificou restauração em uma rede nova e congelamento dos pesos durante avaliação. Assim, a ausência de movimento em avaliação não pode ser atribuída a plasticidade continuando ativa nessa fase.
+
+**Interpretação e limites:** o protocolo não demonstrou aprendizagem comportamental. Demonstrou que a STDP configurada modifica amplamente pesos excitatórios, predominantemente por depressão, e que essa alteração acompanha forte perda de excitabilidade/saída motora. Os dados não identificam sozinhos qual componente da regra STDP, escala temporal, elegibilidade ou interação com a recompensa causa a depressão. A recompensa aplicada no protocolo não resgatou o efeito. Não afirmar que o mecanismo de recompensa esteja quebrado; afirmar apenas que não produziu benefício mensurável nesta configuração.
+
+**Decisão:** encerrar esta rodada de aprendizagem com resultado negativo. Não promover STDP/recompensa, não ajustar hiperparâmetros por tentativa e erro, não executar varredura e não habilitar qualquer plasticidade no runtime Android. Manter V2 + piso 1/8 como benchmark de referência sem plasticidade (7/24 sucessos neste conjunto de seeds). Uma futura retomada deve começar por uma auditoria mecanística pequena da regra de plasticidade e da escala dos sinais de recompensa, com testes unitários/isolados que comprovem o sinal e a magnitude de potenciação/depressão antes de voltar ao Target Reaching. Isso é uma nova proposta, não uma etapa automaticamente iniciada.
