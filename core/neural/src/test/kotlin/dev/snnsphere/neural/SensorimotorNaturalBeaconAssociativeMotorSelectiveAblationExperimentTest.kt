@@ -94,6 +94,13 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
         observations.filter { it.condition.disabledChannel != null }.forEach { row ->
             assertEquals(0, row.disabledProjectionCount)
         }
+        observations.filter { it.condition.direction != null }.forEach { row ->
+            assertTrue(row.sensorySpikes > 0)
+            assertTrue(row.targetAssociativeHz > 0.0)
+        }
+        assertTrue(observations.filter { it.condition.direction == null }.all {
+            it.sensorySpikes == 0 && it.associativeSpikes == 0 && it.motorSpikes == 0
+        })
         assertTrue(observations.all {
             listOf(it.targetAssociativeHz, it.otherAssociativeHz, it.targetMotorHz, it.offTargetMotorHz)
                 .all(Double::isFinite)
