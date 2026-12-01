@@ -14,6 +14,12 @@ class SensorimotorTdCriticTest {
     )
 
     @Test
+    fun missingBeaconUsesNeutralZeroDistanceFeature() {
+        assertEquals(0.0, neutral.beaconDistance, 1e-12)
+        assertEquals(0.0, SensorimotorTdCritic().evaluate(neutral), 1e-12)
+    }
+
+    @Test
     fun startsWithZeroValueAndZeroWeights() {
         val critic = SensorimotorTdCritic()
 
