@@ -21,7 +21,7 @@ A V2:
 - permite que os oito grupos sensoriais restantes alcancem as quatro vias associativas, mantendo espaço para modalidades adicionais;
 - restringe a recorrência associativa ao próprio grupo direcional;
 - projeta cada grupo associativo somente à população motora correspondente;
-- mantém as probabilidades de conexão, pesos, perfil COMBINED_DAMPING, dinâmica neuronal, decoder, smoothing, ganho, estímulos e seeds do baseline.
+- mantém pesos sinápticos, perfil COMBINED_DAMPING, dinâmica neuronal, decoder, smoothing, ganho, estímulos e seeds do baseline. As probabilidades-base permanecem iguais; nas projeções restritas a um quarto dos alvos, a probabilidade efetiva é multiplicada por quatro (limitada a 1,0) para preservar o grau esperado de entrada/recorrência. A fan-out motora V2 é multiplicada por quatro para manter o mesmo número total de alvos motores por fonte que a V1, agora concentrado somente na saída correspondente.
 
 A implementação valida que a topologia V2 seja usada somente com o layout direcional dedicado. Nenhuma configuração do serviço Android foi alterada.
 
@@ -49,7 +49,7 @@ O CSV directional-pathway-architecture.csv registra atividade associativa, ativi
 
 A correspondência dos quatro primeiros grupos sensoriais com LEFT/RIGHT/UP/DOWN é explícita no adaptador TargetDirectionEncoder do benchmark. A codificação de produção SpatialPerceptionEncoder contém doze canais semânticos diferentes; por isso a nova topologia permanece opt-in e não é selecionada pelo runtime. Uma futura integração de produção exigirá um mapeamento sensorial semântico explícito, não apenas reutilização da ordem dos IDs.
 
-A V2 é uma hipótese arquitetural de preservação de informação, não uma afirmação de que o circuito agora aprende ou controla o corpo. A divisão associativa também reduz o tamanho de cada núcleo recorrente, o que pode alterar taxas e persistência; a comparação pareada deve considerar esses efeitos como parte da intervenção.
+A V2 é uma hipótese arquitetural de preservação de informação, não uma afirmação de que o circuito agora aprende ou controla o corpo. A divisão associativa reduz o tamanho de cada núcleo recorrente, mas a probabilidade efetiva de recorrência é normalizada para manter aproximadamente o mesmo grau esperado por fonte. A distribuição aleatória e os limites de probabilidade ainda podem produzir diferenças de realização; a comparação pareada deve considerar esses efeitos como parte da intervenção.
 
 ## Execução
 
@@ -68,4 +68,4 @@ Após a execução, preservar o CSV em docs/experiments/data/directional-pathway
 
 ## Histórico
 
-- 2026-12-01 — adicionados layout V2, projeções direcionais, testes estruturais e experimento comparativo pareado. Validação Gradle e resultados experimentais aguardam execução no Fedora.
+- 2026-12-01 — adicionados layout V2, projeções direcionais, testes estruturais e experimento comparativo pareado. Revisão de grau sináptico: probabilidade de entrada e recorrência ×4 nas populações reduzidas e fan-out motor total ×4, mantendo o número esperado de conexões por fonte comparável à V1. Validação Gradle e resultados experimentais aguardam execução no Fedora.
