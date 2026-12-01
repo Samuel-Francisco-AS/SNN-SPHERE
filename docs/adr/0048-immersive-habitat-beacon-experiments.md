@@ -81,3 +81,16 @@ A decisão inicial de ampliar o corpo visual foi corrigida após esclarecimento 
 - Com Beacon ativo, a recompensa-alvo automática é suprimida; somente eventos de Beacon alimentam a recompensa ambiental. A transição de modo ressincroniza o estado anterior do Critic para evitar misturar estados do modo de alvo com estados do modo Beacon.
 - Testes unitários adicionados para penalidade de entrada/reentrada e independência da codificação sensorial em relação à valência.
 - Ainda pendentes: build Gradle, validação visual em dispositivo, CSV dedicado de eventos e ensaios controlados de aquisição/discriminação/reversão.
+
+
+## Correção de roteamento sensorial Beacon — 2026-12-01
+
+A validação em dispositivo reportou ausência de reação observável a Beacons positivos e negativos. A inspeção da topologia identificou que os neurônios sensoriais 64–95, reservados ao encoder Beacon, eram encaminhados à população associativa ampla. O encoder distinguia oito canais (dois Beacons × quatro direções), mas essa informação não alcançava as vias direcionais LEFT/RIGHT/UP/DOWN.
+
+Correção aplicada em `Network200Factory`:
+- Os primeiros quatro grupos de oito neurônios continuam roteados às quatro vias direcionais para a tarefa-alvo.
+- Os grupos sensoriais 32–63 (velocidade/contexto) continuam com projeção associativa ampla.
+- Os oito grupos Beacon de quatro neurônios em 64–95 agora são roteados às vias associativas direcionais correspondentes. Os dois Beacons compartilham as quatro vias motoras, sem expor valência ao encoder.
+- Adicionado teste estrutural para garantir que cada grupo Beacon alcance somente sua via direcional correspondente.
+
+A integração ainda não demonstra aprendizagem por recompensa: o estado do Critic continua sem uma variável explícita de bearing/distância Beacon. A correção restaura o caminho sensorial-motor direcional; aquisição, evitação e reversão precisam ser avaliadas separadamente no dispositivo.
