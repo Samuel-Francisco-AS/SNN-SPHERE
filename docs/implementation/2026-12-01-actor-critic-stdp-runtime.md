@@ -192,3 +192,13 @@ O Critic continua recebendo estado sensório-motor sem bearing/distância Beacon
 - O botão de navegação redundante para Diagnósticos foi removido da faixa de ações, pois as abas Habitat/Diagnósticos já oferecem essa navegação.
 - Commit da correção: 291d6b3156e539df9b4b08d640d07f7d777b132d (composição inicial) e d00671b4cbbae16445bf9dc1e1258f9c1b4a8c09 (reposicionamento).
 - Build Android e validação visual em dispositivo ainda pendentes.
+
+## Recuperação de checkpoint após mudança de topologia — 2026-12-01
+
+- Diagnóstico reportado em dispositivo: a tela abria diretamente em estado `FAILED`, com a mensagem `Learned state belongs to a different neural topology.`.
+- Causa: o checkpoint STDP persistido foi produzido antes da alteração de roteamento das vias sensoriais Beacon. A assinatura estrutural mudou; `SpikingNeuralNetwork.restoreLearnedState` corretamente rejeitou a aplicação de pesos incompatíveis.
+- Defeito de tratamento: o Runtime tratava essa incompatibilidade estrutural esperada como falha fatal e bloqueava a inicialização, embora a rede já tivesse pesos iniciais válidos.
+- Correção: incompatibilidade específica de fingerprint agora é registrada como aviso; a sessão continua com pesos sinápticos iniciais da topologia atual. Erros de leitura, integridade, formato, limites e restauração do Critic continuam sendo tratados como falhas reais.
+- O checkpoint antigo não é mesclado nem aplicado à topologia nova. Ao iniciar explicitamente, o Runtime persiste o estado da topologia atual, substituindo o checkpoint incompatível.
+- Commit: `c660946c7f487422c45145bf4849afc8eacd0269`.
+- Validação Gradle, build APK e confirmação em dispositivo ainda pendentes.
