@@ -394,3 +394,21 @@ Foram adicionados testes determinísticos:
 Os testes foram publicados, mas ainda aguardam execução local do mantenedor. Commits de código: 7147934a6c75621649ce6895ff09d34a53d9fcd6 (novo teste do encoder), e23d2392fde1968804aff91791319e0688dba815 (decoder) 2d3892ec8d183336947f4de0929019e05c399dc3 (atuador) e 9c6dc532df6f0dea63981048f08a36b3110d1df3 (mapeamento das ações do Actor).
 
 **Limite:** esses testes verificam contratos determinísticos e convenções de sinal. Não demonstram que a SNN produza atividade associativa/motora direcional estável, que o Actor aprenda a usá-la, nem que a rede neural controle diretamente o atuador. O próximo gate após validação é testar causalmente a transmissão de cada canal sensorial para sua população associativa correspondente, com estímulos cardinais isolados e controles de valência, antes de qualquer nova simulação de aprendizagem.
+
+
+## Experimento causal sensorial→associativo Beacon V3 (protocolo publicado, aguardando execução)
+
+Foi criado `SensorimotorBeaconAssociativeChannelCausalityExperimentTest`, isolando a transmissão do bearing Beacon para as quatro populações associativas direcionais. O experimento não usa Actor, Critic, decoder motor, movimento, recompensa ou plasticidade sináptica.
+
+Protocolo:
+- Sphere-500, topologia direcional V3, 8 seeds (98001–98008).
+- 11 condições por seed: baseline sem estímulo; Beacon central positivo e negativo (valência sem bearing); e quatro bearings cardinais, cada um com valência positiva e negativa.
+- 250 passos de warm-up e 500 passos de registro por condição; drive espontâneo desligado.
+- Encoder real `BeaconSensorEncoder`; cada estímulo é aplicado aos neurônios sensoriais recrutados pelo encoder.
+- Medição de spikes sensoriais e taxas das quatro populações associativas.
+- Para cada bearing, seletividade é calculada como taxa da população associativa esperada menos a média das outras três populações.
+- CSV: `sensorimotor-beacon-associative-channel-causality.csv`.
+
+A valência é testada separadamente por condições centrais e também cruzada com cada bearing, para detectar eventual modulação da seletividade. O resultado é observacional/causal no sentido de intervenção sobre entradas sensoriais em redes pareadas por seed; não prova aprendizagem, ação motora ou causalidade biológica.
+
+**Status:** código publicado no commit `1756998c2b89061c2d37b8f8892c0ebf435cf596`; execução local pendente. Nenhum resultado é antecipado. Se a execução revelar ausência de spikes ou ausência de seletividade, isso será registrado como evidência negativa, não como falha a ser escondida por ajuste de parâmetros.
