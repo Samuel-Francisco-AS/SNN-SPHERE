@@ -1,6 +1,6 @@
 # ADR-0034 — Benchmark comportamental de alcance de alvo
 
-- Estado: Ambiente, encoder e harness ponta a ponta implementados; validação experimental pendente
+- Estado: Executado e analisado; resultado comportamental negativo
 - Data: 2026-11-30
 
 ## Contexto
@@ -27,15 +27,15 @@ O codificador de alvo utiliza os quatro primeiros grupos de oito neurônios sens
 
 A recompensa de progresso é proporcional à redução da distância euclidiana entre observações consecutivas, normalizada e limitada. A recompensa terminal é positiva ao alcançar o alvo e negativa ao esgotar o tempo. O ambiente não lê spikes, pesos ou estado interno da rede, e não escolhe comandos motores.
 
-## Protocolo experimental planejado
+## Protocolo experimental executado
 
-A integração neural posterior deverá comparar, com seeds e episódios pareados:
+O harness `TargetReachingBehaviorExperimentTest` comparou, com três seeds pareadas e quatro direções cardinais:
 
 1. Controle sem plasticidade.
 2. STDP sem modulação por recompensa.
 3. STDP com modulação por recompensa derivada da tarefa.
 
-Treinamento e avaliação serão fases separadas. Durante avaliação, os pesos serão congelados; os episódios de teste não aplicarão recompensa nem atualizarão pesos. Métricas mínimas: taxa de sucesso, distância final, passos até o alvo, distância percorrida, recompensa acumulada e alterações/distribuição de pesos. Relatórios CSV deverão ser gerados automaticamente.
+Treinamento e avaliação foram fases separadas. Cada condição executou quatro episódios de treino; os pesos foram exportados e restaurados em uma nova rede sem plasticidade para quatro episódios de avaliação. O teste verificou que os pesos não mudaram durante avaliação. Foram gerados `target-reaching-episodes.csv` (72 episódios) e `target-reaching-weights.csv` (18 agregados por seed, condição e polaridade). O mantenedor confirmou `BUILD SUCCESSFUL` no teste focal em 2026-12-01.
 
 ## Critérios de aceitação
 
@@ -48,9 +48,24 @@ Treinamento e avaliação serão fases separadas. Durante avaliação, os pesos 
 
 ## Limites e estado
 
-A fundação de domínio, o encoder e o harness ponta a ponta foram adicionados. `TargetReachingBehaviorExperimentTest` compara três condições (controle, STDP sem recompensa e STDP com recompensa) em três seeds e quatro direções. Cada condição treina em quatro episódios e depois exporta os pesos; a avaliação usa uma nova rede sem mecanismos de plasticidade, restaura o snapshot e verifica que os pesos permanecem congelados. Os relatórios CSV registram métricas por episódio e alterações de pesos. A validação Gradle e os resultados quantitativos ainda dependem da execução local. Portanto, esta entrega ainda não demonstra aprendizagem nem melhoria de desempenho.
+O harness foi executado com sucesso e os CSVs foram versionados em `docs/experiments/data/target-reaching/`. Resultado agregado:
 
-A próxima implementação deve ser curta e focada: harness determinístico em :core:neural que execute os três modos, gere relatórios automáticos e mantenha pesos congelados durante avaliação. Se a saída motora não produzir comportamento mensurável, registrar o resultado nulo e encerrar a rodada, sem iniciar uma varredura ampla de hiperparâmetros.
+| Fase | Condição | Sucessos | Distância final média | Percurso médio |
+| --- | --- | ---: | ---: | ---: |
+| Treino | Controle | 0/12 | 0,50110 | 0,01333 |
+| Treino | STDP | 0/12 | 0,50024 | 0,00582 |
+| Treino | STDP + recompensa | 0/12 | 0,50054 | 0,00588 |
+| Avaliação | Controle | 0/12 | 0,50110 | 0,01333 |
+| Avaliação | STDP | 0/12 | 0,49963 | 0,00466 |
+| Avaliação | STDP + recompensa | 0/12 | 0,49970 | 0,00432 |
+
+A distância inicial de todos os episódios era 0,5. Todos os 72 episódios atingiram o limite de 2.000 passos; nenhum alcançou o alvo. As distâncias finais permaneceram essencialmente iguais às iniciais e os percursos foram muito pequenos. A recompensa acumulada média na avaliação foi −0,25155 (controle), −0,24948 (STDP) e −0,24958 (STDP + recompensa), compatível com timeout em todos os episódios e progresso geométrico desprezível.
+
+A STDP modificou em média 99,96% das sinapses excitatórias, com variação média de peso −0,04401 nA; STDP + recompensa modificou 100%, com variação média −0,03918 nA. Sinapses inibitórias não mudaram e o controle preservou os pesos. A modulação por recompensa reduziu modestamente a depressão média, mas isso não produziu benefício comportamental. Portanto, houve plasticidade sináptica, mas não aprendizagem funcional demonstrada.
+
+A saída motora foi insuficiente para a tarefa. O resultado é coerente com evidências anteriores: a topologia atual não preserva uma associação direcional explícita entre canais sensoriais e populações motoras, e o fan-out associativo para as quatro saídas é estruturalmente equilibrado. Essa coerência sugere um gargalo arquitetural, mas os CSVs não isolam causalmente topologia, ganho do decoder e dinâmica neural; não atribuímos o resultado a um único parâmetro.
+
+**Decisão:** encerrar esta rodada como resultado nulo. Não iniciar varredura de hiperparâmetros nem ativar plasticidade no runtime Android. Uma eventual continuação deve começar por uma proposta arquitetural delimitada para preservar informação direcional até as saídas motoras, acompanhada de uma verificação independente da faixa dinâmica do decoder. Só depois faria sentido repetir um benchmark comportamental.
 
 ## Consequências
 
