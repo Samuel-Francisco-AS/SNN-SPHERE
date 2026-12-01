@@ -152,6 +152,9 @@ class NetworkTopologyProfileTest {
                     "Associative recurrence crossed directional channels.")
                 val motorTargets = targets.filter { it in MOTOR_POPULATIONS.flatMap(bundle::neuronIdsFor) }
                 assertTrue(motorTargets.isNotEmpty())
+                val expectedDegree = if (bundle.neuronPolarities.getValue(sourceId) == NeuronPolarity.EXCITATORY) 16 else 8
+                assertEquals(expectedDegree, motorTargets.size,
+                    "Directional V2 must preserve the source's original total motor fan-out.")
                 assertTrue(motorTargets.all { it in expectedMotor },
                     "Associative channel $channel projected to a non-matching motor output.")
             }
