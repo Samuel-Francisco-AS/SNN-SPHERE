@@ -20,6 +20,10 @@ import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.CompetitiveMotorDecoder
 import dev.snnsphere.domain.CompetitiveMotorDecoderConfig
 import dev.snnsphere.domain.HabitatPoint
+import dev.snnsphere.domain.StimulusBeacon
+import dev.snnsphere.domain.BeaconValence
+import dev.snnsphere.domain.BeaconSensorEncoder
+import dev.snnsphere.domain.BeaconInteractionTask
 import dev.snnsphere.domain.SensorimotorCriticState
 import dev.snnsphere.domain.SensorimotorStateEncoder
 import dev.snnsphere.domain.SensorimotorTdCritic
@@ -245,6 +249,14 @@ class NeuralSimulationService : Service() {
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
         )
+        private val beaconSensorEncoder = BeaconSensorEncoder(
+            sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).subList(64, 96),
+        )
+        private val beaconInteractionTask = BeaconInteractionTask()
+        private val mutableBeacons = MutableStateFlow<List<StimulusBeacon>>(emptyList())
+        private val beaconSequence = AtomicLong(0L)
+        override val beacons: StateFlow<List<StimulusBeacon>> = mutableBeacons.asStateFlow()
+
         private val targetTask = TargetReachingTask(
             TargetReachingTaskConfig(maximumSteps = 1_500),
         ).apply {
@@ -295,6 +307,30 @@ class NeuralSimulationService : Service() {
         private val motorSpikeCounts = LongArray(4)
         private val mutableMotorState = MutableStateFlow(sphereMotor.state)
         override val motorState: StateFlow<MotorState> = mutableMotorState.asStateFlow()
+
+        override suspend fun addBeacon(position: HabitatPoint, valence: BeaconValence, intensity: Double) {
+            require(mutableBeacons.value.size < 2) { "No máximo dois Beacons podem ficar ativos no habitat." }
+            val id = "beacon-${beaconSequence.incrementAndGet()}"
+            mutableBeacons.value = mutableBeacons.value + StimulusBeacon(
+                id = id,
+                position = position,
+                valence = valence,
+                intensity = intensity,
+            )
+            android.util.Log.i(TAG, "BEACON_CREATED id=$id position=(${position.x},${position.y}) valence=$valence intensity=$intensity")
+        }
+
+        override suspend fun updateBeacon(beacon: StimulusBeacon) {
+            require(mutableBeacons.value.any { it.id == beacon.id }) { "Beacon não encontrado." }
+            mutableBeacons.value = mutableBeacons.value.map { if (it.id == beacon.id) beacon else it }
+            android.util.Log.i(TAG, "BEACON_UPDATED id=${beacon.id} valence=${beacon.valence} intensity=${beacon.intensity} position=(${beacon.position.x},${beacon.position.y})")
+        }
+
+        override suspend fun removeBeacon(id: String) {
+            mutableBeacons.value = mutableBeacons.value.filterNot { it.id == id }
+            beaconInteractionTask.reset()
+            android.util.Log.i(TAG, "BEACON_REMOVED id=$id")
+        }
 
         override fun submitMotorCommand(command: MotorCommand) {
             motorCommand.value = command
@@ -423,7 +459,8 @@ class NeuralSimulationService : Service() {
                                 recruitedSamplesByChannel[diagnosticChannels.getValue(channel).ordinal] += count
                             }
                         }
-                        val sensoryTargets = sensorimotorEncoding.recruitedNeuronIds
+                        val beaconTargets = beaconSensorEncoder.encode(currentMotorState, mutableBeacons.value)
+                        val sensoryTargets = sensorimotorEncoding.recruitedNeuronIds + beaconTargets
                         if (sensoryTargets.isNotEmpty()) {
                             try {
                                 // Completion means the network actor accepted the stimulus;
@@ -444,9 +481,19 @@ class NeuralSimulationService : Service() {
                                 android.util.Log.w(TAG, "Spatial sensory stimulus was rejected at tick ${frame.snapshot.tick}.", error)
                             }
                         }
-                        val transition = targetTask.observe(
-                            HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
-                        )
+                        val agentPosition = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
+                        val transition = targetTask.observe(agentPosition)
+                        val beaconEvents = beaconInteractionTask.observe(agentPosition, mutableBeacons.value)
+                        val beaconReward = beaconEvents.sumOf { it.reward }
+                        beaconEvents.forEach { event ->
+                            android.util.Log.i(
+                                TAG,
+                                "BEACON_INTERACTION tick=${frame.snapshot.tick} id=${event.beaconId} " +
+                                    "valence=${event.valence} reward=${"%.4f".format(event.reward)} " +
+                                    "distance=${"%.4f".format(event.distance)}",
+                            )
+                        }
+                        val combinedReward = (transition.reward + beaconReward).coerceIn(-1.0, 1.0)
                         val nextCriticState = if (transition.isTerminal) {
                             null
                         } else {
@@ -454,7 +501,7 @@ class NeuralSimulationService : Service() {
                         }
                         val tdUpdate = critic.update(
                             state = previousCriticState,
-                            reward = transition.reward,
+                            reward = combinedReward,
                             nextState = nextCriticState,
                             terminal = transition.isTerminal,
                         )
@@ -474,7 +521,8 @@ class NeuralSimulationService : Service() {
                                 TAG,
                                 "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
                                     "distance=${"%.4f".format(transition.distance)} " +
-                                    "reward=${"%.5f".format(transition.reward)} " +
+                                    "reward=${"%.5f".format(combinedReward)} " +
+                                    "targetReward=${"%.5f".format(transition.reward)} beaconReward=${"%.5f".format(beaconReward)} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
                                     "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0} " +
