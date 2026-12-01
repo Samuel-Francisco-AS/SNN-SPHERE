@@ -318,3 +318,14 @@ O harness foi ampliado com um quarto controle negativo `TRAINABLE_WITHOUT_BEACON
 
 
 Refinamento do controle causal: o quarto braço do harness é `TRAINABLE_WITHOUT_SNN_BEACON_INPUT`, não uma remoção da Beacon do ambiente. A Beacon permanece no estado contextual do Actor/Critic e na recompensa, mas o encoder não estimula os neurônios Beacon 64–95. Isso compara a condição completa com a ablação da entrada sensorial para a SNN, mantendo contexto e reforço constantes. O braço `TRAINABLE_WITHOUT_MOTOR_EVIDENCE` continua removendo somente as quatro taxas motoras da observação do Actor. Commit: `eac75635e21af331035d13ea46482e90d40534e6`; documentação atualizada: `7cc9204703d64e49f02ec752e4a8256c891533c6`.
+
+
+## Resultado do primeiro harness fechado Actor–Critic — 2026-12-01
+
+O mantenedor executou o ensaio Sphere-500 V3 e compartilhou a telemetria agregada: 256 episódios e 256.000 passos, em oito seeds, quatro condições e duas fases (aquisição/reversão). Todos os episódios terminaram em timeout, sem contatos Beacon. O deslocamento médio foi de aproximadamente 0,02 unidade por episódio.
+
+A ablação da entrada Beacon na SNN reduziu spikes sensoriais médios de 3,51 para 0,064 por passo, atividade associativa de aproximadamente 38–41 Hz para 1,7–1,8 Hz e alterou as taxas motoras. Isso confirma que a entrada sensorial modifica a dinâmica neural medida. Contudo, as probabilidades do Actor permaneceram praticamente uniformes (~25% por ação), e as condições com ablação das taxas motoras ou da entrada Beacon na SNN produziram trajetórias e métricas comportamentais idênticas à condição completa. O Actor alterou pesos (delta L1 médio ~0,069), mas não demonstrou mudança funcional de política. A diferença de recompensa entre Actor treinável e congelado foi inconclusiva em aquisição e reversão; nenhum contato ocorreu.
+
+**Conclusão atualizada:** a transmissão sensorial/associativa está demonstrada também no harness fechado, mas a cadeia atividade neural → política do Actor → comportamento não foi demonstrada. O resultado não autoriza afirmar aprendizagem motora, aproximação/evitação, reversão comportamental ou retenção. O divisor de 500 Hz aplicado às taxas motoras é uma possível causa de subescala (as taxas observadas são em geral 1–4 Hz), ainda não confirmada. A política quase uniforme também exige examinar escala de todas as features, logits, pesos por grupo, temperatura e magnitude do TD error.
+
+**Próximo gate experimental:** calibrar de forma controlada o ganho/normalização das quatro features motoras e instrumentar logits/contribuições por grupo; comparar contexto-only e observação com evidência neural em seeds pareadas. Não alterar o runtime, não habilitar plasticidade SNN e não aumentar o horizonte de episódio antes de estabelecer que a política efetivamente diferencia ações. O detalhe dos dados, limites e decisão está em [Intervenção experimental Actor–Critic TD](2026-12-01-td-actor-policy-intervention.md).
