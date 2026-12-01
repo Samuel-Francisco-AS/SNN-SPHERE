@@ -90,12 +90,12 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 5. O posicionamento visual foi ajustado para manter o corpo dentro dos limites do habitat, inclusive próximo às bordas.
 6. Os controles essenciais de sessão permanecem em uma faixa compacta abaixo do habitat.
 
-### Próxima etapa — Beacons (ainda não implementada)
+### Plano original da etapa Beacon (implementação inicial registrada abaixo)
 
 - Até dois objetos simultâneos, com identidade, posição, raio, intensidade, valência e estado ativo.
 - Encoder sensorial recebe posição relativa, mas não recebe valência.
-- A recompensa positiva/negativa é emitida na interação, com origem identificável e separada da recompensa da tarefa automática de Target Reaching.
-- UI permite adicionar, selecionar, mover, configurar, ativar/desativar e remover Beacons.
+- Quando há Beacon, a recompensa da tarefa automática é suprimida; o log separa targetReward e beaconReward para confirmar a fonte ativa.
+- UI inicial permite adicionar, mover, ajustar intensidade, inverter valência e remover Beacons; ativação/desativação ainda não tem controle visual.
 - Telemetria registra interações, recompensa, TD error e plasticidade.
 - Experimentos incluem aproximação, evitação, discriminação, reversão de valência e período sem recompensa, com controles para separar aprendizagem de exploração ou viés motor.
 
@@ -112,7 +112,7 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 
 - Não foi executado Gradle nem teste visual em dispositivo nesta etapa remota.
 - O mantenedor deve validar ./gradlew :feature:entity:compileDebugKotlin :app:assembleDebug antes da instalação.
-- O mecanismo Beacon permanece pendente; não deve ser considerado funcional nesta versão.
+- A integração inicial do mecanismo Beacon está registrada na seção posterior; build, validação visual e experimentos permanecem pendentes.
 
 
 ## Correção de escala visual da Sphere
@@ -136,7 +136,7 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 ### Integração Runtime/UI
 
 - A cada janela neural, o Runtime combina os neurônios recrutados pelo encoder sensório-motor com os recrutados pelo encoder Beacon e agenda a corrente sensorial.
-- A recompensa do Beacon entra na atualização do Critic TD e na modulação de plasticidade já existente. O sinal combinado é limitado a [-1, 1].
+- A recompensa do Beacon entra na atualização do Critic TD e na modulação de plasticidade já existente. No modo Beacon, a recompensa automática é zerada.
 - Os logs `BEACON_INTERACTION` identificam tick, ID, valência, recompensa e distância. O log `LEARNING` separa `targetReward` e `beaconReward`.
 - A tela Habitat oferece seleção de Beacon positivo/negativo, posicionamento por toque, ajuste de intensidade em passos de 0,1, inversão de valência sem alterar identidade/aparência e remoção.
 - O limite de dois Beacons é aplicado no Runtime.
@@ -145,7 +145,7 @@ Criado o ADR-0048 para orientar uma interface experimental com habitat imersivo 
 
 - Criado `BeaconExperimentTest` para verificar penalidade apenas na entrada/reentrada e independência da codificação sensorial em relação à valência.
 - Não foi executado Gradle nem build Android nesta etapa.
-- A coexistência da tarefa-alvo automática com recompensas Beacon permanece explícita e observável; antes de alegar aprendizagem específica ao Beacon, os ensaios devem controlar a recompensa da tarefa-alvo. Uma opção de modo experimental exclusivo será necessária para a avaliação causal.
+- No modo Beacon, os canais direcionais do alvo automático também são neutralizados; canais de velocidade permanecem ativos. O Critic continua com estado sensório-motor limitado, uma limitação a considerar na avaliação causal.
 - CSV dedicado de eventos, comparação com política sem aprendizagem e ensaios de reversão permanecem pendentes.
 
 
