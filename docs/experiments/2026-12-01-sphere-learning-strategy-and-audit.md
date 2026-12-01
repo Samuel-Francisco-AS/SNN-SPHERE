@@ -392,3 +392,15 @@ Foram publicados testes determinísticos para:
 Commits: 7147934a6c75621649ce6895ff09d34a53d9fcd6, e23d2392fde1968804aff91791319e0688dba815 e 2d3892ec8d183336947f4de0929019e05c399dc3. A execução local ainda está pendente; não registrar esses testes como aprovados até receber os resultados.
 
 Próxima etapa, condicionada à validação: teste causal isolado de cada canal sensorial cardinal até sua população associativa correspondente, incluindo controles de valência e estímulos sem bearing. A avaliação deve usar taxas/spikes da população-alvo e populações não-alvo, com múltiplas seeds e janelas temporais definidas. Somente depois disso voltar a investigar a influência neural sobre a seleção de ação. Runtime Android, STDP de produção e persistência permanecem inalterados.
+
+
+### Validação local da auditoria determinística (2026-12-01)
+
+O mantenedor executou após atualizar a branch para o commit 0141a168:
+
+- `./gradlew :core:domain:test` — BUILD SUCCESSFUL.
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.BeaconSensorEncoderTest --tests dev.snnsphere.domain.NeuralMotorDecoderTest --tests dev.snnsphere.domain.SphereMotorTest` — BUILD SUCCESSFUL.
+
+Os testes focais e a suíte completa de domínio passaram. Isso valida os contratos determinísticos de codificação cardinal, separação de valência, sinais do decoder e deslocamento do atuador no ambiente local informado pelo mantenedor. Não amplia a evidência para transmissão causal dentro da SNN, aprendizagem da política ou controle neural direto do atuador.
+
+**Decisão:** encerrar a etapa de convenções geométricas/sinais e avançar para o experimento causal sensorial→associativo, sem alterar o runtime de produção.
