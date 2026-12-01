@@ -17,9 +17,9 @@ import kotlin.test.assertTrue
 
 /**
  * Closed-loop, no-plasticity comparison of shared V1 and channel-preserving V2.
- * Uses identical seeds, target tasks, dynamics, decoder, motor and step budget.
- * This tests whether isolated directional transmission translates into useful
- * target-directed movement; it does not test learning.
+ * Uses identical seeds, target tasks, dynamics, decoder and motor, extending the
+ * observation horizon to 10,000 steps. Checkpoints and minimum distance expose
+ * slow progress or stalls. This does not test learning.
  */
 class DirectionalTargetReachingComparisonTest {
     private enum class Topology { SHARED_V1, DIRECTIONAL_V2 }
@@ -37,7 +37,12 @@ class DirectionalTargetReachingComparisonTest {
         val success: Boolean,
         val steps: Int,
         val finalDistance: Double,
+        val distanceAt2000: Double?,
+        val distanceAt5000: Double?,
+        val minimumDistance: Double,
         val pathLength: Double,
+        val meanSensoryRecruitment: Double,
+        val meanAbsoluteOrthogonalCommand: Double,
         val motorLeftSpikes: Int,
         val motorRightSpikes: Int,
         val motorUpSpikes: Int,
@@ -59,7 +64,11 @@ class DirectionalTargetReachingComparisonTest {
         assertEquals(SEEDS.size * TASKS.size * Topology.entries.size, episodes.size)
         assertTrue(episodes.all { row ->
             row.finalDistance.isFinite() && row.finalDistance >= 0.0 &&
-                row.pathLength.isFinite() && row.meanHorizontalCommand.isFinite() &&
+                (row.distanceAt2000 == null || row.distanceAt2000.isFinite()) &&
+                (row.distanceAt5000 == null || row.distanceAt5000.isFinite()) &&
+                row.minimumDistance.isFinite() && row.minimumDistance >= 0.0 &&
+                row.pathLength.isFinite() && row.meanSensoryRecruitment.isFinite() &&
+                row.meanAbsoluteOrthogonalCommand.isFinite() && row.meanHorizontalCommand.isFinite() &&
                 row.meanVerticalCommand.isFinite() && row.meanAbsoluteCommand.isFinite() &&
                 row.meanExpectedAxisCommand.isFinite() &&
                 row.motorLeftSpikes >= 0 && row.motorRightSpikes >= 0 &&
@@ -132,12 +141,18 @@ class DirectionalTargetReachingComparisonTest {
         var verticalSum = 0.0
         var absoluteCommandSum = 0.0
         var expectedAxisCommandSum = 0.0
+        var orthogonalCommandSum = 0.0
+        var sensoryRecruitmentSum = 0.0
+        var minimumDistance = hypot(task.start.x - task.target.x, task.start.y - task.target.y)
+        var distanceAt2000: Double? = null
+        var distanceAt5000: Double? = null
         var observedSteps = 0
         var lastStep: dev.snnsphere.domain.TargetReachingStep? = null
 
         for (step in 0 until MAX_STEPS) {
             val position = HabitatPoint(motor.state.positionX, motor.state.positionY)
             val recruited = sensory.encode(position, task.target)
+            sensoryRecruitmentSum += recruited.size.toDouble()
             if (recruited.isNotEmpty()) {
                 bundle.network.scheduleStimulus(
                     ExternalStimulus(
@@ -166,6 +181,11 @@ class DirectionalTargetReachingComparisonTest {
                 "UP" -> -command.vertical
                 else -> error("Unknown direction: ${task.direction}")
             }
+            orthogonalCommandSum += when (task.direction) {
+                "RIGHT", "LEFT" -> kotlin.math.abs(command.vertical)
+                "DOWN", "UP" -> kotlin.math.abs(command.horizontal)
+                else -> error("Unknown direction: ${task.direction}")
+            }
             observedSteps++
 
             val previousX = motor.state.positionX
@@ -173,6 +193,9 @@ class DirectionalTargetReachingComparisonTest {
             motor.advance(command, DELTA_TIME_SECONDS)
             pathLength += hypot(motor.state.positionX - previousX, motor.state.positionY - previousY)
             lastStep = environment.observe(HabitatPoint(motor.state.positionX, motor.state.positionY))
+            minimumDistance = minOf(minimumDistance, lastStep.distance)
+            if (lastStep.step == CHECKPOINT_2000) distanceAt2000 = lastStep.distance
+            if (lastStep.step == CHECKPOINT_5000) distanceAt5000 = lastStep.distance
             if (lastStep.isTerminal) break
         }
 
@@ -184,7 +207,12 @@ class DirectionalTargetReachingComparisonTest {
             success = outcome.reachedTarget,
             steps = outcome.step,
             finalDistance = outcome.distance,
+            distanceAt2000 = distanceAt2000,
+            distanceAt5000 = distanceAt5000,
+            minimumDistance = minimumDistance,
             pathLength = pathLength,
+            meanSensoryRecruitment = sensoryRecruitmentSum / observedSteps,
+            meanAbsoluteOrthogonalCommand = orthogonalCommandSum / observedSteps,
             motorLeftSpikes = motorLeftSpikes,
             motorRightSpikes = motorRightSpikes,
             motorUpSpikes = motorUpSpikes,
@@ -198,11 +226,13 @@ class DirectionalTargetReachingComparisonTest {
 
     private fun writeReport(rows: List<Episode>): Path {
         val csv = buildString {
-            appendLine("seed,topology,direction,success,steps,final_distance,path_length,motor_left_spikes,motor_right_spikes,motor_up_spikes,motor_down_spikes,mean_horizontal_command,mean_vertical_command,mean_absolute_command,mean_expected_axis_command")
+            appendLine("seed,topology,direction,success,steps,final_distance,distance_at_2000,distance_at_5000,minimum_distance,path_length,mean_sensory_recruitment,mean_absolute_orthogonal_command,motor_left_spikes,motor_right_spikes,motor_up_spikes,motor_down_spikes,mean_horizontal_command,mean_vertical_command,mean_absolute_command,mean_expected_axis_command")
             rows.forEach { row ->
                 appendLine(listOf(
                     row.seed, row.topology.name, row.direction, row.success, row.steps,
-                    row.finalDistance, row.pathLength, row.motorLeftSpikes, row.motorRightSpikes,
+                    row.finalDistance, row.distanceAt2000 ?: "", row.distanceAt5000 ?: "",
+                    row.minimumDistance, row.pathLength, row.meanSensoryRecruitment,
+                    row.meanAbsoluteOrthogonalCommand, row.motorLeftSpikes, row.motorRightSpikes,
                     row.motorUpSpikes, row.motorDownSpikes, row.meanHorizontalCommand,
                     row.meanVerticalCommand, row.meanAbsoluteCommand, row.meanExpectedAxisCommand,
                 ).joinToString(","))
@@ -218,8 +248,10 @@ class DirectionalTargetReachingComparisonTest {
         const val SENSORY_CURRENT_NANO_AMPS = 32.0
         const val MOTOR_SMOOTHING_SECONDS = 0.05
         const val MOTOR_OUTPUT_GAIN = 0.01
-        const val MAX_STEPS = 2_000
-        const val REPORT_FILE = "directional-target-reaching-comparison.csv"
+        const val MAX_STEPS = 10_000
+        const val CHECKPOINT_2000 = 2_000
+        const val CHECKPOINT_5000 = 5_000
+        const val REPORT_FILE = "directional-target-reaching-extended.csv"
         val SEEDS = listOf(93_101L, 93_102L, 93_103L, 93_104L, 93_105L, 93_106L)
         val TASKS = listOf(
             TaskCase("RIGHT", HabitatPoint(0.25, 0.5), HabitatPoint(0.75, 0.5)),
