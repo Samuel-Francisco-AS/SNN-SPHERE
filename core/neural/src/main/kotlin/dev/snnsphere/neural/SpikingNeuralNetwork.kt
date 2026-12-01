@@ -78,8 +78,8 @@ class SpikingNeuralNetwork(
     private val stimulusIds = mutableSetOf<String>()
 
     /**
-     * Optional test-only event tap. Null in production; filtering happens before
-     * event allocation so large networks pay no per-event diagnostic cost.
+     * Optional test-only event tap. Null in production; when absent, call sites
+     * take only a branch and create no diagnostic event or callback.
      */
     internal var stdpEventObserver: StdpEventObserver? = null
 
