@@ -691,7 +691,7 @@ class SpikingNeuralNetworkTest {
     }
 
     @Test
-    fun homeostasisScalesOveractiveNeuronsTowardLowerWeightBound() {
+    fun homeostasisReducesWeightsForOveractiveNeuronsWithinConfiguredBounds() {
         val network = SpikingNeuralNetwork(
             deltaTimeMs = 1.0,
             homeostasisConfig = HomeostasisConfig(
