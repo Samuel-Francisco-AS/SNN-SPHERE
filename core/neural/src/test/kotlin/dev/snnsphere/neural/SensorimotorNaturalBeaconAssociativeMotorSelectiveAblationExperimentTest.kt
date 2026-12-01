@@ -83,9 +83,11 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
         assertEquals(SEEDS.size * conditions.size, observations.size)
         assertEquals(SEEDS.size * conditions.size * RECORDING_STEPS, stepRows.size)
         observations.filter { it.condition.direction != null }.forEach { row ->
+            val direction = requireNotNull(row.condition.direction)
+            assertEquals(0, row.offTargetProjectionCount)
             when (row.condition.disabledChannel) {
                 null -> assertTrue(row.matchingProjectionCount > 0)
-                row.condition.direction.associative -> assertEquals(0, row.matchingProjectionCount)
+                direction.associative -> assertEquals(0, row.matchingProjectionCount)
                 else -> assertTrue(row.matchingProjectionCount > 0)
             }
         }
