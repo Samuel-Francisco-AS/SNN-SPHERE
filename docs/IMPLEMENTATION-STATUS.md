@@ -725,3 +725,14 @@ O CSV `directional-transmission-isolation.csv` registra taxas sensoriais, associ
 **Estado:** código e ADR-0036 publicados na branch `feat/neural-plasticity-learning`; teste focal ainda não executado pelo mantenedor. Nenhum parâmetro de produção, peso, topologia ou configuração Android foi alterado. Não afirmar compilação ou sucesso até a execução local.
 
 **Próximo gate:** executar `./gradlew :core:neural:test --tests dev.snnsphere.neural.DirectionalTransmissionIsolationTest` e inspecionar `core/neural/build/reports/experiments/directional-transmission-isolation.csv`. Preservar o relatório em `docs/experiments/data/directional-transmission-isolation/`, analisar a consistência dos contrastes dentro de cada seed e encerrar com uma decisão arquitetural delimitada. Não iniciar varredura de hiperparâmetros.
+
+
+### Auditoria isolada de transmissão direcional — execução e resultado (2026-12-01)
+
+O mantenedor executou `DirectionalTransmissionIsolationTest` no Fedora com `BUILD SUCCESSFUL`. As 24 condições (seis seeds × quatro direções) foram geradas e analisadas. Houve 426 disparos motores no total, mas a saída não codificou direção de forma confiável: considerando o sinal do balanço no eixo esperado, 6/24 condições foram corretas, 7/24 opostas e 11/24 nulas. Por direção: RIGHT 1/4 corretas, LEFT 0/4, DOWN 3/4 e UP 2/4. A atividade foi muito dependente do seed (27 a 156 spikes motores por seed).
+
+A taxa sensorial agregada foi idêntica (22,59375 Hz) nas quatro direções, o que é compatível com estímulos de mesma magnitude; o CSV agrega os 96 neurônios e não informa qual grupo sensorial de oito células foi recrutado. Da mesma forma, as taxas associativas E/I agregadas demonstram atividade, mas não revelam assinaturas direcionais no núcleo associativo. Assim, a auditoria demonstra ausência de seletividade direcional motora robusta sob estímulo isolado, mas não localiza causalmente a perda entre sensorial→associativo e associativo→motor.
+
+**Conclusão e decisão:** a saída motora atual não preserva uma relação confiável com a direção do estímulo. O fan-out associativo simétrico permanece uma hipótese arquitetural plausível, não uma causa isolada comprovada. Encerrar esta auditoria e não iniciar varreduras de parâmetros. A próxima intervenção deve ser arquitetural e delimitada, preservando explicitamente a identidade direcional ao longo do caminho associativo até as populações motoras; validar a mudança contra esta linha de base. Nenhum código de produção foi alterado nesta auditoria.
+
+O relatório deve ser preservado em `docs/experiments/data/directional-transmission-isolation/directional-transmission-isolation.csv` pelo mantenedor.
