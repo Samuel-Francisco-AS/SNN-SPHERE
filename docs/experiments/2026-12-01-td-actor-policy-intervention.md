@@ -131,10 +131,6 @@ O teste também verifica que os pesos sinápticos da SNN permanecem idênticos a
 Implementação publicada no commit `21b8e3426775b70f3a7c74fea482e2b22ee1d642`; correção de encerramento do episódio no commit `d65ba60ed2eaf2c1806a0112a39e647d5f1da85a`. A execução local do novo harness está pendente.
 
 
-### Controle negativo adicional sem Beacon
-
-Na revisão do harness, acrescentei uma quarta condição `TRAINABLE_WITHOUT_BEACONS`: a rede e o Actor continuam ativos, mas nenhuma Beacon é apresentada ao encoder e o potencial de proximidade é zero. O estado contextual mantém apenas a velocidade corporal; o timeout permanece como resultado terminal. Esse controle ajuda a distinguir aprendizagem dirigida por pistas/recompensas Beacon de deriva induzida por atividade espontânea ou exploração aleatória. O contraste é pareado com `TRAINABLE_NEURAL`. Commit: `38dcb5e1c1f5e28069253e8058a0af5cc0ffd2ff`.
-
 
 ### Refinamento do controle de ablação sensorial
 
