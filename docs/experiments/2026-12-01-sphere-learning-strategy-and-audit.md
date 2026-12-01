@@ -2,8 +2,8 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: três rodadas concluídas; auditoria encerrada; nenhuma intervenção comportamental de produção realizada
-- Limite: até três rodadas de testes e coleta de evidências antes de propor alterações práticas no runtime
+- Estado: auditoria de fonte concluída; experimento 1/5 executado e analisado; nenhuma intervenção comportamental de produção realizada
+- Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
 
@@ -93,7 +93,7 @@ Inventário confirmado:
 
 **Status: VALIDADA.** Os dois conjuntos de testes acima passaram. Isso confirma os contratos de domínio cobertos, mas não demonstra transmissão sensorimotora causal, aprendizagem comportamental ou retenção. Os experimentos legados de política continuam sendo referência, não evidência Beacon.
 
-## Plano de auditoria — no máximo três rodadas
+## Plano de auditoria inicial — três rodadas (histórico; substituído pelo teto de cinco experimentos)
 
 ### Rodada 1 — auditoria de fonte e caracterização basal
 
@@ -501,4 +501,34 @@ git pull --ff-only origin feat/neural-plasticity-learning
   --tests dev.snnsphere.neural.SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest
 ```
 
-**Status:** protocolo e código publicados; execução local e análise dos CSVs pendentes. Nenhum resultado é antecipado. O ensaio não inclui Actor, Critic, decoder, atuador, movimento, recompensa ou aprendizagem. Mesmo um resultado positivo demonstrará dependência da rota na dinâmica de spikes sob as condições testadas, não comportamento orientado a Beacon nem prontidão para integração Android.
+**Status:** executado localmente pelo mantenedor; o teste focal terminou com `BUILD SUCCESSFUL`. Os dois CSVs foram publicados e analisados. Ver resultados na seção seguinte. O ensaio não inclui Actor, Critic, decoder, atuador, movimento, recompensa ou aprendizagem.
+
+
+## Resultado do experimento 1/5 — ablação seletiva sob Beacon natural (2026-12-01)
+
+O mantenedor confirmou `BUILD SUCCESSFUL` para `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest` e versionou os dois relatórios em `docs/experiments/data/natural-beacon-selective-ablation/`.
+
+**Integridade dos dados:** o CSV agregado contém 104 observações (13 condições × 8 seeds: 98201–98208). O CSV temporal contém 52.000 linhas de dados (104 condições-seed × 500 passos), além do cabeçalho. A leitura direta do arquivo temporal via `fetch_file` não retornou o conteúdo por limite de tamanho; o blob Git foi recuperado e analisado integralmente.
+
+**Resultado causal primário:**
+- Em todas as 32 comparações (quatro direções × oito seeds), a ablação da projeção associativa→motora correspondente reduziu a contagem de spikes do motor-alvo a zero.
+- Em todas as 32 comparações, a ablação de um canal não correspondente preservou exatamente a série de spikes motores da condição intacta. As séries sensorial e associativa também permaneceram idênticas entre intacta e ablação não correspondente.
+- A atividade sensorial e associativa foi preservada em todas as condições de ablação correspondente: para cada seed/direção, os spikes sensoriais e associativos por passo coincidiram com a condição intacta. Portanto, o desaparecimento motor não é explicado pela remoção da entrada Beacon ou pelo silenciamento da população associativa.
+- A auditoria estrutural registrou zero projeções correspondentes após ablação correspondente, preservação das projeções correspondentes na condição intacta e na ablação não correspondente, e zero projeções para motores fora do canal testado.
+
+**Dependência da resposta natural entre seeds:**
+
+| Direção | Intacta com ao menos um spike motor | Primeiro spike associativo médio (passo) | Primeiro spike motor médio, entre respondedores (passo) |
+|---|---:|---:|---:|
+| LEFT | 6/8 | 11,00 | 34,67 |
+| RIGHT | 7/8 | 10,75 | 39,43 |
+| UP | 8/8 | 11,13 | 65,88 |
+| DOWN | 6/8 | 11,50 | 40,83 |
+
+Nas condições intactas, cinco das 32 combinações direção-seed não apresentaram spikes motores: LEFT 2/8, RIGHT 1/8, UP 0/8 e DOWN 2/8. Portanto, a rota é necessária para a resposta motora quando ela ocorre, mas a entrada Beacon natural não garante recrutamento motor em todos os seeds. As latências motoras são calculadas somente entre os seeds respondedores; em UP há uma cauda de latência (26–152 passos).
+
+**Conclusão delimitada:** há evidência causal forte, sob o protocolo Sphere-500 V3 testado, de que a resposta motora natural observada depende da projeção associativa→motora do canal correspondente. O controle não correspondente, a preservação passo a passo da entrada sensorial/atividade associativa e a verificação estrutural tornam improvável uma explicação por supressão global ou perda do estímulo. O efeito é seletivo e específico por canal.
+
+Isso ainda não demonstra que a Sphere navegue, que o decoder/atuador transforme esses spikes em deslocamento útil, que o Actor aprenda a política, nem que haja plasticidade ou retenção. O experimento foi realizado com STDP, homeostase e modulação por recompensa desativados, sem Actor/Critic/decoder/atuador/movimento. Além disso, a ausência de resposta motora em 5/32 condições intactas mostra que a rota não é suficiente para garantir saída em todas as seeds.
+
+**Decisão:** experimento 1/5 concluído. A projeção associativa→motora correspondente passa a ser um mecanismo causal demonstrado para a resposta motora em spikes, sob as condições do ensaio. Isso não autoriza sua integração isolada no Runtime Android. O próximo experimento planejado (2/5) deve testar aquisição comportamental da política, distinguindo Actor treinável/congelado e os controles relevantes, sem ampliar o teto de cinco experimentos. Nenhuma alteração de runtime é autorizada por este resultado.
