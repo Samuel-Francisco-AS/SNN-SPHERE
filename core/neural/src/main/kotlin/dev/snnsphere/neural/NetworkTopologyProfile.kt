@@ -20,9 +20,17 @@ data class NetworkTopologyProfile(
     val preserveDirectionalChannels: Boolean = false,
     /** Route Beacon valence-context neurons broadly instead of into directional pathways. */
     val beaconValenceContext: Boolean = false,
+    /** Experimental-only structural ablation of selected directional associative-to-motor channels. */
+    val disabledAssociativeMotorChannels: Set<NetworkNeuronPopulation> = emptySet(),
 ) {
     init {
         require(id.isNotBlank()) { "Topology profile ID must not be blank." }
+        require(disabledAssociativeMotorChannels.all {
+            it in NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS
+        }) { "Only directional associative populations can be selectively ablated." }
+        require(disabledAssociativeMotorChannels.isEmpty() || preserveDirectionalChannels) {
+            "Selective associative-to-motor ablation requires directional channels."
+        }
         listOf(
             sensoryToAssociativeProbability,
             associativeExcitatoryRecurrentProbability,
