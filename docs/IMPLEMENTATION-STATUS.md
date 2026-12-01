@@ -697,3 +697,8 @@ A inspeção estática da cadeia identificou parâmetros que precisam ser medido
 Foi adicionado `MotorActuationCalibrationTest` em `:core:domain`. O teste usa trens determinísticos e distribuídos de 0 a 80 Hz, conserva os parâmetros do benchmark e executa 2.000 passos de 1 ms através do decoder e SphereMotor. O CSV `motor-actuation-calibration.csv` registrará taxa suavizada, comando e deslocamento. Nenhum código de produção, topologia, peso ou configuração Android foi alterado.
 
 **Próximo gate:** executar `./gradlew :core:domain:test --tests dev.snnsphere.domain.MotorActuationCalibrationTest`, examinar o CSV e comparar a faixa de deslocamento controlado com o Target Reaching. A execução ainda está pendente; não inferir resultado antes dos dados. ADR-0035 documenta protocolo e hipóteses.
+
+
+### Correção da calibração decoder–atuador — compilação focal (2026-12-01)
+
+A primeira execução local de `MotorActuationCalibrationTest` falhou na compilação Kotlin por uma chamada ambígua a `assertTrue`: a mensagem havia sido passada como lambda final, forma incompatível com a sobrecarga booleana usada. A chamada foi ajustada para passar a mensagem como segundo argumento explícito. Também foi corrigido o cabeçalho do CSV de `final_smoothed_rate_hz` para `mean_smoothed_rate_hz`, que corresponde à média calculada ao longo dos 2.000 passos. Nenhum código de produção ou parâmetro experimental foi alterado. **Estado:** correção publicada; repetir o teste focal e inspecionar o CSV continuam pendentes.
