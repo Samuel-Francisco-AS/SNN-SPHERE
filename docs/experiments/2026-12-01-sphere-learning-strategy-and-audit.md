@@ -299,3 +299,16 @@ O runtime Android permanece inalterado. O próximo trabalho autorizado é implem
 
 
 A implementação experimental subsequente adicionou SensorimotorActorObservation e MotorPopulationEvidence ao Actor: além das 13 features contextuais do Critic, a política pode receber quatro taxas motoras medidas da SNN (LEFT/RIGHT/UP/DOWN), normalizadas a 500 Hz. Foi incluído teste sintético em que apenas a evidência motora muda entre contextos. Essa extensão ainda aguarda execução local; não é integração Android nem evidência de causalidade neural. Commits: 1f2210f (extensão Actor), ec3fe54 (observação), 1c763c7 (teste), 3b98991 e 9812cc7 (revisões). O próximo passo depende da validação deste teste antes de implementar o harness fechado Sphere-500 V3.
+
+
+## Validação do Actor com evidência neural e harness fechado publicado (2026-12-01)
+
+O mantenedor confirmou `BUILD SUCCESSFUL` no teste focal `TdActorPolicyTest` e na suíte `:core:domain:test`, agora com 58 testes. Os três testes focais passaram. Isso valida o Actor contextual e a sua capacidade sintética de condicionar preferências às quatro features de atividade motora, mas não é evidência de comportamento no habitat.
+
+Foi publicado `SensorimotorBeaconActorCriticClosedLoopExperimentTest` em `:core:neural`, usando a topologia Sphere-500 V3 e o encoder Beacon real (neurônios sensoriais 64–95). O Actor escolhe a ação a partir do estado contextual e das taxas LEFT/RIGHT/UP/DOWN efetivamente medidas após cada integração da SNN; a ação movimenta `SphereMotor`; a transição produz shaping de potencial de proximidade assinado por valência e evento terminal de contato; o Critic TD atualiza e fornece o erro TD ao Actor treinável.
+
+Condições pareadas: Actor treinável com evidência motora neural; Actor congelado; Actor treinável com as quatro features motoras ablacionadas. O protocolo tem oito seeds, quatro episódios por fase (aquisição e reversão), Beacons fixas com valências trocadas na reversão, CSV por passo/episódio e contrastes pareados com IC 95%. A telemetria inclui atividade sensorial, associativa e motora, probabilidades, ações, posição, distância, recompensa, valor/erro TD, trajetória, contatos e alterações dos parâmetros.
+
+**Escopo/limite:** STDP, homeostase e reward-modulated STDP permanecem desativados. A SNN participa como substrato sensorial/associativo/motor observado, mas os pesos sinápticos são mantidos congelados e verificados por igualdade antes/depois de cada episódio. O aprendizado deste ensaio é do Actor externo condicionado pela atividade real das populações motoras. Ainda não prova plasticidade sináptica da SNN, retenção em disco ou runtime Android. O teste automatizado foi publicado, mas ainda aguarda execução local e análise dos CSVs.
+
+Arquivos e protocolo detalhado em [Intervenção experimental Actor–Critic TD](2026-12-01-td-actor-policy-intervention.md). Commits do harness: `21b8e3426775b70f3a7c74fea482e2b22ee1d642`; correção de término de episódio: `d65ba60ed2eaf2c1806a0112a39e647d5f1da85a`; documentação: `f46124b509bc90df9827a6534dfb622f74cce7c4`.
