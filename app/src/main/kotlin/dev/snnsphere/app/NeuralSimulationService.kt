@@ -293,7 +293,7 @@ class NeuralSimulationService : Service() {
                 velocityY = (state.velocityY / 0.42).coerceIn(-1.0, 1.0),
                 beaconBearingX = if (beaconDistance != null && beaconDistance > 1e-9) (dx / beaconDistance).coerceIn(-1.0, 1.0) else 0.0,
                 beaconBearingY = if (beaconDistance != null && beaconDistance > 1e-9) (dy / beaconDistance).coerceIn(-1.0, 1.0) else 0.0,
-                beaconDistance = ((beaconDistance ?: BEACON_MAX_DISTANCE) / BEACON_MAX_DISTANCE).coerceIn(0.0, 1.0),
+                beaconDistance = if (beaconDistance == null) 0.0 else (beaconDistance / BEACON_MAX_DISTANCE).coerceIn(0.0, 1.0),
                 beaconValence = when (beacon?.valence) {
                     BeaconValence.POSITIVE -> 1.0
                     BeaconValence.NEGATIVE -> -1.0
