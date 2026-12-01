@@ -35,12 +35,6 @@ Consulte o documento [Estratégia científica de aprendizagem e plano de auditor
 
 ---
 
-# Estado da implementação
-
-**Atualizado:** 2026-12-01  
-**Branch:** feat/neural-plasticity-learning  
-**Última revisão:** face neon aprovada visualmente no Moto G06; piscadas observadas. Movimentos de olhar e variação sutil do sorriso não foram percebidos e permanecem pendentes de refinamento. Build, testes globais e ciclo de vida Android foram validados pelo usuário; sessão permaneceu ativa em segundo plano e o encerramento explícito funcionou.
-
 ## Decisão atual e trilha aprovada — 2026-11-30
 
 A etapa ampla de investigação sensório-motora foi encerrada. A análise integrada das auditorias, experimentos e observação no dispositivo está em [relatório consolidado](experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md); a direção adotada está formalizada em [ADR-0026](adr/0026-explicit-sensorimotor-population-layout.md).
