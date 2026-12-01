@@ -262,8 +262,11 @@ class TargetReachingBehaviorExperimentTest {
         return reportDirectory().resolve(WEIGHT_FILE).also { Files.writeString(it, csv) }
     }
 
-    private fun reportDirectory(): Path =
-        Path.of("build", "reports", "experiments").also(Files::createDirectories)
+    private fun reportDirectory(): Path {
+        val directory = Path.of("build", "reports", "experiments")
+        Files.createDirectories(directory)
+        return directory
+    }
 
     private fun successRate(rows: List<Episode>): Double =
         if (rows.isEmpty()) 0.0 else rows.count { it.success }.toDouble() / rows.size
