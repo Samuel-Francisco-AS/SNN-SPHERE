@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
  * slow progress or stalls. This does not test learning.
  */
 class DirectionalTargetReachingComparisonTest {
-    private enum class Topology { SHARED_V1, DIRECTIONAL_V2 }
+    private enum class Topology { SHARED_V1, DIRECTIONAL_V2, DIRECTIONAL_V2_MINIMUM_INPUT }
 
     private data class TaskCase(
         val direction: String,
@@ -90,7 +90,7 @@ class DirectionalTargetReachingComparisonTest {
     }
 
     private fun runEpisode(seed: Long, task: TaskCase, topology: Topology): Episode {
-        val directional = topology == Topology.DIRECTIONAL_V2
+        val directional = topology != Topology.SHARED_V1
         val bundle = Network200Factory.create(
             seed = seed,
             profile = NetworkDynamicsProfile.COMBINED_DAMPING,
@@ -116,7 +116,12 @@ class DirectionalTargetReachingComparisonTest {
             positionY = task.start.y,
         ))
         val sensory = TargetDirectionEncoder(
-            bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
+            sensoryNeuronIds = bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
+            minimumActiveIntensity = if (topology == Topology.DIRECTIONAL_V2_MINIMUM_INPUT) {
+                MINIMUM_ACTIVE_SENSORY_INTENSITY
+            } else {
+                0.0
+            },
         )
         val decoder = NeuralMotorDecoder(
             MotorNeuronPopulations(
@@ -248,10 +253,12 @@ class DirectionalTargetReachingComparisonTest {
         const val SENSORY_CURRENT_NANO_AMPS = 32.0
         const val MOTOR_SMOOTHING_SECONDS = 0.05
         const val MOTOR_OUTPUT_GAIN = 0.01
+        // One expected sensory neuron per direction per simulation step at low offsets.
+        const val MINIMUM_ACTIVE_SENSORY_INTENSITY = 1.0 / 8.0
         const val MAX_STEPS = 10_000
         const val CHECKPOINT_2000 = 2_000
         const val CHECKPOINT_5000 = 5_000
-        const val REPORT_FILE = "directional-target-reaching-extended.csv"
+        const val REPORT_FILE = "directional-target-reaching-intervention.csv"
         val SEEDS = listOf(93_101L, 93_102L, 93_103L, 93_104L, 93_105L, 93_106L)
         val TASKS = listOf(
             TaskCase("RIGHT", HabitatPoint(0.25, 0.5), HabitatPoint(0.75, 0.5)),
