@@ -178,6 +178,19 @@ class NetworkTopologyProfileTest {
     }
 
     @Test
+    fun directionalTopologyRejectsTheSharedAssociativeLayout() {
+        assertFailsWith<IllegalArgumentException> {
+            Network200Factory.create(
+                seed = 19L,
+                profile = NetworkDynamicsProfile.COMBINED_DAMPING,
+                neuronCount = NetworkPopulationLayout.SPHERE_500_NEURON_COUNT,
+                populationLayout = NetworkPopulationLayout.sphere500(),
+                topologyProfile = NetworkTopologyProfile.SPHERE_SENSORIMOTOR_DIRECTIONAL_V2,
+            )
+        }
+    }
+
+    @Test
     fun explicitTopologyRequiresAnExplicitPopulationLayout() {
         assertFailsWith<IllegalArgumentException> {
             Network200Factory.create(
