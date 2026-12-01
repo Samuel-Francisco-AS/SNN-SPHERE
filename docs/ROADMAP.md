@@ -189,3 +189,12 @@ Testes unitários cobrem a geometria da tarefa, recompensa positiva/negativa, su
 O harness `TargetReachingBehaviorExperimentTest` integra encoder direcional, estímulos, SNN, decoder, SphereMotor, ambiente e recompensa. Compara controle, STDP e STDP + recompensa em três seeds e quatro direções. Os quatro episódios de treino são seguidos por avaliação em nova rede com pesos restaurados e plasticidade desabilitada. O teste gera CSVs de episódios e pesos e verifica congelamento dos pesos na avaliação.
 
 **Próximo gate:** executar o teste focal `./gradlew :core:neural:test --tests dev.snnsphere.neural.TargetReachingBehaviorExperimentTest`, analisar os relatórios, corrigir eventuais falhas e registrar os resultados. Não presumir sucesso comportamental; resultado nulo também encerra a rodada e informa a próxima decisão. Runtime Android permanece sem plasticidade.
+
+
+### Target Reaching — resultado negativo e encerramento da rodada (2026-12-01)
+
+O harness foi executado e analisado. Foram 72 episódios (3 seeds, 3 condições, 4 direções, treino e avaliação). Nenhum dos 36 episódios de avaliação alcançou o alvo; todos os 72 episódios terminaram por timeout em 2.000 passos. A distância inicial era 0,5 e a distância final média na avaliação permaneceu em 0,50110 (controle), 0,49963 (STDP) e 0,49970 (STDP + recompensa), com percursos médios inferiores a 0,014 unidades normalizadas.
+
+A STDP modificou praticamente todas as sinapses excitatórias (delta médio −0,04401 nA); STDP + recompensa também modificou todas (delta médio −0,03918 nA). A recompensa atenuou modestamente a depressão sináptica, sem benefício comportamental. Não houve mudança de pesos inibitórios nem no controle. Os pesos foram congelados durante avaliação. CSVs preservados em `docs/experiments/data/target-reaching/`; ADR-0034 contém os resultados completos e limitações.
+
+**Decisão:** encerrar esta rodada como resultado nulo. Não realizar varredura de hiperparâmetros nem habilitar plasticidade no runtime. A evidência aponta para a necessidade de uma arquitetura que preserve canais direcionais até as saídas motoras; a simetria do fan-out associativo atual é uma limitação conhecida. Isso ainda não isola a causa do baixo movimento, portanto qualquer continuação deve ser uma proposta arquitetural pequena e uma validação independente do ganho/faixa dinâmica do decoder — não uma otimização de STDP/recompensa.
