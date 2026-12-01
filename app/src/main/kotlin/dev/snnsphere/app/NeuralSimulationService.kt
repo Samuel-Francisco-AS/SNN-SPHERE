@@ -222,7 +222,6 @@ class NeuralSimulationService : Service() {
             ),
         )
         private val network = networkBundle.network
-        private val neuronIds = networkBundle.neuronIds
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val targetSequence = listOf(
             HabitatPoint(0.78, 0.78),
