@@ -267,3 +267,16 @@ A conclusão é específica: o roteamento dedicado preserva a identidade direcio
 Adicionado DirectionalTargetReachingComparisonTest: 6 seeds × 4 direções × 2 topologias (48 episódios), sem plasticidade e sem drive espontâneo, com decoder, smoothing, ganho, estímulo sensorial, dinâmica e motor idênticos. O objetivo é determinar se a transmissão direcional arquitetural V2 se converte em movimento útil no Target Reaching. O relatório incluirá sucesso, distância final, trajetória e atividade/comandos motores.
 
 **Gate atual:** executar o teste focal e analisar directional-target-reaching-comparison.csv. Não ativar STDP/recompensa e não ajustar ganhos nesta rodada. Só depois de observar o comportamento será decidido se V2 pode seguir para integração sensorial semântica ou se a interface de controle em malha fechada requer revisão.
+
+
+## Próxima trilha — investigação, intervenção e aprendizagem (2026-12-01)
+
+A comparação V1 × V2 em malha fechada foi executada: V1 teve 0/24 sucessos e distância final média ≈0,500; V2 teve 0/24 sucessos, mas 24/24 comandos direcionais coerentes e distância final média 0,41173 após 2.000 passos. Isso confirma deslocamento coerente na V2, não alcance nem aprendizagem.
+
+**Etapa 1 — investigação:** executar o teste ampliado para 10.000 passos, sem alterar dinâmica, ganho, encoder, decoder, topologia ou plasticidade. Analisar checkpoints de distância em 2.000/5.000 passos, distância mínima/final, recrutamento sensorial e comando ortogonal. Hipótese inicial: o sinal sensorial proporcional ao offset enfraquece perto do alvo e pode gerar equilíbrio antes da região de sucesso; variabilidade entre seeds é hipótese secundária.
+
+**Etapa 2 — intervenção:** após o CSV, selecionar uma única causa sustentada pelos dados, alterar somente o mecanismo correspondente e comparar contra a baseline com protocolo e seeds fixos. Não fazer varredura ampla.
+
+**Etapa 3 — aprendizagem:** somente depois da intervenção validada, executar V2 com STDP e modulação por recompensa ativos no mesmo cenário Target Reaching. Separar treino e avaliação, congelar pesos durante avaliação e comparar com controle sem plasticidade. Medir sucesso por direção/seed, evolução do desempenho e mudanças de pesos. A topologia direcional continua sendo um prior arquitetural explícito; a alegação de aprendizagem exigirá desempenho que melhore com treino e se mantenha em avaliação sem atualização de pesos.
+
+O runtime Android permanece sem ativação de V2, STDP, homeostase ou recompensa até evidência comportamental suficiente e decisão específica.
