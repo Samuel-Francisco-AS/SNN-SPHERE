@@ -1,7 +1,7 @@
 # Intervenção experimental — Actor–Critic com política treinável por erro TD
 
 - Data: 2026-12-01
-- Estado: implementação isolada publicada; execução local pendente
+- Estado: Actor contextual sintético validado localmente; próximo experimento fechado em especificação
 - Runtime Android: **inalterado**
 
 ## Motivação
@@ -51,3 +51,34 @@ A compilação seguinte identificou uma segunda falha introduzida no teste: a se
 ## Ajuste da validação de snapshot (2026-12-01)
 
 A execução do teste focal passou pelas duas verificações de aquisição e falhou na comparação de probabilidades após snapshot/restauração. A causa foi um teste inconsistente: a instância restaurada usava temperatura softmax 0,25, enquanto a instância original usava 2,0. O snapshot contém os pesos aprendidos, não hiperparâmetros; temperaturas diferentes produzem probabilidades diferentes mesmo com pesos idênticos. A instância restaurada agora usa a mesma configuração da original. A falha não indicou defeito na aquisição nem corrupção do snapshot. A reversão ainda precisa ser validada após esta correção.
+
+
+## Resultado da validação local (2026-12-01)
+
+O mantenedor confirmou execução bem-sucedida dos dois comandos:
+
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.TdActorPolicyTest` — `BUILD SUCCESSFUL`.
+- `./gradlew :core:domain:test` — `BUILD SUCCESSFUL`, 57 testes concluídos.
+
+Com isso, o teste focal validou a política uniforme inicial, aquisição de preferências nos dois contextos, redução da preferência após TD negativo, igualdade de probabilidades após restauração dos pesos com hiperparâmetros idênticos e reversão das contingências. O teste de TD negativo também passou.
+
+**Conclusão limitada:** a atualização Actor por gradiente de log-política ponderado por erro TD funciona no contextual bandit sintético determinístico. Ainda não há evidência de que o Actor use atividade da SNN, altere a trajetória da Sphere, aprenda a política Beacon em malha fechada ou retenha parâmetros após reinicialização/disco.
+
+## Especificação do próximo experimento fechado
+
+A inspeção da arquitetura identificou um requisito para evitar um falso positivo: o Actor não pode selecionar ações somente a partir do estado direto do habitat/Critic, ignorando a atividade neural. O V3 já fornece quatro populações motoras e o BeaconSensorEncoder usa os neurônios sensoriais 64–95, com bearing separado de valência contextual.
+
+A próxima extensão experimental do Actor deve receber, além das 13 features do estado do Critic, evidência observada das quatro populações motoras da SNN (taxas LEFT/RIGHT/UP/DOWN normalizadas). Assim, a distribuição de ações será condicionada tanto pelo contexto corporal/Beacon quanto pela atividade motora efetivamente produzida pela rede. O erro TD será aplicado somente depois da transição ambiental. O Actor escolherá a ação; a direção selecionada será aprendida a partir de evidência sensorial/neural e consequência, sem regra valência→direção.
+
+Protocolo proposto:
+1. Sphere-500 V3, COMBINED_DAMPING, Beacons com posição fixa durante cada episódio e encoder Beacon sensorial real.
+2. Duas condições pareadas por seed: Actor congelado (mesmos pesos iniciais, sem updates) e Actor treinável (updates por TD). O Critic aprende nas duas condições; apenas o Actor difere.
+3. Fases de aquisição com valências positivas/negativas e reversão das contingências mantendo posições e identidade das Beacons constantes.
+4. Recompensa ambiental experimental baseada em potencial de proximidade com sinal da valência, F(s,s') = gamma * Phi(s') - Phi(s), mais evento de contato separado. O shaping será somente do harness, nunca ativado no runtime.
+5. CSV por passo: seed, condição, fase, posição, distância por Beacon, bearing/valência, spikes e taxas sensoriais/associativas/motoras, probabilidades do Actor, ação selecionada, velocidade, recompensa, valor do Critic, TD error, distância percorrida e sucesso de contato.
+6. CSV por episódio: aquisição/reversão, aproximações/afastamentos, tempo até contato, recompensa acumulada, neutralidade, atividade/saturação e mudança dos pesos do Actor/Critic.
+7. Seeds pareadas, intervalos de confiança e controles de integridade: sem Beacon, Actor congelado, sem update do Actor, valência permutada e verificação de que a saída motora neural precede a ação.
+
+Critério de avanço: o Actor treinável deve apresentar melhoria comportamental replicável em relação ao controle congelado, discriminar contingências e inverter a preferência após reversão, sem saturação ou movimento espúrio. Caso contrário, o resultado negativo será mantido e o mecanismo não será integrado ao runtime.
+
+**Nota de arquitetura:** este próximo ensaio requer primeiro ampliar o vetor de contexto do Actor com taxas motoras observadas da SNN. Não é correto chamar o Actor atual, que recebe apenas o estado contextual do Critic, de Actor spiking.
