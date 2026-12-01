@@ -540,7 +540,9 @@ class NeuralSimulationService : Service() {
                             }
                         }
                         val agentPosition = currentPosition
-                        val transition = targetTask.observe(agentPosition)
+                        // The automatic target task is paused while Beacon mode is active;
+                        // it must not age into a timeout or emit a delayed terminal reward.
+                        val transition = if (beaconMode) null else targetTask.observe(agentPosition)
                         val beaconEvents = beaconInteractionTask.observe(agentPosition, activeBeacons)
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
@@ -551,15 +553,16 @@ class NeuralSimulationService : Service() {
                                     "distance=${"%.4f".format(event.distance)}",
                             )
                         }
-                        val targetReward = if (beaconMode) 0.0 else transition.reward
+                        val targetReward = transition?.reward ?: 0.0
                         if (beaconMode != previousBeaconMode) {
                             previousCriticState = currentCriticState
+                            if (!beaconMode) targetTask.reset(agentPosition, activeTarget)
                             previousBeaconMode = beaconMode
                         }
                         val combinedReward = (targetReward + beaconReward).coerceIn(-1.0, 1.0)
                         // Target-task timeouts/reaches are not terminal transitions in
                         // Beacon mode: the environmental task is the only active objective.
-                        val criticTerminal = !beaconMode && transition.isTerminal
+                        val criticTerminal = transition?.isTerminal == true
                         val nextCriticState = if (criticTerminal) null else currentCriticState
                         val tdUpdate = critic.update(
                             state = previousCriticState,
@@ -582,16 +585,16 @@ class NeuralSimulationService : Service() {
                             android.util.Log.i(
                                 TAG,
                                 "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
-                                    "distance=${"%.4f".format(transition.distance)} " +
+                                    "distance=${"%.4f".format(transition?.distance ?: 0.0)} " +
                                     "reward=${"%.5f".format(combinedReward)} " +
                                     "targetReward=${"%.5f".format(targetReward)} beaconReward=${"%.5f".format(beaconReward)} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
                                     "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0} " +
-                                    "reached=${transition.reachedTarget} timeout=${transition.timedOut}",
+                                    "reached=${transition?.reachedTarget ?: false} timeout=${transition?.timedOut ?: false}",
                             )
                         }
-                        if (transition.isTerminal && !beaconMode) {
+                        if (transition?.isTerminal == true) {
                             advanceTarget(currentMotorState)
                             motorCommand.value = MotorCommand.NEUTRAL
                             targetTask.reset(
