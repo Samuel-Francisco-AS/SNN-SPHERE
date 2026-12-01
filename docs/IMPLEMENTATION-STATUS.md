@@ -745,8 +745,8 @@ Com base nos resultados da auditoria isolada (6/24 sinais corretos, 7 opostos, 1
 - NetworkPopulationLayout.sphere500Directional() distribui os mesmos 500 neurônios e a mesma composição E/I em quatro grupos associativos dedicados, cada um com células excitatórias e inibitórias.
 - SPHERE_SENSORIMOTOR_DIRECTIONAL_V2 roteia os quatro primeiros grupos sensoriais de oito células para as vias LEFT/RIGHT/UP/DOWN correspondentes, restringe recorrência dentro de cada via e projeta cada via somente à respectiva saída motora.
 - Os oito grupos sensoriais restantes continuam podendo alcançar as quatro vias; não há projeção sensorial→motor.
-- Probabilidades de conexão, pesos, dinâmica COMBINED_DAMPING, decoder, smoothing, ganho, estímulos e seeds permanecem iguais aos da linha de base. Nenhuma plasticidade ou configuração do runtime Android foi ativada.
-- Testes estruturais verificam isolamento de canais, recorrência local e correspondência associativo→motor.
+- Pesos, dinâmica COMBINED_DAMPING, decoder, smoothing, ganho, estímulos e seeds permanecem iguais aos da linha de base. Para compensar os conjuntos-alvo quatro vezes menores, a probabilidade efetiva de entrada/recorrência é multiplicada por quatro e o fan-out motor por fonte também é multiplicado por quatro; assim o grau esperado por fonte é mantido aproximadamente constante, mas concentrado no canal correspondente. Nenhuma plasticidade ou configuração do runtime Android foi ativada.
+- Testes estruturais verificam isolamento de canais, recorrência local, correspondência associativo→motor e preservação do grau total de fan-out motor por fonte.
 - DirectionalPathwayArchitectureExperimentTest compara V1 e V2 em 6 seeds × 4 direções, totalizando 48 condições independentes e pareadas. O CSV inclui atividade associativa por canal na V2 e contrastes motores.
 
 **Estado:** implementação e documentação publicadas na branch feat/neural-plasticity-learning. Testes Gradle e experimento comparativo ainda aguardam execução local no Fedora. Não declarar eficácia antes de analisar o CSV.
