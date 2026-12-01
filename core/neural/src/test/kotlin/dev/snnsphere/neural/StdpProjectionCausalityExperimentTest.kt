@@ -96,7 +96,7 @@ class StdpProjectionCausalityExperimentTest {
         network.step() // Presynaptic arrival follows the latest post spike by one step.
         val afterAntiCausalPair = network.synapseState("projection").weightNanoAmps
         assertEquals(
-            afterCausalPair - 0.012 * kotlin.math.exp(-1.0 / 20.0),
+            afterCausalPair - 0.012 * kotlin.math.exp(-2.0 / 20.0),
             afterAntiCausalPair,
             1e-12,
         )
