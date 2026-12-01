@@ -1,6 +1,6 @@
 # ADR-0040 — Auditoria STDP com sequências temporais semeadas e horizonte estendido
 
-- **Estado:** implementado; execução local pendente
+- **Estado:** executado e analisado; efeito do pareamento observado, isolamento da ordem temporal inconclusivo
 - **Data:** 2026-12-01
 - **Escopo:** experimento headless no microcircuito associativo→motor; sem alteração no runtime Android
 
@@ -84,3 +84,50 @@ O experimento também verifica a invariância dos pesos no controle sem plastici
 Executar os testes focais no Fedora. A análise dos resultados e qualquer conclusão empírica permanecem pendentes até o CSV ser produzido e revisado. Preservar o relatório em `docs/experiments/data/stdp-projection-causality/`.
 
 STDP, recompensa e homeostase continuam desligadas no runtime Android.
+
+
+## Execução e análise dos resultados — 2026-12-01
+
+O mantenedor executou os testes focais no Fedora com sucesso e arquivou o CSV de 252 linhas em `docs/experiments/data/stdp-projection-causality/`. As seis seeds possuem fingerprints distintos em cada padrão temporal; dentro de cada seed/padrão, as condições fatoriais compartilham o mesmo cronograma. Os controles também passaram: sem plasticidade, os 16 pesos permaneceram exatamente em 2,5 nA; sem entrada estruturada e com drive espontâneo de 2 Hz, a média final foi ≈2,4987 nA, sem deriva relevante.
+
+### Resultados em 5.000 passos
+
+Médias dos 16 pesos, agregadas pelas seis seeds:
+
+| Padrão | Pareamento | A−/A+ | Peso médio final (nA) |
+| --- | --- | ---: | ---: |
+| PRE_THEN_POST | ALL_TO_ALL | 1,2 | 4,293 |
+| PRE_THEN_POST | ALL_TO_ALL | 1,0 | 4,880 |
+| POST_THEN_PRE | ALL_TO_ALL | 1,2 | 3,126 |
+| POST_THEN_PRE | ALL_TO_ALL | 1,0 | 4,101 |
+| JITTERED_BALANCED | ALL_TO_ALL | 1,2 | 2,083 |
+| JITTERED_BALANCED | ALL_TO_ALL | 1,0 | 2,828 |
+| PRE_THEN_POST | NEAREST_NEIGHBOR | 1,2 | 0,968 |
+| PRE_THEN_POST | NEAREST_NEIGHBOR | 1,0 | 1,228 |
+| POST_THEN_PRE | NEAREST_NEIGHBOR | 1,2 | 0,584 |
+| POST_THEN_PRE | NEAREST_NEIGHBOR | 1,0 | 0,903 |
+| JITTERED_BALANCED | NEAREST_NEIGHBOR | 1,2 | 1,555 |
+| JITTERED_BALANCED | NEAREST_NEIGHBOR | 1,0 | 1,698 |
+
+O padrão mais consistente é a diferença entre os modos de pareamento: ALL_TO_ALL terminou acima do peso inicial nas duas sequências ordenadas; NEAREST_NEIGHBOR terminou abaixo do peso inicial em todos os padrões. A razão A−/A+ = 1,0 reduziu a depressão ou elevou a potenciação em relação a 1,2, mas não mudou o sinal final das condições NEAREST_NEIGHBOR. No padrão jittered, a razão alterou inclusive o sinal líquido do ALL_TO_ALL: 1,2 produziu depressão moderada, enquanto 1,0 produziu potenciação moderada.
+
+Nenhuma condição atingiu o piso ou o teto. No ALL_TO_ALL, as taxas associativas permaneceram próximas de 50 Hz; as taxas motoras foram próximas de 100 Hz nas sequências ordenadas e menores no padrão jittered. No NEAREST_NEIGHBOR, a taxa motora caiu ao longo do tempo e chegou a aproximadamente 50 Hz nas sequências ordenadas. Isso mostra que a mudança de peso também alterou a atividade do microcircuito.
+
+A variação entre as seis seeds foi pequena nas condições ordenadas, embora os fingerprints confirmem cronogramas diferentes. As seeds representam variação de fase do estímulo em um sistema determinístico, não seis réplicas independentes de ruído neural.
+
+### Interpretação e limite causal
+
+O experimento demonstra que, neste microcircuito 4×4, a escolha entre ALL_TO_ALL e NEAREST_NEIGHBOR produz trajetórias de peso muito diferentes e que a razão A−/A+ modula a magnitude. Não demonstra, porém, que a ordem temporal pretendida foi isolada como causa do sinal líquido.
+
+PRE_THEN_POST e POST_THEN_PRE descrevem a ordem dos pulsos de corrente externos, não uma sequência imposta de spikes efetivamente emitidos/chegadas pré e spikes pós. As taxas motoras observadas, por exemplo, excedem a frequência de estimulação direta de 50 Hz em várias condições, evidenciando spikes adicionais gerados pela dinâmica sináptica. Além disso, as constantes de traço de 20 ms são iguais ao período de 20 passos; no ALL_TO_ALL, contribuições de ciclos adjacentes podem se sobrepor. O CSV não registra histogramas de pares efetivos nem contagens individuais de eventos LTP/LTD, apenas deltas líquidos por sinapse entre checkpoints.
+
+Assim, a interpretação de que ALL_TO_ALL potencia mesmo em POST_THEN_PRE e NEAREST_NEIGHBOR deprime mesmo em PRE_THEN_POST não deve ser atribuída diretamente à ordem externa dos pulsos. A discrepância é um limite do protocolo, não evidência de inversão da regra STDP.
+
+### Decisão
+
+1. Encerrar a rodada ADR-0040 como auditoria executada, com evidência forte de sensibilidade ao modo de pareamento, mas resultado inconclusivo quanto ao isolamento causal da ordem temporal.
+2. Manter ALL_TO_ALL como default histórico e NEAREST_NEIGHBOR como opção experimental; não declarar nenhum dos dois superior em termos biológicos ou comportamentais.
+3. Não alterar parâmetros, topologia, regras de produção ou runtime Android; não executar varredura e não avançar para Sphere-500 com base neste resultado.
+4. Se a investigação for retomada, o próximo teste deve ser estritamente focal e instrumentar a sequência real de chegadas pré e spikes pós por sinapse, além de contar pares efetivos LTP/LTD. Deve demonstrar que os padrões de spikes realizados correspondem às ordens pretendidas antes de inferir causalidade temporal.
+
+O resultado não explica sozinho a supressão motora observada no Target Reaching e não constitui evidência de aprendizagem funcional.
