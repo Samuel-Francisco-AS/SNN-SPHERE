@@ -38,7 +38,7 @@ class TdActorPolicyTest {
         assertTrue(acquiredNegative.getValue(MotorAction.LEFT) > 0.75, acquiredNegative.toString())
 
         val snapshot = actor.weightsSnapshot()
-        val restored = TdActorPolicy(learningRate = 0.035, temperature = 0.25)
+        val restored = TdActorPolicy(learningRate = 0.05, temperature = 2.0)
         restored.restoreWeights(snapshot)
         assertEquals(acquiredPositive, restored.actionProbabilities(positive))
         assertEquals(acquiredNegative, restored.actionProbabilities(negative))
