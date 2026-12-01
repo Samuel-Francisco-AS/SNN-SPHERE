@@ -260,3 +260,10 @@ Os testes estruturais e o experimento comparativo foram executados pelo mantened
 A conclusão é específica: o roteamento dedicado preserva a identidade direcional no circuito isolado. Não é aprendizagem emergente, pois a correspondência canal→via associativa→saída está codificada na topologia. V2 também elevou substancialmente a atividade motora (3.957 spikes versus 426 na V1); grau esperado normalizado não implica dinâmica populacional idêntica. Monitorar atividade e estabilidade sem tentar maximizar spikes.
 
 **Decisão:** aceitar V2 como arquitetura experimental, manter V1 como baseline e não alterar runtime Android. Próximo gate: executar Target Reaching em malha fechada comparando V1 e V2, sem plasticidade, com mesmos seeds e parâmetros. Comparar taxa de sucesso, distância final, caminho e sinais motores. Não iniciar varredura de parâmetros. ADR-0037 registra protocolo, resultados e limites.
+
+
+## Validação comportamental fechada V1 × V2 (2026-12-01)
+
+Adicionado DirectionalTargetReachingComparisonTest: 6 seeds × 4 direções × 2 topologias (48 episódios), sem plasticidade e sem drive espontâneo, com decoder, smoothing, ganho, estímulo sensorial, dinâmica e motor idênticos. O objetivo é determinar se a transmissão direcional arquitetural V2 se converte em movimento útil no Target Reaching. O relatório incluirá sucesso, distância final, trajetória e atividade/comandos motores.
+
+**Gate atual:** executar o teste focal e analisar directional-target-reaching-comparison.csv. Não ativar STDP/recompensa e não ajustar ganhos nesta rodada. Só depois de observar o comportamento será decidido se V2 pode seguir para integração sensorial semântica ou se a interface de controle em malha fechada requer revisão.
