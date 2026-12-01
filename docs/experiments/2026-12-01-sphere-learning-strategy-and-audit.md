@@ -532,3 +532,49 @@ Nas condições intactas, cinco das 32 combinações direção-seed não apresen
 Isso ainda não demonstra que a Sphere navegue, que o decoder/atuador transforme esses spikes em deslocamento útil, que o Actor aprenda a política, nem que haja plasticidade ou retenção. O experimento foi realizado com STDP, homeostase e modulação por recompensa desativados, sem Actor/Critic/decoder/atuador/movimento. Além disso, a ausência de resposta motora em 5/32 condições intactas mostra que a rota não é suficiente para garantir saída em todas as seeds.
 
 **Decisão:** experimento 1/5 concluído. A projeção associativa→motora correspondente passa a ser um mecanismo causal demonstrado para a resposta motora em spikes, sob as condições do ensaio. Isso não autoriza sua integração isolada no Runtime Android. O próximo experimento planejado (2/5) deve testar aquisição comportamental da política, distinguindo Actor treinável/congelado e os controles relevantes, sem ampliar o teto de cinco experimentos. Nenhuma alteração de runtime é autorizada por este resultado.
+
+
+## Experimento 2/5 — aquisição da política de aproximação à Beacon (protocolo publicado; 2026-12-01)
+
+Foi criado `SensorimotorBeaconPolicyAcquisitionExperimentTest`, sem alteração de código de produção ou Runtime Android. O ensaio é uma aquisição focal, não uma repetição da matriz de reversão/informação anterior.
+
+**Pergunta primária:** ao longo de episódios de experiência, o Actor modifica seus parâmetros e passa a selecionar ações que produzem aproximação mensurável de uma Beacon positiva?
+
+**Ambiente controlado:**
+- Uma Beacon positiva fixa a leste, em (0,68; 0,50); cada episódio começa no estado inicial central do `SphereMotor`.
+- Sphere-500 V3, `COMBINED_DAMPING`, drive espontâneo de 2 Hz, entrada Beacon natural via `BeaconSensorEncoder` e IDs sensoriais V3 64–95.
+- 8 seeds (98301–98308), 16 episódios sequenciais por condição, até 1.600 passos por episódio. O Actor e o Critic persistem entre episódios da mesma seed/condição; o corpo e a rede SNN são reinicializados a cada episódio.
+- STDP, homeostase e modulação por recompensa desativados. Os pesos sinápticos são comparados antes/depois de cada episódio e devem permanecer idênticos.
+- Ações discretas do Actor são executadas pelo `SphereMotor`; o Critic recebe estado ambiental e atualiza por TD(0). A recompensa usa shaping por diferença de potencial e recompensa terminal por contato positivo, com penalidade por timeout.
+
+**Condições pareadas:**
+1. `TRAINABLE_CONTEXT_AND_NEURAL`: Actor treinável recebe contexto do Critic, evidência associativa e taxas motoras da SNN.
+2. `FROZEN_CONTEXT_AND_NEURAL`: mesmas entradas e ambiente, mas pesos do Actor congelados; o Critic continua atualizando para manter o protocolo ambiental.
+3. `TRAINABLE_CONTEXT_ONLY`: Actor treinável recebe o mesmo contexto, mas as features associativas/motoras da SNN são omitidas. A SNN continua recebendo Beacon e evoluindo; trata-se de ablação da informação neural na entrada do Actor, não de ablação da rede.
+
+As condições usam os mesmos seeds de rede por seed/episódio e o mesmo seed de amostragem de ações, de modo que a comparação começa com a mesma sequência aleatória até que as políticas divirjam.
+
+**Métricas pré-especificadas:**
+- Primárias: progresso espacial (distância inicial menos distância final), progresso de aproximação médio por passo e comparação pareada entre Actor treinável e congelado nas quatro últimas versus quatro primeiras sessões.
+- Evidência direta de mudança da política: probabilidade de RIGHT antes e depois do episódio, reavaliada sobre exatamente a mesma observação neural/contextual capturada no primeiro passo.
+- Secundárias: taxa de contato positivo, recompensa acumulada, comprimento do trajeto, distribuição/probabilidade de ações, spikes/taxas motoras e associativas, alteração L1 dos pesos Actor/Critic e fração de saturação.
+- Controles de integridade: pesos Actor invariantes na condição congelada; pesos sinápticos SNN invariantes em todas as condições.
+
+**Critério de interpretação:** aquisição comportamental exige convergência de evidências — alteração não nula dos pesos/política do Actor, melhora de aproximação nas últimas sessões em relação às primeiras e desempenho superior ao Actor congelado, com consistência entre seeds. Contato positivo é evidência forte, mas sua ausência isolada não invalida progresso espacial reproduzível. A diferença entre contexto+neural e contexto-only estima contribuição incremental das features da SNN; não será presumida de antemão. Se o Actor mudar os pesos sem melhora direcional replicável, isso será classificado como atualização de política sem aprendizagem comportamental demonstrada.
+
+**Limites:** o ensaio usa uma Beacon positiva e um ambiente 2D simplificado; não testa reversão de valência, duas Beacons concorrentes, plasticidade sináptica, consolidação, persistência em disco ou Runtime Android. Mesmo resultado positivo demonstra aprendizagem no Actor externo acoplado a uma SNN congelada, não aprendizagem sináptica da SNN.
+
+Relatórios gerados em `core/neural/build/reports/experiments`:
+- `sensorimotor-beacon-policy-acquisition-steps.csv`
+- `sensorimotor-beacon-policy-acquisition-episodes.csv`
+- `sensorimotor-beacon-policy-acquisition-contrasts.csv`
+
+Comando:
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.SensorimotorBeaconPolicyAcquisitionExperimentTest
+```
+
+**Status:** protocolo e teste publicados; execução local e resultados pendentes. Experimento 2/5 em andamento. Runtime Android permanece inalterado.
