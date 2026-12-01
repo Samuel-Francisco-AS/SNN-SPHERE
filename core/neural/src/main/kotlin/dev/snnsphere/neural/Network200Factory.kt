@@ -145,6 +145,12 @@ object Network200Factory {
                 "The selected topology requires four equally sized motor populations."
             }
             if (topologyProfile.preserveDirectionalChannels) {
+                require(
+                    neuronCount == NetworkPopulationLayout.SPHERE_500_NEURON_COUNT &&
+                        layout.id == NetworkPopulationLayout.SPHERE_500_DIRECTIONAL_LAYOUT_ID,
+                ) {
+                    "The directional topology requires the canonical Sphere-500 directional layout."
+                }
                 require(NetworkPopulationLayout.DIRECTIONAL_ASSOCIATIVE_POPULATIONS.all {
                     layout.populationCounts.getValue(it) > 0
                 } && layout.populationCounts.getValue(NetworkNeuronPopulation.ASSOCIATIVE) == 0) {
