@@ -49,6 +49,60 @@ class StdpProjectionCausalityExperimentTest {
     )
 
     @Test
+    fun nearestNeighborPairsEachSpikeAtMostOnce() {
+        val parameters = NeuronParameters(
+            restingPotentialMv = -70.0,
+            resetPotentialMv = -70.0,
+            thresholdPotentialMv = -69.0,
+            membraneTimeConstantMs = 20.0,
+            membraneResistanceMegaOhms = 10.0,
+            refractoryPeriodMs = 0.0,
+        )
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(
+                aPlusNanoAmps = 0.01,
+                aMinusNanoAmps = 0.012,
+                tauPlusMs = 20.0,
+                tauMinusMs = 20.0,
+                pairingMode = StdpPairingMode.NEAREST_NEIGHBOR,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("pre", parameters))
+            addNeuron(LifNeuron("post", parameters))
+            addSynapse(
+                Synapse(
+                    id = "projection",
+                    sourceNeuronId = "pre",
+                    targetNeuronId = "post",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 1.5,
+                    delaySteps = 1,
+                ),
+            )
+        }
+
+        network.step(mapOf("pre" to 100.0))
+        network.step() // Presynaptic arrival at tick 1.
+        network.step(mapOf("post" to 100.0)) // Causal pair at tick 2.
+        val afterCausalPair = network.synapseState("projection").weightNanoAmps
+        assertEquals(1.5 + 0.01 * kotlin.math.exp(-1.0 / 20.0), afterCausalPair, 1e-12)
+
+        network.step(mapOf("post" to 100.0)) // Cannot reuse the already-paired pre spike.
+        assertEquals(afterCausalPair, network.synapseState("projection").weightNanoAmps, 1e-12)
+
+        network.step(mapOf("post" to 100.0)) // Latest post spike is now unpaired.
+        network.step(mapOf("pre" to 100.0))
+        network.step() // Presynaptic arrival follows the latest post spike by one step.
+        val afterAntiCausalPair = network.synapseState("projection").weightNanoAmps
+        assertEquals(
+            afterCausalPair - 0.012 * kotlin.math.exp(-1.0 / 20.0),
+            afterAntiCausalPair,
+            1e-12,
+        )
+    }
+
+    @Test
     fun comparesStdpBiasAndPairingOnAssociativeToMotorProjection() {
         val rows = SEEDS.flatMap { seed ->
             Condition.entries.flatMap { condition -> runCondition(seed, condition) }
