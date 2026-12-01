@@ -150,7 +150,6 @@ class StdpProjectionCausalityExperimentTest {
             if ((step + 1) % CHECKPOINT_INTERVAL == 0) {
                 val weights = synapseIds.map { network.synapseState(it).weightNanoAmps }
                 val deltas = weights.zip(previousWeights) { current, previous -> current - previous }
-                val start = step + 1 - CHECKPOINT_INTERVAL
                 val assocWindowSpikes = totalAssocCounts.indices.sumOf {
                     totalAssocCounts[it] - previousAssocCounts[it]
                 }
