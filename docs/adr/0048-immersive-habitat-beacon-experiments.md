@@ -103,12 +103,12 @@ A primeira observação em dispositivo mostrou uma aproximação inicial seguida
 Decisões desta intervenção:
 
 1. O encoder Beacon passa a representar somente bearing normalizado. A direção mantém recrutamento estável à medida que a distância diminui; a proximidade é uma variável separada, não uma atenuação da direção.
-2. O estado do Critic passa a incluir bearing X/Y, distância normalizada e valência do Beacon ativo mais próximo. A valência continua fora do encoder sensorial do Actor; ela condiciona a estimativa de valor e, consequentemente, o sinal TD usado pela modulação de elegibilidade.
+2. O estado do Critic passa a incluir bearing X/Y, distância normalizada e valência do Beacon ativo mais próximo. O Actor recebe ainda dois neurônios contextuais por Beacon para distinguir valência positiva e negativa; esses neurônios são roteados amplamente às populações associativas e não prescrevem diretamente uma saída motora.
 3. Em modo Beacon, terminais/timeout da tarefa automática deixam de ser terminais para o Critic e não provocam reset do ciclo de alvo. A recompensa-alvo permanece zerada.
-4. O snapshot do Critic passa a usar arquivo V3, pois a dimensão de pesos mudou de 9 para 13. Pesos V2 não são restaurados no novo espaço de características; o estado sináptico não é afetado por esta mudança.
+4. O snapshot do Critic passa a usar arquivo V3, pois a dimensão de pesos mudou de 9 para 13. A topologia neural também passa a V3: cada Beacon usa 12 neurônios direcionais (quatro grupos de três) e quatro neurônios contextuais de valência roteados amplamente. Os arquivos de pesos sinápticos V2 não são reutilizados na topologia V3.
 5. Foram adicionados testes de invariância do recrutamento direcional à distância e de separação de estados do Critic com valências opostas.
 
-Limite importante: a valência condiciona o Critic, mas ainda não existe um canal sensorial de valência dedicado no Actor. Assim, esta etapa não garante discriminação de dois Beacons de valências opostas no mesmo bearing; essa capacidade deverá ser avaliada antes de ampliar a codificação contextual. Nenhum comportamento de aproximação/evitação é considerado demonstrado até os ensaios no dispositivo.
+Limite importante: os canais de valência oferecem contexto sensorial amplo, não uma ação pronta. A aprendizagem ainda precisa associar bearing + contexto de valência + consequência; nenhum comportamento de aproximação/evitação é considerado demonstrado antes dos ensaios no dispositivo. Nenhum comportamento de aproximação/evitação é considerado demonstrado até os ensaios no dispositivo.
 
 Validação: alterações publicadas na branch; testes Gradle e build Android ainda não executados nesta etapa remota.
 
