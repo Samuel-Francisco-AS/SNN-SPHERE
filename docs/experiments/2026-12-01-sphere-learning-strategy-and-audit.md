@@ -727,3 +727,20 @@ Hipóteses candidatas para discussão, não decisões de arquitetura:
 A primeira hipótese é sustentada pela viabilidade motora e pelo benchmark externo, mas ainda precisa de integração causal. A segunda é uma lacuna central: os experimentos desta rodada não demonstraram que a SNN ou o Actor atual aprendam e expressem essas preferências. Qualquer proposta futura deve começar por uma auditoria focada do caminho entre sinais Beacon, valor aprendido, seleção de ação e atuador, além de um contrato de persistência no Runtime. A escolha entre SNN, política auxiliar ou outra abordagem permanece aberta; o objetivo comportamental tem prioridade sobre a arquitetura.
 
 **Gate:** antes de qualquer alteração de produção, apresentar ao mantenedor um plano de validação no Runtime com hipóteses explícitas, critérios de sucesso/falha e estratégia de rollback, e obter autorização explícita. Nenhuma alteração de produção, checkpoint Android ou integração Runtime foi realizada nesta rodada.
+
+
+## Plano de validação do aprendizado no Runtime — proposta (2026-12-01)
+
+Foi concluída uma auditoria focal do caminho atual no `NeuralSimulationService`, `CompetitiveMotorDecoder`, `SensorimotorTdCritic`, `BeaconInteractionTask` e stores de estado.
+
+**Lacuna de representação:** em modo Beacon, `criticTarget` é definido como a posição atual para suprimir o alvo automático. As features do Critic incluem erro relativo ao alvo, velocidade, alinhamento, bearing, distância e valência, mas não coordenadas absolutas nem uma representação persistente explícita da região do habitat. Portanto, a função de valor atual não distingue explicitamente regiões superior/inferior quando as outras features são iguais e a Beacon está ausente.
+
+**Lacuna de ação:** o `CompetitiveMotorDecoder` transforma atividade das populações motoras diretamente em comandos. O Critic atualiza valores e seu TD error pode modular plasticidade sináptica, mas a estimativa de valor do Critic não participa diretamente da seleção motora. Não há evidência de laço fechado causal entre valor espacial aprendido e ação escolhida no Runtime.
+
+**Persistência parcial existente:** pesos sinápticos consolidados e pesos do Critic são gravados/restaurados por stores Android atômicos. Isso não demonstra persistência de uma preferência espacial funcional: o estado do Critic não representa explicitamente regiões e sua saída não influencia diretamente o decoder motor. Estado neural/transitório não é checkpoint consolidado.
+
+Foi publicado `docs/experiments/2026-12-01-runtime-learning-validation-plan.md`, com duas hipóteses candidatas:
+1. H1 — experiência espacial altera causalmente a seleção de ações, persistindo sem Beacons e sendo reversível; a ablação do caminho aprendido deve eliminar a preferência sem eliminar a locomoção basal.
+2. H2 — o estado responsável pela preferência é consolidado/restaurado pelo ciclo real do Runtime, recuperando também o comportamento e permitindo atualização posterior.
+
+O plano define gates de aprovação, observabilidade, validação causal, persistência, dispositivo e rollback. **É uma proposta para decisão do mantenedor, não autorização de implementação.** Não haverá sexto experimento de bancada nesta trilha. Nenhuma alteração de produção ou Runtime foi feita.
