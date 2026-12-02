@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** auditoria adicional em andamento (rodadas 1/7–6/7); implementação integrada condicionada à conclusão das auditorias e às evidências  
+**Estado:** auditorias adicionais 1/7–6/7 concluídas; rodada 7/7 pendente; implementação integrada condicionada à conclusão das auditorias e às evidências  
 **Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
@@ -920,3 +920,56 @@ Limitações:
 Os relatórios ficam em `core/neural/build/reports/experiments/`. Como `build/` é ignorado pelo Git, os dois CSVs deverão ser adicionados explicitamente com `git add -f` após a execução.
 
 Nenhuma configuração da grade é aplicada ao Runtime. Esta rodada encerra a pergunta sobre calibração estática de limiares; caso não exista região seletiva, a próxima investigação deverá mudar de hipótese de readout, não ampliar indiscriminadamente a permissividade do decoder.
+
+
+### 16.5 Resultados observados
+
+**Execução local confirmada pelo mantenedor:** teste concluído com `BUILD SUCCESSFUL`; os dois CSVs foram preservados e enviados ao repositório no commit `accf6e7`.
+
+Relatórios versionados:
+- `core/neural/build/reports/experiments/sphere500-motor-decoder-threshold-calibration-raw.csv`
+- `core/neural/build/reports/experiments/sphere500-motor-decoder-threshold-calibration-summary.csv`
+
+O replay produziu 91.440 observações (127 configurações × 720 janelas neurais) e 10.287 linhas de resumo (127 configurações × 9 condições × 9 agrupamentos, incluindo `ALL`). Foram preservadas oito seeds independentes; os dez bins de cada seed/condição continuam sendo medidas temporais correlacionadas.
+
+#### 16.5.1 Fronteira entre rejeição e cobertura
+
+A grade encontrou configurações capazes de rejeitar integralmente as janelas negativas observadas, mas somente ao custo de uma cobertura direcional limitada:
+
+- **74/127 configurações** tiveram zero falsas ativações agregadas tanto no controle espontâneo quanto nas quatro ablações.
+- A melhor cobertura direcional média dentro desse grupo foi **31,56%**, com **0% de ações incorretas** e **68,44% de janelas NEUTRAL**.
+- A configuração de maior cobertura entre as que mantiveram falsa ativação máxima de até 5% foi `s50_e0p25_m2p0`: **44,69%** de acerto macro, **0%** de ação incorreta, **55,31%** NEUTRAL e falsa ativação máxima de **5%**.
+- Nessa configuração, falsas ativações foram: controle 0%; RIGHT ablated 5%; LEFT, UP e DOWN ablated 2,5% cada.
+- A cobertura direcional dessa configuração foi desigual: RIGHT 37,5%; LEFT 56,25%; UP 22,5%; DOWN 62,5%.
+
+A configuração `s100_e0p25_m4p0` é um exemplo conservador: zero falsas ativações em todas as condições negativas e zero ações incorretas, mas apenas 31,56% de acerto macro. A cobertura por direção foi RIGHT 36,25%; LEFT 32,5%; UP 11,25%; DOWN 46,25%.
+
+Em contraste, a configuração correspondente aos parâmetros de referência da rodada 5 (`s50_e0p5_m1p0`) obteve 51,25% de acerto macro, mas apresentou 16,25% de falsas ativações no controle e entre 16,25% e 23,75% nas ablações. A taxa de acerto maior, portanto, não representa uma solução seletiva.
+
+#### 16.5.2 Variação entre seeds
+
+A cobertura não foi distribuída uniformemente entre as oito seeds. Na configuração `s50_e0p25_m2p0`, por exemplo, a seed 98403 permaneceu NEUTRAL nas quatro condições intactas; a seed 98407 respondeu apenas a RIGHT, enquanto outras seeds sustentaram respostas em direções diferentes. O padrão conservador `s100_e0p25_m4p0` também apresentou uma seed sem resposta direcional em nenhuma condição intacta.
+
+Isso significa que a média agregada esconde uma heterogeneidade relevante: parte das seeds apresenta sinal suficientemente forte para atravessar os limiares, enquanto outra parte quase nunca o faz. O problema não é apenas encontrar um único par de limiares globais.
+
+#### 16.5.3 Interpretação
+
+A hipótese mais forte — de que uma região de limiares estáticos pode fornecer simultaneamente cobertura direcional ampla, rejeição robusta de atividade espontânea e especificidade causal nas ablações — **não foi sustentada**.
+
+Há, contudo, uma fronteira de compromisso mensurável:
+- limiares mais conservadores conseguem rejeitar os controles negativos, mas deixam a maior parte das janelas intactas sem ação;
+- limiares mais permissivos recuperam parte da cobertura, mas deixam passar atividade de condições ablacionadas e controle espontâneo;
+- a cobertura é assimétrica entre direções e varia muito entre seeds.
+
+Portanto, não é correto concluir que “nenhuma configuração separa qualquer sinal”: a grade encontrou separação parcial e seletiva. Também não é correto declarar o decoder validado: a cobertura, a uniformidade direcional e a consistência entre seeds são insuficientes para uso em produção ou para sustentar locomoção autônoma.
+
+#### 16.5.4 Decisão após a rodada 6
+
+1. Não adotar nenhum candidato da grade como parâmetro de produção.
+2. Não alterar excitabilidade, topologia, pesos ou parâmetros do Runtime com base nesta calibração.
+3. Preservar `s50_e0p25_m2p0` e `s100_e0p25_m4p0` apenas como pontos de referência na fronteira cobertura/rejeição, não como configurações recomendadas.
+4. Tratar a heterogeneidade entre seeds e direções como achado central, não como ruído a ser escondido por uma média.
+5. Usar a rodada 7 para investigar se a normalização adaptativa por baseline e a evidência relativa à atividade de fundo conseguem melhorar a separabilidade sem perder a rejeição, mantendo o mesmo conjunto de janelas e as mesmas condições de controle.
+6. A rodada 7 deverá comparar a regra atual com uma alternativa normalizada, usando avaliação por seed e controles negativos. Se a alternativa não resolver o compromisso, a conclusão será que a limitação está na representação/população de saída ou na variabilidade da própria rede, e não em simples calibração escalar.
+
+**Limitações adicionais:** o replay continua offline e usa velocidade corporal zero. A grade foi avaliada sobre as mesmas oito seeds e janelas que motivaram sua calibração; não há conjunto independente de validação, portanto os melhores pontos estão sujeitos a otimismo de seleção. A rodada 7 deverá evitar apresentar uma configuração selecionada sobre estes mesmos dados como generalização confirmada. Nenhum resultado desta rodada comprova aprendizagem, movimento corporal ou preferência espacial.
