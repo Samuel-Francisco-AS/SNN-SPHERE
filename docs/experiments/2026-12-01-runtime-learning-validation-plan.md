@@ -1293,7 +1293,7 @@ O caminho proposto é deliberadamente híbrido e incremental: primeiro demonstra
 - O recrutamento agora é multiplicado pela intensidade e por uma função de proximidade contínua baseada em *smoothstep cúbico*: a influência cresce suavemente conforme a Sphere se aproxima e cai a zero no limite externo.
 - A influência é aplicada tanto aos canais direcionais quanto aos canais de contexto de valência.
 - O recrutamento fracionário é acumulado entre chamadas, distribuindo neurônios ao longo dos passos sem introduzir amostragem aleatória.
-- Os acumuladores são reiniciados quando a identidade ou a polaridade do conjunto ativo muda, evitando transportar resíduos fracionários de um Beacon para outro após consumo/remoção ou inversão de valência.
+- Os acumuladores são reiniciados quando a identidade ou qualquer propriedade do conjunto ativo muda (incluindo posição, intensidade e valência), evitando transportar resíduos fracionários após consumo, movimentação ou alteração de contingência.
 
 **Consequências de contato — `BeaconExperimentController.kt` e `NeuralSimulationService.kt`**
 
