@@ -1533,3 +1533,16 @@ git pull --ff-only origin feat/neural-plasticity-learning
 ```
 
 Se os comandos passarem, a próxima verificação integrada poderá ser feita no momento de validação Android já planejado. Não ativar viés motor antes de revisar a telemetria e confirmar que a estimativa é coerente com contatos e deslocamentos reais.
+
+
+### 21.4 Validação local da telemetria — 2026-12-02
+
+O mantenedor sincronizou a branch até `4f86949` e executou:
+
+- `./gradlew :core:domain:test` — primeira invocação exibiu `BUILD SUCCESSFUL`, seguida de estado `WAITING/IDLE`; para eliminar qualquer dúvida sobre a conclusão, o comando foi executado novamente.
+- Segunda execução de `./gradlew :core:domain:test` — **BUILD SUCCESSFUL** (1 s; 4 tarefas acionáveis, todas atualizadas).
+- `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (4 s; 47 tarefas acionáveis, 1 executada e 46 atualizadas).
+
+A repetição confirmou que a suíte de domínio termina com sucesso; a compilação Android também passou. Não há falha de teste reportada nesta validação.
+
+**Conclusão:** a telemetria observacional da memória espacial está **validada em compilação e testes automatizados locais**. Ainda não foi verificada visualmente/em execução no Moto G06; essa validação integrada permanece adiada conforme o plano. A memória continua sem influência motora, e nenhuma conclusão sobre preferência aprendida no Runtime real deve ser extraída apenas desses resultados.
