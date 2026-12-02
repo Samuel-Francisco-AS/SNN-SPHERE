@@ -1,12 +1,12 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** contrato comportamental aprovado pelo mantenedor; implementação da etapa integrada autorizada, começando por observabilidade e caminho causal de decisão  
+**Estado:** auditoria adicional em andamento (rodadas 1/7–6/7); implementação integrada condicionada à conclusão das auditorias e às evidências  
 **Escopo:** transformar as evidências da rodada experimental 1/5–5/5 em hipóteses verificáveis no Runtime Android, sem abrir um sexto experimento de bancada.
 
 ## 1. Decisão e princípio
 
-A rodada experimental está encerrada. Os resultados justificam avançar para planejamento de validação integrada, mas não demonstram que a SNN atual aprende preferências espaciais nem que o Runtime expressa essas preferências de forma autônoma.
+As cinco rodadas históricas de bancada (1/5–5/5) estão encerradas. As auditorias adicionais do Runtime constituem uma série separada, autorizada em até sete rodadas. Os resultados históricos justificam a validação integrada, mas não demonstram que a SNN atual aprende preferências espaciais nem que o Runtime expressa essas preferências de forma autônoma.
 
 Princípio orientador:
 
@@ -841,3 +841,82 @@ A configuração adversarial 0/0 gerou ação em 100% das janelas do controle e 
 - A próxima pergunta experimental deixa de ser “qual limiar baixo aumenta acertos?” e passa a ser “qual regra de rejeição separa evidência direcional evocada de atividade espontânea/competidora?”.
 - A rodada 6 deve fazer uma calibração controlada do readout usando as séries brutas da rodada 5: varrer limiar absoluto de evidência, vantagem entre primeiro e segundo scores e suavização, sempre avaliando em conjunto quatro direções intactas, controle espontâneo e ablações. A seleção deve priorizar baixa taxa de falsa ativação e baixa ação incorreta; acerto só será otimizado entre configurações que satisfaçam esses controles.
 - Se nenhuma região de limiares separar os controles das condições estimuladas, a investigação deverá sair da simples calibração de limiar e examinar representação/população motora, normalização por baseline adaptativo ou um mecanismo explícito de rejeição/abstenção. Não se deve aumentar excitabilidade ou alterar topologia para compensar um readout que confunde ruído com evidência.
+
+
+## 16. Rodada 6/7 — calibração de evidência absoluta, margem e suavização
+
+**Estado:** experimento automatizado implementado; aguardando execução local e análise dos relatórios.
+
+### 16.1 Pergunta experimental
+
+Existe uma região conjunta de suavização temporal, evidência absoluta mínima e vantagem mínima entre o primeiro e o segundo score que preserve a resposta direcional nas quatro condições intactas e, ao mesmo tempo, rejeite atividade espontânea no controle e atividade residual nas quatro condições ablacionadas?
+
+A rodada 5 mostrou que reduzir limiares melhora a taxa bruta de acerto, mas também aumenta drasticamente falsas ativações. A rodada 6 testa uma grade mais ampla de limiares positivos, em vez de procurar apenas uma configuração mais permissiva. O objetivo primário é rejeitar falsos acionamentos; acerto direcional só será otimizado entre configurações que respeitem os controles negativos.
+
+### 16.2 Desenho automatizado
+
+Foi adicionado:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500MotorDecoderThresholdCalibrationExperimentTest.kt`
+
+O teste lê o relatório bruto da rodada 5:
+
+`core/neural/build/reports/experiments/sphere500-motor-decoder-background-robustness-raw.csv`
+
+Como as cinco configurações da rodada 5 receberam exatamente a mesma sequência de spikes motores em cada seed/condição/bin, a rodada 6 usa apenas as linhas `runtime_reference` como cópia canônica das janelas neurais. Isso evita duplicar observações e mantém a ordem temporal dos dez bins.
+
+A grade contém 126 configurações:
+- suavização: 20, 50 e 100 ms;
+- evidência absoluta mínima: 0,25; 0,5; 1; 2; 4; 6 e 8 Hz;
+- vantagem mínima: 0,25; 0,5; 1; 2; 4 e 6 Hz.
+
+Uma configuração adversarial adicional (20 ms, evidência zero e margem zero) é mantida como controle de regressão para o defeito de empate completo observado nas rodadas anteriores. Ela não é candidata de produção e deve ser rejeitada.
+
+Para cada configuração, o teste reinicializa o decoder por seed/condição e reproduz os mesmos dez bins de 100 ms. As contagens por população são reconstruídas com IDs sintéticos repetidos, preservando as contagens observadas e os 28 neurônios de cada população motora. Isso é equivalente para o decoder atual, que agrega spikes por população e não usa a identidade individual do neurônio. Nenhum novo sorteio neural é realizado.
+
+### 16.3 Relatórios e métricas
+
+O teste gera:
+- `sphere500-motor-decoder-threshold-calibration-raw.csv`: ação selecionada, contagens motoras, score vencedor, segundo score, margem, score esperado e magnitude do comando em cada bin;
+- `sphere500-motor-decoder-threshold-calibration-summary.csv`: taxas por seed e agregadas (`ALL`) para cada candidato/condição.
+
+Nas quatro condições intactas, serão avaliadas ação correta, incorreta e NEUTRAL. No controle e nas quatro condições ablacionadas, a métrica de falsa ativação será a fração de bins com qualquer ação não neutra. As ablações não são tratadas como redes silenciosas: o critério é rejeitar seleção motora não sustentada pela projeção direcional removida.
+
+A análise deverá:
+- procurar configurações com baixa falsa ativação no controle e em todas as ablações;
+- verificar ação incorreta nas quatro condições intactas;
+- comparar a ação correta somente entre configurações que satisfaçam os controles negativos;
+- estratificar resultados por direção e seed, sem considerar bins temporais correlacionados como réplicas independentes;
+- verificar se o controle adversarial 0/0 reproduz a seleção arbitrária;
+- relatar explicitamente se nenhuma configuração satisfizer os critérios, sem escolher “a menos ruim” como parâmetro de produção.
+
+### 16.4 Critérios de decisão e limitações
+
+Uma configuração só poderá ser considerada candidata para uma etapa posterior se demonstrar simultaneamente:
+1. falsas ativações ausentes ou residuais muito baixas no controle espontâneo e em cada ablação, sem esconder uma direção problemática na média;
+2. ausência de ações direcionais incorretas relevantes nas condições intactas;
+3. ação correta claramente superior ao acaso/controle nas quatro direções, com consistência entre seeds;
+4. vantagem que não dependa de uma única seed ou de poucos bins.
+
+Os limites quantitativos finais serão avaliados sobre a distribuição por seed, não escolhidos depois de observar apenas a média agregada. Se nenhuma configuração atender aos controles, a calibração por limiar será considerada insuficiente. A investigação seguinte deverá avaliar mecanismos de readout distintos — por exemplo, normalização por baseline ou rejeição explícita — sem alterar excitabilidade, topologia ou parâmetros de produção nesta rodada.
+
+Limitações:
+- Trata-se de replay offline de spikes motores da rodada 5, não de uma nova simulação neural.
+- O replay conserva as contagens e a sequência temporal por população, mas não a identidade individual nem correlações neuronais.
+- O corpo permanece com velocidade zero durante o decoder; não há dinâmica corporal ou validação de locomoção.
+- Oito seeds constituem evidência exploratória; os bins de cada seed são temporalmente relacionados.
+- O fundo espontâneo é o gerador nominal de 2 Hz do ensaio anterior, não toda a variedade de estados do Android Runtime.
+- Nenhum parâmetro de produção, peso neural, topologia ou dinâmica do Runtime é alterado.
+
+**Pré-requisito:** o CSV bruto da rodada 5 precisa existir em `core/neural/build/reports/experiments/`. Se tiver sido removido por limpeza do Gradle, execute primeiro a rodada 5 e depois a rodada 6 em comandos separados.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \\
+  --tests dev.snnsphere.neural.Sphere500MotorDecoderThresholdCalibrationExperimentTest
+```
+
+Os relatórios ficam em `core/neural/build/reports/experiments/`. Como `build/` é ignorado pelo Git, os dois CSVs deverão ser adicionados explicitamente com `git add -f` após a execução.
+
+Nenhuma configuração da grade é aplicada ao Runtime. Esta rodada encerra a pergunta sobre calibração estática de limiares; caso não exista região seletiva, a próxima investigação deverá mudar de hipótese de readout, não ampliar indiscriminadamente a permissividade do decoder.
