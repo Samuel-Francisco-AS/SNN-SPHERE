@@ -279,7 +279,7 @@ class NeuralSimulationService : Service() {
             )
         }
         private var previousCriticState = criticState(MotorState(), HabitatPoint(0.5, 0.5))
-        private val exploratoryMotorController = ExploratoryMotorController(seed = 20261201L)
+        private val exploratoryMotorController = ExploratoryMotorController(seed = UUID.fromString(sessionId).leastSignificantBits)
         private var lastExplorationCommand = MotorCommand.NEUTRAL
         private var lastNeuralMotorCommand = MotorCommand.NEUTRAL
         // Actor reads only the four explicit motor output populations. Critic TD error
@@ -311,6 +311,11 @@ class NeuralSimulationService : Service() {
         // Low-frequency diagnostic aggregation; no per-tick logging or UI emissions.
         private var diagnosticWindowStartedAtNanos = System.nanoTime()
         private val recruitedSamplesByChannel = LongArray(SpatialSensoryChannel.entries.size)
+        private var previousDiagnosticPosition: HabitatPoint? = null
+        private var diagnosticPathLength = 0.0
+        private var diagnosticPositionSamples = 0L
+        private var diagnosticMovingSamples = 0L
+        private var diagnosticEdgeSamples = 0L
         private var acceptedSensoryStimuli = 0L
         private var acceptedSensoryNeuronSamples = 0L
         private var sensorySpikeCount = 0L
@@ -433,6 +438,23 @@ class NeuralSimulationService : Service() {
                     if (elapsedTicks > 0L) {
                         val elapsedSeconds = elapsedTicks * network.deltaTimeMs / 1_000.0
                         val currentMotorState = mutableMotorState.value
+                        val currentPositionForDiagnostics = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
+                        previousDiagnosticPosition?.let { previous ->
+                            val distance = kotlin.math.hypot(
+                                currentPositionForDiagnostics.x - previous.x,
+                                currentPositionForDiagnostics.y - previous.y,
+                            )
+                            diagnosticPathLength += distance
+                            if (distance > 1e-5) diagnosticMovingSamples++
+                        }
+                        previousDiagnosticPosition = currentPositionForDiagnostics
+                        diagnosticPositionSamples++
+                        val edgeMargin = 0.22
+                        if (currentMotorState.positionX <= edgeMargin ||
+                            currentMotorState.positionX >= 1.0 - edgeMargin ||
+                            currentMotorState.positionY <= edgeMargin ||
+                            currentMotorState.positionY >= 1.0 - edgeMargin
+                        ) diagnosticEdgeSamples++
                         val actorOutput = motorDecoder.update(
                             spikingNeuronIds = frame.spikesInWindow.map { it.neuronId },
                             elapsedSimulationSeconds = elapsedSeconds,
@@ -649,6 +671,12 @@ class NeuralSimulationService : Service() {
             }
             val sensoryInputStatus = if (acceptedSensoryStimuli > 0L) "STIMULI_ACCEPTED" else "NO_STIMULI"
             val sensoryResponseStatus = if (sensorySpikeCount > 0L) "SPIKES_OBSERVED" else "NO_SPIKES"
+            val movingFraction = if (diagnosticPositionSamples > 0L) {
+                diagnosticMovingSamples.toDouble() / diagnosticPositionSamples
+            } else 0.0
+            val edgeFraction = if (diagnosticPositionSamples > 0L) {
+                diagnosticEdgeSamples.toDouble() / diagnosticPositionSamples
+            } else 0.0
             mutableSpatialDiagnostics.value = SpatialDiagnostics(
                 enabled = true,
                 dynamicsProfile = selectedDynamicsProfile.name,
@@ -682,6 +710,8 @@ class NeuralSimulationService : Service() {
                 "SPATIAL_DIAG tick=${frame.snapshot.tick} " +
                     "position=(${"%.3f".format(state.positionX)},${"%.3f".format(state.positionY)}) " +
                     "velocity=(${"%.3f".format(state.velocityX)},${"%.3f".format(state.velocityY)}) " +
+                    "pathLength=${"%.4f".format(diagnosticPathLength)} " +
+                    "movingFraction=${"%.4f".format(movingFraction)} edgeFraction=${"%.4f".format(edgeFraction)} " +
                     "profile=${selectedDynamicsProfile.name} topology=${networkBundle.topologyProfileId} " +
                     "populationRateHz=${"%.3f".format(populationRateHz)} " +
                     "saturationStatus=$saturationStatus saturationFraction=${"%.3f".format(saturationFraction)} " +
@@ -709,6 +739,11 @@ class NeuralSimulationService : Service() {
             diagnosticSimulationSeconds = 0.0
             diagnosticSpikesByNeuron.clear()
             motorSpikeCounts.fill(0L)
+            diagnosticPathLength = 0.0
+            diagnosticPositionSamples = 0L
+            diagnosticMovingSamples = 0L
+            diagnosticEdgeSamples = 0L
+            previousDiagnosticPosition = HabitatPoint(state.positionX, state.positionY)
             diagnosticWindowStartedAtNanos = now
         }
 
