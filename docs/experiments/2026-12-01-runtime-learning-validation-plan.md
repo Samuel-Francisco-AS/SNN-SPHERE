@@ -1263,4 +1263,91 @@ A recomendação é iniciar pelo **Incremento A — interação ambiental verifi
 
 O caminho proposto é deliberadamente híbrido e incremental: primeiro demonstrar que experiência real pode ser convertida em memória contextual e que essa memória altera causalmente escolhas sem destruir exploração; depois investigar como fazer a própria SNN assumir esse armazenamento e essa influência. Isso evita confundir um comportamento útil do Runtime com uma alegação ainda não demonstrada de aprendizagem neural.
 
-**Aguardando aprovação explícita do mantenedor para iniciar o Incremento A.**
+**Autorizado pelo mantenedor em 2026-12-02.** A implementação do Incremento A está registrada na seção 19; os Incrementos B e C permanecem fora do escopo desta entrega.
+
+
+## 19. Implementação do Incremento A — interação ambiental verificável — 2026-12-02
+
+**Estado:** código implementado na branch `feat/neural-plasticity-learning`; validação automatizada local ainda pendente. Os commits foram publicados incrementalmente. Nenhum resultado de teste é declarado como aprovado até que o mantenedor execute a suíte no ambiente Fedora.
+
+### 19.1 Mudanças implementadas
+
+**Modelo de Beacon — `StimulusBeacon.kt`**
+
+- Adicionado `influenceRadius`, com padrão inicial de **0,84** em coordenadas normalizadas do habitat. O valor corresponde ao limite de distância já usado pelo Runtime para normalizar a distância de Beacon no Critic; é um ponto inicial explícito, não um raio calibrado experimentalmente.
+- O `interactionRadius` passa a representar a folga entre a superfície aproximada do corpo e o Beacon, e não mais a distância entre os dois centros.
+- Os dois parâmetros são validados e continuam preservados em operações de cópia/movimentação/alteração de polaridade.
+
+**Geometria e eventos de contato — `BeaconInteractionTask.kt`**
+
+- A colisão é calculada usando a distância entre o centro da Sphere e o Beacon, subtraindo um raio corporal configurável. O contato começa quando a distância restante até a superfície do corpo é menor ou igual ao `interactionRadius` do Beacon.
+- O raio padrão do corpo é **0,17** em coordenadas normalizadas. É uma aproximação circular derivada da dimensão atual do corpo renderizado e do espaço de movimento; não é uma colisão exata com o retângulo arredondado da UI. A calibração visual no dispositivo continua necessária antes de tratar o valor como geometria física definitiva.
+- A observação agora distingue entrada e saída, incluindo saída por afastamento e indisponibilidade/desativação/remoção do Beacon.
+- Cada entrada gera um único evento. Permanecer em contato não repete recompensa; sair e entrar novamente pode gerar novo evento.
+- Durante o contato são acumuladas a menor distância centro–Beacon e a menor distância superfície–Beacon. A saída registra essas mínimas, além da posição e do tempo de simulação.
+- O evento de entrada preserva valência, intensidade, recompensa assinada, posição, distância ao centro, distância à superfície e raio corporal.
+
+**Gradiente sensorial — `BeaconSensorEncoder.kt`**
+
+- A direção continua codificada nos quatro canais direcionais de cada Beacon; a valência continua em populações separadas.
+- O recrutamento agora é multiplicado pela intensidade e por uma função de proximidade contínua baseada em *smoothstep cúbico*: a influência cresce suavemente conforme a Sphere se aproxima e cai a zero no limite externo.
+- A influência é aplicada tanto aos canais direcionais quanto aos canais de contexto de valência.
+- O recrutamento fracionário é acumulado entre chamadas, distribuindo neurônios ao longo dos passos sem introduzir amostragem aleatória.
+- Os acumuladores são reiniciados quando a identidade ou a polaridade do conjunto ativo muda, evitando transportar resíduos fracionários de um Beacon para outro após consumo/remoção ou inversão de valência.
+
+**Consequências de contato — `BeaconExperimentController.kt` e `NeuralSimulationService.kt`**
+
+- O contato positivo consome/remove a Beacon após registrar o evento. A remoção libera a vaga correspondente no limite atual de duas Beacons.
+- O contato negativo não remove nem desativa a Beacon. Ela permanece disponível para contatos futuros; a deduplicação impede pulsos repetidos enquanto a Sphere permanece dentro da zona.
+- A UI já oferecia mover, ativar/desativar e inverter a polaridade; esses controles foram preservados.
+- No contato, o Runtime aplica uma única operação de modulação com o valor assinado da própria Beacon. Assim, positivos e negativos usam magnitudes simétricas para a mesma intensidade, sem deixar a magnitude depender do valor momentâneo do erro TD.
+- Fora de um evento de contato, o caminho de modulação por erro TD existente permanece inalterado. O Critic continua recebendo a recompensa do contato e sendo atualizado.
+- A chamada de recompensa é uma operação fásica única sobre a elegibilidade acumulada; não injeta corrente sensorial nem avança o relógio da simulação.
+
+### 19.2 Telemetria adicionada
+
+O Runtime registra:
+
+- `SPATIAL_CONTACT_ENTRY`: sessão, sequência, tick, tempo de simulação, Beacon, valência, distância centro–Beacon, distância superfície–Beacon, raio corporal, intensidade e raio de interação;
+- `SPATIAL_CONTACT_EXIT`: tick, tempo, Beacon, motivo da saída, distância no instante da saída e distâncias mínimas observadas durante o contato;
+- `SPATIAL_EXPERIENCE`: recompensa assinada, posição e distâncias no início da experiência;
+- `BEACON_CONSUMED`: identificação da Beacon positiva removida;
+- `LEARNING`: valor do pulso aplicado e origem (`CONTACT` ou `TD`), além das métricas já existentes.
+
+A telemetria permite distinguir uma aproximação visual de um contato físico reconhecido pelo modelo de domínio. O raio corporal continua sendo uma aproximação e deverá ser confrontado com o corpo renderizado na validação Android posterior.
+
+### 19.3 Testes adicionados ou atualizados
+
+- Contato pela borda do corpo sem sobreposição dos centros.
+- Limite exato entre contato e não contato considerando raio corporal mais folga do Beacon.
+- Deduplicação durante ocupação contínua e novo evento após saída/reentrada.
+- Saída por desativação e reativação.
+- Menor distância centro–Beacon e superfície–Beacon durante o intervalo de contato.
+- Consumo de Beacon positiva e persistência de Beacon negativa.
+- Separação entre canais direcionais e de valência.
+- Aumento de recrutamento conforme a distância diminui.
+- Ausência de recrutamento fora do raio de influência.
+- Preservação da codificação direcional e do uso simultâneo de duas Beacons.
+
+### 19.4 Limites desta entrega
+
+- O raio corporal de 0,17 e o raio de influência de 0,84 são parâmetros iniciais explícitos. Os testes automatizados validam a semântica matemática, não a correspondência perfeita com pixels do Moto G06.
+- A função de gradiente altera o conjunto de neurônios-alvo recrutados ao longo dos passos; ela não demonstra, por si só, que o decoder transforma esse sinal em aproximação ou afastamento corporal.
+- O pulso negativo agora é inequívoco no evento de contato e permanece fásico; ainda não foi demonstrado que a Sphere aprenda aversão espacial a partir dele.
+- A remoção da Beacon positiva e a persistência da negativa são regras ambientais do Runtime, não aprendizagem.
+- Não houve alteração no `CompetitiveMotorDecoder`, na topologia, na excitabilidade, na mistura 65% neural / 35% exploração, no controlador exploratório, na memória espacial ou no formato de persistência.
+- Esta entrega não demonstra aquisição de preferência, reversão, H1, H2 ou aprendizagem espacial autônoma pela SNN.
+
+### 19.5 Validação pendente pelo mantenedor
+
+Executar na cópia local, após sincronizar a branch:
+
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:domain:test
+
+./gradlew :app:compileDebugKotlin
+```
+
+Se a suíte de domínio e a compilação Android forem aprovadas, registrar os resultados antes de avançar. A validação visual no Moto G06 permanece adiada para a etapa de validação integrada, conforme a ordem experimental; não é necessária para concluir esta primeira rodada automatizada.
