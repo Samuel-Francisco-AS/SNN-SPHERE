@@ -438,23 +438,6 @@ class NeuralSimulationService : Service() {
                     if (elapsedTicks > 0L) {
                         val elapsedSeconds = elapsedTicks * network.deltaTimeMs / 1_000.0
                         val currentMotorState = mutableMotorState.value
-                        val currentPositionForDiagnostics = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
-                        previousDiagnosticPosition?.let { previous ->
-                            val distance = kotlin.math.hypot(
-                                currentPositionForDiagnostics.x - previous.x,
-                                currentPositionForDiagnostics.y - previous.y,
-                            )
-                            diagnosticPathLength += distance
-                            if (distance > 1e-5) diagnosticMovingSamples++
-                        }
-                        previousDiagnosticPosition = currentPositionForDiagnostics
-                        diagnosticPositionSamples++
-                        val edgeMargin = 0.22
-                        if (currentMotorState.positionX <= edgeMargin ||
-                            currentMotorState.positionX >= 1.0 - edgeMargin ||
-                            currentMotorState.positionY <= edgeMargin ||
-                            currentMotorState.positionY >= 1.0 - edgeMargin
-                        ) diagnosticEdgeSamples++
                         val actorOutput = motorDecoder.update(
                             spikingNeuronIds = frame.spikesInWindow.map { it.neuronId },
                             elapsedSimulationSeconds = elapsedSeconds,
@@ -628,7 +611,25 @@ class NeuralSimulationService : Service() {
                                 .coerceIn(0.0, MOTOR_MAX_DELTA_SECONDS)
                             previousNanos = now
                             if (deltaSeconds > 0.0) {
-                                mutableMotorState.value = sphereMotor.advance(motorCommand.value, deltaSeconds)
+                                val nextMotorState = sphereMotor.advance(motorCommand.value, deltaSeconds)
+                                mutableMotorState.value = nextMotorState
+                                val nextPosition = HabitatPoint(nextMotorState.positionX, nextMotorState.positionY)
+                                previousDiagnosticPosition?.let { previous ->
+                                    val distance = kotlin.math.hypot(
+                                        nextPosition.x - previous.x,
+                                        nextPosition.y - previous.y,
+                                    )
+                                    diagnosticPathLength += distance
+                                    if (distance > 1e-5) diagnosticMovingSamples++
+                                }
+                                previousDiagnosticPosition = nextPosition
+                                diagnosticPositionSamples++
+                                val edgeMargin = 0.22
+                                if (nextMotorState.positionX <= edgeMargin ||
+                                    nextMotorState.positionX >= 1.0 - edgeMargin ||
+                                    nextMotorState.positionY <= edgeMargin ||
+                                    nextMotorState.positionY >= 1.0 - edgeMargin
+                                ) diagnosticEdgeSamples++
                             }
                         }
                     }
