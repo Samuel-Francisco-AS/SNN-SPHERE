@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** auditorias adicionais 1/7–6/7 concluídas; rodada 7/7 implementada e aguardando execução/análise; implementação integrada condicionada à conclusão das auditorias e às evidências  
+**Estado:** auditorias adicionais 1/7–7/7 executadas e analisadas; implementação integrada condicionada à consolidação das evidências e aos critérios de aceitação  
 **Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
@@ -1043,3 +1043,63 @@ Limitações:
 Os relatórios ficam em `core/neural/build/reports/experiments/`. Como `build/` é ignorado pelo Git, após a execução os dois CSVs deverão ser adicionados explicitamente com `git add -f` e preservados no repositório.
 
 **Decisão provisória:** a rodada 7 encerra a trilha de auditoria, não autoriza por si só qualquer mudança de produção. Depois da análise, consolidaremos as evidências e os critérios de aceitação. Se a normalização não resolver o compromisso entre cobertura e rejeição, a recomendação será investigar representação/propagação da saída motora ou um mecanismo de decisão distinto, em vez de continuar ajustando limiares ou aumentar atividade global sem evidência.
+
+
+### 17.5 Resultados da execução local — 2026-12-02
+
+**Execução local confirmada pelo mantenedor:** `Sphere500MotorDecoderAdaptiveBaselineExperimentTest` concluiu com `BUILD SUCCESSFUL`. Os relatórios foram preservados e enviados ao repositório no commit `14db392`.
+
+Relatórios versionados:
+- `core/neural/build/reports/experiments/sphere500-motor-decoder-adaptive-baseline-raw.csv`
+- `core/neural/build/reports/experiments/sphere500-motor-decoder-adaptive-baseline-summary.csv`
+
+A coleta contém 2.160 observações de avaliação (8 seeds × 9 condições × 10 bins × 3 readouts) e 243 linhas de resumo, além do cabeçalho. A baseline foi estimada em 720 bins pré-estímulo (8 × 9 × 10). As oito seeds (98501–98508) não foram usadas nas rodadas 5–6.
+
+#### 17.5.1 Comparação agregada
+
+Média macro das quatro direções intactas; cada direção contribui igualmente:
+
+| Readout | RIGHT | LEFT | UP | DOWN | Acerto macro | Ação incorreta macro | NEUTRAL macro |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Referência sem normalização | 30,00% | 61,25% | 72,50% | 46,25% | 52,50% | 3,75% | 43,75% |
+| Baseline normalizada, margem 2 Hz | 26,25% | 56,25% | 53,75% | 37,50% | 43,44% | 0,00% | 56,56% |
+| Baseline normalizada, margem 4 Hz | 17,50% | 50,00% | 48,75% | 25,00% | 35,31% | 0,00% | 64,69% |
+
+Falsas ativações agregadas nas condições negativas:
+
+| Readout | Controle | RIGHT ablated | LEFT ablated | UP ablated | DOWN ablated |
+|---|---:|---:|---:|---:|---:|
+| Referência sem normalização | 12,50% | 28,75% | 23,75% | 20,00% | 21,25% |
+| Baseline normalizada, margem 2 Hz | 0,00% | 0,00% | 0,00% | 0,00% | 1,25% |
+| Baseline normalizada, margem 4 Hz | 0,00% | 0,00% | 0,00% | 0,00% | 0,00% |
+
+#### 17.5.2 Interpretação principal
+
+A normalização adaptativa **melhorou fortemente a rejeição de atividade sem suporte direcional** nas novas seeds. A configuração de margem 2 Hz reduziu as falsas ativações de 12,5% no controle e 20–28,75% nas ablações para 0–1,25%, sem produzir ações incorretas nas quatro condições intactas.
+
+Esse ganho teve custo de cobertura: o acerto macro caiu de 52,50% para 43,44%, e a fração NEUTRAL subiu de 43,75% para 56,56%. A configuração de margem 4 Hz foi ainda mais conservadora: zerou as falsas ativações observadas, mas reduziu o acerto macro para 35,31%, com 64,69% de neutralidade.
+
+A comparação entre a referência e a alternativa moderada mostra que o resultado não é simplesmente “o decoder normalizado acerta mais”. Ele acerta menos janelas, mas quase nunca emite uma ação nas condições negativas. Isso é uma melhoria de seletividade/rejeição, não uma solução completa para o readout motor.
+
+A configuração moderada manteve alguma resposta correta em 7/8 seeds, mas apenas uma seed apresentou pelo menos uma resposta correta nas quatro direções intactas. Uma seed não respondeu corretamente em nenhuma direção. A configuração conservadora também teve alguma resposta em 7/8 seeds, mas nenhuma seed respondeu nas quatro direções. Persistem assimetria direcional e heterogeneidade entre redes.
+
+#### 17.5.3 O que a baseline revelou — e o que não revelou
+
+As taxas basais medidas não eram idênticas entre populações ou redes. Considerando os 72 pares seed/condição, as médias por população ficaram aproximadamente entre 1,43 e 1,54 Hz, com valores observados entre 1,00 e 2,79 Hz. Isso confirma que existe variação basal mensurável que a referência bruta não desconta.
+
+A subtração por população ajudou a rejeitar respostas espúrias nas condições negativas, mas não recuperou a cobertura direcional perdida. A evidência motora evocada continua variável entre direções e seeds. A UP foi a direção mais bem reconhecida pela referência bruta (72,50%), enquanto RIGHT foi a mais fraca (30,00%); a normalização moderada não eliminou esse desequilíbrio.
+
+Os resultados da rodada 6 oferecem um contexto útil: a melhor configuração selecionada naquela grade, com falsa ativação máxima de até 5%, teve 44,69% de acerto macro. A alternativa moderada da rodada 7 apresentou 43,44% de acerto e falsa ativação máxima de 1,25% em seeds novas. Como os ensaios usam redes/seeds diferentes e protocolos de leitura diferentes (replay de séries anteriores versus baseline pré-estímulo na própria rede), essa proximidade é descritiva; não deve ser interpretada como comparação pareada ou prova estatística de superioridade.
+
+#### 17.5.4 Decisão após a rodada 7
+
+1. Não promover automaticamente a normalização moderada ou conservadora para o Runtime. A primeira é uma referência experimental promissora de rejeição; a segunda é excessivamente neutra para servir como readout motor geral.
+2. Preservar a normalização por baseline como mecanismo útil de rejeição a ser considerado em uma etapa de projeto, mas não como solução suficiente para seleção de ação.
+3. Não reduzir limiares para recuperar cobertura sem uma regra independente de rejeição: as rodadas 5–6 demonstraram o custo em falsas ações.
+4. Não aumentar excitabilidade ou atividade global para compensar a cobertura insuficiente. Os dados não sustentam essa intervenção.
+5. Encerrar a auditoria 7/7 com a conclusão de que a subtração basal melhora a seletividade, mas não resolve a heterogeneidade direcional nem a baixa cobertura.
+6. Na consolidação, priorizar investigação de representação e propagação associativa→motora, além de um mecanismo de decisão que separe confiança/abstenção da magnitude do comando. Qualquer mecanismo futuro deverá manter a rejeição negativa demonstrada aqui e recuperar cobertura nas quatro direções, com validação em seeds independentes.
+
+**Limitações:** oito seeds continuam sendo amostra exploratória. Os bins são temporalmente correlacionados e não constituem réplicas independentes. A baseline de um segundo pode não representar a atividade basal durante minutos ou após mudanças de contexto. As condições não medem movimento corporal, aprendizagem, valência negativa, gradiente espacial ou preferência. A evidência não valida ainda a ação do SNN no Runtime Android.
+
+**Conclusão da trilha de auditoria:** as sete auditorias adicionais estão concluídas. Há evidência de que o sinal sensorial alcança populações associativas e motoras, de que projeções direcionais específicas são necessárias para parte da resposta evocada e de que uma normalização basal reduz falsas ativações. Ainda não há evidência suficiente de um readout que combine cobertura motora robusta, seletividade nas quatro direções, consistência entre seeds e controle corporal sustentado. Também não foi demonstrado aprendizado espacial autônomo por recompensa no SNN Runtime. A próxima etapa deve consolidar os critérios e escolher uma intervenção mínima orientada por essas lacunas, não presumir que a arquitetura atual precise apenas de ajustes de limiar.
