@@ -604,7 +604,7 @@ class NeuralSimulationService : Service() {
                             nextState = nextCriticState,
                             terminal = criticTerminal,
                         )
-                        // A real contact produces one symmetric, one-tick phasic pulse
+                        // A real contact produces one symmetric, one-shot phasic pulse
                         // directly from Beacon valence. Between contacts the existing
                         // TD-error modulation path is preserved.
                         val rewardSignalValue = if (beaconEvents.isNotEmpty()) {
