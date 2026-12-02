@@ -1376,7 +1376,7 @@ Nenhum aviso ou erro foi apresentado. Assim, a limpeza foi revalidada e o Increm
 
 ## 20. Implementação do Incremento B — memória espacial contextual — 2026-12-02
 
-**Estado:** primeira fatia de domínio e ingestão no Runtime implementadas na branch `feat/neural-plasticity-learning`; validação local pelo mantenedor pendente. Não há ainda influência da memória sobre o movimento.
+**Estado:** primeira fatia de domínio e ingestão no Runtime validada localmente; telemetria viva de memória adicionada e aguardando validação local. Não há influência da memória sobre o movimento.
 
 ### 20.1 Decisões técnicas desta primeira fatia
 
@@ -1490,3 +1490,46 @@ Após os commits corretivos, o mantenedor sincronizou a branch de `14d1ae9` até
 As duas falhas foram eliminadas. A fórmula corrigida e o teste de sinal negativo foram compilados e exercitados pelo conjunto completo de 90 testes de domínio. A compilação Kotlin Android também passou.
 
 **Conclusão:** a primeira fatia do Incremento B — modelo de memória contextual, ingestão de contatos reais e probes determinísticos — está **validada localmente** no commit `9e7897f`. Isso confirma o contrato matemático e a integração de compilação, mas ainda não confirma aquisição durante uma sessão real do Runtime, influência sobre escolhas motoras, ablação comportamental ou persistência. O Incremento B permanece em andamento; o Incremento C (viés motor) não deve começar antes de uma auditoria explícita da memória viva e de sua telemetria.
+
+
+## 21. Incremento B — telemetria viva da memória contextual — 2026-12-02
+
+**Estado:** implementação publicada no commit `c57a469`; validação local pendente.
+
+Após validar o modelo e a ingestão de eventos, a próxima necessidade é observar se a memória está sendo consultada coerentemente durante a sessão real, antes de qualquer ligação com o controlador motor.
+
+### 21.1 Instrumentação
+
+No ciclo de diagnóstico espacial (janela de 10 segundos), o `NeuralSimulationService` consulta `SpatialExperienceMemory.evaluate` na posição atual da Sphere e no tempo atual da simulação. A linha `SPATIAL_DIAG` agora inclui:
+
+- `memoryPreference`: tendência contextual local, limitada a [-1, 1];
+- `memoryPositiveEvidence` e `memoryNegativeEvidence`: evidências separadas;
+- `memoryExperienceCounts`: contagens de experiências positivas e negativas da sessão.
+
+A contagem é histórica por sessão, enquanto as evidências e a tendência são ponderadas pela posição e pelo tempo da consulta. Portanto, uma contagem positiva não implica preferência positiva na posição atual.
+
+### 21.2 Isolamento causal
+
+Esta consulta é exclusivamente observacional. O resultado **não** alimenta `CompetitiveMotorDecoder`, `motorCommand`, exploração, Critic ou pesos sinápticos. Não altera movimento nem aprendizado. A finalidade é verificar, com o APK, se:
+
+1. sem contatos registrados, as evidências e a tendência permanecem zero;
+2. contatos positivos elevam a evidência positiva em regiões próximas;
+3. contatos negativos elevam separadamente a evidência negativa;
+4. ao deslocar a Sphere para longe de uma região vivida, a influência local diminui continuamente;
+5. a passagem do tempo reduz a influência de eventos antigos sem apagar as contagens/histórico.
+
+A observação móvel real é necessária porque os testes de domínio não substituem a confirmação do caminho de ingestão e consulta no Runtime Android.
+
+### 21.3 Validação pendente
+
+Executar:
+
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:domain:test
+
+./gradlew :app:compileDebugKotlin
+```
+
+Se os comandos passarem, a próxima verificação integrada poderá ser feita no momento de validação Android já planejado. Não ativar viés motor antes de revisar a telemetria e confirmar que a estimativa é coerente com contatos e deslocamentos reais.
