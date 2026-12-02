@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-01  
 **Estado:** auditoria adicional em andamento (rodadas 1/7–6/7); implementação integrada condicionada à conclusão das auditorias e às evidências  
-**Escopo:** transformar as evidências da rodada experimental 1/5–5/5 em hipóteses verificáveis no Runtime Android, sem abrir um sexto experimento de bancada.
+**Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
 
