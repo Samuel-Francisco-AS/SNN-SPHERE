@@ -208,7 +208,15 @@ fun ImmersiveEntityScreen(
                         DiagnosticValue("Tick", dashboard.tick.toString())
                         DiagnosticValue("Disparos / s", String.format(Locale.US, "%.1f", dashboard.spikesPerSecond))
                         DiagnosticValue("Tempo real", String.format(Locale.US, "%.2f×", dashboard.realTimeFactor))
-                        DiagnosticValue("Neurônios ativos", dashboard.firingNeuronCount.toString())
+                        DiagnosticValue("Disparos no último tick", dashboard.firingNeuronCount.toString())
+                        DiagnosticValue("Neurônios únicos na janela recente", spatial.uniqueActiveNeuronCount.toString())
+                        DiagnosticValue(
+                            "Ativos por população",
+                            spatial.activeNeuronCountsByPopulation.entries
+                                .filter { it.value > 0 }
+                                .joinToString(" • ") { (population, count) -> "$population: $count" }
+                                .ifEmpty { "Nenhum disparo na janela" },
+                        )
                     }
                     val spatial = dashboard.spatialDiagnostics
                     DiagnosticCard("PERCEPÇÃO ESPACIAL • DEBUG") {
