@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: feat/neural-plasticity-learning
-- Estado: protocolo e harness publicados; execução local pendente
+- Estado: execução local concluída; critérios aprovados em todos os oito seeds; relatórios aguardando preservação no repositório
 - Experimentos concluídos: 4/5 (experimento 4/5 positivo)
 - Limite: teto absoluto de cinco experimentos adicionais; este é o último experimento do plano
 
@@ -120,3 +120,29 @@ A serialização/restauração em arquivo testa persistência de um snapshot exp
 Um resultado positivo completará a validação comportamental externa das três propriedades: aquisição, retenção entre sessões e reversão com nova retenção. Um resultado negativo deverá ser interpretado pela fase/critério que falhou; não haverá sexto experimento nesta rodada. Depois da análise, consolidaremos as evidências e formularemos no máximo uma ou duas hipóteses para validação futura no Runtime, sem integração automática.
 
 Nenhuma alteração de produção ou integração Android é autorizada por este ensaio.
+
+
+## Resultado do experimento 5/5 — reversão e persistência entre sessões (2026-12-01)
+
+O mantenedor executou `SpatialRewardPreferenceReversalPersistenceExperimentTest` e confirmou `BUILD SUCCESSFUL`. Os oito seeds (98601–98608) passaram individualmente pelos critérios pré-especificados nas duas condições.
+
+**Aquisição inicial e retenção após a primeira restauração:**
+- Em todos os 16 pares seed/condição, os eventos positivos e negativos superaram 20.
+- Em todos os casos, o valor médio superior excedeu o inferior, a célula de valor máximo ficou na metade superior e a restauração em objeto novo preservou exatamente os 36 valores.
+- A prova sem Beacons apresentou ocupação superior de 100% e inferior de 0% em todos os casos; fração em movimento de 99,95%.
+
+**Reversão na condição TRAINABLE_REVERSAL:**
+- Os oito mapas mudaram após a exposição às contingências invertidas.
+- Em todos os oito seeds, o valor médio inferior passou a exceder o superior: valores médios inferiores de 0,4512 a 0,6226 e valores médios superiores de −0,6109 a −0,5307.
+- A célula de valor máximo passou para a metade inferior em todos os seeds (Y=0,6475).
+- A segunda restauração em objeto novo preservou exatamente os 36 valores.
+- Na prova final sem Beacons, a ocupação inferior foi 100%, a superior 0%, o Y médio ficou entre 0,6448 e 0,6450 e a fração em movimento foi 99,95%.
+
+**Controle FROZEN_DURING_REVERSAL:**
+- Nos oito seeds, o mapa permaneceu exatamente igual ao mapa adquirido antes da reversão.
+- A preferência superior foi preservada: ocupação superior 100%, inferior 0%, inclusive após a segunda restauração.
+- O controle recebeu a mesma exposição às contingências invertidas; a ausência de mudança mostra que a reversão observada no braço treinável dependeu da atualização do mapa.
+
+**Conclusão delimitada:** o benchmark externo demonstrou aquisição, retenção de snapshot em disco, reversão dependente de atualização e retenção da preferência revisada, todos consistentes nos oito seeds. O comportamento sem Beacon foi expresso por controlador externo que orbitava a célula de maior valor do mapa. Portanto, não demonstra que a SNN aprendeu valores, armazenou memória ou controlou autonomamente a locomoção. O snapshot é experimental e não equivale ao checkpoint de produção/Android.
+
+O resumo foi compartilhado na conversa. Os relatórios completos de mapas, trajetórias e snapshots devem ser preservados pelo mantenedor no repositório antes do encerramento documental.
