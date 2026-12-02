@@ -1037,8 +1037,7 @@ Limitações:
 **Comando de execução local:**
 
 ```bash
-./gradlew :core:neural:test \\
-  --tests dev.snnsphere.neural.Sphere500MotorDecoderAdaptiveBaselineExperimentTest
+./gradlew :core:neural:test --tests dev.snnsphere.neural.Sphere500MotorDecoderAdaptiveBaselineExperimentTest
 ```
 
 Os relatórios ficam em `core/neural/build/reports/experiments/`. Como `build/` é ignorado pelo Git, após a execução os dois CSVs deverão ser adicionados explicitamente com `git add -f` e preservados no repositório.
