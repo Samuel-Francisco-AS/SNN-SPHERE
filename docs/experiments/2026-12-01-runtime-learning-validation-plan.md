@@ -1353,3 +1353,15 @@ git pull --ff-only origin feat/neural-plasticity-learning
 ```
 
 Se a suíte de domínio e a compilação Android forem aprovadas, registrar os resultados antes de avançar. A validação visual no Moto G06 permanece adiada para a etapa de validação integrada, conforme a ordem experimental; não é necessária para concluir esta primeira rodada automatizada.
+
+
+### 19.6 Resultado da primeira validação local — 2026-12-02
+
+O mantenedor sincronizou a branch até `36d9253` e executou:
+
+- `./gradlew :core:domain:test` — **BUILD SUCCESSFUL** (30 s; 4 tarefas executadas).
+- `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (12 s; 47 tarefas, 3 executadas e 44 atualizadas).
+
+A compilação de domínio emitiu dois avisos equivalentes na linha 97 de `BeaconInteractionTask.kt`: a condição `centerDistance != null` era redundante dentro do ramo em que `stillInside` já a implica. O código foi simplificado no commit `e7ed0992d51751dc9ebf452be4bd3b3d70c00205`.
+
+**Estado de validação:** os dois comandos passaram no commit `36d9253`; a pequena limpeza posterior ainda precisa de uma execução de confirmação. Não interpretar a execução anterior como validação do commit de limpeza.
