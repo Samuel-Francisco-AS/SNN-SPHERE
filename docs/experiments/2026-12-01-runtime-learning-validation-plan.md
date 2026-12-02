@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** auditorias adicionais 1/7–7/7 executadas e analisadas; implementação integrada condicionada à consolidação das evidências e aos critérios de aceitação  
+**Estado:** auditorias adicionais 1/7–7/7 executadas e analisadas; consolidação das evidências e proposta de implementação registradas na seção 18; aguardando aprovação do mantenedor antes de alterar o Runtime  
 **Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
@@ -1103,3 +1103,164 @@ Os resultados da rodada 6 oferecem um contexto útil: a melhor configuração se
 **Limitações:** oito seeds continuam sendo amostra exploratória. Os bins são temporalmente correlacionados e não constituem réplicas independentes. A baseline de um segundo pode não representar a atividade basal durante minutos ou após mudanças de contexto. As condições não medem movimento corporal, aprendizagem, valência negativa, gradiente espacial ou preferência. A evidência não valida ainda a ação do SNN no Runtime Android.
 
 **Conclusão da trilha de auditoria:** as sete auditorias adicionais estão concluídas. Há evidência de que o sinal sensorial alcança populações associativas e motoras, de que projeções direcionais específicas são necessárias para parte da resposta evocada e de que uma normalização basal reduz falsas ativações. Ainda não há evidência suficiente de um readout que combine cobertura motora robusta, seletividade nas quatro direções, consistência entre seeds e controle corporal sustentado. Também não foi demonstrado aprendizado espacial autônomo por recompensa no SNN Runtime. A próxima etapa deve consolidar os critérios e escolher uma intervenção mínima orientada por essas lacunas, não presumir que a arquitetura atual precise apenas de ajustes de limiar.
+
+
+## 18. Consolidação das evidências e hipótese de implementação — 2026-12-02
+
+**Estado:** síntese concluída; a proposta abaixo é uma recomendação técnica, não uma autorização para alterar produção. Nenhuma alteração de Runtime, topologia, pesos, excitabilidade ou parâmetros do decoder foi feita nesta consolidação.
+
+### 18.1 O que as evidências sustentam
+
+A evidência disponível se organiza em quatro camadas distintas. Elas não devem ser tratadas como se provassem a mesma coisa.
+
+**A. Competência locomotora basal**
+
+- O benchmark motor externo mostrou que um controlador pré-configurado consegue manter movimento e explorar o habitat em múltiplas seeds.
+- O ExploratoryMotorController integrado fornece deriva direcional correlacionada e evita bordas sem destino, recompensa ou memória.
+- A composição Runtime atual mistura 65% de comando neural e 35% de exploração. Portanto, a locomoção observada não prova que a SNN, isoladamente, sustenta o movimento.
+- A experiência manual de aproximadamente vinte minutos mostrou movimento prolongado e padrões espaciais persistentes, mas não teve telemetria sincronizada, condições controladas ou ablação do comando exploratório. É observação qualitativa, útil para formular hipóteses, não evidência causal.
+
+**Conclusão:** existe um caminho prático para preservar movimento enquanto investigamos aprendizagem. A contribuição funcional da SNN para a trajetória corporal ainda precisa ser isolada e quantificada.
+
+**B. Percepção e propagação neural**
+
+- A auditoria de atividade mostrou que o fundo espontâneo nominal de 2 Hz já recruta centenas de neurônios por janela. A contagem de neurônios únicos fica próxima de um teto e não é um bom alvo isolado de otimização.
+- A estimulação por Beacon aumenta fortemente a atividade sensorial e associativa, mas a elevação na saída motora é bem menor.
+- Respostas agregadas a estímulos positivos e negativos são semelhantes nas condições testadas. Isso não demonstra codificação neural eficaz de valência.
+- A retirada do estímulo retorna a atividade próxima do baseline; não foi observada memória persistente nesse ensaio.
+- A ablação seletiva da projeção associativa→motora correspondente elimina a resposta motora evocada nas condições em que ela aparece. Isso demonstra necessidade causal dessa projeção para a resposta testada, não suficiência para movimento ou aprendizagem.
+- A resposta intacta é assimétrica entre direções e varia entre seeds.
+
+**Conclusão:** existe propagação sensorial→associativa→motora e uma relação causal entre projeções direcionais específicas e parte da resposta motora. O gargalo não parece ser simplesmente falta de atividade neural global. A transmissão até a decisão motora permanece fraca, assimétrica e variável.
+
+**C. Decodificação e seleção de ação**
+
+- A calibração das rodadas 4–6 mostrou que tornar o decoder mais permissivo aumenta a cobertura aparente, mas também provoca ações em controle silencioso e em condições com a projeção relevante ablacionada.
+- Configurações conservadoras rejeitam melhor essas condições negativas, mas deixam a maioria das janelas sem ação.
+- A rodada 7 demonstrou que subtrair a baseline por população melhora fortemente a rejeição: o candidato moderado reduziu falsas ativações agregadas para 0–1,25% nas condições negativas, sem ações incorretas nas condições intactas. O acerto macro caiu para 43,44%, contra 52,50% da referência, e a neutralidade subiu para 56,56%.
+- O candidato conservador zerou as falsas ativações observadas, mas caiu para 35,31% de acerto macro e 64,69% de neutralidade.
+- A consistência entre seeds e a cobertura de todas as direções continuam insuficientes. A baseline de um segundo também não prova estacionariedade por minutos.
+- O Critic atual recebe features relativas e recompensa, mas não possui uma representação explícita persistente de localização absoluta/contexto espacial. Seu valor não participa diretamente da seleção do CompetitiveMotorDecoder.
+
+**Conclusão:** não há base para promover um conjunto fixo de limiares ao Runtime. O problema é de qualidade e disponibilidade de evidência para a decisão, não apenas de escolher um limiar melhor. Além disso, mesmo um Critic que aprendesse valor não produziria preferência comportamental enquanto seu estado não tivesse um caminho causal até a escolha motora.
+
+**D. Memória e preferência espacial**
+
+- Os benchmarks externos demonstraram que uma memória espacial baseada em recompensa pode adquirir, reverter e preservar preferências, mas usaram um controlador externo que recebia diretamente a região de maior valor. Isso é referência de comportamento, não prova de aprendizagem pela SNN.
+- O Runtime atual registra eventos reais de interação com posição, instante, identidade e valência, mas ainda não transforma esse histórico em memória espacial usada na ação.
+- O Actor-Critic previamente testado não adquiriu comportamento de aproximação útil. Não devemos simplesmente repetir a mesma arquitetura ou supor que mais atividade resolverá o resultado negativo.
+- As observações manuais sugeriram aproximação e permanência perto de uma antiga Beacon positiva, inclusive após sua retirada ou alteração de polaridade. Também houve demora ou ausência de afastamento visível de uma Beacon negativa. Como não houve confirmação de entrada na zona de interação pelo centro corporal, nem telemetria de ações/contatos e ablação da exploração, essas observações não permitem concluir aquisição, reversão ou aversão aprendida.
+
+**Conclusão:** ainda não existe demonstração de preferência espacial autônoma aprendida pela SNN no Runtime. A lacuna mais importante é a ausência de uma cadeia completa e mensurável: experiência real → memória contextual → influência na escolha → ação corporal → nova experiência.
+
+### 18.2 Hipótese central
+
+**Hipótese de trabalho:** o principal bloqueio atual não é recrutamento neural insuficiente nem ausência de movimento basal. É a falta de uma representação espacial persistente de valor ligada causalmente à seleção de ações, combinada com um readout neural direcional cuja relação sinal/fundo ainda é inconsistente entre canais e seeds.
+
+Em outras palavras, o sistema já consegue mover-se e responder a estímulos, mas ainda não demonstrou como transformar consequências vividas em uma tendência espacial que persista sem o estímulo e altere escolhas futuras.
+
+A hipótese gera quatro previsões testáveis:
+
+1. Se a Sphere receber experiências positivas/negativas reais em contextos distintos, um estado contextual separado deverá mudar gradualmente, mantendo histórias positivas e negativas e influência progressiva da recência.
+2. Com todas as Beacons removidas, esse estado deverá enviesar escolhas de deslocamento, sem gerar um destino rígido nem interromper a exploração.
+3. Ao ablar somente a influência desse estado na decisão, a preferência deverá diminuir ou desaparecer, enquanto a locomoção basal permanece.
+4. Novas contingências deverão alterar gradualmente a tendência anterior; persistência após restauração do serviço/processo será validada separadamente em H2, sem replay das experiências.
+
+**Alternativa que precisa permanecer aberta:** se a memória mudar mas não houver efeito comportamental, a falha estará na ponte memória→ação; se a ação mudar sem memória contextual consistente, poderá haver efeito residual do decoder, do corpo ou do controlador exploratório. Os instrumentos devem distinguir esses casos.
+
+### 18.3 Arquitetura de implementação recomendada
+
+Recomenda-se uma arquitetura híbrida em etapas, com fronteiras explícitas e ablações possíveis. A memória contextual proposta inicialmente será um mecanismo funcional de referência para fechar e testar o laço causal; ela não deverá ser apresentada como prova de que a plasticidade sináptica da SNN aprendeu a preferência. A integração neural poderá evoluir depois, quando a representação e o readout demonstrarem capacidade suficiente.
+
+**Camada 1 — interação ambiental verificável**
+
+Implementar primeiro a semântica física das Beacons:
+- influência sensorial espacial com gradiente contínuo, aumentando à medida que a Sphere se aproxima;
+- zona de contato calculada pela geometria do corpo, e não apenas pela distância do centro, com evento inequívoco registrado;
+- Beacon positiva consumida/removida após contato válido;
+- Beacon negativa permanece ativa após contato, aplica pulso negativo fásico forte e breve, e pode ser movida ou desativada pelo usuário;
+- pulso de contato com magnitude comparável entre valências opostas, duração limitada e deduplicação por evento, sem saturar continuamente elegibilidade/plasticidade;
+- telemetria de entrada/saída da zona, distância mínima, posição, instante, valência, intensidade e identificador.
+
+Não converter a simples presença ou visibilidade de uma Beacon em experiência. O evento de aprendizagem deve corresponder ao contato/resultado ambiental efetivamente vivido.
+
+**Camada 2 — memória contextual espacial explícita**
+
+Criar um componente de domínio independente do decoder, por exemplo SpatialExperienceMemory, com contrato testável:
+- registrar cada evento com posição, instante monotônico de simulação, valência, magnitude, Beacon e sequência;
+- preservar trilhas positivas e negativas separadas por contexto, em vez de reduzir tudo imediatamente a um único saldo global;
+- usar uma representação espacial contínua ou suavemente interpolada, sem quadrantes fixos. Uma primeira candidata simples é uma coleção limitada de traços/eventos espaciais com influência local decrescente com a distância; a recência altera progressivamente a influência, sem apagar o histórico;
+- expor consultas separadas para histórico acumulado e tendência atual, para não confundir memória armazenada com influência decisória;
+- não atualizar memória por mera exposição, permanência contínua no raio ou repetição artificial do mesmo contato;
+- tornar a política temporal, a escala espacial e os limites de memória configuráveis e observáveis, sem fixar valores definitivos antes dos testes de sensibilidade.
+
+A estrutura exata de interpolação e recência deve ser isolada atrás de uma interface e validada por testes de aquisição, concorrência de contextos, reversão gradual, ruído, ausência de experiência e repetição de contato. Não usar a memória externa como atalho para declarar que a SNN aprendeu.
+
+**Camada 3 — ponte causal memória→ação, com exploração preservada**
+
+Introduzir uma composição de comando separável, com fontes diagnosticáveis:
+- comando neural decodificado;
+- comando exploratório basal atual;
+- viés espacial derivado do gradiente local da tendência aprendida.
+
+O viés espacial deve ser limitado, suave e dependente da confiança/quantidade de experiência. Deve orientar a escolha localmente para contextos de maior valor esperado, não fornecer uma coordenada-alvo, não teletransportar a Sphere e não substituir a locomoção. A contribuição deve ser limitada para que a exploração continue capaz de levar a Sphere para fora da região preferida.
+
+A subtração de baseline da rodada 7 deve permanecer como candidato experimental de rejeição, não como parâmetro de produção já aprovado. A ponte deve ter um interruptor de ablação que remova exclusivamente o viés de memória, preservando o decoder neural e o controlador exploratório. Deve ser possível medir separadamente a contribuição dos três comandos e o comando final.
+
+**Distinção científica obrigatória:** a primeira versão desta ponte demonstraria que uma memória contextual de experiências altera causalmente o comportamento do Runtime. Não demonstraria, por si só, aprendizagem espacial codificada nos pesos da SNN. Para reivindicar aprendizagem neural, uma etapa posterior precisará mostrar que a informação de valor é armazenada/atualizada pela rede e que a ablação seletiva dessa representação neural elimina a preferência mantendo as demais capacidades.
+
+### 18.4 Ordem de implementação e experimentos
+
+**Incremento A — contato e consequência ambiental**
+1. Corrigir geometria de contato e telemetria.
+2. Implementar gradiente sensorial contínuo.
+3. Implementar consumo da Beacon positiva e persistência/movimentação/desativação da negativa.
+4. Validar eventos únicos, entrada/saída, reentrada, contato pela borda do corpo, pulso fásico e ausência de farm por permanência.
+5. Não misturar ainda aquisição de preferência com alterações no decoder.
+
+**Incremento B — memória contextual isolada**
+1. Implementar SpatialExperienceMemory no domínio, com testes unitários determinísticos.
+2. Executar experimentos automatizados sem Android para aquisição em dois contextos, histórias positivas/negativas concorrentes, influência da recência e reversão.
+3. Testar retirada de todas as Beacons: memória não deve desaparecer nem gerar movimento quando o viés decisório estiver desligado.
+4. Validar ablação/freeze e serialização em memória de teste, sem afirmar ainda H2 do Runtime.
+
+**Incremento C — influência motora controlada**
+1. Integrar o gradiente da memória como viés limitado na composição de comandos.
+2. Comparar, com as mesmas seeds e condições: exploração isolada; neural + exploração; neural + exploração + memória; e ablação da memória após aquisição.
+3. Medir ocupação, visitas, retornos, transições, distância, velocidade, fração em movimento, distribuição espacial, saturação de borda, repetição de trajetória e escolha direcional.
+4. Executar sondas sem Beacons/recompensa e reversão com novas contingências.
+5. Somente depois de resultados robustos, decidir se a informação deve ser migrada para uma representação/plasticidade neural e como.
+
+### 18.5 Critérios de aceitação propostos para H1
+
+Os valores numéricos finais devem ser pré-registrados antes da execução, usando a distribuição basal observada para dimensionar janelas e efeitos mínimos. Os critérios funcionais são:
+
+- aquisição gradual replicada em seeds independentes, sem uma única interação dominar a tendência;
+- preferência mensurável em sondas sem Beacons/recompensa, por escolhas e transições, não apenas por ocupação;
+- história contextual positiva e negativa preservada separadamente e mudança gradual sob contingências novas;
+- exploração e locomoção mantidas: a Sphere continua saindo da região preferida, percorre o habitat e não fica imobilizada ou presa às bordas;
+- ablação do viés de memória remove a preferência, mas não a competência motora basal; reativação recupera a tendência;
+- ausência de preferência espúria no controle sem experiências e ausência de preferência quando a memória está congelada desde o início;
+- resultado reproduzido em várias seeds e comparado com controles de mesma duração, mesma posição inicial e mesma contribuição neural/exploratória.
+
+**H1 só será considerada demonstrada quando a influência da memória sobre a ação for causal.** Persistência de dados ou correlação entre posição e valor não é suficiente.
+
+**H2 permanece posterior:** checkpoint, encerramento e recriação real do serviço/processo, restauração sem replay e recuperação da preferência em sonda sem Beacons. A memória só deve ser integrada ao formato persistente consolidado depois de H1.
+
+### 18.6 O que não recomendo fazer agora
+
+- Não aumentar excitabilidade, taxa global de spikes ou recrutamento como objetivo em si.
+- Não escolher o decoder de menor falsa ativação se ele neutraliza a maior parte das ações, nem o mais permissivo se ele age sem projeção direcional.
+- Não continuar ajustando limiares sobre as mesmas seeds e janelas.
+- Não reintroduzir alvos fixos ou recompensas por waypoint para criar aparência de preferência.
+- Não adotar quadrantes fixos ou um único saldo global de valência como memória final.
+- Não chamar aproximação, órbita ou permanência perto de uma antiga Beacon de aprendizagem sem telemetria, sonda sem Beacon e ablação causal.
+- Não afirmar que a SNN aprendeu enquanto a influência decisória vier de uma memória externa explícita.
+
+### 18.7 Decisão recomendada
+
+A recomendação é iniciar pelo **Incremento A — interação ambiental verificável**, seguido de B e C em mudanças pequenas e auditáveis. Isso corrige a ambiguidade mais básica dos dados de experiência (especialmente contato pela borda do corpo) antes de construir memória sobre eventos que talvez não tenham ocorrido. Em paralelo, manter o decoder neural sem alterações de produção e preservar a possibilidade de ablação de cada fonte de comando.
+
+O caminho proposto é deliberadamente híbrido e incremental: primeiro demonstrar que experiência real pode ser convertida em memória contextual e que essa memória altera causalmente escolhas sem destruir exploração; depois investigar como fazer a própria SNN assumir esse armazenamento e essa influência. Isso evita confundir um comportamento útil do Runtime com uma alegação ainda não demonstrada de aprendizagem neural.
+
+**Aguardando aprovação explícita do mantenedor para iniciar o Incremento A.**
