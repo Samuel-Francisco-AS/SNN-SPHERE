@@ -444,3 +444,42 @@ Referências consultadas:
 - “Homeostatic plasticity and excitation-inhibition balance: The good, the bad and the ugly” (2022). https://pmc.ncbi.nlm.nih.gov/articles/PMC9477500/
 
 **Próximo passo da rodada 1:** o mantenedor executa o teste, envia o CSV e, idealmente, coleta uma sessão curta em Android com a nova linha uniqueActiveNeurons/activeByPopulation. Só então interpretaremos o tamanho real da participação neural e decidiremos a pergunta específica da rodada 2.
+
+### 11.6 Resultados da execução local — 2026-12-02
+
+O mantenedor executou o teste Sphere500RuntimeActivityAuditExperimentTest e a compilação de :core:domain:test, :feature:entity:compileDebugKotlin e :app:compileDebugKotlin; ambos os comandos Gradle terminaram com BUILD SUCCESSFUL.
+
+Resumo das três janelas de um segundo por cenário:
+
+| Cenário | Spikes totais (média/s) | Neurônios únicos (média/s) | Fração única | Pico simultâneo por tick |
+|---|---:|---:|---:|---:|
+| Fundo espontâneo 2 Hz | 862 | 411,0 | 82,2% | 5–6 |
+| Sem fundo/entrada | 0 | 0 | 0% | 0 |
+| Drive sensorial positivo | 4.926 | 422,7 | 84,5% | 14–17 |
+| Drive sensorial negativo | 5.122 | 415,0 | 83,0% | 16–18 |
+
+Distribuição média aproximada de neurônios únicos por janela:
+- Baseline: sensorial 86; canais associativos direcionais somados 243; motores somados 85.
+- Drive positivo: sensorial 87; canais associativos direcionais somados 254; motores somados 74.
+- Drive negativo: sensorial 87; canais associativos direcionais somados 253; motores somados 75.
+
+**Correção importante de leitura do CSV:** a coluna associative_spikes (e sua coluna de neurônios únicos) é zero porque o layout direcional não atribui neurônios ao enum legado ASSOCIATIVE; ele divide os 292 neurônios associativos entre ASSOCIATIVE_LEFT/RIGHT/UP/DOWN. A atividade associativa real está nas quatro colunas direcionais, não no bucket legado vazio.
+
+### 11.7 Interpretação e consequência para a rodada 2
+
+O resultado invalida a hipótese simplista de que apenas 3–15 neurônios participam da rede. Em uma janela de um segundo, 411 neurônios em média já disparam sob o drive espontâneo de 2 Hz. Isso ultrapassa o alvo exploratório inicial de 150–200 neurônios únicos por janela.
+
+Contudo, **não demonstra recrutamento funcional coordenado de 411 neurônios**. O drive espontâneo é aplicado por neurônio e, para uma taxa nominal de 2 Hz, a probabilidade de cada neurônio receber pelo menos um evento em um segundo é alta; assim, a contagem de neurônios únicos fica dominada pelo fundo estocástico. O controle sem drive fica completamente silencioso. A métrica de neurônios únicos, isolada, não separa participação evocada de atividade espontânea.
+
+Os drives sensoriais aumentam fortemente a quantidade de spikes (aproximadamente 5,7–5,9 vezes o baseline), mas elevam a média de neurônios únicos apenas de 411 para 423 no caso positivo e 415 no negativo. Portanto, o aumento observado é sobretudo de frequência/repetição nos neurônios já recrutados, não de expansão equivalente do conjunto de participantes. O pico simultâneo aumenta de 5–6 para 14–18 spikes/tick, mas continua muito abaixo de 150–200 simultâneos.
+
+Os dois canais de valência geram volumes totais parecidos e ambos recrutam fortemente o canal associativo RIGHT no estímulo de bearing utilizado. Este ensaio mantém a geometria/bearing fixa e não mede afastamento, aproximação, seleção motora causal ou aprendizagem; não se pode inferir aversão/atração a partir dele.
+
+**Revisão do alvo 150–200:** não devemos mais usar “neurônios únicos por segundo” como alvo de implementação. Essa métrica já excede o alvo por causa do drive de fundo e satura perto do total da rede. Também não devemos converter 150–200 em disparos simultâneos sem justificativa funcional. Na rodada 2, precisamos definir participação útil como atividade evocada acima da baseline, com seletividade direcional/valência e propagação entre populações, usando controles pareados com e sem estímulo e quantificando:
+- diferença de spikes e neurônios ativos entre estímulo e baseline pareada;
+- taxa por neurônio/população e dispersão entre neurônios;
+- coincidência temporal e persistência de recrutamento associativo/motor após a entrada sensorial;
+- resposta ao retirar o estímulo e estabilidade da atividade;
+- resultados com drive espontâneo separado, reduzido e desligado.
+
+A próxima análise deve também incorporar a sessão Android real, porque o teste usa uma rede recém-criada e pesos iniciais, não o estado consolidado carregado no dispositivo. O log de SPATIAL_DIAG solicitado ao mantenedor ainda não foi fornecido; até recebê-lo, não devemos afirmar que a atividade observada no aparelho coincide com esta simulação determinística.
