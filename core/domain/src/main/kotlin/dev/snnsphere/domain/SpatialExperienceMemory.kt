@@ -121,7 +121,9 @@ class SpatialExperienceMemory(
         }
 
         val total = positive + negative
-        val preference = if (total > 0.0) (positive - negative) / total else 0.0
+        // Preserve evidence strength: a distant trace with almost no support must not
+        // produce the same saturated preference as a strongly experienced location.
+        val preference = (positive - negative) / (1.0 + total)
         return SpatialMemoryEstimate(
             positiveEvidence = positive,
             negativeEvidence = negative,
