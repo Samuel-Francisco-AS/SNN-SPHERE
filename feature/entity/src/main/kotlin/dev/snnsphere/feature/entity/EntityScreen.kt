@@ -319,6 +319,14 @@ private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
             Text("PERFIL NEURAL", color = Color(0xFF71839A), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
             Text(diagnostics.dynamicsProfile, color = Color(0xFFEAF2FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Text("Taxa populacional: ${String.format(Locale.US, "%.2f", diagnostics.populationRateHz)} Hz/neuronio", color = Color(0xFF91A2B7), fontSize = 10.sp)
+            Text("Neurônios únicos na janela recente: ${diagnostics.uniqueActiveNeuronCount}", color = Color(0xFFEAF2FC), fontSize = 10.sp)
+            Text(
+                "Ativos por população: " + diagnostics.activeNeuronCountsByPopulation.entries
+                    .filter { it.value > 0 }
+                    .joinToString(" • ") { (population, count) -> "$population: $count" }
+                    .ifEmpty { "nenhum disparo" },
+                color = Color(0xFF91A2B7), fontSize = 9.sp,
+            )
             Text(
                 "Saturação: ${diagnostics.saturationStatus}  •  ${String.format(Locale.US, "%.1f", diagnostics.saturationFraction * 100.0)}% dos neurônios ≥ 450 Hz",
                 color = when (diagnostics.saturationStatus) {
