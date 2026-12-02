@@ -49,7 +49,7 @@ class BeaconSensorEncoderTest {
         val nearEncoder = BeaconSensorEncoder(sensoryIds)
         val farEncoder = BeaconSensorEncoder(sensoryIds)
         val nearBeacon = StimulusBeacon("near", HabitatPoint(0.7, 0.5), BeaconValence.POSITIVE)
-        val farBeacon = StimulusBeacon("far", HabitatPoint(0.5, 0.5 + 0.7), BeaconValence.POSITIVE)
+        val farBeacon = StimulusBeacon("far", HabitatPoint(1.0, 1.0), BeaconValence.POSITIVE)
 
         val near = encodeForFrames(nearEncoder, agent, nearBeacon, frames = 10)
         val far = encodeForFrames(farEncoder, agent, farBeacon, frames = 10)
