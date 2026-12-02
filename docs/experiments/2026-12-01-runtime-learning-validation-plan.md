@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** proposta para decisão do mantenedor; nenhuma implementação autorizada  
+**Estado:** contrato comportamental aprovado pelo mantenedor; implementação da etapa integrada autorizada, começando por observabilidade e caminho causal de decisão  
 **Escopo:** transformar as evidências da rodada experimental 1/5–5/5 em hipóteses verificáveis no Runtime Android, sem abrir um sexto experimento de bancada.
 
 ## 1. Decisão e princípio
@@ -97,6 +97,77 @@ Contrato conceitual:
 - a memória deve permitir coexistência temporária de tendências concorrentes e transições graduais, em vez de exigir uma troca binária imediata.
 
 Essa decisão é conceitual. Não define ainda a representação de contexto, a função temporal, a janela de memória, o decaimento, os pesos de recência ou qualquer algoritmo específico. Esses elementos permanecem em aberto até a especificação técnica, que deverá preservar evidências históricas suficientes para auditoria e explicação do comportamento.
+
+
+### 4.3 Contrato comportamental aprovado — experiência, memória e preferência
+
+Em 2026-12-01, o mantenedor aprovou as seguintes definições operacionais conceituais para orientar a implementação. Elas definem o comportamento exigido, não uma arquitetura ou fórmula matemática específica.
+
+#### 4.3.1 Unidade de experiência
+
+- Uma experiência positiva ou negativa corresponde a uma interação efetivamente vivenciada pela Sphere, e não à mera presença, colocação ou visibilidade de uma Beacon.
+- A entrada em uma zona de interação pode constituir um evento quando corresponde a uma consequência real definida pelo ambiente.
+- A permanência contínua dentro da zona não pode gerar eventos repetidos artificialmente. Uma nova experiência exige uma nova ocorrência observável, não apenas a passagem do tempo.
+- Duração, intensidade ou qualidade de uma interação podem ser informações relevantes, mas não devem ser confundidas automaticamente com quantidade de experiências. A forma de incorporá-las permanece uma decisão técnica futura.
+- Cada evento deve poder ser rastreado por valência, posição/contexto espacial, instante, sessão, identidade da Beacon e tipo de interação, além de distinguir novo evento de continuidade de um evento já registrado.
+
+#### 4.3.2 Associação espacial
+
+- A memória deve associar a experiência ao contexto espacial em que ela ocorreu.
+- A especificação não impõe quadrantes, células ou setores rígidos como representação definitiva.
+- A representação deve permitir gradação espacial: contextos próximos podem compartilhar influência e contextos distantes podem manter histórias distintas.
+- A escolha entre representação contínua, discretização adaptativa ou outra estrutura permanece aberta à auditoria e à validação técnica.
+
+#### 4.3.3 Organização temporal da memória
+
+- Cada contexto espacial conserva sua própria história positiva e negativa.
+- O histórico acumulado deve permanecer conceitualmente distinguível da influência atual desse histórico sobre a decisão.
+- Experiências recentes podem exercer influência progressivamente maior, sem apagar ou invalidar automaticamente experiências anteriores.
+- A preferência deve resultar da comparação dinâmica entre histórias contextuais, considerando repetição, valência e recência.
+- Não está aprovada uma fórmula de contagem simples, saldo global, janela temporal, decaimento ou peso numérico. Esses parâmetros só poderão ser definidos com justificativa técnica e critérios de validação.
+
+#### 4.3.4 Evidência comportamental de preferência
+
+A preferência não pode ser inferida apenas da ocupação espacial. A avaliação deve combinar:
+- ocupação e tempo passado em cada contexto;
+- número de visitas e retornos;
+- transições entre contextos e escolhas de deslocamento;
+- aproximação/afastamento e relação entre a tendência aprendida e as ações motoras;
+- distância percorrida, tempo em movimento e distribuição da exploração.
+
+As sondas de preferência devem ocorrer sem Beacons e sem recompensa presente. Os resultados devem distinguir escolha preferencial de imobilidade, deriva, aprisionamento em bordas ou trajetória repetitiva.
+
+#### 4.3.5 Gradualidade e reversibilidade
+
+- Uma experiência isolada pode contribuir para a memória, mas não deve inverter abruptamente uma preferência consolidada.
+- Mudanças devem ser avaliadas em janelas temporais e demonstrar tendência consistente, não apenas flutuação momentânea.
+- Repetição de novas contingências deve poder enfraquecer, reforçar ou inverter gradualmente preferências anteriores.
+- Histórias concorrentes podem coexistir durante a transição.
+- A quantidade de eventos, duração das janelas e limiares de mudança não estão definidos nesta decisão.
+
+#### 4.3.6 Exploração residual e competência motora
+
+- Preferência deve enviesar escolhas, não substituir a capacidade de agir.
+- Mesmo sob preferência forte, a Sphere deve continuar locomovendo-se, sair da região preferida e visitar outros contextos.
+- Imobilidade, saturação de borda, permanência indefinida ou movimento repetitivo sem exploração não constituem sucesso.
+- A competência motora basal deve ser preservada independentemente do estado de preferência.
+
+#### 4.3.7 Prova causal da influência da memória
+
+A validação deve separar a existência da memória de sua influência efetiva sobre o comportamento:
+1. adquirir experiências em contextos distintos;
+2. retirar Beacons e recompensas presentes e observar a preferência;
+3. congelar ou ablar somente a influência da memória aprendida, preservando encoder e competência motora basal;
+4. verificar se a preferência diminui ou desaparece sem colapso da locomoção;
+5. restaurar a influência e verificar o retorno da tendência;
+6. testar posteriormente a reversão por novas experiências.
+
+Correlação entre valor estimado e posição ocupada não é suficiente. É necessário demonstrar que o caminho aprendido participa causalmente da seleção de ações.
+
+#### 4.3.8 Persistência
+
+A persistência após encerramento/recriação do serviço ou processo permanece como validação H2, posterior à demonstração de H1. O estado restaurado deverá recuperar a influência comportamental sem replay das experiências anteriores. A igualdade dos dados persistidos, isoladamente, não comprova recuperação funcional.
+
 
 
 ### H1 — Experiência espacial altera causalmente a seleção de ações
@@ -196,17 +267,30 @@ A escolha deve ser feita somente depois de especificar a interface causal entre 
 
 Uma representação espacial explícita pode ser necessária, mas não deve codificar uma preferência inicial. A representação pode codificar “onde estou”; o valor associado a “onde é melhor estar” deve ser aprendido.
 
-## 7. Fora de escopo
+## 7. Escopo da implementação autorizada
+
+O mantenedor aprovou o contrato comportamental da seção 4.3 e autorizou avançar para implementação na etapa integrada do Runtime. A autorização deve ser executada por gates, sem presumir uma arquitetura definitiva.
+
+**Primeira etapa autorizada:**
+- auditar novamente os pontos concretos de integração no código atual;
+- implementar observabilidade estruturada e limitada para experiência, contexto, memória, ação, movimento e sessão;
+- definir e instrumentar a interface causal entre experiência, estado aprendido e seleção de ação;
+- preservar uma condição basal de locomoção e controles que permitam isolar a influência aprendida;
+- criar testes automatizados focais para o contrato comportamental antes de habilitar aprendizagem online no Runtime.
+
+A implementação deve começar em componentes isoláveis e testáveis. Alterações em comportamento de produção, persistência/migração de estado aprendido, ativação no dispositivo e mudanças irreversíveis permanecem condicionadas à validação dos gates correspondentes e à revisão dos resultados. A arquitetura continua aberta: qualquer proposta deve justificar como satisfaz o contrato e como será causalmente testada.
+
+## 8. Fora de escopo e restrições preservadas
 
 - Não há sexto experimento de bancada nesta trilha.
-- Não há implementação autorizada por este documento.
-- Não há alteração de produção, topologia, parâmetros do Runtime ou UI autorizada.
+- Não há autorização para ignorar os gates de validação ou ativar aprendizagem online sem controles.
+- Não há autorização para descartar ou sobrescrever estados anteriores sem backup e política de rollback.
 - Não há alegação de aprendizagem pela SNN com base nos benchmarks externos.
 - Não há promessa de restauração do estado instantâneo completo da rede.
 - Não há decisão arquitetural definitiva.
 
-## 8. Decisão solicitada ao mantenedor
+## 9. Decisão do mantenedor e próximo passo
 
-Aprovar, rejeitar ou solicitar revisão das hipóteses H1/H2 e dos gates antes de qualquer alteração de código. Se aprovado, o primeiro trabalho de implementação deverá ser limitado ao contrato de observabilidade e à definição do caminho causal de decisão; persistência comportamental só será integrada depois de H1 demonstrada.
+Em 2026-12-01, o mantenedor aprovou o contrato comportamental da seção 4.3 e autorizou avançar para implementação por etapas. O primeiro trabalho será a auditoria focal do código atual e a implementação de observabilidade/testes do contrato, seguida da definição e instrumentação do caminho causal de decisão. A validação H1 deve preceder a integração da persistência comportamental H2.
 
 **Princípio de encerramento:** a competência inicial deve permitir à Sphere agir; somente a experiência com o usuário deve determinar o que ela passa a preferir.
