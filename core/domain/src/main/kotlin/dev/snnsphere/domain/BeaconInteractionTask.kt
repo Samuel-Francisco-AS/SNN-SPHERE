@@ -11,6 +11,8 @@ data class BeaconInteraction(
     /** Distance from the approximate Sphere body surface to the Beacon center. */
     val surfaceDistance: Double,
     val bodyRadius: Double,
+    val beaconIntensity: Double = kotlin.math.abs(reward),
+    val interactionRadius: Double = 0.055,
     /** Actual Sphere center position when contact began. */
     val position: HabitatPoint,
     /** Simulation clock at the contact boundary, in milliseconds. */
@@ -21,6 +23,8 @@ data class BeaconInteraction(
         require(distance.isFinite() && distance >= 0.0)
         require(surfaceDistance.isFinite() && surfaceDistance >= 0.0)
         require(bodyRadius.isFinite() && bodyRadius >= 0.0)
+        require(beaconIntensity.isFinite() && beaconIntensity in 0.0..1.0)
+        require(interactionRadius.isFinite() && interactionRadius >= 0.0)
         require(simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
     }
 }
@@ -32,6 +36,8 @@ data class BeaconContactExit(
     val reason: BeaconContactExitReason,
     val distance: Double?,
     val surfaceDistance: Double?,
+    val minimumCenterDistance: Double? = distance,
+    val minimumSurfaceDistance: Double? = surfaceDistance,
     val position: HabitatPoint,
     val simulationTimeMs: Double,
 )
@@ -52,6 +58,7 @@ class BeaconInteractionTask(
     private val sphereBodyRadius: Double = DEFAULT_SPHERE_BODY_RADIUS,
 ) {
     private val occupiedBeaconIds = mutableSetOf<String>()
+    private val minimumCenterDistanceByBeaconId = mutableMapOf<String, Double>()
 
     init {
         require(sphereBodyRadius.isFinite() && sphereBodyRadius in 0.0..0.5)
@@ -87,7 +94,19 @@ class BeaconInteractionTask(
                 surfaceDistance != null &&
                 surfaceDistance <= beacon.interactionRadius
 
+            if (stillInside && centerDistance != null) {
+                minimumCenterDistanceByBeaconId[occupiedId] = minOf(
+                    minimumCenterDistanceByBeaconId[occupiedId] ?: centerDistance,
+                    centerDistance,
+                )
+            }
+
             if (!stillInside) {
+                val minimumCenterDistance = minimumCenterDistanceByBeaconId.remove(occupiedId)
+                    ?: centerDistance
+                val minimumSurfaceDistance = minimumCenterDistance?.let {
+                    (it - sphereBodyRadius).coerceAtLeast(0.0)
+                }
                 exits += BeaconContactExit(
                     beaconId = occupiedId,
                     reason = if (beacon == null) {
@@ -97,6 +116,8 @@ class BeaconInteractionTask(
                     },
                     distance = centerDistance,
                     surfaceDistance = surfaceDistance,
+                    minimumCenterDistance = minimumCenterDistance,
+                    minimumSurfaceDistance = minimumSurfaceDistance,
                     position = position,
                     simulationTimeMs = simulationTimeMs,
                 )
@@ -111,6 +132,7 @@ class BeaconInteractionTask(
             val inside = surfaceDistance <= beacon.interactionRadius
             if (inside && occupiedBeaconIds.add(beacon.id)) {
                 val sign = if (beacon.valence == BeaconValence.POSITIVE) 1.0 else -1.0
+                minimumCenterDistanceByBeaconId[beacon.id] = distance
                 entries += BeaconInteraction(
                     beaconId = beacon.id,
                     valence = beacon.valence,
@@ -118,6 +140,8 @@ class BeaconInteractionTask(
                     distance = distance,
                     surfaceDistance = surfaceDistance,
                     bodyRadius = sphereBodyRadius,
+                    beaconIntensity = beacon.intensity,
+                    interactionRadius = beacon.interactionRadius,
                     position = position,
                     simulationTimeMs = simulationTimeMs,
                 )
@@ -127,7 +151,10 @@ class BeaconInteractionTask(
     }
 
     @Synchronized
-    fun reset() = occupiedBeaconIds.clear()
+    fun reset() {
+        occupiedBeaconIds.clear()
+        minimumCenterDistanceByBeaconId.clear()
+    }
 
     companion object {
         /** Approximation from the current rendered Sphere footprint in normalized habitat coordinates. */
