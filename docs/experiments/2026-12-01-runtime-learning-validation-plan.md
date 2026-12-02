@@ -589,7 +589,7 @@ A comparação intacto/ablado é a intervenção causal principal. O factory pre
 **Comando de execução local:**
 
 ```bash
-./gradlew :core:neural:test \\
+./gradlew :core:neural:test \
   --tests dev.snnsphere.neural.Sphere500AssociativeToMotorActionAuditExperimentTest
 ```
 
