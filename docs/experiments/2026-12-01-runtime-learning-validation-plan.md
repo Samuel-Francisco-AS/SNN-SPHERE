@@ -168,6 +168,23 @@ Correlação entre valor estimado e posição ocupada não é suficiente. É nec
 
 A persistência após encerramento/recriação do serviço ou processo permanece como validação H2, posterior à demonstração de H1. O estado restaurado deverá recuperar a influência comportamental sem replay das experiências anteriores. A igualdade dos dados persistidos, isoladamente, não comprova recuperação funcional.
 
+### 7.3 Segundo incremento implementado — locomoção exploratória sem alvo
+
+Em 2026-12-01 foi adicionado um controlador de exploração independente em `core/domain`:
+
+- `ExploratoryMotorController` produz um comando de direção com persistência temporal e deriva angular estocástica, sem destino, recompensa, Beacon, mapa de valores ou memória.
+- Um campo local de repulsão suave orienta o comando para longe das bordas físicas do habitat. Ele não escolhe uma região ou ponto de destino.
+- A semente é reproduzível nos testes e distinta entre sessões do Runtime.
+- O Runtime combina inicialmente 65% do comando neural com 35% do comando exploratório. Esses pesos são parâmetros provisórios de integração, não limiares científicos nem uma conclusão sobre a contribuição ideal de cada fonte.
+- A sequência automática de quatro alvos e a tarefa `TargetReachingTask` foram removidas do fluxo de sessão. O erro de alvo sensorial passa a ser zero (`criticTarget = currentPosition`); o Critic recebe somente a recompensa ambiental das interações com Beacons, sem recompensa por alcançar waypoints.
+- Os diagnósticos periódicos agora incluem comprimento de trajetória, fração de amostras em movimento e fração de amostras próximas às bordas. As métricas são amostradas no ciclo do atuador e o snapshot/reset é sincronizado.
+
+Foi criado `ExploratoryMotorControllerTest` para verificar reprodutibilidade por semente, movimento sustentado e cobertura de múltiplos contextos, repulsão das quatro bordas e limites dos comandos/tempo.
+
+**Limites e interpretação:** esta é uma política explícita de exploração basal, não aprendizagem e não uma demonstração de que a rede neural, sozinha, sustenta locomoção. A composição preserva influência do decoder neural, mas a contribuição de 65/35 ainda precisa ser medida. A memória contextual de experiências, a influência da recência e a preferência espacial não foram implementadas. A compilação e os testes deste incremento ainda precisam ser executados localmente pelo mantenedor.
+
+
+
 
 
 ### H1 — Experiência espacial altera causalmente a seleção de ações
