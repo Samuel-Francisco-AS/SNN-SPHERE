@@ -1393,7 +1393,7 @@ Parâmetros iniciais explícitos, ainda **provisórios e não calibrados**:
 - `spatialSigma = 0.18` unidade normalizada do habitat;
 - `temporalHalfLifeMs = 300000` ms de tempo de simulação.
 
-A influência de cada evento é o produto de três fatores transparentes: magnitude absoluta da recompensa, proximidade Gaussiana e recência exponencial. A tendência é a diferença entre evidência positiva e negativa dividida pela soma das duas. Se não houver evidência, a tendência é zero. Recompensa zero é registrada como contato vivido, mas não cria evidência de preferência.
+A influência de cada evento é o produto de três fatores transparentes: magnitude absoluta da recompensa, proximidade Gaussiana e recência exponencial. A tendência é a diferença entre evidência positiva e negativa dividida por `1 + evidência positiva + evidência negativa`. O termo constante preserva a magnitude da evidência: uma região com suporte espacial quase nulo não recebe preferência saturada. Sem evidência, a tendência é zero. Recompensa zero é registrada como contato vivido, mas não cria evidência de preferência.
 
 ### 20.2 Código e integração
 
@@ -1437,7 +1437,7 @@ Esses testes são determinísticos e executados no módulo de domínio. Eles ver
 - `4a82a0c` — remove atribuição de sequência sem uso no probe de contextos concorrentes.
 - `d9fafa5` e `380c5e1` — consolidação e atualização do registro documental.
 
-### 20.6 Validação local pendente
+### 20.6 Validação local inicial — falhas identificadas
 
 Após sincronizar a branch, executar:
 
@@ -1449,10 +1449,10 @@ git pull --ff-only origin feat/neural-plasticity-learning
 ./gradlew :app:compileDebugKotlin
 ```
 
-A primeira execução deve compilar os novos testes e a integração de ingestão. Se surgir qualquer falha/aviso, corrigiremos antes de ampliar o escopo. Não avançar para o viés motor do Incremento C até registrar a validação desta fatia.
+A primeira execução revelou duas falhas, analisadas e corrigidas na seção 20.7. A compilação Android passou na primeira tentativa. A validação definitiva está registrada na seção 20.8.
 
 
-### 20.7 Primeira validação local: falhas encontradas e correções — 2026-12-02
+### 20.7 Diagnóstico e correções da primeira validação — 2026-12-02
 
 O mantenedor sincronizou a branch até `14d1ae9` e executou os testes de domínio e a compilação Android:
 
@@ -1477,4 +1477,16 @@ Commits corretivos:
 - `8415d4f` — preserva a magnitude da evidência espacial na tendência.
 - `649d1f6` — corrige o sinal da recompensa no teste de recência.
 
-**Estado:** correções publicadas; reexecução local de `:core:domain:test` e `:app:compileDebugKotlin` pendente. Não considerar o Incremento B validado até os dois comandos passarem.
+**Estado naquela execução:** correções publicadas; reexecução pendente. O resultado final está registrado abaixo.
+
+
+### 20.8 Revalidação local e fechamento da primeira fatia de B — 2026-12-02
+
+Após os commits corretivos, o mantenedor sincronizou a branch de `14d1ae9` até `9e7897f` e repetiu:
+
+- `./gradlew :core:domain:test` — **BUILD SUCCESSFUL** (4 s; 4 tarefas acionáveis, todas executadas).
+- `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (1 s; 47 tarefas acionáveis, 2 executadas e 45 atualizadas).
+
+As duas falhas foram eliminadas. A fórmula corrigida e o teste de sinal negativo foram compilados e exercitados pelo conjunto completo de 90 testes de domínio. A compilação Kotlin Android também passou.
+
+**Conclusão:** a primeira fatia do Incremento B — modelo de memória contextual, ingestão de contatos reais e probes determinísticos — está **validada localmente** no commit `9e7897f`. Isso confirma o contrato matemático e a integração de compilação, mas ainda não confirma aquisição durante uma sessão real do Runtime, influência sobre escolhas motoras, ablação comportamental ou persistência. O Incremento B permanece em andamento; o Incremento C (viés motor) não deve começar antes de uma auditoria explícita da memória viva e de sua telemetria.
