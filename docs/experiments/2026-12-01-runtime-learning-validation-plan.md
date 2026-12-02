@@ -1450,3 +1450,31 @@ git pull --ff-only origin feat/neural-plasticity-learning
 ```
 
 A primeira execução deve compilar os novos testes e a integração de ingestão. Se surgir qualquer falha/aviso, corrigiremos antes de ampliar o escopo. Não avançar para o viés motor do Incremento C até registrar a validação desta fatia.
+
+
+### 20.7 Primeira validação local: falhas encontradas e correções — 2026-12-02
+
+O mantenedor sincronizou a branch até `14d1ae9` e executou os testes de domínio e a compilação Android:
+
+- ` :core:domain:test ` — **falhou**, com 2 testes falhos em 90.
+- ` :app:compileDebugKotlin ` — **BUILD SUCCESSFUL**.
+
+Investigação das falhas:
+
+1. `recent experience gains influence without deleting older history`: o próprio teste fornecia recompensa `+1.0` para uma experiência de valência negativa. O contrato de `SpatialExperience` corretamente exige sinal compatível com a valência. O dado do teste foi corrigido para `-1.0`; não houve relaxamento da validação de domínio.
+2. `repeated positive experience creates no Beacon probe preference`: a fórmula inicial `(positive - negative) / (positive + negative)` saturava em `+1` em qualquer posição com apenas evidência positiva, mesmo quando o peso espacial Gaussiano era praticamente zero. Isso apagava a intensidade absoluta da evidência na estimativa de preferência e não representava uma tendência espacial útil.
+
+Correção matemática:
+
+```
+preference = (positiveEvidence - negativeEvidence) /
+             (1 + positiveEvidence + negativeEvidence)
+```
+
+A fórmula mantém o sinal, é limitada a [-1, 1], retorna zero sem evidência e preserva a magnitude: evidência espacial fraca produz tendência fraca; evidência acumulada forte produz tendência maior. O histórico bruto e as evidências positiva/negativa continuam separados.
+
+Commits corretivos:
+- `8415d4f` — preserva a magnitude da evidência espacial na tendência.
+- `649d1f6` — corrige o sinal da recompensa no teste de recência.
+
+**Estado:** correções publicadas; reexecução local de `:core:domain:test` e `:app:compileDebugKotlin` pendente. Não considerar o Incremento B validado até os dois comandos passarem.
