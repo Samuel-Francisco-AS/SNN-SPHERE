@@ -330,3 +330,117 @@ Antes de avaliar preferência aprendida, a próxima etapa deve isolar e validar 
 Em 2026-12-01, o mantenedor aprovou o contrato comportamental da seção 4.3 e autorizou avançar para implementação por etapas. O primeiro trabalho será a auditoria focal do código atual e a implementação de observabilidade/testes do contrato, seguida da definição e instrumentação do caminho causal de decisão. A validação H1 deve preceder a integração da persistência comportamental H2.
 
 **Princípio de encerramento:** a competência inicial deve permitir à Sphere agir; somente a experiência com o usuário deve determinar o que ela passa a preferir.
+
+## 10. Nova trilha autorizada — auditoria, pesquisa e experimentação (até 7 rodadas)
+
+Em 2026-12-02, o mantenedor autorizou uma trilha separada de **até sete rodadas** de auditoria, pesquisa técnica e experimentação com testes automatizados antes das duas etapas de implementação. Essa autorização não reabre nem altera os cinco experimentos históricos já encerrados; trata-se de uma nova trilha focalizada no Runtime e na preparação dos mecanismos de interação e atividade neural.
+
+### 10.1 Decisões funcionais aprovadas para a futura interação com Beacons
+
+O mantenedor confirmou:
+
+- Beacon positiva: mantém influência de área; quando o ponto de contato corporal for alcançado, produz um pulso positivo de contato muito mais intenso que o estímulo máximo de área e é removida do habitat, liberando a possibilidade de colocar outra Beacon.
+- Beacon negativa: mantém influência de área; ao contato, produz um pulso negativo de contato muito mais intenso que o estímulo máximo de área, mas **permanece no habitat**. Depois do contato, o usuário pode movê-la ou desativá-la pelas operações já disponíveis.
+- Ambas as valências devem apresentar estímulo de área progressivo: a intensidade aumenta à medida que a distância diminui dentro de um raio de influência.
+- O ponto de contato deve usar um centro lógico definido no corpo da Sphere e a geometria corporal/da Beacon, não apenas a coincidência dos centros gráficos.
+- O pulso de contato deve ser claramente superior ao estímulo de área. A razão numérica, duração do pulso, raio de influência e função radial ainda não foram definidos.
+- O evento de contato deve ser discreto e não pode gerar pulsos repetidos enquanto a Sphere permanecer encostada. Uma nova experiência exige uma nova ocorrência de contato após separação/reaproximação ou outra regra de rearmamento explicitamente validada.
+- A linguagem “dopamina” é uma analogia funcional: os sinais implementados serão sinais computacionais de valência/recompensa, não uma alegação de reprodução da neurobiologia dopaminérgica.
+
+**Distinção entre requisito e comportamento atual:** o código atual ainda não implementa consumo automático da Beacon positiva, gradiente radial de estímulo ou pulso neural de contato. A UI permite ao usuário mover, desativar, alterar valência/intensidade e remover Beacons; BeaconExperimentController limita o habitat a duas Beacons. A futura remoção automática da positiva e a persistência da negativa após contato são requisitos aprovados, ainda não implementados.
+
+### 10.2 Objetivo de participação neural
+
+O mantenedor estabeleceu como objetivo de investigação aumentar substancialmente a participação funcional da rede de 500 neurônios, com uma referência desejada de aproximadamente 150–200 neurônios participantes.
+
+Esse número ainda não deve ser interpretado como exigência de 150–200 disparos simultâneos em um único tick. A avaliação deve separar explicitamente:
+- neurônios únicos que dispararam em uma janela temporal definida;
+- neurônios que disparam simultaneamente por tick;
+- taxa média e distribuição de disparos por neurônio/população;
+- participação sensorial, associativa e motora;
+- estabilidade, seletividade, resposta a estímulos e sinais de saturação.
+
+A janela temporal que dará significado operacional ao alvo 150–200 será definida depois da medição da baseline. O objetivo não autoriza reduzir limiares ou aumentar correntes sem controle de seletividade, estabilidade e distribuição populacional.
+
+### 10.3 Sequência proposta das sete rodadas
+
+| Rodada | Foco | Entrega/critério |
+|---|---|---|
+| 1 | Auditoria da semântica das métricas e baseline da topologia Runtime; comparação de ausência de fundo, fundo espontâneo e canais sensoriais positivos/negativos | CSV reproduzível, telemetria de neurônios únicos por população e identificação das lacunas atuais |
+| 2 | Análise dos CSVs e logs reais do dispositivo; replicação da participação em janelas temporais e populações | Distinguir contagem instantânea, participação temporal e comportamento de dispositivo |
+| 3 | Curva de resposta do neurônio LIF isolado a corrente, duração, limiar, constante de membrana e refratariedade | Mapear a excitabilidade sem ainda alterar o Runtime |
+| 4 | Sensibilidade da rede a excitabilidade e força de entrada em múltiplas seeds | Identificar regiões de parâmetros que recrutam mais neurônios sem saturação |
+| 5 | Auditoria de equilíbrio excitação/inibição, conectividade e recrutamento entre populações | Determinar se a baixa participação decorre de drive, inibição, topologia ou isolamento de populações |
+| 6 | Comparação controlada de homeostase de atividade com a baseline sem homeostase | Verificar se ajustes graduais estabilizam participação útil e preservam seletividade; sem promoção automática ao Runtime |
+| 7 | Replicação independente, síntese das evidências e especificação dos critérios de aceitação | Selecionar, com justificativa, os parâmetros/arquitetura que seguirão para implementação |
+
+As rodadas podem ser encerradas antes da sétima se as evidências forem suficientes; o limite de sete é um teto, não uma obrigação de executar sete variações redundantes. Cada rodada deve declarar hipótese, controle, seed(s), métricas, critérios, resultado e limitações. Não alterar várias famílias de parâmetros simultaneamente sem um desenho capaz de isolar seus efeitos.
+
+### 10.4 Duas etapas de implementação posteriores à trilha
+
+**Etapa A — interação com Beacons:** implementar gradiente de estímulo por distância, contato baseado no centro lógico/geometria do corpo, pulso positivo e consumo da Beacon positiva, pulso negativo com permanência/movimentação/desativação da Beacon negativa, e prevenção de múltiplos eventos de contato contínuo.
+
+**Etapa B — participação/excitabilidade neural:** aplicar somente os mecanismos apoiados pelas sete rodadas (ou menos, se houver evidência suficiente), perseguindo participação distribuída de aproximadamente 150–200 neurônios em uma janela a ser especificada, sem exigir disparo permanente, sem perda da seletividade de valência/direção e sem saturação da rede.
+
+As duas etapas permanecem separadas da rodada de auditoria: adicionar testes e telemetria não significa que o gradiente/consumo ou uma nova política de excitabilidade já tenham sido implementados.
+
+## 11. Rodada 1/7 — auditoria de atividade neural e semântica de valência
+
+**Estado:** implementada no repositório em 2026-12-02; execução local e leitura dos resultados ainda pendentes.
+
+### 11.1 Evidência observacional registrada pelo mantenedor
+
+O relato de sessões de aproximadamente 20 minutos, seguido de observação adicional prolongada, contém os seguintes sinais comportamentais exploratórios:
+
+- Sem Beacons, a Sphere estabeleceu uma rotina de circulação predominantemente na região inferior, alternando entre lados do habitat e orbitando pontos sem estímulo visível.
+- A Beacon positiva colocada na parte superior, inicialmente com intensidade crescente de 0,5 a 1,0, não produziu reação imediata durante cerca de três minutos.
+- Com Beacon positiva superior e negativa inferior, houve inicialmente circulação próxima da negativa; após aproximadamente dois minutos surgiram deslocamentos (“saltos”) entre regiões. Após cerca de quatro a cinco minutos, a Sphere foi observada na região superior, muito próxima da Beacon positiva.
+- Após desativar as duas Beacons, a Sphere permaneceu circulando na região superior, aproximadamente onde a positiva havia estado.
+- Duas Beacons positivas na parte inferior não deslocaram imediatamente a Sphere da região superior.
+- Ao inverter as valências (negativa superior/positiva inferior), a Sphere passou a visitar e circular na região inferior. Ao restaurar positiva superior/negativa inferior, retornou à rotina superior mais rapidamente, em aproximadamente um minuto.
+- Desativadas novamente as duas Beacons, a rotina superior persistiu.
+- Em observação posterior, a Beacon superior foi alterada de positiva para negativa e permaneceu isolada por aproximadamente cinco minutos sem afastamento claro. Com a Beacon inferior positiva ativada, a Sphere fez visitas breves à região inferior, retornou e permaneceu perto da antiga Beacon positiva, agora negativa, por aproximadamente dez minutos. O mantenedor observou contatos ocasionais da extremidade do corpo com a Beacon negativa. Mais tarde começaram novos deslocamentos em direção à Beacon positiva inferior.
+
+**Interpretação limitada:** os relatos são compatíveis com aproximação positiva e persistência de tendência espacial, mas ainda não demonstram aprendizagem causal nem aversão negativa funcional. A permanência junto à Beacon que mudou de positiva para negativa pode refletir uma preferência espacial/hábito anterior que supera a nova contingência, ou ausência de uma resposta aversiva efetiva. O contato ocasional observado não prova, por si só, que tenha ocorrido um evento de interação pelo critério geométrico atual. A assimetria positiva/negativa permanece hipótese para teste, não conclusão.
+
+### 11.2 Achados de auditoria no código atual
+
+1. **Métrica de “neurônios ativos” era instantânea.** NetworkSnapshot.firingNeuronCount deriva de spikesThisStep; o scheduler publica um snapshot com os spikes do último tick, embora SimulationFrame.spikesInWindow retenha os spikes de toda a janela de observação. A tela imersiva mostrava esse valor como “Neurônios ativos”. Portanto, a contagem visual de 0–4 (ou 3–10) relatada pelo mantenedor não representa neurônios únicos participantes ao longo de segundos; representa eventos de spike no último tick do snapshot. Isso não prova que a rede tenha participação ampla: apenas mostra que a métrica exibida não era apropriada para concluir isso.
+2. **Baseline de dinâmica:** o serviço usa 500 neurônios, COMBINED_DAMPING, topologia SPHERE_SENSORIMOTOR_DIRECTIONAL_V3, layout direcional, STDP e modulação por recompensa. O factory fornece drive espontâneo padrão de 2 Hz por neurônio, com pulsos de 32 nA. Os parâmetros LIF padrão são repouso/reset −70 mV, limiar −55 mV, constante de membrana 20 ms, resistência 10 MΩ e refratariedade 2 ms.
+3. **Homeostase não está habilitada no Runtime:** HomeostasisConfig existe na rede, mas a criação da rede no serviço não fornece homeostasisConfig. Isso é um candidato de investigação, não prova de causa da baixa participação e não justifica ativá-la sem comparação controlada.
+4. **Valência sensorial é codificada por identidade de neurônio, não por sinal de corrente de sinal oposto.** Para a primeira Beacon, os dois neurônios de contexto positivo (IDs 076–077) e os dois negativos (078–079) pertencem à população sensorial e são excitadores no layout atual. O serviço aplica corrente externa positiva de 32 nA aos alvos sensoriais recrutados, independentemente da valência. Logo, a valência negativa não equivale hoje a uma entrada elétrica inibitória.
+5. **Recompensa negativa não é um comando motor aversivo direto.** O evento de interação produz recompensa escalar; o Critic processa o erro TD e o serviço encaminha o sinal de recompensa para a plasticidade por elegibilidade. A aplicação atual modifica pesos sinápticos elegíveis (somente sinapses excitatórias no mecanismo existente); o valor do Critic não entra diretamente na seleção feita pelo decoder motor. Portanto, o Runtime não contém atualmente uma via direta de “Beacon negativa → comando de afastamento”.
+6. **Não existe ainda influência de área com gradiente de distância.** BeaconSensorEncoder normaliza o vetor de bearing para preservar a direção e recruta canais direcionais/valência; a quantidade de alvos não aumenta progressivamente com a proximidade. StimulusBeacon possui interactionRadius, usado como zona de interação, não um raio separado de influência com gradiente. BeaconInteractionTask emite um evento ao entrar nessa zona, não uma corrente de contato intensa. Também não remove automaticamente a Beacon positiva: a remoção atual é uma ação explícita do usuário.
+
+Esses fatos tornam plausível que a Sphere esteja recebendo pistas sensoriais de valência sem possuir um mecanismo motor aversivo explícito, e que o efeito das Beacons não cresça como o gradiente agora solicitado. Ainda é necessário validar a resposta dinâmica real das populações com testes e logs.
+
+### 11.3 Instrumentação implementada
+
+- O campo firingNeuronCount foi documentado como contagem de spikes no último tick, não como total de neurônios ativos em janela.
+- A interface de diagnóstico passou a rotular esse valor como “Disparos no último tick”.
+- SpatialDiagnostics e o log SPATIAL_DIAG agora informam neurônios únicos que dispararam desde o diagnóstico anterior e a contagem por população.
+- A instrumentação usa a janela agregada existente e não registra cada spike individual em produção.
+
+### 11.4 Experimento automatizado criado
+
+Foi adicionado Sphere500RuntimeActivityAuditExperimentTest, que usa a topologia direcional de 500 neurônios e os parâmetros centrais da criação de rede do Runtime, com pesos iniciais novos (sem restaurar o arquivo aprendido específico do dispositivo). Compara quatro condições:
+
+- baseline sem Beacon, com drive espontâneo de 2 Hz;
+- controle sem entrada externa e com drive espontâneo desligado;
+- estímulo sensorial positivo estável de 32 nA nos três neurônios de bearing à direita e dois neurônios de contexto positivo;
+- o mesmo estímulo espacial e magnitude nos neurônios de contexto negativo.
+
+Para cada condição, coleta três janelas de um segundo: spikes totais, taxa média por neurônio, neurônios únicos ativos, fração de participação, pico simultâneo por tick e spikes/neurônios únicos por população. O CSV é gravado em core/neural/build/reports/experiments/sphere500-runtime-activity-audit.csv.
+
+**Limitações:** a experiência é uma reprodução determinística de uma rede recém-criada com parâmetros centrais idênticos aos do Runtime; não importa pesos consolidados restaurados no dispositivo, não reproduz a trajetória corporal real e mantém fixos os cinco alvos sensoriais durante o estímulo. É uma auditoria de recrutamento de circuito, não um benchmark de comportamento ou uma prova de aprendizagem. Os resultados do CSV ainda dependem da execução local.
+
+### 11.5 Pesquisa técnica que orienta as próximas rodadas
+
+A literatura de homeostase neural não recomenda simplesmente maximizar disparos. Mecanismos homeostáticos podem regular taxas, excitabilidade intrínseca e propriedades dinâmicas como burstiness; também podem agir sobre força sináptica e equilíbrio excitação/inibição. Por isso, as próximas rodadas devem buscar uma faixa de participação distribuída que mantenha seletividade e estabilidade, e não simplesmente elevar correntes/baixar limiares.
+
+Referências consultadas:
+- Niemeyer, Schleimer & Schreiber (2021), “Biophysical models of intrinsic homeostasis: Firing rates and beyond”, *Current Opinion in Neurobiology* 70:81–88. https://doi.org/10.1016/j.conb.2021.07.011
+- Wen & Turrigiano (2024), “Keeping Your Brain in Balance: Homeostatic Regulation of Network Function”, *Annual Review of Neuroscience* 47:41–61. https://doi.org/10.1146/annurev-neuro-092523-110001
+- “Homeostatic plasticity and excitation-inhibition balance: The good, the bad and the ugly” (2022). https://pmc.ncbi.nlm.nih.gov/articles/PMC9477500/
+
+**Próximo passo da rodada 1:** o mantenedor executa o teste, envia o CSV e, idealmente, coleta uma sessão curta em Android com a nova linha uniqueActiveNeurons/activeByPopulation. Só então interpretaremos o tamanho real da participação neural e decidiremos a pergunta específica da rodada 2.
