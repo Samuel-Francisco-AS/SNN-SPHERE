@@ -617,6 +617,14 @@ class NeuralSimulationService : Service() {
                         } else {
                             null
                         }
+                        if (beaconEvents.isNotEmpty()) {
+                            android.util.Log.i(
+                                TAG,
+                                "BEACON_REWARD_PULSE tick=${frame.snapshot.tick} " +
+                                    "reward=${"%.4f".format(rewardSignalValue)} " +
+                                    "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0}",
+                            )
+                        }
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
                             combinedReward != 0.0 &&
