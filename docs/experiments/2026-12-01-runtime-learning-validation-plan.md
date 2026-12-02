@@ -70,7 +70,7 @@ A preferência espacial não deve ser criada nem revertida por uma Beacon isolad
 
 Isso implica que:
 - cada interação positiva ou negativa contribui para uma história acumulada, associada ao contexto espacial em que foi vivida;
-- a preferência deve refletir a repetição e o balanço dessas experiências ao longo do tempo, e não apenas a última Beacon observada ou a configuração instantânea do habitat;
+- a preferência deve refletir a repetição e o balanço dessas experiências ao longo do tempo, com histórias próprias por contexto e influência progressiva da recência, e não apenas a última Beacon observada ou a configuração instantânea do habitat;
 - experiências posteriores podem reforçar, enfraquecer ou inverter tendências anteriores; a reversão também deve ser gradual e depender de experiência suficiente;
 - a intensidade da preferência deve ser expressa como uma tendência comportamental graduada, não como uma ordem rígida para permanecer em uma região;
 - mesmo quando uma região se torna preferida, a Sphere deve poder continuar explorando outras regiões. Uma preferência mais forte pode reduzir visitas ou trânsito por regiões associadas a experiências negativas, sem necessariamente proibi-los por completo.
@@ -82,6 +82,21 @@ Exemplos conceituais fornecidos pelo mantenedor (números ilustrativos, não lim
 Esses exemplos não definem uma regra de contagem simples, uma razão matemática entre Beacons ou uma implementação por mapa. A unidade de experiência, a influência da frequência, duração, recência, contexto e balanço entre valências ainda precisam ser especificadas. Também não está decidido se a memória será episódica, agregada, espacial, neural ou híbrida.
 
 **Requisito comportamental:** a preferência deve ser observável na distribuição de ocupação, nas escolhas de deslocamento e na frequência de visita/transição entre regiões, durante janelas de tempo suficientemente longas. Não deve ser inferida de uma única aproximação, permanência breve ou reação imediata à Beacon. A retirada das Beacons deve revelar a tendência adquirida; a exposição repetida a contingências novas deve poder modificá-la ao longo do tempo.
+
+
+### 4.2 Decisão do mantenedor — memória contextual com influência da recência
+
+O mantenedor aprovou combinar memória por contexto (opção C) com influência da recência (opção B).
+
+Contrato conceitual:
+- experiências permanecem associadas aos contextos espaciais em que foram vividas; não devem ser reduzidas obrigatoriamente a um único saldo global;
+- cada região/contexto conserva uma história própria de experiências positivas e negativas, permitindo comparar contextos distintos;
+- experiências recentes podem exercer influência progressivamente maior na preferência atual, sem apagar ou invalidar automaticamente a história anterior;
+- a preferência resulta da comparação dinâmica entre histórias contextuais, considerando repetição, valência e recência;
+- contingências novas e consistentes podem deslocar gradualmente a preferência, mesmo quando experiências positivas antigas continuam ocorrendo em outra região;
+- a memória deve permitir coexistência temporária de tendências concorrentes e transições graduais, em vez de exigir uma troca binária imediata.
+
+Essa decisão é conceitual. Não define ainda a representação de contexto, a função temporal, a janela de memória, o decaimento, os pesos de recência ou qualquer algoritmo específico. Esses elementos permanecem em aberto até a especificação técnica, que deverá preservar evidências históricas suficientes para auditoria e explicação do comportamento.
 
 
 ### H1 — Experiência espacial altera causalmente a seleção de ações
