@@ -26,9 +26,9 @@ data class SpatialExperience(
         require(beaconId.isNotBlank())
         require(reward.isFinite() && reward in -1.0..1.0)
         require(
-            (valence == BeaconValence.POSITIVE && reward > 0.0) ||
-                (valence == BeaconValence.NEGATIVE && reward < 0.0)
-        ) { "Reward sign must agree with experience valence." }
+            (valence == BeaconValence.POSITIVE && reward >= 0.0) ||
+                (valence == BeaconValence.NEGATIVE && reward <= 0.0)
+        ) { "Reward sign must agree with experience valence; zero-magnitude contact is valid." }
         require(simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
     }
 }
