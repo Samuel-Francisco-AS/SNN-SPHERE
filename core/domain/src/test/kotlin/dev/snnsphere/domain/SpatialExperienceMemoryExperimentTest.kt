@@ -61,7 +61,7 @@ class SpatialExperienceMemoryExperimentTest {
             SpatialExperienceMemoryConfig(spatialSigma = 0.12, temporalHalfLifeMs = 1_000_000.0),
         )
         var sequence = recordSeries(memory, "contexts", 1, 0.0, upper, BeaconValence.POSITIVE, 4)
-        sequence = recordSeries(memory, "contexts", sequence, 10_000.0, lower, BeaconValence.NEGATIVE, 4)
+        recordSeries(memory, "contexts", sequence, 10_000.0, lower, BeaconValence.NEGATIVE, 4)
 
         val upperEstimate = memory.evaluate("contexts", upper, 20_000.0)
         val lowerEstimate = memory.evaluate("contexts", lower, 20_000.0)
