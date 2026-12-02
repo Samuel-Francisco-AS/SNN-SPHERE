@@ -292,7 +292,7 @@ class SpatialRewardPreferenceReversalPersistenceExperimentTest {
         updateMap: Boolean,
         trajectory: MutableList<TrajectoryRow>,
     ): Acquisition {
-        val random = Random(seed xor if (reverse) REVERSAL_RANDOM_SALT else ACQUISITION_RANDOM_SALT)
+        val random = Random(seed xor (if (reverse) REVERSAL_RANDOM_SALT else ACQUISITION_RANDOM_SALT))
         val motor = SphereMotor()
         var heading = random.nextDouble(0.0, 2.0 * PI)
         var positive = 0
@@ -469,7 +469,7 @@ class SpatialRewardPreferenceReversalPersistenceExperimentTest {
         })
         Files.writeString(output.resolve(MAP_REPORT), buildString {
             appendLine("seed,condition,phase," + (0 until GRID_SIDE * GRID_SIDE).joinToString(",") { "cell_$it" })
-            maps.forEach(::appendLine)
+            maps.forEach { appendLine(it) }
         })
         Files.writeString(output.resolve(TRAJECTORY_REPORT), buildString {
             appendLine("seed,condition,phase,step,x,y,reward,value_at_position")
