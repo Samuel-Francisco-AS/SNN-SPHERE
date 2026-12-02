@@ -969,8 +969,8 @@ Portanto, não é correto concluir que “nenhuma configuração separa qualquer
 2. Não alterar excitabilidade, topologia, pesos ou parâmetros do Runtime com base nesta calibração.
 3. Preservar `s50_e0p25_m2p0` e `s100_e0p25_m4p0` apenas como pontos de referência na fronteira cobertura/rejeição, não como configurações recomendadas.
 4. Tratar a heterogeneidade entre seeds e direções como achado central, não como ruído a ser escondido por uma média.
-5. Usar a rodada 7 para investigar se a normalização adaptativa por baseline e a evidência relativa à atividade de fundo conseguem melhorar a separabilidade sem perder a rejeição, mantendo o mesmo conjunto de janelas e as mesmas condições de controle.
-6. A rodada 7 deverá comparar a regra atual com uma alternativa normalizada, usando avaliação por seed e controles negativos. Se a alternativa não resolver o compromisso, a conclusão será que a limitação está na representação/população de saída ou na variabilidade da própria rede, e não em simples calibração escalar.
+5. Usar a rodada 7 para investigar se a normalização adaptativa por baseline e a evidência relativa à atividade de fundo conseguem melhorar a separabilidade sem perder a rejeição, com novas seeds, baseline pré-estímulo medida na mesma rede e controles negativos equivalentes.
+6. A rodada 7 compara a regra atual com duas alternativas normalizadas predefinidas, usando novas seeds, baseline medida antes do estímulo em cada rede e avaliação por seed/controle negativo. Se a alternativa não resolver o compromisso, a conclusão será que a limitação não se resolve com simples subtração da atividade basal.
 
 **Limitações adicionais:** o replay continua offline e usa velocidade corporal zero. A grade foi avaliada sobre as mesmas oito seeds e janelas que motivaram sua calibração; não há conjunto independente de validação, portanto os melhores pontos estão sujeitos a otimismo de seleção. A rodada 7 deverá evitar apresentar uma configuração selecionada sobre estes mesmos dados como generalização confirmada. Nenhum resultado desta rodada comprova aprendizagem, movimento corporal ou preferência espacial.
 
