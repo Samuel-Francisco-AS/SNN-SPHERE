@@ -280,6 +280,25 @@ O mantenedor aprovou o contrato comportamental da seção 4.3 e autorizou avanç
 
 A implementação deve começar em componentes isoláveis e testáveis. Alterações em comportamento de produção, persistência/migração de estado aprendido, ativação no dispositivo e mudanças irreversíveis permanecem condicionadas à validação dos gates correspondentes e à revisão dos resultados. A arquitetura continua aberta: qualquer proposta deve justificar como satisfaz o contrato e como será causalmente testada.
 
+### 7.1 Primeiro incremento implementado — rastreabilidade de experiências (2026-12-01)
+
+Foi implementado um primeiro incremento restrito à observabilidade, sem ativar memória espacial ou preferência aprendida:
+
+- `BeaconInteraction` agora registra a posição real da Sphere e o relógio de simulação no instante em que a interação começa.
+- `BeaconInteractionTask` continua emitindo somente um evento na entrada da zona; permanecer dentro não gera experiências repetidas. Sair e entrar novamente constitui um novo evento observável.
+- O `NeuralSimulationService` emite `SPATIAL_EXPERIENCE` com identificador de sessão, sequência do evento, tick, tempo de simulação, Beacon, valência, recompensa, posição e distância.
+- O diagnóstico espacial periódico passou a incluir ação motora selecionada, escores das quatro ações e comando enviado ao atuador, mantendo a coleta em baixa frequência.
+- Foi criado `BeaconInteractionTaskTest` cobrindo captura de posição/tempo, prevenção de repetição por permanência e novo evento após saída/reentrada.
+
+**Limite deste incremento:** ele torna a experiência observável e auditável; não implementa ainda memória contextual, influência da recência, preferência espacial, modulação da política motora ou persistência dessa memória. Nenhuma alegação de aprendizagem decorre desses logs. A execução local dos testes/build pelo mantenedor ainda é necessária.
+
+### 7.2 Achado de auditoria que condiciona o próximo incremento
+
+O `NeuralSimulationService` ainda mantém uma sequência de quatro alvos espaciais automáticos (`targetSequence`) quando não há Beacons. Durante o modo Beacon, a pista desse alvo é suprimida e o Critic recebe a posição atual como alvo. Portanto, o comportamento sem Beacon hoje não pode ser tratado automaticamente como baseline neutra de exploração: ele inclui uma tarefa de alcance de alvos pré-configurados.
+
+Antes de avaliar preferência aprendida, a próxima etapa deve isolar e validar uma condição de locomoção/exploração sem alvo espacial imposto. A competência motora geral demonstrada no experimento 3/5 é uma referência externa com controlador pré-configurado, não uma prova de que o Runtime atual já oferece essa baseline sem alvo.
+
+
 ## 8. Fora de escopo e restrições preservadas
 
 - Não há sexto experimento de bancada nesta trilha.
