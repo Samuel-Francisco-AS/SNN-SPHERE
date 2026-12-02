@@ -226,6 +226,10 @@ class SpatialRewardPreferenceReversalPersistenceExperimentTest {
             }
         }
 
+        // Persist all observations before applying acceptance criteria, so a failed
+        // criterion still leaves complete diagnostic reports for analysis.
+        writeReports(output, summaries, maps, trajectories)
+
         val trainable = summaries.filter { it.condition == Condition.TRAINABLE_REVERSAL }
         val frozen = summaries.filter { it.condition == Condition.FROZEN_DURING_REVERSAL }
 
@@ -266,7 +270,6 @@ class SpatialRewardPreferenceReversalPersistenceExperimentTest {
         assertTrue(frozen.all { it.finalRetentionUpperOccupancy >
             it.finalRetentionLowerOccupancy + MIN_OCCUPANCY_GAP })
 
-        writeReports(output, summaries, maps, trajectories)
         assertEquals(SEEDS.size * Condition.entries.size, summaries.size)
         println("SNN_SPATIAL_REVERSAL_RUNS=${summaries.size}")
         println("SNN_SPATIAL_REVERSAL_SUMMARY=${output.resolve(SUMMARY_REPORT).toAbsolutePath()}")
