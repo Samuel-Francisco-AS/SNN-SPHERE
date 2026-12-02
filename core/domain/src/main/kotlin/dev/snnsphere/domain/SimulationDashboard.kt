@@ -24,6 +24,10 @@ data class SpatialDiagnostics(
     val enabled: Boolean = false,
     val dynamicsProfile: String = "UNKNOWN",
     val populationRateHz: Double = 0.0,
+    /** Distinct neurons that emitted at least one spike since the previous diagnostic snapshot. */
+    val uniqueActiveNeuronCount: Int = 0,
+    /** Distinct spiking neurons in each named runtime population during that diagnostic window. */
+    val activeNeuronCountsByPopulation: Map<String, Int> = emptyMap(),
     val saturationFraction: Double = 0.0,
     val saturationStatus: String = "UNKNOWN",
     val sensoryInputStatus: String = "NO_STIMULI",
