@@ -82,6 +82,10 @@ class Sphere500RuntimeActivityAuditExperimentTest {
         val bundle = createRuntimeNetwork(RUNTIME_SPONTANEOUS_EVENT_RATE_HZ)
         val positiveValenceIds = listOf("neuron-076", "neuron-077")
         val negativeValenceIds = listOf("neuron-078", "neuron-079")
+        assertEquals(96, bundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).size)
+        assertTrue(NetworkPopulationLayout.MOTOR_POPULATIONS.all {
+            bundle.neuronIdsFor(it).size == NetworkPopulationLayout.MOTOR_NEURONS_PER_POPULATION
+        })
         assertTrue((positiveValenceIds + negativeValenceIds).all {
             bundle.neuronPolarities.getValue(it) == NeuronPolarity.EXCITATORY
         }, "Both valence-coded sensory groups are excitatory in the current Runtime layout.")
@@ -107,10 +111,6 @@ class Sphere500RuntimeActivityAuditExperimentTest {
                 }
             }
         }
-        val populationSizes = NetworkNeuronPopulation.entries.associateWith {
-            bundle.neuronIdsFor(it).size
-        }
-
         return buildList {
             repeat(WINDOW_COUNT) { windowIndex ->
                 val activeByPopulation = NetworkNeuronPopulation.entries.associateWith {
@@ -225,7 +225,7 @@ class Sphere500RuntimeActivityAuditExperimentTest {
                         row.uniqueActiveNeurons.toString(),
                         row.activeFraction.toString(),
                         row.maxSimultaneousSpikesPerTick.toString(),
-                    ) + populationValues.map(Int::toString)).joinToString(","),
+                    ) + populationValues.map { it.toString() }).joinToString(","),
                 )
             }
         }
