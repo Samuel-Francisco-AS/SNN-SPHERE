@@ -706,10 +706,10 @@ cat core/neural/build/reports/experiments/spatial-reward-preference-summary.csv
 
 O mantenedor executou `SpatialRewardPreferenceReversalPersistenceExperimentTest` e confirmou `BUILD SUCCESSFUL`. O experimento 5/5 passou em todos os oito seeds, nas duas condições.
 
-- **Retenção inicial entre sessões:** 16/16 restaurações exatas; preferência superior preservada após restauração; ocupação superior de 100% na prova sem Beacons.
+- **Retenção inicial entre sessões:** 16/16 restaurações iniciais exatas; preferência superior preservada após restauração; ocupação superior de 100% na prova sem Beacons.
 - **Reversão:** 8/8 mapas treináveis inverteram a ordenação de valores e moveram a célula máxima para a metade inferior. Após gravação/restauração, a prova sem Beacons apresentou 100% de ocupação inferior.
 - **Controle congelado:** 8/8 mapas permaneceram inalterados apesar da exposição às contingências invertidas; preferência superior mantida com 100% de ocupação.
-- **Retenção final:** 16/16 restaurações finais exatas. Movimento ativo foi 99,95% nas provas reportadas.
+- **Retenção final:** 16/16 restaurações finais exatas (32/32 restaurações exatas somando as duas fronteiras de sessão). Movimento ativo foi 99,95% nas provas reportadas.
 
 **Síntese da rodada:** há evidência experimental de (a) competência locomotora geral com controlador motor pré-configurado; (b) aquisição de valor espacial por reforço tabular externo; (c) expressão da preferência sem Beacons durante as provas; (d) serialização/restauração exata do mapa experimental; e (e) reversão da preferência dependente de atualização, com retenção após nova restauração. O controle congelado fortalece a atribuição da reversão à atualização do mapa.
 
