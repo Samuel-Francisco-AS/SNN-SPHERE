@@ -6,30 +6,52 @@ import kotlin.test.assertTrue
 
 class BeaconInteractionTaskTest {
     @Test
-    fun `interaction records valence location and simulation time once on entry`() {
-        val task = BeaconInteractionTask()
+    fun `body edge contact starts one experience without center overlap`() {
+        val task = BeaconInteractionTask(sphereBodyRadius = 0.17)
         val beacon = StimulusBeacon(
             id = "positive-upper",
             position = HabitatPoint(0.5, 0.3),
             valence = BeaconValence.POSITIVE,
             intensity = 0.8,
-            interactionRadius = 0.1,
+            interactionRadius = 0.055,
         )
-        val encounterPosition = HabitatPoint(0.52, 0.31)
+        val edgeContactPosition = HabitatPoint(0.5, 0.47)
 
-        val first = task.observe(encounterPosition, listOf(beacon), simulationTimeMs = 12_500.0)
-        val continued = task.observe(encounterPosition, listOf(beacon), simulationTimeMs = 18_000.0)
+        val first = task.observe(edgeContactPosition, listOf(beacon), simulationTimeMs = 12_500.0)
+        val continued = task.observe(edgeContactPosition, listOf(beacon), simulationTimeMs = 18_000.0)
 
         assertEquals(1, first.size)
         assertEquals(0.8, first.single().reward, 1e-12)
-        assertEquals(BeaconValence.POSITIVE, first.single().valence)
-        assertEquals(encounterPosition, first.single().position)
+        assertEquals(0.17, first.single().bodyRadius, 1e-12)
+        assertEquals(0.17, first.single().distance, 1e-12)
+        assertEquals(0.0, first.single().surfaceDistance, 1e-12)
+        assertEquals(edgeContactPosition, first.single().position)
         assertEquals(12_500.0, first.single().simulationTimeMs, 1e-12)
-        assertTrue(continued.isEmpty(), "Continuous occupancy must not farm repeated experiences.")
+        assertTrue(continued.isEmpty(), "Continuous body contact must not farm repeated experiences.")
     }
 
     @Test
-    fun `leaving and reentering creates a new experience at the new location`() {
+    fun `contact uses body radius plus Beacon clearance`() {
+        val task = BeaconInteractionTask(sphereBodyRadius = 0.17)
+        val beacon = StimulusBeacon(
+            id = "negative",
+            position = HabitatPoint(0.5, 0.5),
+            valence = BeaconValence.NEGATIVE,
+            intensity = 0.6,
+            interactionRadius = 0.05,
+        )
+
+        val outside = task.observe(HabitatPoint(0.5, 0.721), listOf(beacon))
+        val inside = task.observe(HabitatPoint(0.5, 0.719), listOf(beacon))
+
+        assertTrue(outside.isEmpty())
+        assertEquals(-0.6, inside.single().reward, 1e-12)
+        assertEquals(0.219, inside.single().distance, 1e-12)
+        assertEquals(0.049, inside.single().surfaceDistance, 1e-12)
+    }
+
+    @Test
+    fun `leaving and reentering creates a new experience and an exit transition`() {
         val task = BeaconInteractionTask()
         val beacon = StimulusBeacon(
             id = "negative-lower",
@@ -39,19 +61,20 @@ class BeaconInteractionTaskTest {
             interactionRadius = 0.1,
         )
 
-        val entry = task.observe(HabitatPoint(0.5, 0.7), listOf(beacon), simulationTimeMs = 1_000.0)
-        task.observe(HabitatPoint(0.2, 0.2), listOf(beacon), simulationTimeMs = 2_000.0)
+        val entry = task.observeTransitions(HabitatPoint(0.5, 0.7), listOf(beacon), 1_000.0)
+        val exit = task.observeTransitions(HabitatPoint(0.2, 0.2), listOf(beacon), 2_000.0)
         val reentryPosition = HabitatPoint(0.49, 0.69)
-        val reentry = task.observe(reentryPosition, listOf(beacon), simulationTimeMs = 3_000.0)
+        val reentry = task.observeTransitions(reentryPosition, listOf(beacon), 3_000.0)
 
-        assertEquals(-0.6, entry.single().reward, 1e-12)
-        assertEquals(1, reentry.size)
-        assertEquals(reentryPosition, reentry.single().position)
-        assertEquals(3_000.0, reentry.single().simulationTimeMs, 1e-12)
+        assertEquals(-0.6, entry.entries.single().reward, 1e-12)
+        assertEquals(BeaconContactExitReason.LEFT_CONTACT, exit.exits.single().reason)
+        assertEquals(2_000.0, exit.exits.single().simulationTimeMs, 1e-12)
+        assertEquals(1, reentry.entries.size)
+        assertEquals(reentryPosition, reentry.entries.single().position)
     }
 
     @Test
-    fun `inactive beacon clears occupancy without generating an experience`() {
+    fun `deactivation clears occupancy and emits unavailable exit without experience`() {
         val task = BeaconInteractionTask()
         val beacon = StimulusBeacon(
             id = "beacon",
@@ -62,7 +85,11 @@ class BeaconInteractionTaskTest {
         task.observe(HabitatPoint(0.5, 0.5), listOf(beacon))
         val inactive = beacon.copy(isActive = false)
 
-        assertTrue(task.observe(HabitatPoint(0.5, 0.5), listOf(inactive)).isEmpty())
-        assertEquals(1, task.observe(HabitatPoint(0.5, 0.5), listOf(beacon)).size)
+        val deactivated = task.observeTransitions(HabitatPoint(0.5, 0.5), listOf(inactive))
+        val reactivated = task.observeTransitions(HabitatPoint(0.5, 0.5), listOf(beacon))
+
+        assertTrue(deactivated.entries.isEmpty())
+        assertEquals(BeaconContactExitReason.BEACON_UNAVAILABLE, deactivated.exits.single().reason)
+        assertEquals(1, reactivated.entries.size)
     }
 }
