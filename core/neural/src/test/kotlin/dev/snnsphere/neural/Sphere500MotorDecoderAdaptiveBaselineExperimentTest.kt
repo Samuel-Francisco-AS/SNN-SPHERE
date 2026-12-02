@@ -180,17 +180,6 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
             up = bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_UP),
             down = bundle.neuronIdsFor(NetworkNeuronPopulation.MOTOR_DOWN),
         )
-        val baselineDecoder = CompetitiveMotorDecoder(
-            motorPopulations,
-            CompetitiveMotorDecoderConfig(
-                smoothingTimeConstantSeconds = RAW_SMOOTHING_SECONDS,
-                minimumEvidenceHz = RAW_MINIMUM_EVIDENCE_HZ,
-                minimumAdvantageHz = RAW_MINIMUM_ADVANTAGE_HZ,
-                velocityInhibitionHzPerUnitSpeed = 0.0,
-                commandGainPerHz = COMMAND_GAIN_PER_HZ,
-            ),
-        )
-
         repeat(WARMUP_STEPS) { network.advanceStep() }
         val baselineBins = collectBins(network, encoder, emptyList(), motorPopulations)
         val baselineRates = doubleArrayOf(
