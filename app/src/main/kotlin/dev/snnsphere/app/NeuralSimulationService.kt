@@ -804,6 +804,11 @@ class NeuralSimulationService : Service() {
                 motorRightRateHz = motor.rightRateHz,
                 motorUpRateHz = motor.upRateHz,
                 motorDownRateHz = motor.downRateHz,
+                memoryPreference = spatialMemoryEstimate.preference,
+                memoryPositiveEvidence = spatialMemoryEstimate.positiveEvidence,
+                memoryNegativeEvidence = spatialMemoryEstimate.negativeEvidence,
+                memoryPositiveExperienceCount = spatialMemoryEstimate.positiveExperienceCount,
+                memoryNegativeExperienceCount = spatialMemoryEstimate.negativeExperienceCount,
             )
             android.util.Log.i(
                 TAG,
