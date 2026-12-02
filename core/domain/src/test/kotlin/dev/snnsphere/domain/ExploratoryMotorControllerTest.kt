@@ -36,8 +36,12 @@ class ExploratoryMotorControllerTest {
             val distance = hypot(current.positionX - previous.positionX, current.positionY - previous.positionY)
             pathLength += distance
             if (distance > 1e-6) movingSteps++
-            visited += (current.positionX * 4).toInt().coerceIn(0, 3) to
-                (current.positionY * 4).toInt().coerceIn(0, 3)
+            visited.add(
+                Pair(
+                    (current.positionX * 4).toInt().coerceIn(0, 3),
+                    (current.positionY * 4).toInt().coerceIn(0, 3),
+                ),
+            )
             previous = current
         }
 
@@ -52,7 +56,7 @@ class ExploratoryMotorControllerTest {
             angularDiffusionRadiansPerSqrtSecond = 0.0,
             boundarySteeringGain = 20.0,
         )
-        val left = ExploratoryMotorController(seed = 1L, config)
+        val left = ExploratoryMotorController(seed = 1L, config = config)
         val right = ExploratoryMotorController(seed = 1L, config)
         val top = ExploratoryMotorController(seed = 1L, config)
         val bottom = ExploratoryMotorController(seed = 1L, config)
