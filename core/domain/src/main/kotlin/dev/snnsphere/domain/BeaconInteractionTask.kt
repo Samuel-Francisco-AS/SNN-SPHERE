@@ -94,7 +94,7 @@ class BeaconInteractionTask(
                 surfaceDistance != null &&
                 surfaceDistance <= beacon.interactionRadius
 
-            if (stillInside && centerDistance != null) {
+            if (stillInside) {
                 minimumCenterDistanceByBeaconId[occupiedId] = minOf(
                     minimumCenterDistanceByBeaconId[occupiedId] ?: centerDistance,
                     centerDistance,
