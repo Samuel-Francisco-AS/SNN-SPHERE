@@ -16,6 +16,7 @@ import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
 import dev.snnsphere.domain.MotorCommand
+import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
 import dev.snnsphere.domain.CompetitiveMotorDecoder
 import dev.snnsphere.domain.CompetitiveMotorDecoderConfig
@@ -63,6 +64,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
+import java.util.UUID
 
 /**
  * Owns the neural session independently of Activity/Compose lifecycle.
@@ -320,6 +322,10 @@ class NeuralSimulationService : Service() {
             config = dev.snnsphere.neural.SimulationSchedulerConfig(profilingEnabled = BuildConfig.DEBUG),
         )
         private val stimulusSequence = AtomicLong(0L)
+        private val experienceSequence = AtomicLong(0L)
+        private val sessionId = UUID.randomUUID().toString()
+        private var lastSelectedMotorAction: MotorAction? = null
+        private var lastActionScoresHz: Map<MotorAction, Double> = emptyMap()
         private val sphereMotor = SphereMotor()
         private val motorCommand = MutableStateFlow(MotorCommand.NEUTRAL)
         private var lastDecodedNeuralTick = 0L
@@ -457,6 +463,8 @@ class NeuralSimulationService : Service() {
                             bodyVelocityY = currentMotorState.velocityY,
                         )
                         motorCommand.value = actorOutput.command
+                        lastSelectedMotorAction = actorOutput.selectedAction
+                        lastActionScoresHz = actorOutput.actionScoresHz
 
                         if (BuildConfig.DEBUG) {
                             diagnosticPopulationSpikeCount += frame.spikesInWindow.size
@@ -543,13 +551,21 @@ class NeuralSimulationService : Service() {
                         // Pause the automatic task during Beacon mode and on the mode-exit
                         // boundary, so it cannot age into a timeout or leak a delayed reward.
                         val transition = if (beaconMode || previousBeaconMode) null else targetTask.observe(agentPosition)
-                        val beaconEvents = beaconInteractionTask.observe(agentPosition, activeBeacons)
+                        val beaconEvents = beaconInteractionTask.observe(
+                            position = agentPosition,
+                            beacons = activeBeacons,
+                            simulationTimeMs = frame.snapshot.simulationTimeMs,
+                        )
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
+                            val eventSequence = experienceSequence.incrementAndGet()
                             android.util.Log.i(
                                 TAG,
-                                "BEACON_INTERACTION tick=${frame.snapshot.tick} id=${event.beaconId} " +
-                                    "valence=${event.valence} reward=${"%.4f".format(event.reward)} " +
+                                "SPATIAL_EXPERIENCE session=$sessionId event=$eventSequence " +
+                                    "tick=${frame.snapshot.tick} simulationTimeMs=${"%.1f".format(event.simulationTimeMs)} " +
+                                    "beaconId=${event.beaconId} valence=${event.valence} " +
+                                    "reward=${"%.4f".format(event.reward)} " +
+                                    "position=(${"%.4f".format(event.position.x)},${"%.4f".format(event.position.y)}) " +
                                     "distance=${"%.4f".format(event.distance)}",
                             )
                         }
@@ -713,7 +729,10 @@ class NeuralSimulationService : Service() {
                     "U:${motorSpikeCounts[2]},D:${motorSpikeCounts[3]}) " +
                     "motorRatesHz=(L:${"%.3f".format(motor.leftRateHz)}," +
                     "R:${"%.3f".format(motor.rightRateHz)},U:${"%.3f".format(motor.upRateHz)}," +
-                    "D:${"%.3f".format(motor.downRateHz)})",
+                    "D:${"%.3f".format(motor.downRateHz)}) " +
+                    "selectedAction=${lastSelectedMotorAction ?: "NONE"} " +
+                    "actionScoresHz=${MotorAction.entries.joinToString(",") { action -> "${action.name}:${"%.3f".format(lastActionScoresHz[action] ?: 0.0)}" }} " +
+                    "motorCommand=(${"%.3f".format(motorCommand.value.horizontal)},${"%.3f".format(motorCommand.value.vertical)})",
             )
             recruitedSamplesByChannel.fill(0L)
             acceptedSensoryStimuli = 0L
