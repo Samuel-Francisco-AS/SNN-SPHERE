@@ -483,3 +483,61 @@ Os dois canais de valência geram volumes totais parecidos e ambos recrutam fort
 - resultados com drive espontâneo separado, reduzido e desligado.
 
 A próxima análise deve também incorporar a sessão Android real, porque o teste usa uma rede recém-criada e pesos iniciais, não o estado consolidado carregado no dispositivo. O log de SPATIAL_DIAG solicitado ao mantenedor ainda não foi fornecido; até recebê-lo, não devemos afirmar que a atividade observada no aparelho coincide com esta simulação determinística.
+
+
+## 12. Rodada 2/7 — dinâmica temporal evocada e propagação entre populações
+
+**Estado:** teste automatizado adicionado em 2026-12-02; execução local e interpretação dos CSVs pendentes.
+
+### 12.1 Pergunta experimental
+
+Quando uma Beacon é codificada como entrada sensorial, a atividade adicional permanece restrita à população sensorial e ao canal associativo correspondente, ou é acompanhada por uma alteração temporal mensurável nas populações associativas direcionais e motoras? A resposta persiste brevemente depois da retirada da entrada? A valência positiva e negativa, mantendo bearing e magnitude iguais, produzem perfis distintos?
+
+A rodada não presume que a atividade motora seja uma decisão funcional: mede disparos nas populações motoras como indicador intermediário. Não mede saída do decoder, movimento do corpo, aquisição de preferência nem causalidade da seleção de ação.
+
+### 12.2 Desenho automatizado
+
+Foi adicionado `Sphere500BeaconEvokedPropagationExperimentTest` em:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500BeaconEvokedPropagationExperimentTest.kt`
+
+O ensaio cruza:
+- oito seeds fixas (98201–98208);
+- drive espontâneo desligado (0 Hz) e configuração nominal do Runtime (2 Hz);
+- controle sem Beacon, Beacon positiva e Beacon negativa;
+- dez bins consecutivos de 100 ms com condição ativa;
+- cinco bins de 100 ms após retirar a entrada Beacon, sem novos estímulos externos.
+
+O estímulo positivo e negativo usa o mesmo bearing à direita, a mesma corrente sensorial de 32 nA e a mesma topologia Sphere-500 V3. O controle percorre os mesmos intervalos sem Beacon. Cada bin registra spikes por população: sensorial, quatro associativas direcionais e quatro motoras. O relatório é gravado em:
+
+`core/neural/build/reports/experiments/sphere500-beacon-evoked-propagation.csv`
+
+### 12.3 Métricas e leitura prevista
+
+A análise deve comparar, por seed e nível de drive espontâneo:
+- spikes sensoriais, associativos direcionais e motores por bin;
+- diferença entre cada valência e o controle sem Beacon;
+- seletividade do canal associativo RIGHT frente aos três canais associativos não-alvo;
+- distribuição entre as quatro populações motoras;
+- evolução temporal durante a entrada e depois da retirada do estímulo;
+- diferença entre drive espontâneo desligado e nominal de 2 Hz.
+
+A hipótese de propagação recebe suporte observacional se a entrada sensorial for seguida por resposta adicional consistente em populações associativas e/ou motoras, acima do controle pareado e replicada entre seeds. Uma diferença apenas sensorial indicará que a codificação alcança a entrada, mas não fornece evidência de propagação downstream. Persistência pós-retirada será descrita como dinâmica residual, não como memória aprendida.
+
+### 12.4 Limitações e critérios de cautela
+
+- O ensaio usa redes recém-criadas e pesos iniciais; não carrega estado aprendido/restaurado do Android.
+- O bearing é fixo à direita; a rodada não é uma varredura espacial completa.
+- O estímulo é aplicado diretamente aos alvos produzidos pelo encoder, com semântica de corrente agendada por tick; não simula ainda o gradiente radial de influência ou o pulso de contato aprovado para a futura Etapa A.
+- A atividade em populações motoras não demonstra que o decoder seleciona uma ação, nem que a ação move o corpo.
+- A retirada do estímulo mede somente a persistência espontânea da dinâmica da rede; não é teste de retenção de preferência.
+- O relatório e as conclusões quantitativas permanecem pendentes até o mantenedor executar o teste e fornecer o CSV.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.Sphere500BeaconEvokedPropagationExperimentTest
+```
+
+A validação no Moto G06 foi deliberadamente adiada para o encerramento da trilha automatizada, conforme decisão do mantenedor. Nenhuma alteração de parâmetros ou comportamento de produção foi feita nesta rodada.
