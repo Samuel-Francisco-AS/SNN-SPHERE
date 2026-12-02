@@ -729,3 +729,74 @@ A hipótese de que o decoder estava excessivamente conservador recebe suporte: u
 Não se deve, porém, adotar imediatamente essa configuração no Runtime. A próxima investigação deve validar robustez contra atividade espontânea nominal e ruído sem Beacon, preservando as condições ablacionadas como controles negativos. Também deve resolver o caso de empate completo no decoder. A assimetria LEFT e a dependência de seed permanecem abertas.
 
 Nenhum parâmetro de produção foi alterado nesta rodada.
+
+
+## 15. Rodada 5/7 — robustez do decoder sob atividade espontânea nominal
+
+**Estado:** experimento implementado; aguardando execução local e análise dos relatórios.
+
+### 15.1 Pergunta experimental
+
+As configurações candidatas identificadas na rodada 4 mantêm seletividade direcional quando a rede neural é novamente simulada com o fundo espontâneo nominal de 2 Hz? O fundo, sem Beacon, pode produzir ações espúrias? A ablação da projeção associativa→motora correspondente continua reduzindo a seleção da ação esperada, mesmo quando existe atividade espontânea?
+
+A rodada 5 reexecuta a rede. Não reutiliza os spikes agregados da rodada 3 nem faz replay offline. Assim, a atividade espontânea e a atividade evocada interagem dentro da dinâmica neural durante a simulação.
+
+### 15.2 Desenho automatizado
+
+Foi adicionado:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500MotorDecoderBackgroundRobustnessExperimentTest.kt`
+
+O teste usa:
+- Sphere-500, topologia direcional V3 e dinâmica `COMBINED_DAMPING`;
+- fundo espontâneo de 2 Hz, igual ao valor nominal usado nas auditorias anteriores;
+- oito seeds novas (98401–98408);
+- controle sem Beacon e Beacons positivas nos quatro bearings cardinais;
+- condições intactas e ablação seletiva da projeção associativa→motora correspondente para cada direção;
+- dez bins consecutivos de 100 ms por condição;
+- cinco configurações de decoder, todas recebendo a mesma sequência de spikes motores de cada execução.
+
+Configurações comparadas:
+- `runtime_reference`: suavização 50 ms, evidência mínima 0,5 Hz, vantagem mínima 1,0 Hz;
+- `candidate_zero_evidence_quarter_margin`: 20 ms, 0 Hz, 0,25 Hz;
+- `candidate_quarter_evidence_zero_margin`: 20 ms, 0,25 Hz, 0 Hz;
+- `candidate_quarter_evidence_quarter_margin`: 20 ms, 0,25 Hz, 0,25 Hz;
+- `adversarial_zero_zero`: 20 ms, 0 Hz, 0 Hz, incluída deliberadamente para reproduzir o caso de empate completo identificado na rodada 4.
+
+O ganho de comando permanece em 0,025 e a inibição por velocidade em zero, para manter a comparação focada na suavização e nos limiares. Cada decoder é reinicializado por condição/seed e recebe os mesmos spikes de cada bin, permitindo comparação pareada.
+
+### 15.3 Relatórios e métricas
+
+O teste gera:
+- `sphere500-motor-decoder-background-robustness-raw.csv`: ação selecionada, contagens motoras por direção, magnitude do comando e scores por candidato/seed/condição/bin;
+- `sphere500-motor-decoder-background-robustness-summary.csv`: resultados por seed e agregados (`ALL`) para cada candidato e condição.
+
+Nas condições intactas, serão avaliadas ação correta, ação incorreta e NEUTRAL. No controle e nas condições ablacionadas, qualquer ação não neutra será contabilizada como falsa ativação; isso é especialmente importante porque, com fundo espontâneo, ablações podem continuar apresentando spikes motores provenientes de outras fontes. Não se deve exigir zero spikes motores como critério de ablação: o que importa é a perda seletiva da resposta direcional e da ação correspondente.
+
+A análise deve:
+- comparar candidatos e referência nas mesmas seeds/condições;
+- estratificar por direção e seed, sem tratar bins temporais como amostras independentes;
+- verificar falsas ativações no controle sem Beacon e nas quatro condições ablacionadas;
+- medir se o estímulo direcional melhora a ação esperada em relação ao controle espontâneo;
+- verificar se a combinação adversarial 0/0 reproduz a falha de desempate da rodada 4;
+- avaliar a variabilidade entre seeds e a assimetria LEFT/DOWN.
+
+### 15.4 Limitações e decisões preservadas
+
+- O fundo de 2 Hz é aplicado pelo gerador de eventos espontâneos da rede; isso não equivale a reproduzir todos os ruídos, estados ou perturbações do Android Runtime.
+- A Beacon é representada por bearing constante e corrente sensorial de 32 nA, não por gradiente radial, geometria corporal de contato ou pulso fásico de consumo. Esses mecanismos pertencem à etapa de interação futura.
+- A rede usa pesos iniciais e não carrega estado aprendido do Android.
+- O teste mede a ação discreta do decoder, não deslocamento corporal, locomoção sustentada ou aprendizagem.
+- A ablação remove uma projeção associativa→motora correspondente, mas o fundo espontâneo e outras populações continuam ativos; falsas ativações devem ser avaliadas pela ação selecionada, não pela contagem total de spikes.
+- Nenhum parâmetro do decoder de produção, da topologia ou da dinâmica do Runtime é alterado nesta rodada.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.Sphere500MotorDecoderBackgroundRobustnessExperimentTest
+```
+
+**Pré-requisito:** nenhum CSV de rodadas anteriores é necessário; a rodada 5 cria novas redes e gera seus próprios dados. Os relatórios ficam em `core/neural/build/reports/experiments/`. Como o diretório `build` é ignorado pelo Git, os dois CSVs devem ser adicionados explicitamente com `git add -f` depois da execução.
+
+A hipótese será considerada apoiada somente se pelo menos uma configuração candidata aumentar a ação correta nas condições intactas em relação à referência, sem elevar falsas ativações no controle e nas ablações. Uma configuração que gere ação sob empate/ausência de evidência será rejeitada, mesmo que apresente alta taxa de acerto nas condições estimuladas.
