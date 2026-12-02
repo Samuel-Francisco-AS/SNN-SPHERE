@@ -587,9 +587,8 @@ class NeuralSimulationService : Service() {
                         // Positive Beacons are one-shot outcomes. Negative Beacons remain
                         // available for later contacts, but occupancy deduplication prevents
                         // repeated pulses while the Sphere stays inside the contact zone.
-                        beaconEvents.filter { it.valence == BeaconValence.POSITIVE }.forEach { event ->
-                            beaconExperimentController.remove(event.beaconId)
-                            android.util.Log.i(TAG, "BEACON_CONSUMED id=${event.beaconId} eventTick=${frame.snapshot.tick}")
+                        beaconExperimentController.consumePositiveContacts(beaconEvents).forEach { beaconId ->
+                            android.util.Log.i(TAG, "BEACON_CONSUMED id=$beaconId eventTick=${frame.snapshot.tick}")
                         }
                         val combinedReward = beaconReward.coerceIn(-1.0, 1.0)
                         val criticTerminal = false
