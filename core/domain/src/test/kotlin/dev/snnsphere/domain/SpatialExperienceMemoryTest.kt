@@ -125,6 +125,19 @@ class SpatialExperienceMemoryTest {
     }
 
     @Test
+    fun `zero intensity contact is recorded without creating value evidence`() {
+        val memory = SpatialExperienceMemory()
+        memory.record(experience(sequence = 1, valence = BeaconValence.POSITIVE, reward = 0.0, timeMs = 10.0))
+
+        val estimate = memory.evaluate("session-a", HabitatPoint(0.25, 0.5), 10.0)
+
+        assertTrue(estimate.hasExperience)
+        assertEquals(1, estimate.positiveExperienceCount)
+        assertEquals(0.0, estimate.totalEvidence)
+        assertEquals(0.0, estimate.preference)
+    }
+
+    @Test
     fun `clear removes history and sequence bookkeeping`() {
         val memory = SpatialExperienceMemory()
         memory.record(experience(sequence = 1, valence = BeaconValence.POSITIVE, reward = 0.5, timeMs = 10.0))
