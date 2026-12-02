@@ -72,7 +72,7 @@ class SpatialExperienceMemoryTest {
             SpatialExperienceMemoryConfig(spatialSigma = 0.2, temporalHalfLifeMs = 100_000.0),
         )
         memory.record(experience(sequence = 1, valence = BeaconValence.POSITIVE, reward = 1.0, timeMs = 0.0))
-        memory.record(experience(sequence = 2, valence = BeaconValence.NEGATIVE, reward = 1.0, timeMs = 90_000.0))
+        memory.record(experience(sequence = 2, valence = BeaconValence.NEGATIVE, reward = -1.0, timeMs = 90_000.0))
 
         val estimate = memory.evaluate("session-a", HabitatPoint(0.25, 0.5), 100_000.0)
 
