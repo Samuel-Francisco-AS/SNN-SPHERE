@@ -619,7 +619,7 @@ A resposta é seletiva quando ocorre: não houve ação direcional incorreta nas
 
 ## 14. Rodada 4/7 — sensibilidade do decoder motor por replay
 
-**Estado:** teste automatizado adicionado em 2026-12-02; execução local pendente.
+**Estado:** teste executado com sucesso pelo mantenedor; 34.560 linhas de replay e 432 agregados analisados em 2026-12-02.
 
 ### 14.1 Pergunta experimental
 
@@ -677,3 +677,55 @@ O teste gera:
 ```
 
 Nenhuma configuração da grade é aplicada ao Runtime. O objetivo é localizar o gargalo com replay controlado, não escolher prematuramente novos parâmetros de produção.
+
+
+### 14.5 Resultados da execução local — 2026-12-02
+
+O mantenedor executou `Sphere500MotorDecoderSensitivityAuditExperimentTest` com sucesso. Os dois CSVs foram publicados no commit `f6d400a` e analisados diretamente da branch. O resumo contém 432 linhas (48 configurações × nove condições); o relatório bruto contém 34.560 linhas (48 × 720 observações originais).
+
+A taxa direcional foi calculada usando a ação esperada derivada da condição (`RIGHT_*`, `LEFT_*`, `UP_*`, `DOWN_*`), nunca da ação selecionada. Cada configuração foi avaliada nas quatro condições intactas, no controle e nas quatro ablações.
+
+**Melhor desempenho entre configurações sem falsas ativações observadas:**
+
+| Direção | Ação correta | NEUTRAL | Incorreta |
+|---|---:|---:|---:|
+| RIGHT | 87,50% | 12,50% | 0% |
+| LEFT | 78,75% | 21,25% | 0% |
+| UP | 86,25% | 13,75% | 0% |
+| DOWN | 90,00% | 10,00% | 0% |
+| **Média macro** | **85,63%** | **14,38%** | **0%** |
+
+Três combinações tiveram esse mesmo resultado:
+- suavização 20 ms, evidência mínima 0 Hz, vantagem mínima 0,25 Hz;
+- suavização 20 ms, evidência mínima 0,25 Hz, vantagem mínima 0 Hz;
+- suavização 20 ms, evidência mínima 0,25 Hz, vantagem mínima 0,25 Hz.
+
+A primeira é a combinação com menor exigência explícita de evidência, mas todas as três mantiveram o controle e as ablações sem ação. Não há motivo para escolher entre elas apenas com este conjunto de dados.
+
+Como referência, a configuração correspondente aos parâmetros usados na rodada 3 (`smoothing=0.05`, `minimumEvidence=0.5`, `minimumAdvantage=1.0`) obteve:
+- RIGHT 71,25%;
+- LEFT 43,75%;
+- UP 66,25%;
+- DOWN 76,25%;
+- média macro 64,38%;
+- zero ações incorretas, controle neutro e ablações neutras.
+
+Assim, a melhor região da grade elevou a taxa média de ação correta em aproximadamente 21,25 pontos percentuais, sem ações direcionais incorretas nas condições intactas e sem falsas ativações no controle silencioso ou nas condições ablacionadas. A melhoria é atribuível à leitura temporal/limiares do decoder no replay, não a uma alteração ou aprendizagem da rede.
+
+**Resultado negativo importante:** as três configurações com evidência mínima 0 e vantagem mínima 0 geraram ações mesmo quando todos os scores eram zero. O decoder desempata a ordenação escolhendo uma população mesmo com empate completo; como os dois limiares aceitam zero, o silêncio vira ação (LEFT) no controle e nas ablações. Essas três configurações devem ser rejeitadas. Isso revela um caso de borda concreto: o decoder precisa exigir vantagem estritamente positiva ou rejeitar explicitamente empates/ausência de evidência, independentemente do limiar configurado.
+
+Das 48 configurações, 45 não produziram falsa ativação no controle silencioso nem nas ablações; três falharam exatamente no caso de empate com limiares zerados. Nas 45 restantes, nenhuma ação incorreta foi registrada nas condições intactas.
+
+A suavização mais rápida foi melhor neste replay: a média macro de ação correta, agregada sobre as combinações de limiar, foi aproximadamente 72,66% para 20 ms, 70,82% para 50 ms e 69,49% para 100 ms. Isso é uma tendência descritiva do conjunto e não uma estimativa independente, pois as mesmas oito seeds e bins são reutilizados em cada configuração.
+
+**Interpretação:** a rodada demonstra que parte substancial da taxa NEUTRAL da rodada 3 era consequência dos critérios e da suavização do decoder, não de ausência total de informação motora. A atividade gravada já continha evidência direcional aproveitável, particularmente quando lida com suavização mais rápida e margem menor. Entretanto, LEFT continua sendo o canal mais fraco e a resposta continua variando entre seeds.
+
+**Limitação crítica:** o controle de origem foi executado com drive espontâneo desligado. Portanto, ausência de falsas ativações neste ensaio não certifica ausência de falsas ativações sob o fundo espontâneo nominal do Runtime (2 Hz). Os resultados são replay offline e não autorizam alterar os parâmetros de produção nem concluir que o movimento corporal sustentado melhorará.
+
+### 14.6 Decisão após a rodada 4
+
+A hipótese de que o decoder estava excessivamente conservador recebe suporte: uma região menos conservadora da grade melhorou a taxa de ação correta em 21,25 pontos percentuais em relação à configuração de referência, sem falsos positivos nos controles disponíveis.
+
+Não se deve, porém, adotar imediatamente essa configuração no Runtime. A próxima investigação deve validar robustez contra atividade espontânea nominal e ruído sem Beacon, preservando as condições ablacionadas como controles negativos. Também deve resolver o caso de empate completo no decoder. A assimetria LEFT e a dependência de seed permanecem abertas.
+
+Nenhum parâmetro de produção foi alterado nesta rodada.
