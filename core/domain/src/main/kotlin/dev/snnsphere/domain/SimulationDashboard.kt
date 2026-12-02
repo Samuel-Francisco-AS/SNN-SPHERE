@@ -57,6 +57,7 @@ data class SimulationDashboard(
     val tick: Long = 0L,
     val simulationTimeMs: Double = 0.0,
     val neuronCount: Int = 0,
+    /** Spike events in the final simulation tick of the current frame; not a windowed unique-neuron count. */
     val firingNeuronCount: Int = 0,
     val spikesPerSecond: Double = 0.0,
     val realTimeFactor: Double = 0.0,
