@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: protocolo e harness publicados; execução local pendente
+- Estado: executado e aprovado nos oito seeds; relatórios preservados no repositório
 - Experimentos concluídos: 3/5
 - Limite: teto absoluto de cinco experimentos adicionais
 
@@ -81,6 +81,6 @@ cat core/neural/build/reports/experiments/spatial-reward-preference-summary.csv
 
 Este é um benchmark de aprendizagem por reforço com memória espacial tabular externa à SNN. O controlador motor continua pré-configurado. O ensaio não prova plasticidade sináptica, aprendizagem da representação pela SNN, integração do Actor-Critic, persistência em disco ou retenção após reinício. A fase sem Beacon prova retenção dentro da mesma execução por 40 s simulados, não retenção entre sessões.
 
-Um resultado positivo valida a tarefa e a separação entre competência motora, aquisição de valor espacial e preferência sem estímulo. O resultado também oferece um baseline funcional para comparar uma implementação neural futura. Um resultado negativo impede avançar para reversão antes de corrigir aquisição basal.
+**Resultado observado (2026-12-01):** BUILD SUCCESSFUL. Todos os oito seeds passaram. Eventos positivos: 1.198–1.455 por seed; negativos: 1.118–1.562. Valor médio superior: 0,5677–0,6310; inferior: −0,6814 a −0,5789. A célula máxima ficou na metade superior em todos os seeds. Na prova sem Beacon, ocupação superior = 100% em todos os seeds; movimento ativo = 99,95%. Nos controles congelado/sham, os mapas permaneceram zerados e a ocupação superior ficou entre 40,5% e 61,95%, abaixo do limiar de 70%.\n\n**Conclusão:** resultado positivo para aquisição espacial e expressão de preferência sem estímulo dentro deste benchmark externo. A política motora foi explicitamente direcionada à célula de maior valor; logo, não se demonstrou descoberta autônoma da rota nem aprendizagem pela SNN. A retenção testada foi de 40 s dentro da mesma execução, não entre sessões. Os relatórios foram preservados no repositório.
 
-O experimento 5/5 fica reservado para reversão da contingência espacial e retenção/persistência, se o resultado 4/5 for positivo. Nenhuma alteração de produção ou Runtime Android é autorizada.
+O experimento 5/5 está publicado em `2026-12-01-spatial-reward-preference-reversal-persistence.md` e testa reversão, persistência em arquivo e retenção entre sessões. Nenhuma alteração de produção ou Runtime Android é autorizada.
