@@ -668,6 +668,13 @@ class NeuralSimulationService : Service() {
                 diagnosticSpikesByNeuron.values.count { it / diagnosticSimulationSeconds >= SATURATION_NEURON_RATE_THRESHOLD_HZ }
             } else 0
             val saturationFraction = saturatedNeuronCount.toDouble() / network.neuronCount
+            val activeNeuronCountsByPopulation = NetworkNeuronPopulation.entries.associate { population ->
+                population.name.lowercase() to networkBundle.neuronIdsFor(population)
+                    .count { neuronId -> diagnosticSpikesByNeuron.containsKey(neuronId) }
+            }
+            val activePopulationSummary = activeNeuronCountsByPopulation.entries.joinToString(",") { (population, count) ->
+                "$population=$count"
+            }
             val saturationStatus = when {
                 saturationFraction >= SATURATION_POPULATION_FRACTION -> "SATURATED"
                 saturationFraction >= ELEVATED_SATURATION_POPULATION_FRACTION -> "ELEVATED"
@@ -693,6 +700,8 @@ class NeuralSimulationService : Service() {
                 enabled = true,
                 dynamicsProfile = selectedDynamicsProfile.name,
                 populationRateHz = populationRateHz,
+                uniqueActiveNeuronCount = diagnosticSpikesByNeuron.size,
+                activeNeuronCountsByPopulation = activeNeuronCountsByPopulation,
                 saturationFraction = saturationFraction,
                 saturationStatus = saturationStatus,
                 sensoryInputStatus = sensoryInputStatus,
@@ -727,6 +736,8 @@ class NeuralSimulationService : Service() {
                     "edgeFraction=${"%.4f".format(movementMetrics.third)} " +
                     "profile=${selectedDynamicsProfile.name} topology=${networkBundle.topologyProfileId} " +
                     "populationRateHz=${"%.3f".format(populationRateHz)} " +
+                    "uniqueActiveNeurons=${diagnosticSpikesByNeuron.size}/${network.neuronCount} " +
+                    "activeByPopulation={$activePopulationSummary} " +
                     "saturationStatus=$saturationStatus saturationFraction=${"%.3f".format(saturationFraction)} " +
                     "recruitmentSamples={$channels} " +
                     "sensoryInput=$sensoryInputStatus sensoryResponse=$sensoryResponseStatus " +
