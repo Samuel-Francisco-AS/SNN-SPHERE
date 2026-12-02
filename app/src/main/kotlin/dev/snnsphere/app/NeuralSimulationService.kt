@@ -279,6 +279,7 @@ class NeuralSimulationService : Service() {
             )
         }
         private var previousCriticState = criticState(MotorState(), HabitatPoint(0.5, 0.5))
+        private val sessionId = UUID.randomUUID().toString()
         private val exploratoryMotorController = ExploratoryMotorController(seed = UUID.fromString(sessionId).leastSignificantBits)
         private var lastExplorationCommand = MotorCommand.NEUTRAL
         private var lastNeuralMotorCommand = MotorCommand.NEUTRAL
@@ -300,7 +301,6 @@ class NeuralSimulationService : Service() {
         )
         private val stimulusSequence = AtomicLong(0L)
         private val experienceSequence = AtomicLong(0L)
-        private val sessionId = UUID.randomUUID().toString()
         private var lastSelectedMotorAction: MotorAction? = null
         private var lastActionScoresHz: Map<MotorAction, Double> = emptyMap()
         private val sphereMotor = SphereMotor()
