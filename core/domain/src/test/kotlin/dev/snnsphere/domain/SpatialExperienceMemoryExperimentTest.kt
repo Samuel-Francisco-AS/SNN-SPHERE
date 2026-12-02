@@ -79,7 +79,7 @@ class SpatialExperienceMemoryExperimentTest {
         )
         var sequence = recordSeries(memory, "reversal", 1, 0.0, upper, BeaconValence.POSITIVE, 5, 1_000.0)
         val before = memory.evaluate("reversal", upper, 5_000.0)
-        sequence = recordSeries(memory, "reversal", sequence, 100_000.0, upper, BeaconValence.NEGATIVE, 8, 1_000.0)
+        recordSeries(memory, "reversal", sequence, 100_000.0, upper, BeaconValence.NEGATIVE, 8, 1_000.0)
         val after = memory.evaluate("reversal", upper, 108_000.0)
 
         assertTrue(before.preference > 0.0)
