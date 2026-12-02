@@ -78,17 +78,20 @@ class SpatialExperienceMemoryExperimentTest {
             SpatialExperienceMemoryConfig(spatialSigma = 0.12, temporalHalfLifeMs = 60_000.0),
         )
         var sequence = recordSeries(memory, "reversal", 1, 0.0, upper, BeaconValence.POSITIVE, 5, 1_000.0)
-        val before = memory.evaluate("reversal", upper, 5_000.0)
-        recordSeries(memory, "reversal", sequence, 100_000.0, upper, BeaconValence.NEGATIVE, 8, 1_000.0)
-        val after = memory.evaluate("reversal", upper, 108_000.0)
+        val before = memory.evaluate("reversal", upper, 4_000.0)
+        val nextSequence = recordSeries(memory, "reversal", sequence, 5_000.0, upper, BeaconValence.NEGATIVE, 1, 1_000.0)
+        val duringTransition = memory.evaluate("reversal", upper, 5_000.0)
+        recordSeries(memory, "reversal", nextSequence, 6_000.0, upper, BeaconValence.NEGATIVE, 7, 1_000.0)
+        val after = memory.evaluate("reversal", upper, 12_000.0)
 
         assertTrue(before.preference > 0.0)
+        assertTrue(duringTransition.preference > 0.0, "A single recent event should not abruptly reverse accumulated history.")
         assertTrue(after.preference < 0.0)
         assertTrue(after.negativeEvidence > after.positiveEvidence)
         assertTrue(memory.history("reversal").size == 13)
         assertTrue(memory.history("reversal").first().position == upper)
         assertTrue(memory.history("reversal").last().position == upper)
-        assertTrue(memory.evaluate("reversal", upper, 108_000.0).positiveExperienceCount == 5)
-        assertTrue(memory.evaluate("reversal", upper, 108_000.0).negativeExperienceCount == 8)
+        assertTrue(after.positiveExperienceCount == 5)
+        assertTrue(after.negativeExperienceCount == 8)
     }
 }
