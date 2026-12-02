@@ -1312,7 +1312,8 @@ O Runtime registra:
 - `SPATIAL_CONTACT_EXIT`: tick, tempo, Beacon, motivo da saída, distância no instante da saída e distâncias mínimas observadas durante o contato;
 - `SPATIAL_EXPERIENCE`: recompensa assinada, posição e distâncias no início da experiência;
 - `BEACON_CONSUMED`: identificação da Beacon positiva removida;
-- `LEARNING`: valor do pulso aplicado e origem (`CONTACT` ou `TD`), além das métricas já existentes.
+- `BEACON_REWARD_PULSE`: registro não amostrado de cada aplicação fásica de recompensa por contato, incluindo valor assinado e sinapses modificadas;
+- `LEARNING`: diagnóstico periódico do valor aplicado e origem (`CONTACT` ou `TD`), além das métricas já existentes.
 
 A telemetria permite distinguir uma aproximação visual de um contato físico reconhecido pelo modelo de domínio. O raio corporal continua sendo uma aproximação e deverá ser confrontado com o corpo renderizado na validação Android posterior.
 
