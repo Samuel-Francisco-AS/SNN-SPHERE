@@ -595,6 +595,9 @@ class NeuralSimulationService : Service() {
                         beaconExperimentController.consumePositiveContacts(beaconEvents).forEach { beaconId ->
                             android.util.Log.i(TAG, "BEACON_CONSUMED id=$beaconId eventTick=${frame.snapshot.tick}")
                         }
+                        beaconEvents.filter { it.valence == BeaconValence.NEGATIVE }.forEach { event ->
+                            android.util.Log.i(TAG, "BEACON_RETAINED id=${event.beaconId} eventTick=${frame.snapshot.tick}")
+                        }
                         val combinedReward = beaconReward.coerceIn(-1.0, 1.0)
                         val criticTerminal = false
                         val nextCriticState = currentCriticState
