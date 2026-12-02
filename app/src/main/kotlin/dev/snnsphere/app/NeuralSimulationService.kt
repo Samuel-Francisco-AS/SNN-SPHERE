@@ -29,8 +29,7 @@ import dev.snnsphere.domain.BeaconExperimentController
 import dev.snnsphere.domain.SensorimotorCriticState
 import dev.snnsphere.domain.SensorimotorStateEncoder
 import dev.snnsphere.domain.SensorimotorTdCritic
-import dev.snnsphere.domain.TargetReachingTask
-import dev.snnsphere.domain.TargetReachingTaskConfig
+import dev.snnsphere.domain.ExploratoryMotorController
 import dev.snnsphere.domain.MotorNeuronPopulations
 import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
@@ -230,25 +229,6 @@ class NeuralSimulationService : Service() {
         )
         private val network = networkBundle.network
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
-        private val targetSequence = listOf(
-            HabitatPoint(0.78, 0.78),
-            HabitatPoint(0.22, 0.78),
-            HabitatPoint(0.22, 0.22),
-            HabitatPoint(0.78, 0.22),
-        )
-        private var targetIndex = 0
-        private var activeTarget = targetSequence[targetIndex]
-        private fun advanceTarget(from: MotorState) {
-            repeat(targetSequence.size) {
-                targetIndex = (targetIndex + 1) % targetSequence.size
-                val candidate = targetSequence[targetIndex]
-                if (kotlin.math.hypot(candidate.x - from.positionX, candidate.y - from.positionY) > 0.04) {
-                    activeTarget = candidate
-                    return
-                }
-            }
-            error("No valid next target exists outside the configured target radius.")
-        }
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
         )
@@ -261,11 +241,6 @@ class NeuralSimulationService : Service() {
         private val beaconExperimentController = BeaconExperimentController(maximumBeacons = 2)
         override val beacons: StateFlow<List<StimulusBeacon>> = beaconExperimentController.beacons
 
-        private val targetTask = TargetReachingTask(
-            TargetReachingTaskConfig(maximumSteps = 1_500),
-        ).apply {
-            reset(HabitatPoint(0.5, 0.5), activeTarget)
-        }
         private val critic = SensorimotorTdCritic(
             learningRate = 0.025,
             discountFactor = 0.97,
@@ -303,8 +278,10 @@ class NeuralSimulationService : Service() {
                 },
             )
         }
-        private var previousCriticState = criticState(MotorState(), activeTarget)
-        private var previousBeaconMode = false
+        private var previousCriticState = criticState(MotorState(), HabitatPoint(0.5, 0.5))
+        private val exploratoryMotorController = ExploratoryMotorController(seed = 20261201L)
+        private var lastExplorationCommand = MotorCommand.NEUTRAL
+        private var lastNeuralMotorCommand = MotorCommand.NEUTRAL
         // Actor reads only the four explicit motor output populations. Critic TD error
         // modulates eligibility after the action and environment transition.
         private val motorDecoder = CompetitiveMotorDecoder(
@@ -462,7 +439,21 @@ class NeuralSimulationService : Service() {
                             bodyVelocityX = currentMotorState.velocityX,
                             bodyVelocityY = currentMotorState.velocityY,
                         )
-                        motorCommand.value = actorOutput.command
+                        lastNeuralMotorCommand = actorOutput.command
+                        lastExplorationCommand = exploratoryMotorController.nextCommand(
+                            state = currentMotorState,
+                            deltaSeconds = elapsedSeconds.coerceIn(0.001, 0.5),
+                        )
+                        val combinedHorizontal = actorOutput.command.horizontal * 0.65 +
+                            lastExplorationCommand.horizontal * 0.35
+                        val combinedVertical = actorOutput.command.vertical * 0.65 +
+                            lastExplorationCommand.vertical * 0.35
+                        val combinedMagnitude = kotlin.math.hypot(combinedHorizontal, combinedVertical)
+                        val commandScale = if (combinedMagnitude > 1.0) 1.0 / combinedMagnitude else 1.0
+                        motorCommand.value = MotorCommand(
+                            horizontal = combinedHorizontal * commandScale,
+                            vertical = combinedVertical * commandScale,
+                        )
                         lastSelectedMotorAction = actorOutput.selectedAction
                         lastActionScoresHz = actorOutput.actionScoresHz
 
@@ -484,11 +475,10 @@ class NeuralSimulationService : Service() {
                                 it.neuronId in sensoryNeuronIds
                             }
                         }
-                        val beaconMode = beaconExperimentController.beacons.value.isNotEmpty()
                         val currentPosition = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY)
-                        // While Beacon experiments are active, suppress the automatic
-                        // target-direction cue so it cannot reveal a competing goal.
-                        val criticTarget = if (beaconMode) currentPosition else activeTarget
+                        // The baseline has no spatial target. Zero target error prevents
+                        // an automatic waypoint cue from competing with exploration.
+                        val criticTarget = currentPosition
                         val activeBeacons = beaconExperimentController.beacons.value
                         val currentCriticState = criticState(currentMotorState, criticTarget, activeBeacons)
                         val sensorimotorEncoding = sensorimotorEncoder.encode(
@@ -548,9 +538,6 @@ class NeuralSimulationService : Service() {
                             }
                         }
                         val agentPosition = currentPosition
-                        // Pause the automatic task during Beacon mode and on the mode-exit
-                        // boundary, so it cannot age into a timeout or leak a delayed reward.
-                        val transition = if (beaconMode || previousBeaconMode) null else targetTask.observe(agentPosition)
                         val beaconEvents = beaconInteractionTask.observe(
                             position = agentPosition,
                             beacons = activeBeacons,
@@ -569,17 +556,9 @@ class NeuralSimulationService : Service() {
                                     "distance=${"%.4f".format(event.distance)}",
                             )
                         }
-                        val targetReward = transition?.reward ?: 0.0
-                        if (beaconMode != previousBeaconMode) {
-                            previousCriticState = currentCriticState
-                            if (!beaconMode) targetTask.reset(agentPosition, activeTarget)
-                            previousBeaconMode = beaconMode
-                        }
-                        val combinedReward = (targetReward + beaconReward).coerceIn(-1.0, 1.0)
-                        // Target-task timeouts/reaches are not terminal transitions in
-                        // Beacon mode: the environmental task is the only active objective.
-                        val criticTerminal = transition?.isTerminal == true
-                        val nextCriticState = if (criticTerminal) null else currentCriticState
+                        val combinedReward = beaconReward.coerceIn(-1.0, 1.0)
+                        val criticTerminal = false
+                        val nextCriticState = currentCriticState
                         val tdUpdate = critic.update(
                             state = previousCriticState,
                             reward = combinedReward,
@@ -593,35 +572,21 @@ class NeuralSimulationService : Service() {
                         }
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
-                            (criticTerminal ||
-                                (combinedReward != 0.0 &&
-                                    nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS))
+                            combinedReward != 0.0 &&
+                            nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS
                         ) {
                             lastLearningLogNanos = nowNanos
                             android.util.Log.i(
                                 TAG,
-                                "LEARNING tick=${frame.snapshot.tick} target=$targetIndex " +
-                                    "distance=${"%.4f".format(transition?.distance ?: 0.0)} " +
+                                "LEARNING tick=${frame.snapshot.tick} " +
                                     "reward=${"%.5f".format(combinedReward)} " +
-                                    "targetReward=${"%.5f".format(targetReward)} beaconReward=${"%.5f".format(beaconReward)} " +
+                                    "beaconReward=${"%.5f".format(beaconReward)} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
-                                    "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0} " +
-                                    "reached=${transition?.reachedTarget ?: false} timeout=${transition?.timedOut ?: false}",
+                                    "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0}",
                             )
                         }
-                        if (transition?.isTerminal == true) {
-                            advanceTarget(currentMotorState)
-                            motorCommand.value = MotorCommand.NEUTRAL
-                            targetTask.reset(
-                                HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
-                                activeTarget,
-                            )
-                            sensorimotorEncoder.reset()
-                            previousCriticState = criticState(currentMotorState, activeTarget)
-                        } else {
-                            previousCriticState = checkNotNull(nextCriticState)
-                        }
+                        previousCriticState = nextCriticState
                         lastDecodedNeuralTick = frame.snapshot.tick
                         if (BuildConfig.DEBUG) logSpatialDiagnosticsIfDue(frame)
                     }
@@ -732,6 +697,8 @@ class NeuralSimulationService : Service() {
                     "D:${"%.3f".format(motor.downRateHz)}) " +
                     "selectedAction=${lastSelectedMotorAction ?: "NONE"} " +
                     "actionScoresHz=${MotorAction.entries.joinToString(",") { action -> "${action.name}:${"%.3f".format(lastActionScoresHz[action] ?: 0.0)}" }} " +
+                    "neuralCommand=(${"%.3f".format(lastNeuralMotorCommand.horizontal)},${"%.3f".format(lastNeuralMotorCommand.vertical)}) " +
+                    "explorationCommand=(${"%.3f".format(lastExplorationCommand.horizontal)},${"%.3f".format(lastExplorationCommand.vertical)}) " +
                     "motorCommand=(${"%.3f".format(motorCommand.value.horizontal)},${"%.3f".format(motorCommand.value.vertical)})",
             )
             recruitedSamplesByChannel.fill(0L)
