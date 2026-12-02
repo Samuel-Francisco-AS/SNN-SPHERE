@@ -226,10 +226,34 @@ fun ImmersiveEntityScreen(
                         DiagnosticValue("Entrada sensorial", "${spatial.sensoryInputStatus} / ${spatial.sensoryResponseStatus}")
                         DiagnosticValue("Posição", "(${String.format(Locale.US, "%.3f", state.motorState.positionX)}, ${String.format(Locale.US, "%.3f", state.motorState.positionY)})")
                         DiagnosticValue("Velocidade", "(${String.format(Locale.US, "%.3f", state.motorState.velocityX)}, ${String.format(Locale.US, "%.3f", state.motorState.velocityY)})")
+                        DiagnosticValue("Tempo de simulação", "${String.format(Locale.US, "%.1f", dashboard.simulationTimeMs / 1000.0)} s")
                         DiagnosticValue("Estímulos aceitos", spatial.acceptedStimuli.toString())
                         DiagnosticValue("Amostras neuronais", spatial.acceptedNeuronSamples.toString())
                         DiagnosticValue("Spikes sensoriais", spatial.sensorySpikes.toString())
                         DiagnosticValue("Saída motora", "L ${spatial.motorLeftSpikes} • R ${spatial.motorRightSpikes} • ↑ ${spatial.motorUpSpikes} • ↓ ${spatial.motorDownSpikes}")
+                    }
+                    DiagnosticCard("MEMÓRIA ESPACIAL • OBSERVAÇÃO") {
+                        DiagnosticValue(
+                            "Experiências positivas / negativas",
+                            "${spatial.memoryPositiveExperienceCount} / ${spatial.memoryNegativeExperienceCount}",
+                        )
+                        DiagnosticValue(
+                            "Evidência positiva local",
+                            String.format(Locale.US, "%.4f", spatial.memoryPositiveEvidence),
+                        )
+                        DiagnosticValue(
+                            "Evidência negativa local",
+                            String.format(Locale.US, "%.4f", spatial.memoryNegativeEvidence),
+                        )
+                        DiagnosticValue(
+                            "Tendência contextual",
+                            String.format(Locale.US, "%+.4f", spatial.memoryPreference),
+                        )
+                        Text(
+                            "Contagens abrangem toda a sessão. Evidências e tendência são ponderadas pela posição atual e pelo tempo de simulação. Esta memória é apenas observacional e não controla o movimento.",
+                            color = Color(0xFF60738A),
+                            fontSize = 9.sp,
+                        )
                     }
                     if (dashboard.performanceProfile.enabled) {
                         val profile = dashboard.performanceProfile
