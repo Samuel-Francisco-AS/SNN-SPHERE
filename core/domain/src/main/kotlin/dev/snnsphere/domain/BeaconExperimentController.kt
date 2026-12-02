@@ -46,6 +46,30 @@ class BeaconExperimentController(
         y = point.y.coerceIn(MOTOR_BOUNDARY_MARGIN, 1.0 - MOTOR_BOUNDARY_MARGIN),
     )
 
+    /**
+     * Positive contact is a one-shot outcome and consumes that Beacon.
+     * Negative contact leaves the Beacon available for later, deduplicated encounters.
+     *
+     * @return IDs of positive Beacons actually consumed.
+     */
+    @Synchronized
+    fun consumePositiveContacts(interactions: List<BeaconInteraction>): List<String> {
+        val positiveIds = interactions.asSequence()
+            .filter { it.valence == BeaconValence.POSITIVE }
+            .map { it.beaconId }
+            .toSet()
+        if (positiveIds.isEmpty()) return emptyList()
+
+        val consumed = mutableBeacons.value.filter {
+            it.id in positiveIds && it.isActive && it.valence == BeaconValence.POSITIVE
+        }.map { it.id }
+        if (consumed.isNotEmpty()) {
+            val consumedIds = consumed.toSet()
+            mutableBeacons.value = mutableBeacons.value.filterNot { it.id in consumedIds }
+        }
+        return consumed
+    }
+
     @Synchronized
     fun remove(id: String) {
         mutableBeacons.value = mutableBeacons.value.filterNot { it.id == id }
