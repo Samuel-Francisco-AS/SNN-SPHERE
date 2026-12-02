@@ -192,7 +192,7 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
         )
 
         repeat(WARMUP_STEPS) { network.advanceStep() }
-        val baselineBins = collectBins(network, encoder, emptyList())
+        val baselineBins = collectBins(network, encoder, emptyList(), motorPopulations)
         val baselineRates = doubleArrayOf(
             baselineBins.map { it.left }.average(),
             baselineBins.map { it.right }.average(),
@@ -216,7 +216,7 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
             )
         }
 
-        val activeBins = collectBins(network, encoder, beacon)
+        val activeBins = collectBins(network, encoder, beacon, motorPopulations)
         return buildList {
             activeBins.forEachIndexed { index, counts ->
                 val spikes = expandSpikes(counts, motorPopulations)
@@ -287,12 +287,17 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
         network: SpikingNeuralNetwork,
         encoder: BeaconSensorEncoder,
         beacons: List<StimulusBeacon>,
+        populations: MotorNeuronPopulations,
     ): List<Counts> = buildList {
         repeat(ACTIVE_BINS) { bin ->
             var left = 0
             var right = 0
             var up = 0
             var down = 0
+            val leftIds = populations.left.toHashSet()
+            val rightIds = populations.right.toHashSet()
+            val upIds = populations.up.toHashSet()
+            val downIds = populations.down.toHashSet()
             repeat(STEPS_PER_BIN) { sample ->
                 val targets = encoder.encode(AGENT, beacons)
                 if (targets.isNotEmpty()) {
@@ -308,14 +313,10 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
                 }
                 network.advanceStep().forEach { spike ->
                     when (spike.neuronId) {
-                        in emptySet<String>() -> Unit
-                    }
-                    // Motor population IDs are mapped by their stable prefixes below.
-                    when {
-                        spike.neuronId.startsWith("motor-left-") -> left++
-                        spike.neuronId.startsWith("motor-right-") -> right++
-                        spike.neuronId.startsWith("motor-up-") -> up++
-                        spike.neuronId.startsWith("motor-down-") -> down++
+                        in leftIds -> left++
+                        in rightIds -> right++
+                        in upIds -> up++
+                        in downIds -> down++
                     }
                 }
             }
