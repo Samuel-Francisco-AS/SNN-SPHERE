@@ -203,6 +203,7 @@ fun ImmersiveEntityScreen(
                     Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
+                    val spatial = dashboard.spatialDiagnostics
                     DiagnosticCard("ATIVIDADE DA REDE") {
                         DiagnosticValue("Neurônios", dashboard.neuronCount.toString())
                         DiagnosticValue("Tick", dashboard.tick.toString())
@@ -218,7 +219,6 @@ fun ImmersiveEntityScreen(
                                 .ifEmpty { "Nenhum disparo na janela" },
                         )
                     }
-                    val spatial = dashboard.spatialDiagnostics
                     DiagnosticCard("PERCEPÇÃO ESPACIAL • DEBUG") {
                         DiagnosticValue("Perfil neural", spatial.dynamicsProfile)
                         DiagnosticValue("Taxa populacional", String.format(Locale.US, "%.2f Hz/neuronio", spatial.populationRateHz))
