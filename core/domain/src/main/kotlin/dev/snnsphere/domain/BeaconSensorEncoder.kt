@@ -20,6 +20,7 @@ class BeaconSensorEncoder(sensoryNeuronIds: List<String>) {
     private val directionCursors = IntArray(DIRECTION_CHANNEL_COUNT)
     private val valenceAccumulators = DoubleArray(BEACON_COUNT)
     private val valenceCursors = IntArray(BEACON_COUNT)
+    private var lastActiveBeaconSignature: List<Pair<String, BeaconValence>> = emptyList()
 
     init {
         require(sensoryNeuronIds.size >= REQUIRED_NEURON_COUNT) {
@@ -38,9 +39,15 @@ class BeaconSensorEncoder(sensoryNeuronIds: List<String>) {
         }
     }
 
-    fun encode(agent: MotorState, beacons: List<StimulusBeacon>): Set<String> = buildSet {
-        beacons.filter { it.isActive }.sortedBy { it.id }.take(BEACON_COUNT)
-            .forEachIndexed { beaconIndex, beacon ->
+    fun encode(agent: MotorState, beacons: List<StimulusBeacon>): Set<String> {
+        val activeBeacons = beacons.filter { it.isActive }.sortedBy { it.id }.take(BEACON_COUNT)
+        val signature = activeBeacons.map { it.id to it.valence }
+        if (signature != lastActiveBeaconSignature) {
+            resetAccumulators()
+            lastActiveBeaconSignature = signature
+        }
+        return buildSet {
+            activeBeacons.forEachIndexed { beaconIndex, beacon ->
                 val dx = beacon.position.x - agent.positionX
                 val dy = beacon.position.y - agent.positionY
                 val distance = hypot(dx, dy)
@@ -84,9 +91,15 @@ class BeaconSensorEncoder(sensoryNeuronIds: List<String>) {
                     add(selected[(valenceCursors[beaconIndex] - valenceCount + offset + VALENCE_NEURONS_PER_SIGN) % VALENCE_NEURONS_PER_SIGN])
                 }
             }
+        }
     }
 
     fun reset() {
+        resetAccumulators()
+        lastActiveBeaconSignature = emptyList()
+    }
+
+    private fun resetAccumulators() {
         directionAccumulators.fill(0.0)
         directionCursors.fill(0)
         valenceAccumulators.fill(0.0)
