@@ -1546,3 +1546,18 @@ O mantenedor sincronizou a branch até `4f86949` e executou:
 A repetição confirmou que a suíte de domínio termina com sucesso; a compilação Android também passou. Não há falha de teste reportada nesta validação.
 
 **Conclusão:** a telemetria observacional da memória espacial está **validada em compilação e testes automatizados locais**. Ainda não foi verificada visualmente/em execução no Moto G06; essa validação integrada permanece adiada conforme o plano. A memória continua sem influência motora, e nenhuma conclusão sobre preferência aprendida no Runtime real deve ser extraída apenas desses resultados.
+
+### 21.5 Instrumentos visuais da memória espacial — 2026-12-02
+
+A telemetria da memória foi exposta no modelo de diagnóstico e nas duas apresentações da entidade (ImmersiveEntityScreen e EntityScreen). O painel **MEMÓRIA ESPACIAL • OBSERVAÇÃO** agora apresenta:
+
+- contagens históricas da sessão para experiências positivas e negativas;
+- evidência positiva e negativa ponderadas na posição atual;
+- tendência contextual assinada, no intervalo [-1, 1];
+- tempo de simulação e posição atual, para contextualizar a consulta.
+
+Os campos são publicados pelo NeuralSimulationService a partir do mesmo SpatialMemoryEstimate usado na linha SPATIAL_DIAG. Não há uma segunda implementação de cálculo na interface. As contagens são totais da sessão; evidências e tendência são locais e dependem da posição e do tempo da consulta.
+
+O painel inclui uma advertência explícita de que a memória é observacional e não controla o movimento. Nenhum parâmetro de memória, decoder, mistura motora ou peso neural foi alterado.
+
+**Validação pendente:** sincronizar a branch, executar :core:domain:test e :app:compileDebugKotlin, gerar o APK de depuração e conferir no Moto G06 se os valores aparecem e se atualizam. A sessão móvel deverá verificar primeiro valores zero sem contatos, depois a atualização das contagens e das evidências após contatos positivos e negativos, e por fim a diferença entre histórico de sessão e evidência local ao deslocar a Sphere. Ainda não declarar o Incremento B encerrado.
