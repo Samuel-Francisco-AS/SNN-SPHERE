@@ -1,0 +1,176 @@
+# Plano de validação do aprendizado no Runtime
+
+**Data:** 2026-12-01  
+**Estado:** proposta para decisão do mantenedor; nenhuma implementação autorizada  
+**Escopo:** transformar as evidências da rodada experimental 1/5–5/5 em hipóteses verificáveis no Runtime Android, sem abrir um sexto experimento de bancada.
+
+## 1. Decisão e princípio
+
+A rodada experimental está encerrada. Os resultados justificam avançar para planejamento de validação integrada, mas não demonstram que a SNN atual aprende preferências espaciais nem que o Runtime expressa essas preferências de forma autônoma.
+
+Princípio orientador:
+
+> A Sphere deve saber agir, mas não deve chegar sabendo o que desejar.
+
+A competência locomotora basal deve permitir movimento sustentado e exploração sem impor região, destino ou trajetória preferida. Preferências devem surgir das consequências das interações e permanecer modificáveis pela experiência posterior.
+
+Este documento não autoriza alterações em produção, no Android Runtime, no modelo neural ou no mecanismo de persistência. Qualquer implementação depende de aprovação explícita do mantenedor.
+
+## 2. Evidências que condicionam o plano
+
+- Experimento 1/5: ablação seletiva demonstrou que a projeção associativa→motora correspondente é necessária para a resposta de spikes motores a Beacon natural nas condições em que a resposta ocorre. Não demonstrou movimento nem aprendizagem.
+- Experimento 2/5: o Actor-Critic testado não adquiriu aproximação comportamental útil; contexto+neural teve resultado tardio inferior aos controles. Esse resultado negativo permanece válido.
+- Experimento 3/5: controlador motor pré-configurado produziu locomoção sustentada e exploração ampla sem recompensa ou preferência espacial.
+- Experimentos 4/5 e 5/5: mapa TD(0) externo demonstrou aquisição, reversão e persistência de preferência espacial, inclusive após serialização/restauração. O controlador externo recebeu a célula de maior valor para orientar a órbita. Não houve aprendizagem pela SNN.
+
+Essas evidências estabelecem requisitos e um benchmark comportamental, não uma arquitetura a ser copiada obrigatoriamente.
+
+## 3. Auditoria focal do Runtime atual
+
+A leitura do código na branch `feat/neural-plasticity-learning` identificou os seguintes fatos:
+
+### 3.1 Caminho sensorial e recompensa
+
+- `NeuralSimulationService` constrói `BeaconSensorEncoder`, `BeaconInteractionTask` e `SensorimotorTdCritic`.
+- O encoder de Beacon recruta entradas sensoriais direcionais; o serviço agenda esses estímulos na rede.
+- `BeaconInteractionTask` emite recompensa positiva/negativa na entrada/saída da região de interação, evitando farm contínuo por permanecer dentro da Beacon.
+- O Critic recebe posição corporal indiretamente apenas por meio do estado construído pelo serviço.
+
+### 3.2 Lacuna de representação espacial
+
+Em modo Beacon, o serviço define `criticTarget = currentPosition` para suprimir a pista automática de alvo. Consequentemente, `targetErrorX` e `targetErrorY` ficam aproximadamente zero. O vetor de features de `SensorimotorCriticState` contém erro relativo ao alvo, velocidade, alinhamento, bearing, distância e valência da Beacon, mas **não contém coordenadas absolutas da Sphere nem uma representação explícita persistente de região do habitat**.
+
+Isso significa que o Critic atual não tem uma feature explícita que diferencie, por si só, “estar na parte superior” de “estar na parte inferior” quando as demais features forem iguais. O canal direcional da Beacon pode representar de onde vem um estímulo presente; não equivale a uma memória do valor de uma região depois que a Beacon desaparece.
+
+### 3.3 Lacuna entre valor e seleção motora
+
+- `CompetitiveMotorDecoder` transforma diretamente a atividade das quatro populações motoras em uma ação competitiva.
+- O `SensorimotorTdCritic` atualiza uma função de valor separada.
+- O erro TD pode ser enviado a `scheduler.applyReward(RewardSignal(...))`, modulando elegibilidade/plasticidade sináptica.
+- Entretanto, o valor do Critic não participa diretamente da seleção da ação do `CompetitiveMotorDecoder`; não há no caminho observado uma política que compare o valor esperado das alternativas motoras e use essa diferença para enviesar a ação.
+- O teste de Actor-Critic anterior não demonstrou que as features neurais disponíveis sejam suficientes para aprender uma política útil.
+
+Logo, hoje existem caminhos para sinal sensorial, recompensa, plasticidade e decodificação motora, mas ainda não há evidência de um laço fechado causal que transforme experiência espacial em preferência persistente e a use para escolher ações no Runtime.
+
+### 3.4 Persistência existente e o que ela não cobre
+
+- `LearnedStateFileStore` persiste pesos sinápticos consolidados com escrita atômica, integridade e escopo por topologia.
+- `CriticStateFileStore` persiste os pesos do Critic com escrita atômica e checksum.
+- O serviço restaura ambos na inicialização e grava em start, pause, stop e checkpoint periódico.
+- Isso não demonstra que o estado atual do Critic contenha uma preferência espacial identificável, nem que tal estado influencie a ação.
+- Estado transitório — por exemplo, elegibilidade, estado instantâneo dos neurônios, decoder suavizado, estado corporal e ocupação corrente de Beacon — não é equivalente ao estado aprendido consolidado. O plano não deve prometer restauração integral da sessão.
+
+## 4. Hipóteses candidatas
+
+As hipóteses são funcionais, não compromissos com uma arquitetura particular.
+
+### H1 — Experiência espacial altera causalmente a seleção de ações
+
+Com a competência motora basal mantida e sem alvo espacial pré-programado, contingências positivas/negativas distribuídas no habitat devem alterar a distribuição de ações da Sphere de modo coerente com as regiões que acumularam valor. Após remover todas as Beacons, a alteração deve persistir por uma janela de observação, sem um controlador externo receber a célula ótima ou coordenadas-alvo.
+
+**Predições observáveis:**
+- exposição positiva/negativa gera uma mudança mensurável em preferência espacial;
+- a preferência continua sem Beacons e sem recompensa presente;
+- congelar o estado aprendido ou remover o caminho de influência do aprendizado elimina ou reduz especificamente a preferência adquirida;
+- inverter as contingências muda a preferência na direção oposta;
+- locomoção geral continua ativa, sem colapsar em imobilidade ou saturação de borda.
+
+**Critério de causalidade:** ablação do caminho aprendido deve remover a preferência mantendo intactos o encoder sensorial, a competência motora basal e as condições ambientais. Uma correlação entre valor estimado e posição ocupada não basta.
+
+### H2 — Estado aprendido é consolidado e recuperado pelo ciclo real do Runtime
+
+O estado responsável pela preferência deve ser salvo de forma atômica, validado por versão/identidade semântica e restaurado após encerramento/recriação do serviço ou processo. Depois da restauração, sem reapresentar o histórico de Beacons, o estado recuperado deve continuar influenciando a seleção de ações. Novas contingências devem poder modificar esse estado após a restauração.
+
+**Predições observáveis:**
+- snapshot restaurado equivale exatamente ao snapshot gravado dentro da tolerância/formato definido;
+- o comportamento pós-restauração é equivalente ao comportamento pré-encerramento, dentro de margens previamente definidas;
+- estado ausente, corrompido ou incompatível não causa crash nem restauração silenciosamente incorreta;
+- atualização posterior é persistida e substitui o estado anterior de maneira atômica;
+- reiniciar o processo não exige replay das Beacons anteriores.
+
+**Critério de causalidade:** comparar a condição restaurada com uma condição de estado neutro e com uma condição de estado congelado. A restauração exata dos bytes/parâmetros é necessária, mas não suficiente: o comportamento também deve ser recuperado.
+
+## 5. Plano de validação proposto — gates, não um sexto experimento de bancada
+
+### Gate 0 — Aprovação e contrato
+
+Antes de qualquer código:
+- o mantenedor aprova explicitamente as hipóteses, o escopo e o dispositivo-alvo;
+- congelar a baseline do Runtime e identificar versão de rede/topologia, decoder, parâmetros de motor e arquivos de estado;
+- definir orçamento de CPU, memória, latência, energia e taxa de atualização;
+- definir política de reset, backup, migração e rollback do estado aprendido.
+
+### Gate 1 — Contrato de comportamento e observabilidade
+
+Definir métricas e logs estruturados sem depender da UI:
+- posição, velocidade, comando motor e ação discreta selecionada;
+- atividade por população motora e entradas Beacon recrutadas;
+- recompensa recebida, estado/valor aprendido e atualização efetivamente aplicada;
+- ocupação espacial por região, tempo em movimento, distância percorrida e fração em zona de borda;
+- identificador de sessão, versão do estado aprendido, motivo de restauração e resultado de checksum.
+
+Instrumentação deve ser amostrada e limitada; não registrar cada spike individual em produção.
+
+### Gate 2 — Caminho causal de decisão (H1)
+
+Em ambiente Runtime controlado:
+1. Confirmar baseline de locomoção e exploração sem Beacon, sem preferência direcional.
+2. Apresentar contingências espaciais positivas/negativas, mantendo constante a competência motora basal.
+3. Remover completamente as Beacons e observar se a seleção de ações continua favorecendo a região de maior valor.
+4. Congelar ou ablar somente o estado/caminho de influência aprendido e verificar se a preferência desaparece, sem destruir a locomoção basal.
+5. Inverter as contingências e verificar adaptação da preferência.
+6. Repetir em múltiplas inicializações/sessões e com controles de exposição pareada.
+
+Não se deve fornecer ao controlador a célula de maior valor, o destino espacial desejado ou um comando de órbita. A decisão deve emergir do caminho de política que estiver sob avaliação.
+
+**Aprovação H1:** preferência pós-retirada e reversão reproduzíveis em seeds/sessões independentes; efeito acima dos controles; locomoção basal preservada; ablação causal elimina a preferência sem eliminar a capacidade geral de movimento.
+
+**Rejeição/inconclusivo H1:** preferência aparece somente com Beacon presente, depende de alvo externo, desaparece ao congelar o aprendizado, ou surge às custas de imobilidade/saturação. Resultado inconclusivo não autoriza alegar aprendizagem.
+
+### Gate 3 — Persistência real (H2)
+
+Somente depois de H1:
+1. Consolidar o estado aprendido por meio de um contrato versionado, separado do estado transitório da simulação.
+2. Forçar checkpoint, encerrar o serviço e validar restauração após recriação; em etapa posterior, validar morte/recriação do processo.
+3. Confirmar integridade, versão, topologia/semântica compatíveis e recuperação de backup em caso de corrupção.
+4. Repetir a prova sem Beacon antes e depois da restauração.
+5. Aplicar contingência invertida após restauração, salvar novamente e verificar que a preferência revisada também sobrevive.
+
+**Aprovação H2:** igualdade do estado consolidado, comportamento equivalente antes/depois da restauração e atualização posterior persistida; falhas de integridade degradam com segurança para estado neutro/backup conforme política aprovada.
+
+**Rejeição/inconclusivo H2:** restauração de parâmetros sem recuperação comportamental, dependência de replay, corrupção silenciosa ou perda da preferência após reinício.
+
+### Gate 4 — Dispositivo e rollback
+
+- Testar em dispositivo físico representativo, começando por sessão curta e telemetria limitada.
+- Verificar temperatura, consumo, fluidez, ANR/crash, latência do ciclo sensório-motor e tamanho dos arquivos.
+- Manter feature flag para desabilitar aprendizado online e voltar ao controlador motor basal.
+- Preservar o arquivo anterior antes de migrações; não apagar estados antigos até validar a nova versão.
+- Interromper imediatamente se o aprendizado comprometer locomoção basal, segurança do estado persistido ou estabilidade do serviço.
+
+## 6. Decisões de arquitetura ainda abertas
+
+Não escolher antecipadamente entre:
+- plasticidade sináptica modulada por recompensa;
+- estado de valor/associação auxiliar aprendido online;
+- política de ação separada que leia evidência neural;
+- combinação desses mecanismos.
+
+A escolha deve ser feita somente depois de especificar a interface causal entre experiência, estado aprendido, seleção de ação e atuador. O resultado negativo do Actor-Critic atual impede assumir que basta reutilizá-lo; não impede investigar outra forma de acoplamento.
+
+Uma representação espacial explícita pode ser necessária, mas não deve codificar uma preferência inicial. A representação pode codificar “onde estou”; o valor associado a “onde é melhor estar” deve ser aprendido.
+
+## 7. Fora de escopo
+
+- Não há sexto experimento de bancada nesta trilha.
+- Não há implementação autorizada por este documento.
+- Não há alteração de produção, topologia, parâmetros do Runtime ou UI autorizada.
+- Não há alegação de aprendizagem pela SNN com base nos benchmarks externos.
+- Não há promessa de restauração do estado instantâneo completo da rede.
+- Não há decisão arquitetural definitiva.
+
+## 8. Decisão solicitada ao mantenedor
+
+Aprovar, rejeitar ou solicitar revisão das hipóteses H1/H2 e dos gates antes de qualquer alteração de código. Se aprovado, o primeiro trabalho de implementação deverá ser limitado ao contrato de observabilidade e à definição do caminho causal de decisão; persistência comportamental só será integrada depois de H1 demonstrada.
+
+**Princípio de encerramento:** a competência inicial deve permitir à Sphere agir; somente a experiência com o usuário deve determinar o que ela passa a preferir.
