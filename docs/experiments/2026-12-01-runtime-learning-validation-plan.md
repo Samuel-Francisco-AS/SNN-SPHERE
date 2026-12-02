@@ -181,7 +181,7 @@ Em 2026-12-01 foi adicionado um controlador de exploração independente em `cor
 
 Foi criado `ExploratoryMotorControllerTest` para verificar reprodutibilidade por semente, movimento sustentado e cobertura de múltiplos contextos, repulsão das quatro bordas e limites dos comandos/tempo.
 
-**Limites e interpretação:** esta é uma política explícita de exploração basal, não aprendizagem e não uma demonstração de que a rede neural, sozinha, sustenta locomoção. A composição preserva influência do decoder neural, mas a contribuição de 65/35 ainda precisa ser medida. A memória contextual de experiências, a influência da recência e a preferência espacial não foram implementadas. A compilação e os testes deste incremento ainda precisam ser executados localmente pelo mantenedor.
+**Limites e interpretação:** esta é uma política explícita de exploração basal, não aprendizagem e não uma demonstração de que a rede neural, sozinha, sustenta locomoção. A composição preserva influência do decoder neural, mas a contribuição de 65/35 ainda precisa ser medida. A memória contextual de experiências, a influência da recência e a preferência espacial não foram implementadas. **Validação local reportada pelo mantenedor em 2026-12-02:** `:core:domain:test --tests dev.snnsphere.domain.ExploratoryMotorControllerTest --tests dev.snnsphere.domain.SphereMotorTest` concluiu com `BUILD SUCCESSFUL`; em seguida, `:core:domain:test :app:compileDebugKotlin` também concluiu com `BUILD SUCCESSFUL`. Essa validação cobre o segundo incremento e a compilação do app naquele commit; não substitui a validação das mudanças posteriores desta rodada 1/7.
 
 
 
