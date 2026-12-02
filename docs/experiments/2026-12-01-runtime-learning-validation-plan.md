@@ -459,9 +459,9 @@ Resumo das três janelas de um segundo por cenário:
 | Drive sensorial negativo | 5.122 | 415,0 | 83,0% | 16–18 |
 
 Distribuição média aproximada de neurônios únicos por janela:
-- Baseline: sensorial 86; canais associativos direcionais somados 243; motores somados 85.
-- Drive positivo: sensorial 87; canais associativos direcionais somados 254; motores somados 74.
-- Drive negativo: sensorial 87; canais associativos direcionais somados 253; motores somados 75.
+- Baseline: sensorial 86; canais associativos direcionais somados 244; motores somados 81.
+- Drive positivo: sensorial 86,7; canais associativos direcionais somados 262; motores somados 74.
+- Drive negativo: sensorial 87; canais associativos direcionais somados 254,3; motores somados 73,7.
 
 **Correção importante de leitura do CSV:** a coluna associative_spikes (e sua coluna de neurônios únicos) é zero porque o layout direcional não atribui neurônios ao enum legado ASSOCIATIVE; ele divide os 292 neurônios associativos entre ASSOCIATIVE_LEFT/RIGHT/UP/DOWN. A atividade associativa real está nas quatro colunas direcionais, não no bucket legado vazio.
 
