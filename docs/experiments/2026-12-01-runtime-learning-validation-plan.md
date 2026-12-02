@@ -198,7 +198,6 @@ Com a competência motora basal mantida e sem alvo espacial pré-programado, a h
 - congelar o estado aprendido ou remover o caminho de influência do aprendizado elimina ou reduz especificamente a preferência adquirida;
 - inverter as contingências muda a preferência na direção oposta;
 - locomoção geral continua ativa, sem colapsar em imobilidade ou saturação de borda.
-
 **Critério de causalidade:** ablação do caminho aprendido deve remover a preferência mantendo intactos o encoder sensorial, a competência motora basal e as condições ambientais. Uma correlação entre valor estimado e posição ocupada não basta.
 
 ### H2 — Estado aprendido é consolidado e recuperado pelo ciclo real do Runtime
@@ -380,7 +379,7 @@ As rodadas podem ser encerradas antes da sétima se as evidências forem suficie
 
 **Etapa A — interação com Beacons:** implementar gradiente de estímulo por distância, contato baseado no centro lógico/geometria do corpo, pulso positivo e consumo da Beacon positiva, pulso negativo com permanência/movimentação/desativação da Beacon negativa, e prevenção de múltiplos eventos de contato contínuo.
 
-**Etapa B — participação/excitabilidade neural:** aplicar somente os mecanismos apoiados pelas sete rodadas (ou menos, se houver evidência suficiente), perseguindo participação distribuída de aproximadamente 150–200 neurônios em uma janela a ser especificada, sem exigir disparo permanente, sem perda da seletividade de valência/direção e sem saturação da rede.
+**Etapa B — participação/excitabilidade neural:** aplicar somente os mecanismos apoiados pelas rodadas (ou menos, se houver evidência suficiente). Não há meta fixa de 150–200 neurônios ativos: o mantenedor esclareceu em 2026-12-02 que essa faixa era exploratória e não deve enviesar decisões. A instrumentação integrada já reportou mais de 400 neurônios únicos em uma janela; isso, isoladamente, não demonstra participação funcional. A implementação deverá priorizar seletividade, propagação útil, estabilidade e consequência comportamental, mesmo que isso não exija alterar a excitabilidade global.
 
 As duas etapas permanecem separadas da rodada de auditoria: adicionar testes e telemetria não significa que o gradiente/consumo ou uma nova política de excitabilidade já tenham sido implementados.
 
@@ -397,8 +396,7 @@ O relato de sessões de aproximadamente 20 minutos, seguido de observação adic
 - Com Beacon positiva superior e negativa inferior, houve inicialmente circulação próxima da negativa; após aproximadamente dois minutos surgiram deslocamentos (“saltos”) entre regiões. Após cerca de quatro a cinco minutos, a Sphere foi observada na região superior, muito próxima da Beacon positiva.
 - Após desativar as duas Beacons, a Sphere permaneceu circulando na região superior, aproximadamente onde a positiva havia estado.
 - Duas Beacons positivas na parte inferior não deslocaram imediatamente a Sphere da região superior.
-- Ao inverter as valências (negativa superior/positiva inferior), a Sphere passou a visitar e circular na região inferior. Ao restaurar positiva superior/negativa inferior, retornou à rotina superior mais rapidamente, em aproximadamente um minuto.
-- Desativadas novamente as duas Beacons, a rotina superior persistiu.
+- Ao inverter as valências (negativa superior/positiva inferior), a Sphere passou a visitar e circular na região inferior. Ao restaurar positiva superior/negativa inferior, retornou à rotina superior mais rapidamente, em aproximadamente um minuto.- Desativadas novamente as duas Beacons, a rotina superior persistiu.
 - Em observação posterior, a Beacon superior foi alterada de positiva para negativa e permaneceu isolada por aproximadamente cinco minutos sem afastamento claro. Com a Beacon inferior positiva ativada, a Sphere fez visitas breves à região inferior, retornou e permaneceu perto da antiga Beacon positiva, agora negativa, por aproximadamente dez minutos. O mantenedor observou contatos ocasionais da extremidade do corpo com a Beacon negativa. Mais tarde começaram novos deslocamentos em direção à Beacon positiva inferior.
 
 **Interpretação limitada:** os relatos são compatíveis com aproximação positiva e persistência de tendência espacial, mas ainda não demonstram aprendizagem causal nem aversão negativa funcional. A permanência junto à Beacon que mudou de positiva para negativa pode refletir uma preferência espacial/hábito anterior que supera a nova contingência, ou ausência de uma resposta aversiva efetiva. O contato ocasional observado não prova, por si só, que tenha ocorrido um evento de interação pelo critério geométrico atual. A assimetria positiva/negativa permanece hipótese para teste, não conclusão.
@@ -541,3 +539,58 @@ A hipótese de propagação recebe suporte observacional se a entrada sensorial 
 ```
 
 A validação no Moto G06 foi deliberadamente adiada para o encerramento da trilha automatizada, conforme decisão do mantenedor. Nenhuma alteração de parâmetros ou comportamento de produção foi feita nesta rodada.
+
+## 13. Rodada 3/7 — caminho associativo→motor e decisão do decoder
+
+**Estado:** teste automatizado adicionado em 2026-12-02; execução local pendente.
+
+### 13.1 Pergunta experimental
+
+A atividade evocada pela Beacon atravessa a projeção associativa→motora, altera as taxas das quatro populações motoras e produz uma ação selecionada pelo `CompetitiveMotorDecoder`? A remoção seletiva da projeção associativa→motora correspondente reduz a resposta motora e/ou elimina a seleção coerente, mantendo o restante da rede e a entrada sensorial?
+
+### 13.2 Desenho automatizado
+
+Foi adicionado `Sphere500AssociativeToMotorActionAuditExperimentTest` em:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500AssociativeToMotorActionAuditExperimentTest.kt`
+
+O teste cruza:
+- oito seeds fixas (98301–98308);
+- controle sem Beacon;
+- estímulo Beacon positivo em cada um dos quatro bearings cardinais;
+- topologia V3 intacta versus ablação estrutural apenas da projeção associativa→motora do canal correspondente;
+- dez bins de 100 ms por condição;
+- drive espontâneo desligado, para isolar a resposta evocada.
+
+Em cada bin, registra spikes sensoriais, associativos direcionais e motores por canal, ação selecionada pelo decoder, comando contínuo X/Y e pontuação do canal esperado frente ao maior concorrente. O decoder usa as configurações atuais de produção para evidência, margem e ganho, mas sem inibição por velocidade (velocidade corporal nula), isolando a leitura neural.
+
+O CSV é gravado em:
+
+`core/neural/build/reports/experiments/sphere500-associative-motor-action-audit.csv`
+
+### 13.3 Interpretação causal
+
+A comparação intacto/ablado é a intervenção causal principal. O factory preserva a sequência de seleção dos alvos estruturais durante a ablação e omite somente as arestas da população associativa escolhida para sua população motora correspondente. A entrada sensorial, recorrência associativa e outras três projeções associativas→motoras permanecem.
+
+- Se a ablação reduzir especificamente os spikes da população motora correspondente e a seleção da ação esperada, haverá evidência de necessidade daquela projeção para a resposta observada.
+- Se a atividade associativa permanecer, mas a saída motora/ação desaparecer, o gargalo estará na projeção ou no acúmulo downstream.
+- Se spikes motores direcionais existirem, mas o decoder retornar NEUTRAL ou selecionar ação inconsistente, a investigação deverá focar competição, normalização, suavização e limiares do decoder.
+- Se a ablação não alterar a resposta, não se deve concluir que a projeção é dispensável sem verificar se a condição intacta realmente gerou uma resposta acima do controle.
+
+### 13.4 Limitações
+
+- Redes recém-criadas com pesos iniciais; não carrega estado aprendido do Android.
+- O estímulo é um drive sensorial de bearing constante, não a interação física, gradiente radial ou pulso de contato da futura Etapa A.
+- O teste mede ação selecionada pelo decoder, não deslocamento corporal nem aprendizagem.
+- O resultado agregado deve ser analisado por seed e por direção; médias globais podem ocultar assimetrias.
+- O ensaio não testa valência negativa nem aquisição/reversão de preferência.
+- Nenhum parâmetro de dinâmica, topologia de produção ou comportamento do Runtime é alterado; a ablação existe apenas na configuração experimental.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \\
+  --tests dev.snnsphere.neural.Sphere500AssociativeToMotorActionAuditExperimentTest
+```
+
+A rodada 3 não pressupõe que o aumento de atividade global seja desejável. A decisão sobre excitabilidade, participação ou topologia será guiada pela seletividade e pelo efeito causal sobre a ação, não por uma contagem-alvo de neurônios.
