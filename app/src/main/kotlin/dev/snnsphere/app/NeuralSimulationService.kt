@@ -627,7 +627,7 @@ class NeuralSimulationService : Service() {
                         }
                         val nowNanos = System.nanoTime()
                         if (BuildConfig.DEBUG &&
-                            combinedReward != 0.0 &&
+                            kotlin.math.abs(rewardSignalValue) > 1e-9 &&
                             nowNanos - lastLearningLogNanos >= LEARNING_DIAGNOSTIC_INTERVAL_NANOS
                         ) {
                             lastLearningLogNanos = nowNanos
