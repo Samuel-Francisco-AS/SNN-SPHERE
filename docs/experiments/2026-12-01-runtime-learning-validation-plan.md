@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** auditorias adicionais 1/7–6/7 concluídas; rodada 7/7 pendente; implementação integrada condicionada à conclusão das auditorias e às evidências  
+**Estado:** auditorias adicionais 1/7–6/7 concluídas; rodada 7/7 implementada e aguardando execução/análise; implementação integrada condicionada à conclusão das auditorias e às evidências  
 **Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
@@ -371,7 +371,7 @@ A janela temporal que dará significado operacional ao alvo 150–200 será defi
 | 4 | Sensibilidade da rede a excitabilidade e força de entrada em múltiplas seeds | Identificar regiões de parâmetros que recrutam mais neurônios sem saturação |
 | 5 | Auditoria de equilíbrio excitação/inibição, conectividade e recrutamento entre populações | Determinar se a baixa participação decorre de drive, inibição, topologia ou isolamento de populações |
 | 6 | Comparação controlada de homeostase de atividade com a baseline sem homeostase | Verificar se ajustes graduais estabilizam participação útil e preservam seletividade; sem promoção automática ao Runtime |
-| 7 | Replicação independente, síntese das evidências e especificação dos critérios de aceitação | Selecionar, com justificativa, os parâmetros/arquitetura que seguirão para implementação |
+| 7 | Normalização adaptativa por baseline motor pareado no mesmo ensaio, com seeds novas e controles/ablações | Verificar se a subtração da atividade basal por população melhora a separação sem elevar falsas ações; não promover parâmetros automaticamente |
 
 As rodadas podem ser encerradas antes da sétima se as evidências forem suficientes; o limite de sete é um teto, não uma obrigação de executar sete variações redundantes. Cada rodada deve declarar hipótese, controle, seed(s), métricas, critérios, resultado e limitações. Não alterar várias famílias de parâmetros simultaneamente sem um desenho capaz de isolar seus efeitos.
 
@@ -973,3 +973,74 @@ Portanto, não é correto concluir que “nenhuma configuração separa qualquer
 6. A rodada 7 deverá comparar a regra atual com uma alternativa normalizada, usando avaliação por seed e controles negativos. Se a alternativa não resolver o compromisso, a conclusão será que a limitação está na representação/população de saída ou na variabilidade da própria rede, e não em simples calibração escalar.
 
 **Limitações adicionais:** o replay continua offline e usa velocidade corporal zero. A grade foi avaliada sobre as mesmas oito seeds e janelas que motivaram sua calibração; não há conjunto independente de validação, portanto os melhores pontos estão sujeitos a otimismo de seleção. A rodada 7 deverá evitar apresentar uma configuração selecionada sobre estes mesmos dados como generalização confirmada. Nenhum resultado desta rodada comprova aprendizagem, movimento corporal ou preferência espacial.
+
+
+## 17. Rodada 7/7 — normalização adaptativa por baseline motor
+
+**Estado:** teste automatizado implementado na branch em 2026-12-02; aguardando execução local, publicação dos CSVs e análise. Nenhum parâmetro de produção foi alterado.
+
+### 17.1 Pergunta experimental
+
+A atividade espontânea de cada população motora varia entre redes/seeds e pode deslocar o centro da competição. Estimar a taxa basal de cada população antes da entrada sensorial, na própria rede que será avaliada, e subtraí-la da atividade posterior melhora a identificação da direção evocada sem transformar flutuações do fundo em ações?
+
+Esta rodada testa uma hipótese de readout diferente da calibração estática das rodadas 5–6. Não presume que normalização resolva o problema: a baseline também é uma estimativa ruidosa, pode variar no tempo e pode remover parte do sinal útil se a atividade basal não for estacionária.
+
+### 17.2 Desenho automatizado
+
+Foi adicionado:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500MotorDecoderAdaptiveBaselineExperimentTest.kt`
+
+O experimento cria redes Sphere-500 V3 novas com dinâmica `COMBINED_DAMPING`, drive espontâneo nominal de 2 Hz e oito seeds inéditas (98501–98508). Cada combinação seed/condição usa uma única rede ao longo de duas fases consecutivas:
+
+1. **Baseline pré-estímulo:** dez bins de 100 ms sem Beacon, após 250 passos de aquecimento. As taxas de LEFT, RIGHT, UP e DOWN são estimadas separadamente a partir da média das contagens de spikes de cada população, normalizada pelo número de neurônios e duração.
+2. **Avaliação:** dez bins subsequentes de 100 ms. O controle permanece sem Beacon; as quatro condições intactas recebem Beacon positiva em bearing cardinal; as quatro condições ablacionadas recebem a mesma entrada sensorial, mas têm removida somente a projeção associativa→motora correspondente.
+
+A baseline é medida dentro da mesma instância neural antes da condição ativa, inclusive nas redes ablacionadas. Assim, não se reutilizam as janelas de outras seeds, não se escolhe parâmetro com base nos resultados desta rodada e não se depende dos CSVs das rodadas 5–6. As oito seeds são novas em relação às séries anteriores. Os bins continuam sendo observações temporais correlacionadas; a unidade de replicação principal permanece a seed/rede.
+
+São comparados três readouts predefinidos:
+- **Referência sem normalização:** `CompetitiveMotorDecoder` com 50 ms, evidência mínima 0,5 Hz e margem mínima 1,0 Hz.
+- **Baseline normalizada, limiar moderado:** subtrai a taxa basal de cada população da taxa observada em cada bin, remove a média comum entre os quatro canais, aplica suavização de 50 ms e exige evidência de 0,25 Hz e margem de 2,0 Hz.
+- **Baseline normalizada, limiar conservador:** mesma transformação, com evidência de 0,25 Hz e margem de 4,0 Hz.
+
+Os dois pares de limiares normalizados são referências predefinidas na fronteira identificada na rodada 6, não parâmetros ajustados às novas seeds. A normalização é calculada por um readout experimental isolado; não altera nem estende a API de produção do decoder.
+
+### 17.3 Relatórios e métricas
+
+O teste gera:
+- `sphere500-motor-decoder-adaptive-baseline-raw.csv`: ação selecionada por candidato/seed/condição/bin, baseline por população, contagens motoras observadas e scores/margem do readout;
+- `sphere500-motor-decoder-adaptive-baseline-summary.csv`: ação correta, incorreta e neutra nas condições intactas; falsa ativação no controle e nas quatro ablações; taxas por seed e agregadas (`ALL`).
+
+O desenho totaliza 8 seeds × 9 condições × 10 bins ativos × 3 readouts = **2.160 observações**, além de 720 bins de baseline usados para estimar as taxas por rede. O resumo contém 3 × 9 condições × 9 agrupamentos (oito seeds e `ALL`) = **243 linhas de dados**.
+
+A análise deverá comparar:
+- falsa ativação no controle e em cada ablação, sem esconder uma direção problemática pela média;
+- acerto e ação incorreta em cada bearing intacto;
+- neutralidade/cobertura e consistência entre as oito novas seeds;
+- estabilidade das taxas basais entre populações e sua relação com os scores normalizados;
+- diferença entre readout bruto e normalizado, mantendo a mesma sequência de spikes por rede/bin para os três candidatos.
+
+Não se deve tratar os 10 bins de uma seed como dez réplicas independentes nem selecionar retrospectivamente o melhor limiar e apresentá-lo como validação independente. A comparação principal é entre as três regras já fixadas antes da execução.
+
+### 17.4 Critérios de interpretação e limitações
+
+A normalização só recebe suporte se reduzir falsas ativações no controle e nas ablações sem destruir a cobertura das quatro direções, sem aumentar ações incorretas e sem depender de poucas seeds. Se reduzir falsos acionamentos apenas tornando quase tudo NEUTRAL, isso será uma troca de cobertura por rejeição, não uma solução. Se aumentar acertos junto com falsas ativações, repetirá o compromisso das rodadas anteriores.
+
+Limitações:
+- O ensaio é uma simulação automatizada com pesos iniciais, não usa pesos consolidados do Android nem reproduz a dinâmica corporal real.
+- A baseline é estimada em uma janela curta de um segundo; o teste não demonstra que a taxa basal permaneça estacionária por minutos ou durante mudanças de contexto.
+- As condições intactas/ablacionadas usam redes novas por seed/condição, mas cada rede mede sua própria baseline antes do estímulo; não são comparações de trajetórias corporais pareadas.
+- A Beacon usa bearing cardinal e corrente sensorial fixa de 32 nA. Não testa gradiente espacial, geometria de contato, pulso fásico, valência negativa, aprendizagem ou preferência.
+- O decoder de referência e o readout normalizado recebem a mesma contagem observada por bin; a normalização não altera a rede.
+- Nenhum parâmetro de produção, peso neural, topologia, excitabilidade ou comportamento do Runtime é alterado.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \\
+  --tests dev.snnsphere.neural.Sphere500MotorDecoderAdaptiveBaselineExperimentTest
+```
+
+Os relatórios ficam em `core/neural/build/reports/experiments/`. Como `build/` é ignorado pelo Git, após a execução os dois CSVs deverão ser adicionados explicitamente com `git add -f` e preservados no repositório.
+
+**Decisão provisória:** a rodada 7 encerra a trilha de auditoria, não autoriza por si só qualquer mudança de produção. Depois da análise, consolidaremos as evidências e os critérios de aceitação. Se a normalização não resolver o compromisso entre cobertura e rejeição, a recomendação será investigar representação/propagação da saída motora ou um mecanismo de decisão distinto, em vez de continuar ajustando limiares ou aumentar atividade global sem evidência.
