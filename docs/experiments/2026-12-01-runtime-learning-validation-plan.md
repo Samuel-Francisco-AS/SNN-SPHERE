@@ -1,7 +1,7 @@
 # Plano de validação do aprendizado no Runtime
 
 **Data:** 2026-12-01  
-**Estado:** auditorias adicionais 1/7–7/7 executadas e analisadas; consolidação das evidências e proposta de implementação registradas na seção 18; aguardando aprovação do mantenedor antes de alterar o Runtime  
+**Estado:** auditorias adicionais 1/7–7/7 encerradas; Incremento A implementado e validado localmente pelo mantenedor; Incremento B (memória espacial contextual) em implementação e aguardando validação local  
 **Escopo:** transformar as evidências históricas das rodadas 1/5–5/5 e das auditorias adicionais 1/7–7/7 em hipóteses verificáveis no Runtime Android. As duas séries têm objetivos e numeração distintos.
 
 ## 1. Decisão e princípio
@@ -1355,13 +1355,86 @@ git pull --ff-only origin feat/neural-plasticity-learning
 Se a suíte de domínio e a compilação Android forem aprovadas, registrar os resultados antes de avançar. A validação visual no Moto G06 permanece adiada para a etapa de validação integrada, conforme a ordem experimental; não é necessária para concluir esta primeira rodada automatizada.
 
 
-### 19.6 Resultado da primeira validação local — 2026-12-02
+### 19.6 Primeira validação e correção do aviso — 2026-12-02
 
 O mantenedor sincronizou a branch até `36d9253` e executou:
 
 - `./gradlew :core:domain:test` — **BUILD SUCCESSFUL** (30 s; 4 tarefas executadas).
 - `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (12 s; 47 tarefas, 3 executadas e 44 atualizadas).
 
-A compilação de domínio emitiu dois avisos equivalentes na linha 97 de `BeaconInteractionTask.kt`: a condição `centerDistance != null` era redundante dentro do ramo em que `stillInside` já a implica. O código foi simplificado no commit `e7ed0992d51751dc9ebf452be4bd3b3d70c00205`.
+A compilação de domínio emitiu dois avisos equivalentes na linha 97 de `BeaconInteractionTask.kt`: a condição `centerDistance != null` era redundante dentro do ramo em que `stillInside` já a implica. A condição redundante foi removida no commit `e7ed0992d51751dc9ebf452be4bd3b3d70c00205`; a documentação dessa correção foi registrada em `3f5ad85f5379eacd546563f439674161ef0712ec`.
 
-**Estado de validação:** os dois comandos passaram no commit `36d9253`; a pequena limpeza posterior ainda precisa de uma execução de confirmação. Não interpretar a execução anterior como validação do commit de limpeza.
+### 19.7 Revalidação e encerramento do Incremento A — 2026-12-02
+
+O mantenedor sincronizou a branch até `3f5ad85` e repetiu os dois comandos:
+
+- `./gradlew :core:domain:test` — **BUILD SUCCESSFUL** (4 s; 4 tarefas acionáveis, 3 executadas e 1 atualizada).
+- `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (2 s; 47 tarefas acionáveis, todas atualizadas).
+
+Nenhum aviso ou erro foi apresentado. Assim, a limpeza foi revalidada e o Incremento A está **encerrado e validado** no ambiente local do mantenedor. A validação visual no Moto G06 continua deliberadamente adiada para a etapa integrada; os testes não demonstram preferência ou aprendizagem.
+
+
+## 20. Implementação do Incremento B — memória espacial contextual — 2026-12-02
+
+**Estado:** primeira fatia de domínio e ingestão no Runtime implementadas na branch `feat/neural-plasticity-learning`; validação local pelo mantenedor pendente. Não há ainda influência da memória sobre o movimento.
+
+### 20.1 Decisões técnicas desta primeira fatia
+
+A decisão conceitual aprovada (histórias contextuais separadas, influência progressiva da recência e gradação espacial contínua) foi convertida em uma representação explícita e auditável:
+
+- Cada experiência é um evento imutável com `sessionId`, sequência monotônica, `beaconId`, valência, recompensa assinada, posição real de contato e tempo de simulação.
+- A unidade de registro continua sendo o evento de entrada em contato já deduplicado pelo `BeaconInteractionTask`. A memória não observa mera presença, visibilidade, colocação ou proximidade de Beacon.
+- Eventos positivos e negativos são mantidos separadamente; não são colapsados em um único contador ou saldo global.
+- A associação espacial usa um kernel Gaussiano contínuo sobre coordenadas normalizadas do habitat. Não há quadrantes nem fronteiras rígidas.
+- A influência temporal usa meia-vida exponencial: eventos recentes pesam mais, mas eventos antigos permanecem no histórico bruto e podem continuar contribuindo.
+- A estimativa consultável expõe evidência positiva, evidência negativa, tendência normalizada em [-1, 1] e contagens históricas por valência. O histórico bruto e a estimativa atual são interfaces distintas.
+
+Parâmetros iniciais explícitos, ainda **provisórios e não calibrados**:
+- `spatialSigma = 0.18` unidade normalizada do habitat;
+- `temporalHalfLifeMs = 300000` ms de tempo de simulação.
+
+A influência de cada evento é o produto de três fatores transparentes: magnitude absoluta da recompensa, proximidade Gaussiana e recência exponencial. A tendência é a diferença entre evidência positiva e negativa dividida pela soma das duas. Se não houver evidência, a tendência é zero. Recompensa zero é registrada como contato vivido, mas não cria evidência de preferência.
+
+### 20.2 Código e integração
+
+Novo arquivo `core/domain/.../SpatialExperienceMemory.kt`:
+
+- `SpatialExperience` valida identidade, sequência, valência, recompensa, posição e tempo.
+- `SpatialExperienceMemory.record` rejeita duplicata da chave sessão/sequência e exige sequência e relógio monotônicos dentro de cada sessão.
+- `history(sessionId)` retorna uma cópia imutável da história da sessão.
+- `evaluate(sessionId, position, simulationTimeMs)` calcula evidência positiva/negativa e tendência contextual em qualquer ponto do habitat.
+- `clear()` limpa eventos e bookkeeping para permitir uma nova sessão/teste.
+- A memória é sincronizada para acesso consistente entre ingestão e futuras consultas.
+
+Em `NeuralSimulationService.kt`, cada `BeaconInteraction` real é convertido em `SpatialExperience` usando a mesma sessão, sequência, posição e tempo registrados na telemetria. O Runtime emite `SPATIAL_MEMORY_RECORDED` para confirmar a ingestão. Nenhuma memória é criada para Beacons apenas visíveis ou ativos sem contato.
+
+### 20.3 Testes e probes automatizados
+
+Adicionados:
+
+- `SpatialExperienceMemoryTest`: memória vazia; histórias positivas/negativas separadas; influência espacial contínua; recência sem apagar histórico; deduplicação; sequência/tempo monotônicos; isolamento de sessões; limpeza; contato de intensidade zero.
+- `SpatialExperienceMemoryExperimentTest`: aquisição local após experiências positivas repetidas; coexistência de contextos positivos e negativos; reversão gradual da tendência no mesmo contexto após contingência negativa recente.
+
+Esses testes são determinísticos e executados no módulo de domínio. Eles verificam o comportamento matemático da memória externa explícita; **não** demonstram aprendizagem sináptica pela SNN, influência motora, aquisição autônoma no Android ou H1.
+
+### 20.4 Limites deliberados desta etapa
+
+- A memória é volátil e limitada à sessão atual. Não foi conectada ao armazenamento persistente; H2 permanece posterior.
+- A memória recebe experiências reais do Runtime, mas ainda não é consultada para selecionar ações nem modifica `CompetitiveMotorDecoder`, mistura neural/exploratória, excitabilidade ou topologia.
+- Não há ainda ablação comportamental da influência da memória porque essa influência motora será implementada e testada na etapa seguinte do plano.
+- O histórico cresce com o número de contatos durante a sessão. Política de compactação/limite só deve ser introduzida após medir volume e custo, sem descartar evidência silenciosamente.
+- `spatialSigma` e meia-vida são parâmetros de engenharia para a primeira prova determinística, não valores biológicos nem parâmetros aprovados para produção.
+
+### 20.5 Validação local pendente
+
+Após sincronizar a branch, executar:
+
+```bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:domain:test
+
+./gradlew :app:compileDebugKotlin
+```
+
+A primeira execução deve compilar os novos testes e a integração de ingestão. Se surgir qualquer falha/aviso, corrigiremos antes de ampliar o escopo. Não avançar para o viés motor do Incremento C até registrar a validação desta fatia.
