@@ -29,21 +29,20 @@ class BeaconExperimentTest {
     @Test
     fun sensorEncodingSeparatesBearingFromValenceContext() {
         val ids = (0 until 32).map { "sensory-$it" }
-        val encoderA = BeaconSensorEncoder(ids)
-        val encoderB = BeaconSensorEncoder(ids)
         val position = HabitatPoint(0.8, 0.2)
         val agent = MotorState(positionX = 0.5, positionY = 0.5)
         val positive = StimulusBeacon("same", position, BeaconValence.POSITIVE)
         val negative = positive.copy(valence = BeaconValence.NEGATIVE)
 
-        val positiveTargets = encoderA.encode(agent, listOf(positive))
-        val negativeTargets = encoderB.encode(agent, listOf(negative))
+        val positiveTargets = encodeForFrames(BeaconSensorEncoder(ids), agent, positive, 8)
+        val negativeTargets = encodeForFrames(BeaconSensorEncoder(ids), agent, negative, 8)
         val positiveContext = setOf(ids[12], ids[13])
         val negativeContext = setOf(ids[14], ids[15])
 
         assertEquals(positiveContext, positiveTargets - negativeTargets)
         assertEquals(negativeContext, negativeTargets - positiveTargets)
     }
+
     @Test
     fun controllerLimitsBeaconsAndAllowsValenceReversalWithoutChangingIdentity() {
         val controller = BeaconExperimentController(maximumBeacons = 2)
@@ -63,25 +62,30 @@ class BeaconExperimentTest {
             // Expected.
         }
     }
+
     @Test
-    fun directionalRecruitmentDoesNotFadeAsAgentApproachesBeacon() {
+    fun directionalRecruitmentIncreasesAsAgentApproachesBeacon() {
         val ids = (0 until 32).map { "sensory-$it" }
-        val farEncoder = BeaconSensorEncoder(ids)
-        val nearEncoder = BeaconSensorEncoder(ids)
-        val farAgent = MotorState(positionX = 0.2, positionY = 0.5)
-        val nearAgent = MotorState(positionX = 0.4, positionY = 0.5)
         val beacon = StimulusBeacon(
             id = "b1",
             position = HabitatPoint(0.8, 0.5),
             valence = BeaconValence.POSITIVE,
         )
-
-        assertEquals(
-            farEncoder.encode(farAgent, listOf(beacon)),
-            nearEncoder.encode(nearAgent, listOf(beacon)),
+        val far = encodeForFrames(
+            BeaconSensorEncoder(ids),
+            MotorState(positionX = 0.2, positionY = 0.5),
+            beacon,
+            10,
         )
-    }
+        val near = encodeForFrames(
+            BeaconSensorEncoder(ids),
+            MotorState(positionX = 0.6, positionY = 0.5),
+            beacon,
+            10,
+        )
 
+        assertTrue(near.size > far.size)
+    }
 
     @Test
     fun inactiveBeaconDoesNotRecruitSensoryNeurons() {
@@ -113,7 +117,9 @@ class BeaconExperimentTest {
             valence = BeaconValence.NEGATIVE,
         )
 
-        val recruited = encoder.encode(agent, listOf(negativeLeft, positiveRight))
+        val recruited = buildSet {
+            repeat(8) { addAll(encoder.encode(agent, listOf(negativeLeft, positiveRight))) }
+        }
 
         assertTrue((3..5).map { ids[it] }.all(recruited::contains))
         assertTrue((12..13).map { ids[it] }.all(recruited::contains))
@@ -122,4 +128,12 @@ class BeaconExperimentTest {
         assertEquals(10, recruited.size)
     }
 
+    private fun encodeForFrames(
+        encoder: BeaconSensorEncoder,
+        agent: MotorState,
+        beacon: StimulusBeacon,
+        frames: Int,
+    ): Set<String> = buildSet {
+        repeat(frames) { addAll(encoder.encode(agent, listOf(beacon))) }
+    }
 }
