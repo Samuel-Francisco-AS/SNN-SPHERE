@@ -542,7 +542,7 @@ A validação no Moto G06 foi deliberadamente adiada para o encerramento da tril
 
 ## 13. Rodada 3/7 — caminho associativo→motor e decisão do decoder
 
-**Estado:** teste automatizado adicionado em 2026-12-02; execução local pendente.
+**Estado:** teste executado pelo mantenedor; CSV analisado e evidência registrada em 2026-12-02.
 
 ### 13.1 Pergunta experimental
 
@@ -594,3 +594,86 @@ A comparação intacto/ablado é a intervenção causal principal. O factory pre
 ```
 
 A rodada 3 não pressupõe que o aumento de atividade global seja desejável. A decisão sobre excitabilidade, participação ou topologia será guiada pela seletividade e pelo efeito causal sobre a ação, não por uma contagem-alvo de neurônios.
+
+
+### 13.5 Resultados da execução local — 2026-12-02
+
+O mantenedor executou `Sphere500AssociativeToMotorActionAuditExperimentTest` com sucesso e forneceu o CSV completo (720 linhas: oito seeds, nove condições e dez bins por condição).
+
+A análise foi refeita diretamente das colunas de ação selecionada e da direção codificada no nome da condição. A direção esperada foi mapeada explicitamente (`RIGHT_*` → RIGHT, `LEFT_*` → LEFT, `UP_*` → UP, `DOWN_*` → DOWN); a taxa de acerto publicada em um resumo exploratório anterior não foi reutilizada, pois seu script inferia incorretamente a direção esperada a partir da própria saída.
+
+| Condição intacta | Ação correta | NEUTRAL | Ação incorreta |
+|---|---:|---:|---:|
+| RIGHT | 71,25% | 28,75% | 0% |
+| LEFT | 43,75% | 56,25% | 0% |
+| UP | 66,25% | 33,75% | 0% |
+| DOWN | 76,25% | 23,75% | 0% |
+
+Nas condições de ablação correspondentes, todas as janelas ficaram NEUTRAL, com zero spikes motores e comando de magnitude zero. O controle sem Beacon também ficou NEUTRAL em todas as janelas.
+
+A atividade associativa permaneceu igual entre as condições intactas e ablacionadas de cada bearing, enquanto a resposta motora desapareceu na ablação. Isso reforça a evidência de que as projeções associativas→motoras testadas são necessárias para a resposta motora evocada nesse ensaio. Não demonstra aprendizagem, deslocamento corporal ou preferência.
+
+A resposta é seletiva quando ocorre: não houve ação direcional incorreta nas janelas intactas; a limitação observada foi a frequência de NEUTRAL. A robustez variou entre seeds e bearings, com LEFT particularmente inconsistente. DOWN apresentou maior taxa de spikes motores e maior comando médio, indicando assimetria entre canais ainda não explicada.
+
+**Correção metodológica:** as taxas acima foram recalculadas a partir do CSV bruto. O resumo anterior que mostrava `expected_action_rate` não é fonte válida para acurácia, porque inferia a ação esperada a partir da primeira ação selecionada. A documentação registra aqui somente a reanálise com mapeamento independente da condição.
+
+## 14. Rodada 4/7 — sensibilidade do decoder motor por replay
+
+**Estado:** teste automatizado adicionado em 2026-12-02; execução local pendente.
+
+### 14.1 Pergunta experimental
+
+A frequência de respostas NEUTRAL da rodada 3 decorre dos limiares de evidência/margem e da suavização do `CompetitiveMotorDecoder`, ou a atividade motora gravada permanece insuficiente mesmo sob configurações menos conservadoras?
+
+A rodada mantém fixa a resposta neural de entrada e altera somente parâmetros do decoder. Não modifica pesos, excitabilidade, topologia, dinâmica neural ou parâmetros de produção.
+
+### 14.2 Desenho automatizado
+
+Foi adicionado `Sphere500MotorDecoderSensitivityAuditExperimentTest` em:
+
+`core/neural/src/test/kotlin/dev/snnsphere/neural/Sphere500MotorDecoderSensitivityAuditExperimentTest.kt`
+
+O teste lê o relatório bruto da rodada 3:
+
+`core/neural/build/reports/experiments/sphere500-associative-motor-action-audit.csv`
+
+Reproduz os bins de cada seed/condição no decoder. Como a implementação atual do decoder agrega spikes por população e normaliza pela quantidade de neurônios em cada população, o replay reconstrói listas de IDs motores com as mesmas contagens por população e os tamanhos de população da topologia Sphere-500 V3. A identidade individual dos neurônios motores não é usada pelo decoder atual; as contagens por população e a sequência temporal dos bins são preservadas.
+
+A grade contém 48 configurações:
+- suavização: 20, 50 e 100 ms;
+- evidência mínima: 0; 0,25; 0,5 e 1,0 Hz;
+- vantagem mínima: 0; 0,25; 0,5 e 1,0 Hz.
+
+O ganho de comando permanece fixo em 0,025 e a inibição por velocidade em zero, como na rodada 3. O ganho não altera a ação discreta selecionada, portanto não é usado como variável para tentar corrigir NEUTRAL; sua consequência é observada apenas na magnitude do comando.
+
+O teste gera:
+- `sphere500-motor-decoder-sensitivity-raw.csv`: resultado de cada configuração em cada seed, condição e bin;
+- `sphere500-motor-decoder-sensitivity-summary.csv`: taxas de ação correta, incorreta, NEUTRAL e falsa ativação no controle, além de spikes motores, magnitude do comando e scores.
+
+### 14.3 Critérios de interpretação
+
+- Uma configuração só será candidata se elevar a taxa de ação correta sem elevar ações incorretas.
+- A condição CONTROL sem Beacon mede falsas ativações no controle silencioso.
+- As condições ablacionadas verificam se a redução de limiares faz o decoder inventar ações quando a projeção associativa→motora não produz spikes motores.
+- A análise será estratificada por direção e seed; bins da mesma seed não serão tratados como observações independentes.
+- A escolha não será feita pela maior taxa de ação isoladamente: uma configuração que converta silêncio em ação será rejeitada.
+- Se nenhuma configuração melhorar a resposta sem falsos positivos, a evidência apontará para insuficiência/instabilidade da atividade motora, e não para simples excesso de conservadorismo do decoder.
+
+### 14.4 Limitações
+
+- O replay utiliza os spikes agregados por população exportados na rodada 3, não a identidade individual dos neurônios motores. Isso é equivalente para a implementação atual do decoder, mas não para um futuro readout que dependa da identidade ou correlação entre neurônios.
+- O controle da rodada 3 foi executado com drive espontâneo desligado. Portanto, esta rodada mede falsas ativações no controle silencioso e nas condições ablacionadas, mas não certifica robustez do decoder contra o fundo espontâneo nominal de 2 Hz do Runtime.
+- A rede não é simulada novamente; nenhuma inferência nova sobre propagação neural é feita.
+- Não mede deslocamento corporal, aprendizagem ou preferência espacial.
+- Os resultados permanecem pendentes até a execução local e a análise dos dois CSVs.
+
+**Pré-requisito:** o CSV da rodada 3 precisa existir no diretório de relatórios do módulo `:core:neural`. Se o relatório tiver sido removido por uma limpeza do Gradle, execute primeiro a rodada 3 e depois a rodada 4 em comandos separados.
+
+**Comando de execução local:**
+
+```bash
+./gradlew :core:neural:test \\
+  --tests dev.snnsphere.neural.Sphere500MotorDecoderSensitivityAuditExperimentTest
+```
+
+Nenhuma configuração da grade é aplicada ao Runtime. O objetivo é localizar o gargalo com replay controlado, não escolher prematuramente novos parâmetros de produção.
