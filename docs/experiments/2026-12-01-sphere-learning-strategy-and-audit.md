@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: experimentos 1/5 a 4/5 executados/analisados; 3/5 e 4/5 positivos; protocolo/harness 5/5 publicados, execução local pendente; Runtime Android inalterado
+- Estado: cinco experimentos executados/analisados; 3/5, 4/5 e 5/5 positivos nos limites descritos; rodada experimental encerrada; Runtime Android inalterado
 - Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
@@ -700,3 +700,30 @@ cat core/neural/build/reports/experiments/spatial-reward-preference-summary.csv
 ```
 
 **Resultado do experimento 4/5 — aquisição de preferência espacial (2026-12-01):** o mantenedor executou o teste focal e confirmou BUILD SUCCESSFUL. Os oito seeds (98501–98508) passaram individualmente por todos os critérios. Foram observadas 1.198–1.455 interações positivas e 1.118–1.562 negativas por seed. O valor médio da metade superior ficou entre 0,5677 e 0,6310; na metade inferior, entre −0,6814 e −0,5789. A célula de valor máximo ficou na metade superior em todos os seeds. Na prova sem Beacons, a ocupação superior foi 100% em todos os oito seeds, com movimento ativo de 99,95%. Os controles frozen/sham mantiveram mapas zerados e ocupação superior entre 40,5% e 61,95%, abaixo do limiar de 70%.\n\n**Conclusão delimitada:** o benchmark externo demonstrou aquisição de valor espacial por TD(0) e expressão comportamental da preferência durante 40 s sem Beacons. O controlador externo orbitou a célula de maior valor; portanto, o resultado não demonstra descoberta autônoma da rota nem aprendizagem pela SNN. Não houve teste de persistência em disco nesta etapa. Os três relatórios foram preservados pelo mantenedor no repositório.\n\n**Experimento 5/5 publicado:** `SpatialRewardPreferenceReversalPersistenceExperimentTest` e `2026-12-01-spatial-reward-preference-reversal-persistence.md`. O protocolo executa aquisição superior-positiva/inferior-negativa, gravação/restauração de snapshot em arquivo em instâncias novas, prova sem Beacon, reversão das contingências e nova gravação/restauração seguida de outra prova sem Beacon. O controle `FROZEN_DURING_REVERSAL` recebe a mesma exposição invertida, mas não atualiza o mapa. A execução local está pendente. Este é o último experimento do teto; não haverá sexto experimento. Nenhuma alteração de produção ou Runtime Android foi autorizada.
+
+
+## Encerramento da rodada experimental — cinco de cinco (2026-12-01)
+
+O mantenedor executou `SpatialRewardPreferenceReversalPersistenceExperimentTest` e confirmou `BUILD SUCCESSFUL`. O experimento 5/5 passou em todos os oito seeds, nas duas condições.
+
+- **Retenção inicial entre sessões:** 16/16 restaurações exatas; preferência superior preservada após restauração; ocupação superior de 100% na prova sem Beacons.
+- **Reversão:** 8/8 mapas treináveis inverteram a ordenação de valores e moveram a célula máxima para a metade inferior. Após gravação/restauração, a prova sem Beacons apresentou 100% de ocupação inferior.
+- **Controle congelado:** 8/8 mapas permaneceram inalterados apesar da exposição às contingências invertidas; preferência superior mantida com 100% de ocupação.
+- **Retenção final:** 16/16 restaurações finais exatas. Movimento ativo foi 99,95% nas provas reportadas.
+
+**Síntese da rodada:** há evidência experimental de (a) competência locomotora geral com controlador motor pré-configurado; (b) aquisição de valor espacial por reforço tabular externo; (c) expressão da preferência sem Beacons durante as provas; (d) serialização/restauração exata do mapa experimental; e (e) reversão da preferência dependente de atualização, com retenção após nova restauração. O controle congelado fortalece a atribuição da reversão à atualização do mapa.
+
+**Limite transversal:** os experimentos positivos de preferência (4/5 e 5/5) utilizam mapa tabular TD(0) externo e controlador externo que recebe a célula de maior valor para orientar a órbita. Não demonstram aprendizagem de valor pela SNN, readout neural autônomo, controle neural da locomoção, plasticidade sináptica funcional para a tarefa, nem integração/persistência no Android Runtime. O experimento 2/5 continua sendo resultado negativo para aquisição útil pelo Actor-Critic testado; não deve ser apagado ou reinterpretado como positivo.
+
+### Decisão após o teto experimental
+
+A rodada de cinco experimentos está encerrada. Não será criado um sexto experimento nesta trilha. Os resultados justificam formular hipóteses para uma futura etapa de validação do Runtime, mas **não autorizam implementação ou integração automática**.
+
+Hipóteses candidatas para discussão, não decisões de arquitetura:
+
+1. **Separar competência motora basal de preferência aprendida:** preservar uma política motora geral capaz de explorar e locomover-se, enquanto um estado de valor espacial adquirido online modula a seleção de regiões/ações. A competência basal não deve codificar preferência espacial.
+2. **Persistir estado consolidado de aprendizagem e testar sua influência causal no comportamento:** avaliar se valores/associações aprendidos podem ser representados em estado neural ou memória consolidada, restaurados no ciclo real do Runtime e usados pelo mecanismo de decisão sem um controlador externo que receba diretamente a célula ótima.
+
+A primeira hipótese é sustentada pela viabilidade motora e pelo benchmark externo, mas ainda precisa de integração causal. A segunda é uma lacuna central: os experimentos desta rodada não demonstraram que a SNN ou o Actor atual aprendam e expressem essas preferências. Qualquer proposta futura deve começar por uma auditoria focada do caminho entre sinais Beacon, valor aprendido, seleção de ação e atuador, além de um contrato de persistência no Runtime. A escolha entre SNN, política auxiliar ou outra abordagem permanece aberta; o objetivo comportamental tem prioridade sobre a arquitetura.
+
+**Gate:** antes de qualquer alteração de produção, apresentar ao mantenedor um plano de validação no Runtime com hipóteses explícitas, critérios de sucesso/falha e estratégia de rollback, e obter autorização explícita. Nenhuma alteração de produção, checkpoint Android ou integração Runtime foi realizada nesta rodada.
