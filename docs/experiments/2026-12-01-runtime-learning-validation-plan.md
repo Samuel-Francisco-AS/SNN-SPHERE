@@ -1434,6 +1434,7 @@ Esses testes são determinísticos e executados no módulo de domínio. Eles ver
 - `61ac57e` — ingestão das experiências de contato no `NeuralSimulationService`.
 - `444bb1c` e `d3dae17` — compatibilidade com Beacon de intensidade zero e teste correspondente.
 - `c0ebedb` — probe final confirma que uma experiência negativa isolada não inverte a tendência acumulada, enquanto experiências negativas consistentes revertem a tendência.
+- `4a82a0c` — remove atribuição de sequência sem uso no probe de contextos concorrentes.
 - `d9fafa5` e `380c5e1` — consolidação e atualização do registro documental.
 
 ### 20.6 Validação local pendente
