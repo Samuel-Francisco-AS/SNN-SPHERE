@@ -49,6 +49,13 @@ data class SpatialDiagnostics(
     val motorRightRateHz: Double = 0.0,
     val motorUpRateHz: Double = 0.0,
     val motorDownRateHz: Double = 0.0,
+    /** Contextual memory estimate at the current Sphere position and simulation time. */
+    val memoryPreference: Double = 0.0,
+    val memoryPositiveEvidence: Double = 0.0,
+    val memoryNegativeEvidence: Double = 0.0,
+    /** Session-wide contact counts; distinct from locally weighted evidence. */
+    val memoryPositiveExperienceCount: Int = 0,
+    val memoryNegativeExperienceCount: Int = 0,
 )
 
 /** Small immutable projection; neural implementation details never cross this boundary. */
