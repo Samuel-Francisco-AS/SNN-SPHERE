@@ -839,7 +839,7 @@ A configuração adversarial 0/0 gerou ação em 100% das janelas do controle e 
 - Não alterar os parâmetros de produção nesta rodada.
 - Preservar a referência apenas como baseline comparativo, não como solução já validada: ela também apresentou falsas ativações.
 - A próxima pergunta experimental deixa de ser “qual limiar baixo aumenta acertos?” e passa a ser “qual regra de rejeição separa evidência direcional evocada de atividade espontânea/competidora?”.
-- A rodada 6 deve fazer uma calibração controlada do readout usando as séries brutas da rodada 5: varrer limiar absoluto de evidência, vantagem entre primeiro e segundo scores e suavização, sempre avaliando em conjunto quatro direções intactas, controle espontâneo e ablações. A seleção deve priorizar baixa taxa de falsa ativação e baixa ação incorreta; acerto só será otimizado entre configurações que satisfaçam esses controles.
+- A rodada 6 foi especificada como calibração controlada do readout sobre as séries brutas da rodada 5. Seu desenho e critérios executáveis estão registrados na seção 16.
 - Se nenhuma região de limiares separar os controles das condições estimuladas, a investigação deverá sair da simples calibração de limiar e examinar representação/população motora, normalização por baseline adaptativo ou um mecanismo explícito de rejeição/abstenção. Não se deve aumentar excitabilidade ou alterar topologia para compensar um readout que confunde ruído com evidência.
 
 
