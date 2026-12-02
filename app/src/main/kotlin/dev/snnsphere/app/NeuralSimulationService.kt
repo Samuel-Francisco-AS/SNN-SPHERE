@@ -35,6 +35,8 @@ import dev.snnsphere.domain.SpatialSensoryChannel
 import dev.snnsphere.domain.SphereMotor
 import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.domain.SpatialDiagnostics
+import dev.snnsphere.domain.SpatialExperience
+import dev.snnsphere.domain.SpatialExperienceMemory
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.NetworkDynamicsProfile
 import dev.snnsphere.neural.NetworkNeuronPopulation
@@ -280,6 +282,8 @@ class NeuralSimulationService : Service() {
         }
         private var previousCriticState = criticState(MotorState(), HabitatPoint(0.5, 0.5))
         private val sessionId = UUID.randomUUID().toString()
+        // Session-local event memory; persistence and motor influence are deliberately deferred.
+        private val spatialExperienceMemory = SpatialExperienceMemory()
         private val exploratoryMotorController = ExploratoryMotorController(seed = UUID.fromString(sessionId).leastSignificantBits)
         private var lastExplorationCommand = MotorCommand.NEUTRAL
         private var lastNeuralMotorCommand = MotorCommand.NEUTRAL
@@ -566,6 +570,20 @@ class NeuralSimulationService : Service() {
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
                             val eventSequence = experienceSequence.incrementAndGet()
+                            val memoryRecorded = spatialExperienceMemory.record(
+                                SpatialExperience(
+                                    sessionId = sessionId,
+                                    sequence = eventSequence,
+                                    beaconId = event.beaconId,
+                                    valence = event.valence,
+                                    reward = event.reward,
+                                    position = event.position,
+                                    simulationTimeMs = event.simulationTimeMs,
+                                ),
+                            )
+                            if (memoryRecorded) {
+                                android.util.Log.i(TAG, "SPATIAL_MEMORY_RECORDED session=$sessionId event=$eventSequence valence=${event.valence} position=${event.position}")
+                            }
                             android.util.Log.i(
                                 TAG,
                                 "SPATIAL_CONTACT_ENTRY session=$sessionId event=$eventSequence " +
