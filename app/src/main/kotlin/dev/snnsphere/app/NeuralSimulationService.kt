@@ -558,6 +558,8 @@ class NeuralSimulationService : Service() {
                                     "beaconId=${exit.beaconId} reason=${exit.reason} " +
                                     "centerDistance=${exit.distance?.let { "%.4f".format(it) } ?: "unavailable"} " +
                                     "surfaceDistance=${exit.surfaceDistance?.let { "%.4f".format(it) } ?: "unavailable"} " +
+                                    "minimumCenterDistance=${exit.minimumCenterDistance?.let { "%.4f".format(it) } ?: "unavailable"} " +
+                                    "minimumSurfaceDistance=${exit.minimumSurfaceDistance?.let { "%.4f".format(it) } ?: "unavailable"} " +
                                     "position=(${"%.4f".format(exit.position.x)},${"%.4f".format(exit.position.y)})",
                             )
                         }
@@ -571,7 +573,9 @@ class NeuralSimulationService : Service() {
                                     "beaconId=${event.beaconId} valence=${event.valence} " +
                                     "centerDistance=${"%.4f".format(event.distance)} " +
                                     "surfaceDistance=${"%.4f".format(event.surfaceDistance)} " +
-                                    "bodyRadius=${"%.4f".format(event.bodyRadius)}",
+                                    "bodyRadius=${"%.4f".format(event.bodyRadius)} " +
+                                    "beaconIntensity=${"%.4f".format(event.beaconIntensity)} " +
+                                    "interactionRadius=${"%.4f".format(event.interactionRadius)}",
                             )
                             android.util.Log.i(
                                 TAG,
@@ -581,7 +585,8 @@ class NeuralSimulationService : Service() {
                                     "reward=${"%.4f".format(event.reward)} " +
                                     "position=(${"%.4f".format(event.position.x)},${"%.4f".format(event.position.y)}) " +
                                     "centerDistance=${"%.4f".format(event.distance)} " +
-                                    "surfaceDistance=${"%.4f".format(event.surfaceDistance)}",
+                                    "surfaceDistance=${"%.4f".format(event.surfaceDistance)} " +
+                                    "beaconIntensity=${"%.4f".format(event.beaconIntensity)}",
                             )
                         }
                         // Positive Beacons are one-shot outcomes. Negative Beacons remain
