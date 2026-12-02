@@ -74,6 +74,25 @@ class BeaconInteractionTaskTest {
     }
 
     @Test
+    fun `exit reports minimum center and surface distance during contact`() {
+        val task = BeaconInteractionTask(sphereBodyRadius = 0.17)
+        val beacon = StimulusBeacon(
+            id = "tracked-contact",
+            position = HabitatPoint(0.5, 0.5),
+            valence = BeaconValence.NEGATIVE,
+            interactionRadius = 0.1,
+        )
+
+        task.observeTransitions(HabitatPoint(0.75, 0.5), listOf(beacon), 1_000.0)
+        task.observeTransitions(HabitatPoint(0.68, 0.5), listOf(beacon), 2_000.0)
+        val exit = task.observeTransitions(HabitatPoint(0.9, 0.5), listOf(beacon), 3_000.0)
+
+        assertEquals(0.18, exit.exits.single().minimumCenterDistance!!, 1e-12)
+        assertEquals(0.01, exit.exits.single().minimumSurfaceDistance!!, 1e-12)
+        assertEquals(0.4, exit.exits.single().distance!!, 1e-12)
+    }
+
+    @Test
     fun `deactivation clears occupancy and emits unavailable exit without experience`() {
         val task = BeaconInteractionTask()
         val beacon = StimulusBeacon(
