@@ -800,3 +800,44 @@ A análise deve:
 **Pré-requisito:** nenhum CSV de rodadas anteriores é necessário; a rodada 5 cria novas redes e gera seus próprios dados. Os relatórios ficam em `core/neural/build/reports/experiments/`. Como o diretório `build` é ignorado pelo Git, os dois CSVs devem ser adicionados explicitamente com `git add -f` depois da execução.
 
 A hipótese será considerada apoiada somente se pelo menos uma configuração candidata aumentar a ação correta nas condições intactas em relação à referência, sem elevar falsas ativações no controle e nas ablações. Uma configuração que gere ação sob empate/ausência de evidência será rejeitada, mesmo que apresente alta taxa de acerto nas condições estimuladas.
+
+
+### 15.5 Resultados da execução local — 2026-12-02
+
+O mantenedor executou `Sphere500MotorDecoderBackgroundRobustnessExperimentTest` com sucesso e publicou os dois relatórios no commit `bfb01d3`. A execução contém 3.600 observações brutas (5 candidatos × 8 seeds × 9 condições × 10 bins) e 405 agregados (5 × 9 condições × oito seeds mais agregado `ALL`).
+
+**Resultado central: nenhuma das configurações candidatas da rodada 4 preservou seletividade aceitável sob fundo espontâneo de 2 Hz.** A redução dos limiares aumentou a ação correta em algumas condições estimuladas, mas converteu atividade espontânea em ações frequentes no controle sem Beacon e nas condições ablacionadas.
+
+Resultados agregados (`ALL`), média macro das quatro condições intactas:
+
+| Decoder | RIGHT | LEFT | UP | DOWN | Média macro correta | Falsas ativações no controle |
+|---|---:|---:|---:|---:|---:|---:|
+| Referência Runtime (50 ms; 0,5; 1,0) | 46,25% | 67,50% | 28,75% | 62,50% | 51,25% | 16,25% |
+| Candidato (20 ms; 0; 0,25) | 51,25% | 75,00% | 50,00% | 68,75% | 61,25% | 77,50% |
+| Candidato (20 ms; 0,25; 0) | 52,50% | 75,00% | 60,00% | 68,75% | 64,06% | 97,50% |
+| Candidato (20 ms; 0,25; 0,25) | 51,25% | 75,00% | 50,00% | 68,75% | 61,25% | 77,50% |
+| Adversarial (20 ms; 0; 0) | 52,50% | 75,00% | 60,00% | 68,75% | 64,06% | 100,00% |
+
+As taxas de ação incorreta nas condições intactas também cresceram com os candidatos mais permissivos. Na configuração de referência, RIGHT/LEFT/UP/DOWN apresentaram respectivamente 6,25%, 0%, 2,50% e 2,50% de ações incorretas; no candidato 20 ms/0,25/0,25, as taxas foram 36,25%, 17,50%, 36,25% e 23,75%. A melhoria aparente em acertos não pode ser interpretada isoladamente: o decoder está emitindo ações com muito mais frequência, inclusive sem Beacon e após ablação.
+
+Nas condições ablacionadas, a fração de janelas com alguma ação não neutra foi:
+- referência: RIGHT 16,25%; LEFT 23,75%; UP 22,50%; DOWN 16,25%;
+- candidato 20 ms/0,25/0,25: RIGHT 81,25%; LEFT 85,00%; UP 87,50%; DOWN 86,25%;
+- candidato 20 ms/0,25/0: RIGHT 93,75%; LEFT 93,75%; UP 100%; DOWN 95,00%.
+
+Portanto, a projeção removida já não protege contra seleção da ação correspondente quando o fundo espontâneo e as demais populações motoras permanecem ativos. A ação selecionada pode ser produzida por atividade residual/competidora; a ablação é um controle negativo para causalidade direcional, não uma promessa de silêncio total.
+
+A configuração adversarial 0/0 gerou ação em 100% das janelas do controle e em 100% das janelas de todas as condições ablacionadas, reproduzindo e ampliando o problema de ausência de critério de rejeição. Porém, o problema não se limita ao empate completo: limiares baixos e suavização rápida também são permissivos demais diante da atividade espontânea.
+
+**Interpretação:** a rodada 4 identificou uma região que melhora a leitura de séries com controle silencioso; a rodada 5 mostra que essa região não generaliza para o fundo espontâneo nominal. A referência de Runtime também não é satisfatória (16,25% de falsas ativações no controle), mas é substancialmente mais conservadora que os candidatos. Nenhum dos cinco decoders satisfaz o critério de robustez. A hipótese de que bastaria reduzir suavização e limiares para resolver NEUTRAL é rejeitada como conclusão de produção.
+
+**Limitações:** oito seeds e dez bins por condição fornecem uma auditoria exploratória, não uma estimativa definitiva de desempenho. Os bins da mesma seed são temporalmente relacionados. O ensaio usa Beacon de bearing fixo e pesos iniciais; não mede movimento corporal nem aprendizagem. O fundo estocástico pode produzir atividade em todas as populações, e a avaliação deve considerar simultaneamente acerto, erro e falso acionamento.
+
+### 15.6 Decisão após a rodada 5
+
+- Não adotar nenhuma configuração candidata da rodada 4 no Runtime.
+- Não alterar os parâmetros de produção nesta rodada.
+- Preservar a referência apenas como baseline comparativo, não como solução já validada: ela também apresentou falsas ativações.
+- A próxima pergunta experimental deixa de ser “qual limiar baixo aumenta acertos?” e passa a ser “qual regra de rejeição separa evidência direcional evocada de atividade espontânea/competidora?”.
+- A rodada 6 deve fazer uma calibração controlada do readout usando as séries brutas da rodada 5: varrer limiar absoluto de evidência, vantagem entre primeiro e segundo scores e suavização, sempre avaliando em conjunto quatro direções intactas, controle espontâneo e ablações. A seleção deve priorizar baixa taxa de falsa ativação e baixa ação incorreta; acerto só será otimizado entre configurações que satisfaçam esses controles.
+- Se nenhuma região de limiares separar os controles das condições estimuladas, a investigação deverá sair da simples calibração de limiar e examinar representação/população motora, normalização por baseline adaptativo ou um mecanismo explícito de rejeição/abstenção. Não se deve aumentar excitabilidade ou alterar topologia para compensar um readout que confunde ruído com evidência.
