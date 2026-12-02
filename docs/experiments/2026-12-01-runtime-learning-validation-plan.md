@@ -1425,16 +1425,18 @@ Esses testes são determinísticos e executados no módulo de domínio. Eles ver
 - O histórico cresce com o número de contatos durante a sessão. Política de compactação/limite só deve ser introduzida após medir volume e custo, sem descartar evidência silenciosamente.
 - `spatialSigma` e meia-vida são parâmetros de engenharia para a primeira prova determinística, não valores biológicos nem parâmetros aprovados para produção.
 
-### 20.5.1 Registro de commits desta fatia
+### 20.5 Registro de commits desta fatia
 
 - `c511692` — modelo de domínio da memória espacial contextual.
 - `7fcba88` — testes unitários da memória.
-- `1389e0c`, `df3b537`, `c5785c0`, `c0ebedb` — probes determinísticos de aquisição, coexistência contextual, recência e reversão gradual; o último commit garante que uma experiência negativa isolada não inverta a tendência acumulada.
+- `1389e0c` — primeiro probe determinístico de aquisição, contextos concorrentes e reversão.
+- `df3b537` e `c5785c0` — refinamento do probe de reversão no mesmo contexto.
 - `61ac57e` — ingestão das experiências de contato no `NeuralSimulationService`.
 - `444bb1c` e `d3dae17` — compatibilidade com Beacon de intensidade zero e teste correspondente.
-- `d9fafa5` — consolidação documental do encerramento de A e da primeira fatia de B.
+- `c0ebedb` — probe final confirma que uma experiência negativa isolada não inverte a tendência acumulada, enquanto experiências negativas consistentes revertem a tendência.
+- `d9fafa5` e `380c5e1` — consolidação e atualização do registro documental.
 
-### 20.5 Validação local pendente
+### 20.6 Validação local pendente
 
 Após sincronizar a branch, executar:
 
