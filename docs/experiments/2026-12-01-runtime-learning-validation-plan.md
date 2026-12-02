@@ -64,12 +64,33 @@ Logo, hoje existem caminhos para sinal sensorial, recompensa, plasticidade e dec
 
 As hipóteses são funcionais, não compromissos com uma arquitetura particular.
 
+### 4.1 Preferência como história acumulada de experiência
+
+A preferência espacial não deve ser criada nem revertida por uma Beacon isolada, por sua simples presença em uma região ou por uma instrução pontual do usuário. Ela deve emergir gradualmente da história de experiências efetivamente vividas pela Sphere ao longo do tempo.
+
+Isso implica que:
+- cada interação positiva ou negativa contribui para uma história acumulada, associada ao contexto espacial em que foi vivida;
+- a preferência deve refletir a repetição e o balanço dessas experiências ao longo do tempo, e não apenas a última Beacon observada ou a configuração instantânea do habitat;
+- experiências posteriores podem reforçar, enfraquecer ou inverter tendências anteriores; a reversão também deve ser gradual e depender de experiência suficiente;
+- a intensidade da preferência deve ser expressa como uma tendência comportamental graduada, não como uma ordem rígida para permanecer em uma região;
+- mesmo quando uma região se torna preferida, a Sphere deve poder continuar explorando outras regiões. Uma preferência mais forte pode reduzir visitas ou trânsito por regiões associadas a experiências negativas, sem necessariamente proibi-los por completo.
+
+Exemplos conceituais fornecidos pelo mantenedor (números ilustrativos, não limiares, fórmulas ou parâmetros definidos):
+- Três experiências positivas na região superior e uma na inferior poderiam produzir uma tendência moderada à região superior, mantendo visitas à região inferior.
+- Dez experiências positivas na região inferior e cinco negativas na superior poderiam produzir uma preferência mais forte pela região inferior e uma redução mais acentuada das visitas à região superior.
+
+Esses exemplos não definem uma regra de contagem simples, uma razão matemática entre Beacons ou uma implementação por mapa. A unidade de experiência, a influência da frequência, duração, recência, contexto e balanço entre valências ainda precisam ser especificadas. Também não está decidido se a memória será episódica, agregada, espacial, neural ou híbrida.
+
+**Requisito comportamental:** a preferência deve ser observável na distribuição de ocupação, nas escolhas de deslocamento e na frequência de visita/transição entre regiões, durante janelas de tempo suficientemente longas. Não deve ser inferida de uma única aproximação, permanência breve ou reação imediata à Beacon. A retirada das Beacons deve revelar a tendência adquirida; a exposição repetida a contingências novas deve poder modificá-la ao longo do tempo.
+
+
 ### H1 — Experiência espacial altera causalmente a seleção de ações
 
-Com a competência motora basal mantida e sem alvo espacial pré-programado, contingências positivas/negativas distribuídas no habitat devem alterar a distribuição de ações da Sphere de modo coerente com as regiões que acumularam valor. Após remover todas as Beacons, a alteração deve persistir por uma janela de observação, sem um controlador externo receber a célula ótima ou coordenadas-alvo.
+Com a competência motora basal mantida e sem alvo espacial pré-programado, a história acumulada de experiências positivas/negativas distribuídas no habitat deve alterar gradualmente a distribuição de ações da Sphere. O efeito deve refletir repetição e balanço das experiências ao longo do tempo, não a presença isolada de uma Beacon ou uma reação pontual. A intensidade da preferência deve ser graduada e compatível com exploração residual. Após remover todas as Beacons, a tendência adquirida deve persistir por uma janela de observação, sem um controlador externo receber a célula ótima ou coordenadas-alvo.
 
 **Predições observáveis:**
-- exposição positiva/negativa gera uma mudança mensurável em preferência espacial;
+- exposição repetida a experiências positivas/negativas gera mudança gradual e cumulativa na preferência espacial; uma experiência isolada não deve determinar a preferência;
+- a força da tendência varia com a história acumulada e pode preservar exploração residual, em vez de impor permanência absoluta;
 - a preferência continua sem Beacons e sem recompensa presente;
 - congelar o estado aprendido ou remover o caminho de influência do aprendizado elimina ou reduz especificamente a preferência adquirida;
 - inverter as contingências muda a preferência na direção oposta;
