@@ -1312,6 +1312,7 @@ O Runtime registra:
 - `SPATIAL_CONTACT_EXIT`: tick, tempo, Beacon, motivo da saída, distância no instante da saída e distâncias mínimas observadas durante o contato;
 - `SPATIAL_EXPERIENCE`: recompensa assinada, posição e distâncias no início da experiência;
 - `BEACON_CONSUMED`: identificação da Beacon positiva removida;
+- `BEACON_RETAINED`: identificação da Beacon negativa preservada após contato;
 - `BEACON_REWARD_PULSE`: registro não amostrado de cada aplicação fásica de recompensa por contato, incluindo valor assinado e sinapses modificadas;
 - `LEARNING`: diagnóstico periódico do valor aplicado e origem (`CONTACT` ou `TD`), além das métricas já existentes.
 
