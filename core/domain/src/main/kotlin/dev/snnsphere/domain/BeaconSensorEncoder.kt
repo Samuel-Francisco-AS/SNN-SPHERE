@@ -6,14 +6,20 @@ import kotlin.math.hypot
  * Encodes Beacon bearing and valence as separate sensory features.
  *
  * Per Beacon: four 3-neuron directional channels plus two positive-valence and
- * two negative-valence context neurons. Valence never maps directly to a motor
- * command; its context channel is routed broadly through the associative circuit.
+ * two negative-valence context neurons. Both bearing and valence recruitment
+ * scale with a smooth distance gradient and Beacon intensity. Valence never
+ * maps directly to a motor command.
+ *
+ * Fractional recruitment is accumulated across calls so the gradient remains
+ * continuous in expectation without introducing random sampling.
  */
 class BeaconSensorEncoder(sensoryNeuronIds: List<String>) {
     private val directionPopulations: List<List<String>>
     private val valencePopulations: List<List<String>>
-    private val accumulators = DoubleArray(DIRECTION_CHANNEL_COUNT)
-    private val cursors = IntArray(DIRECTION_CHANNEL_COUNT)
+    private val directionAccumulators = DoubleArray(DIRECTION_CHANNEL_COUNT)
+    private val directionCursors = IntArray(DIRECTION_CHANNEL_COUNT)
+    private val valenceAccumulators = DoubleArray(BEACON_COUNT)
+    private val valenceCursors = IntArray(BEACON_COUNT)
 
     init {
         require(sensoryNeuronIds.size >= REQUIRED_NEURON_COUNT) {
@@ -37,41 +43,75 @@ class BeaconSensorEncoder(sensoryNeuronIds: List<String>) {
             .forEachIndexed { beaconIndex, beacon ->
                 val dx = beacon.position.x - agent.positionX
                 val dy = beacon.position.y - agent.positionY
-                // Normalize the vector: bearing recruitment must not collapse as
-                // distance decreases. Proximity is represented separately by the Critic.
                 val distance = hypot(dx, dy)
                 val unitX = if (distance > MINIMUM_DISTANCE) dx / distance else 0.0
                 val unitY = if (distance > MINIMUM_DISTANCE) dy / distance else 0.0
+                val gain = proximityGain(distance, beacon.influenceRadius) * beacon.intensity
                 val strengths = doubleArrayOf(
                     (-unitX).coerceAtLeast(0.0),
                     unitX.coerceAtLeast(0.0),
                     (-unitY).coerceAtLeast(0.0),
                     unitY.coerceAtLeast(0.0),
                 )
-                strengths.forEachIndexed { direction, raw ->
+
+                strengths.forEachIndexed { direction, bearing ->
                     val channel = beaconIndex * DIRECTIONS_PER_BEACON + direction
-                    val accumulated = accumulators[channel] + raw.coerceIn(0.0, 1.0) * NEURONS_PER_DIRECTION
-                    val count = accumulated.toInt().coerceIn(0, NEURONS_PER_DIRECTION)
-                    accumulators[channel] = (accumulated - count).coerceIn(0.0, 1.0)
+                    val count = accumulate(
+                        accumulator = directionAccumulators,
+                        cursor = directionCursors,
+                        channel = channel,
+                        amount = bearing * gain * NEURONS_PER_DIRECTION,
+                        capacity = NEURONS_PER_DIRECTION,
+                    )
                     repeat(count) { offset ->
-                        add(directionPopulations[channel][(cursors[channel] + offset) % NEURONS_PER_DIRECTION])
+                        add(directionPopulations[channel][(directionCursors[channel] - count + offset + NEURONS_PER_DIRECTION) % NEURONS_PER_DIRECTION])
                     }
-                    cursors[channel] = (cursors[channel] + count) % NEURONS_PER_DIRECTION
                 }
 
-                // Two disjoint context neurons identify positive vs negative valence.
-                // This is sensory context, not a prescribed motor response.
+                val valenceCount = accumulate(
+                    accumulator = valenceAccumulators,
+                    cursor = valenceCursors,
+                    channel = beaconIndex,
+                    amount = gain * VALENCE_NEURONS_PER_SIGN,
+                    capacity = VALENCE_NEURONS_PER_SIGN,
+                )
                 val valenceNeurons = valencePopulations[beaconIndex]
-                when (beacon.valence) {
-                    BeaconValence.POSITIVE -> addAll(valenceNeurons.take(VALENCE_NEURONS_PER_SIGN))
-                    BeaconValence.NEGATIVE -> addAll(valenceNeurons.drop(VALENCE_NEURONS_PER_SIGN))
+                val selected = when (beacon.valence) {
+                    BeaconValence.POSITIVE -> valenceNeurons.take(VALENCE_NEURONS_PER_SIGN)
+                    BeaconValence.NEGATIVE -> valenceNeurons.drop(VALENCE_NEURONS_PER_SIGN)
+                }
+                repeat(valenceCount) { offset ->
+                    add(selected[(valenceCursors[beaconIndex] - valenceCount + offset + VALENCE_NEURONS_PER_SIGN) % VALENCE_NEURONS_PER_SIGN])
                 }
             }
     }
 
     fun reset() {
-        accumulators.fill(0.0)
-        cursors.fill(0)
+        directionAccumulators.fill(0.0)
+        directionCursors.fill(0)
+        valenceAccumulators.fill(0.0)
+        valenceCursors.fill(0)
+    }
+
+    private fun accumulate(
+        accumulator: DoubleArray,
+        cursor: IntArray,
+        channel: Int,
+        amount: Double,
+        capacity: Int,
+    ): Int {
+        val total = accumulator[channel] + amount.coerceIn(0.0, capacity.toDouble())
+        val count = total.toInt().coerceIn(0, capacity)
+        accumulator[channel] = (total - count).coerceIn(0.0, 1.0)
+        cursor[channel] = (cursor[channel] + count) % capacity
+        return count
+    }
+
+    private fun proximityGain(distance: Double, influenceRadius: Double): Double {
+        if (distance >= influenceRadius) return 0.0
+        val proximity = (1.0 - distance / influenceRadius).coerceIn(0.0, 1.0)
+        // Cubic smoothstep: zero slope at the edge and at the Beacon center.
+        return proximity * proximity * (3.0 - 2.0 * proximity)
     }
 
     private companion object {
