@@ -768,6 +768,13 @@ class NeuralSimulationService : Service() {
                 previousDiagnosticPosition = HabitatPoint(state.positionX, state.positionY)
                 metrics
             }
+            // Read-only observation of contextual memory at the Sphere's current location.
+            // This value is telemetry only; it does not participate in motor command selection.
+            val spatialMemoryEstimate = spatialExperienceMemory.evaluate(
+                sessionId = sessionId,
+                position = HabitatPoint(state.positionX, state.positionY),
+                simulationTimeMs = frame.snapshot.simulationTimeMs,
+            )
             mutableSpatialDiagnostics.value = SpatialDiagnostics(
                 enabled = true,
                 dynamicsProfile = selectedDynamicsProfile.name,
@@ -825,7 +832,12 @@ class NeuralSimulationService : Service() {
                     "actionScoresHz=${MotorAction.entries.joinToString(",") { action -> "${action.name}:${"%.3f".format(lastActionScoresHz[action] ?: 0.0)}" }} " +
                     "neuralCommand=(${"%.3f".format(lastNeuralMotorCommand.horizontal)},${"%.3f".format(lastNeuralMotorCommand.vertical)}) " +
                     "explorationCommand=(${"%.3f".format(lastExplorationCommand.horizontal)},${"%.3f".format(lastExplorationCommand.vertical)}) " +
-                    "motorCommand=(${"%.3f".format(motorCommand.value.horizontal)},${"%.3f".format(motorCommand.value.vertical)})",
+                    "motorCommand=(${"%.3f".format(motorCommand.value.horizontal)},${"%.3f".format(motorCommand.value.vertical)}) " +
+                    "memoryPreference=${"%.4f".format(spatialMemoryEstimate.preference)} " +
+                    "memoryPositiveEvidence=${"%.4f".format(spatialMemoryEstimate.positiveEvidence)} " +
+                    "memoryNegativeEvidence=${"%.4f".format(spatialMemoryEstimate.negativeEvidence)} " +
+                    "memoryExperienceCounts=(positive:${spatialMemoryEstimate.positiveExperienceCount}," +
+                    "negative:${spatialMemoryEstimate.negativeExperienceCount})",
             )
             recruitedSamplesByChannel.fill(0L)
             acceptedSensoryStimuli = 0L
