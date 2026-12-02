@@ -128,6 +128,42 @@ class BeaconExperimentTest {
         assertEquals(10, recruited.size)
     }
 
+    @Test
+    fun positiveContactConsumesBeaconWhileNegativeContactLeavesItAvailable() {
+        val controller = BeaconExperimentController(maximumBeacons = 2)
+        val positive = controller.create(HabitatPoint(0.3, 0.3), BeaconValence.POSITIVE, 0.8)
+        val negative = controller.create(HabitatPoint(0.7, 0.7), BeaconValence.NEGATIVE, 0.6)
+
+        val consumed = controller.consumePositiveContacts(
+            listOf(
+                BeaconInteraction(
+                    beaconId = positive.id,
+                    valence = BeaconValence.POSITIVE,
+                    reward = 0.8,
+                    distance = 0.0,
+                    surfaceDistance = 0.0,
+                    bodyRadius = BeaconInteractionTask.DEFAULT_SPHERE_BODY_RADIUS,
+                    position = positive.position,
+                    simulationTimeMs = 1_000.0,
+                ),
+                BeaconInteraction(
+                    beaconId = negative.id,
+                    valence = BeaconValence.NEGATIVE,
+                    reward = -0.6,
+                    distance = 0.0,
+                    surfaceDistance = 0.0,
+                    bodyRadius = BeaconInteractionTask.DEFAULT_SPHERE_BODY_RADIUS,
+                    position = negative.position,
+                    simulationTimeMs = 1_000.0,
+                ),
+            ),
+        )
+
+        assertEquals(listOf(positive.id), consumed)
+        assertEquals(listOf(negative.id), controller.beacons.value.map { it.id })
+        assertEquals(BeaconValence.NEGATIVE, controller.beacons.value.single().valence)
+    }
+
     private fun encodeForFrames(
         encoder: BeaconSensorEncoder,
         agent: MotorState,
