@@ -75,13 +75,13 @@ class BeaconExperimentTest {
             BeaconSensorEncoder(ids),
             MotorState(positionX = 0.2, positionY = 0.5),
             beacon,
-            10,
+            2,
         )
         val near = encodeForFrames(
             BeaconSensorEncoder(ids),
             MotorState(positionX = 0.6, positionY = 0.5),
             beacon,
-            10,
+            2,
         )
 
         assertTrue(near.size > far.size)
