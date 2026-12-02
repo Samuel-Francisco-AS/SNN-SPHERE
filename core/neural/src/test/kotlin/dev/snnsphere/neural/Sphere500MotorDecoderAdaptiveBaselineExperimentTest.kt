@@ -40,8 +40,8 @@ class Sphere500MotorDecoderAdaptiveBaselineExperimentTest {
         val down: Int,
     ) {
         fun ratesHz(populationSize: Int): DoubleArray = doubleArrayOf(
-            left, right, up, down,
-        ).map { it.toDouble() / (populationSize * BIN_SECONDS) }.toDoubleArray()
+            left.toDouble(), right.toDouble(), up.toDouble(), down.toDouble(),
+        ).map { it / (populationSize * BIN_SECONDS) }.toDoubleArray()
     }
 
     private data class Candidate(
