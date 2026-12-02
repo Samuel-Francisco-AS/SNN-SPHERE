@@ -2,7 +2,7 @@
 
 - Data: 2026-12-01
 - Branch: `feat/neural-plasticity-learning`
-- Estado: auditoria de fonte concluída; experimentos 1/5, 2/5 e 3/5 executados/analisados; experimento 3/5 positivo; protocolo/harness 4/5 publicados, execução local pendente; Runtime Android inalterado
+- Estado: experimentos 1/5 a 4/5 executados/analisados; 3/5 e 4/5 positivos; protocolo/harness 5/5 publicados, execução local pendente; Runtime Android inalterado
 - Limite vigente: no máximo cinco experimentos adicionais antes de formular hipóteses para o Runtime Android; teto absoluto, não quota
 
 ## Objetivo científico
@@ -699,4 +699,4 @@ git pull --ff-only origin feat/neural-plasticity-learning
 cat core/neural/build/reports/experiments/spatial-reward-preference-summary.csv
 ```
 
-O experimento 4/5 ainda não foi executado; nenhuma evidência de aquisição de preferência foi obtida. O experimento 5/5 continua reservado para reversão/adaptação e retenção entre sessões, condicionado ao sucesso do experimento 4/5. Nenhuma alteração de produção ou Runtime Android foi autorizada.
+**Resultado do experimento 4/5 — aquisição de preferência espacial (2026-12-01):** o mantenedor executou o teste focal e confirmou BUILD SUCCESSFUL. Os oito seeds (98501–98508) passaram individualmente por todos os critérios. Foram observadas 1.198–1.455 interações positivas e 1.118–1.562 negativas por seed. O valor médio da metade superior ficou entre 0,5677 e 0,6310; na metade inferior, entre −0,6814 e −0,5789. A célula de valor máximo ficou na metade superior em todos os seeds. Na prova sem Beacons, a ocupação superior foi 100% em todos os oito seeds, com movimento ativo de 99,95%. Os controles frozen/sham mantiveram mapas zerados e ocupação superior entre 40,5% e 61,95%, abaixo do limiar de 70%.\n\n**Conclusão delimitada:** o benchmark externo demonstrou aquisição de valor espacial por TD(0) e expressão comportamental da preferência durante 40 s sem Beacons. O controlador externo orbitou a célula de maior valor; portanto, o resultado não demonstra descoberta autônoma da rota nem aprendizagem pela SNN. Não houve teste de persistência em disco nesta etapa. Os três relatórios foram preservados pelo mantenedor no repositório.\n\n**Experimento 5/5 publicado:** `SpatialRewardPreferenceReversalPersistenceExperimentTest` e `2026-12-01-spatial-reward-preference-reversal-persistence.md`. O protocolo executa aquisição superior-positiva/inferior-negativa, gravação/restauração de snapshot em arquivo em instâncias novas, prova sem Beacon, reversão das contingências e nova gravação/restauração seguida de outra prova sem Beacon. O controle `FROZEN_DURING_REVERSAL` recebe a mesma exposição invertida, mas não atualiza o mapa. A execução local está pendente. Este é o último experimento do teto; não haverá sexto experimento. Nenhuma alteração de produção ou Runtime Android foi autorizada.
