@@ -146,7 +146,7 @@ fun EntityScreen(
         }
         if (dashboard.spatialDiagnostics.enabled) {
             Spacer(Modifier.height(12.dp))
-            SpatialDiagnosticsPanel(dashboard.spatialDiagnostics)
+            SpatialDiagnosticsPanel(dashboard.spatialDiagnostics, dashboard.simulationTimeMs)
         }
 
         dashboard.failureMessage?.let { failure ->
@@ -300,7 +300,7 @@ private fun MetricsPanel(
 
 
 @Composable
-private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
+private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics, simulationTimeMs: Double) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = Color(0xFF0A1018),
@@ -343,6 +343,45 @@ private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics) {
                 "Tick ${diagnostics.tick}  •  posição (${String.format(Locale.US, "%.2f", diagnostics.positionX)}, ${String.format(Locale.US, "%.2f", diagnostics.positionY)})",
                 color = Color(0xFFEAF2FC),
                 fontSize = 10.sp,
+            )
+            Text(
+                "Tempo de simulação: ${String.format(Locale.US, "%.1f", simulationTimeMs / 1000.0)} s",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "MEMÓRIA ESPACIAL • OBSERVAÇÃO",
+                color = Color(0xFF65C8E8),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "Experiências positivas / negativas: ${diagnostics.memoryPositiveExperienceCount} / ${diagnostics.memoryNegativeExperienceCount}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Evidência positiva local: ${String.format(Locale.US, "%.4f", diagnostics.memoryPositiveEvidence)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Evidência negativa local: ${String.format(Locale.US, "%.4f", diagnostics.memoryNegativeEvidence)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Tendência contextual: ${String.format(Locale.US, "%+.4f", diagnostics.memoryPreference)}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "Contagens de sessão; evidências ponderadas pela posição e pelo tempo. A memória não controla o movimento.",
+                color = Color(0xFF60738A),
+                fontSize = 9.sp,
             )
             Text(
                 "Velocidade (${String.format(Locale.US, "%.3f", diagnostics.velocityX)}, ${String.format(Locale.US, "%.3f", diagnostics.velocityY)})",
