@@ -544,14 +544,35 @@ class NeuralSimulationService : Service() {
                             }
                         }
                         val agentPosition = currentPosition
-                        val beaconEvents = beaconInteractionTask.observe(
+                        val beaconObservation = beaconInteractionTask.observeTransitions(
                             position = agentPosition,
                             beacons = activeBeacons,
                             simulationTimeMs = frame.snapshot.simulationTimeMs,
                         )
+                        val beaconEvents = beaconObservation.entries
+                        beaconObservation.exits.forEach { exit ->
+                            android.util.Log.i(
+                                TAG,
+                                "SPATIAL_CONTACT_EXIT tick=${frame.snapshot.tick} " +
+                                    "simulationTimeMs=${"%.1f".format(exit.simulationTimeMs)} " +
+                                    "beaconId=${exit.beaconId} reason=${exit.reason} " +
+                                    "centerDistance=${exit.distance?.let { "%.4f".format(it) } ?: "unavailable"} " +
+                                    "surfaceDistance=${exit.surfaceDistance?.let { "%.4f".format(it) } ?: "unavailable"} " +
+                                    "position=(${"%.4f".format(exit.position.x)},${"%.4f".format(exit.position.y)})",
+                            )
+                        }
                         val beaconReward = beaconEvents.sumOf { it.reward }
                         beaconEvents.forEach { event ->
                             val eventSequence = experienceSequence.incrementAndGet()
+                            android.util.Log.i(
+                                TAG,
+                                "SPATIAL_CONTACT_ENTRY session=$sessionId event=$eventSequence " +
+                                    "tick=${frame.snapshot.tick} simulationTimeMs=${"%.1f".format(event.simulationTimeMs)} " +
+                                    "beaconId=${event.beaconId} valence=${event.valence} " +
+                                    "centerDistance=${"%.4f".format(event.distance)} " +
+                                    "surfaceDistance=${"%.4f".format(event.surfaceDistance)} " +
+                                    "bodyRadius=${"%.4f".format(event.bodyRadius)}",
+                            )
                             android.util.Log.i(
                                 TAG,
                                 "SPATIAL_EXPERIENCE session=$sessionId event=$eventSequence " +
@@ -559,8 +580,16 @@ class NeuralSimulationService : Service() {
                                     "beaconId=${event.beaconId} valence=${event.valence} " +
                                     "reward=${"%.4f".format(event.reward)} " +
                                     "position=(${"%.4f".format(event.position.x)},${"%.4f".format(event.position.y)}) " +
-                                    "distance=${"%.4f".format(event.distance)}",
+                                    "centerDistance=${"%.4f".format(event.distance)} " +
+                                    "surfaceDistance=${"%.4f".format(event.surfaceDistance)}",
                             )
+                        }
+                        // Positive Beacons are one-shot outcomes. Negative Beacons remain
+                        // available for later contacts, but occupancy deduplication prevents
+                        // repeated pulses while the Sphere stays inside the contact zone.
+                        beaconEvents.filter { it.valence == BeaconValence.POSITIVE }.forEach { event ->
+                            beaconExperimentController.remove(event.beaconId)
+                            android.util.Log.i(TAG, "BEACON_CONSUMED id=${event.beaconId} eventTick=${frame.snapshot.tick}")
                         }
                         val combinedReward = beaconReward.coerceIn(-1.0, 1.0)
                         val criticTerminal = false
@@ -571,8 +600,16 @@ class NeuralSimulationService : Service() {
                             nextState = nextCriticState,
                             terminal = criticTerminal,
                         )
-                        val rewardResult = if (kotlin.math.abs(tdUpdate.tdError) > 1e-9) {
-                            scheduler.applyReward(RewardSignal(tdUpdate.tdError.coerceIn(-1.0, 1.0)))
+                        // A real contact produces one symmetric, one-tick phasic pulse
+                        // directly from Beacon valence. Between contacts the existing
+                        // TD-error modulation path is preserved.
+                        val rewardSignalValue = if (beaconEvents.isNotEmpty()) {
+                            combinedReward
+                        } else {
+                            tdUpdate.tdError.coerceIn(-1.0, 1.0)
+                        }
+                        val rewardResult = if (kotlin.math.abs(rewardSignalValue) > 1e-9) {
+                            scheduler.applyReward(RewardSignal(rewardSignalValue))
                         } else {
                             null
                         }
@@ -587,6 +624,8 @@ class NeuralSimulationService : Service() {
                                 "LEARNING tick=${frame.snapshot.tick} " +
                                     "reward=${"%.5f".format(combinedReward)} " +
                                     "beaconReward=${"%.5f".format(beaconReward)} " +
+                                    "pulseReward=${"%.5f".format(rewardSignalValue)} " +
+                                    "pulseSource=${if (beaconEvents.isNotEmpty()) "CONTACT" else "TD"} " +
                                     "value=${"%.5f".format(tdUpdate.currentValue)} " +
                                     "tdError=${"%.5f".format(tdUpdate.tdError)} " +
                                     "modifiedSynapses=${rewardResult?.modifiedSynapseCount ?: 0}",
