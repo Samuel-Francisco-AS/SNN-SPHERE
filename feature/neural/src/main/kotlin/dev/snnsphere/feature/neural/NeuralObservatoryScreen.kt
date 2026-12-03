@@ -352,7 +352,12 @@ fun NeuralObservatoryScreen(
                             val nodeDistance = nearestNode?.let { node ->
                                 hypot(node.point.x - worldPoint.x, node.point.y - worldPoint.y)
                             } ?: Float.MAX_VALUE
-                            val nearestSynapse = scene.synapses.minByOrNull { edge ->
+                            val selectableSynapses = when {
+                                detailMode -> scene.synapses
+                                overviewMode -> emptyList()
+                                else -> scene.sampledSynapses
+                            }
+                            val nearestSynapse = selectableSynapses.minByOrNull { edge ->
                                 distanceToSegment(worldPoint, edge.source, edge.target)
                             }
                             val synapseDistance = nearestSynapse?.let { edge ->
@@ -552,13 +557,13 @@ fun NeuralObservatoryScreen(
                     // inside the selected temporal interval; no current is inferred from spikes.
                     latestCurrentBySynapse.forEach { (synapseId, event) ->
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
-                        val relevant = synapseId == selectedSynapseId || if (detailMode) {
+                        val relevant = synapseId == selectedSynapseId || (if (detailMode) {
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
                                 edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         } else {
                             selectedNeuronId != null &&
                                 (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
-                        }
+                        })
                         if (!relevant) return@forEach
                         val magnitude = if (peakRecordedCurrent > 0.0) {
                             (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat()
