@@ -32,12 +32,47 @@ import androidx.compose.ui.unit.dp
 import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import kotlin.math.hypot
+import kotlin.math.ln
+
+private val ExcitatoryColor = Color(0xFF55C8E8)
+private val InhibitoryColor = Color(0xFFFFA078)
+private val CanvasBackground = Color(0xFF07111E)
 
 private data class NeuralNodePosition(
     val id: String,
     val population: String,
     val polarity: NeuralPolarity,
     val point: Offset,
+)
+
+private data class RenderSynapse(
+    val sourceId: String,
+    val targetId: String,
+    val source: Offset,
+    val target: Offset,
+    val polarity: NeuralPolarity,
+)
+
+private data class PopulationLinkKey(
+    val source: String,
+    val target: String,
+    val polarity: NeuralPolarity,
+)
+
+private data class PopulationLink(
+    val source: Offset,
+    val target: Offset,
+    val polarity: NeuralPolarity,
+    val count: Int,
+)
+
+private data class NeuralScene(
+    val nodes: List<NeuralNodePosition>,
+    val nodesById: Map<String, NeuralNodePosition>,
+    val synapses: List<RenderSynapse>,
+    val overviewLinks: List<PopulationLink>,
+    val sampledSynapses: List<RenderSynapse>,
+    val populationNames: List<String>,
 )
 
 @Composable
@@ -50,16 +85,18 @@ fun NeuralObservatoryScreen(
     var pan by remember { mutableStateOf(Offset(48f, 48f)) }
     var selectedNeuronId by remember { mutableStateOf<String?>(null) }
 
-    val positions = remember(structure) {
+    // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
+    // never inside Canvas draw or during camera gestures.
+    val scene = remember(structure) {
         val groups = structure.neurons.groupBy { it.population ?: "UNASSIGNED" }
-        val groupNames = groups.keys.toList()
-        buildList {
-            groupNames.forEachIndexed { groupIndex, groupName ->
-                groups.getValue(groupName).forEachIndexed { neuronIndex, neuron ->
+        val populationNames = groups.keys.toList()
+        val nodes = buildList {
+            populationNames.forEachIndexed { groupIndex, population ->
+                groups.getValue(population).forEachIndexed { neuronIndex, neuron ->
                     add(
                         NeuralNodePosition(
                             id = neuron.id,
-                            population = groupName,
+                            population = population,
                             polarity = neuron.polarity,
                             point = Offset(
                                 x = 180f + groupIndex * 300f,
@@ -70,9 +107,56 @@ fun NeuralObservatoryScreen(
                 }
             }
         }
+        val nodesById = nodes.associateBy { it.id }
+        val synapses = structure.synapses.mapNotNull { synapse ->
+            val source = nodesById[synapse.sourceNeuronId] ?: return@mapNotNull null
+            val target = nodesById[synapse.targetNeuronId] ?: return@mapNotNull null
+            RenderSynapse(
+                sourceId = synapse.sourceNeuronId,
+                targetId = synapse.targetNeuronId,
+                source = source.point,
+                target = target.point,
+                polarity = synapse.polarity,
+            )
+        }
+        val populationCenters = nodes.groupBy { it.population }.mapValues { (_, members) ->
+            Offset(
+                x = members.map { it.point.x }.average().toFloat(),
+                y = members.map { it.point.y }.average().toFloat(),
+            )
+        }
+        val overviewLinks = synapses
+            .groupBy { edge ->
+                PopulationLinkKey(
+                    source = nodesById.getValue(edge.sourceId).population,
+                    target = nodesById.getValue(edge.targetId).population,
+                    polarity = edge.polarity,
+                )
+            }
+            .map { (key, edges) ->
+                PopulationLink(
+                    source = populationCenters.getValue(key.source),
+                    target = populationCenters.getValue(key.target),
+                    polarity = key.polarity,
+                    count = edges.size,
+                )
+            }
+        val stride = (synapses.size / 2200).coerceAtLeast(1)
+        val sampledSynapses = if (synapses.size <= 2200) synapses else {
+            synapses.filterIndexed { index, _ -> index % stride == 0 }.take(2200)
+        }
+        NeuralScene(
+            nodes = nodes,
+            nodesById = nodesById,
+            synapses = synapses,
+            overviewLinks = overviewLinks,
+            sampledSynapses = sampledSynapses,
+            populationNames = populationNames,
+        )
     }
-    val positionsById = remember(positions) { positions.associateBy { it.id } }
-    val selected = positionsById[selectedNeuronId]
+    val selected = scene.nodesById[selectedNeuronId]
+    val detailMode = zoom >= 1.25f
+    val overviewMode = zoom < 0.58f
 
     Column(
         modifier = modifier
@@ -106,7 +190,7 @@ fun NeuralObservatoryScreen(
         ) {
             Text(
                 "${structure.neuronCount} neurônios  •  ${structure.synapseCount} sinapses",
-                color = Color(0xFF9DB2C9),
+                color = Color(0xFFB5C8DC),
                 style = MaterialTheme.typography.labelMedium,
             )
             Text(
@@ -120,20 +204,21 @@ fun NeuralObservatoryScreen(
             Canvas(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(Color(0xFF080F1A))
-                    .pointerInput(positions) {
+                    .background(CanvasBackground)
+                    // Stable pointer-input keys: camera movement must not restart gesture detectors.
+                    .pointerInput(Unit) {
                         detectTransformGestures { _, panChange, zoomChange, _ ->
                             pan += panChange
                             zoom = (zoom * zoomChange).coerceIn(0.25f, 3.5f)
                         }
                     }
-                    .pointerInput(positions, pan, zoom) {
+                    .pointerInput(Unit) {
                         detectTapGestures { tap ->
                             val worldPoint = Offset(
                                 x = (tap.x - pan.x) / zoom,
                                 y = (tap.y - pan.y) / zoom,
                             )
-                            selectedNeuronId = positions.minByOrNull { node ->
+                            selectedNeuronId = scene.nodes.minByOrNull { node ->
                                 hypot(
                                     node.point.x - worldPoint.x,
                                     node.point.y - worldPoint.y,
@@ -142,7 +227,7 @@ fun NeuralObservatoryScreen(
                                 hypot(
                                     node.point.x - worldPoint.x,
                                     node.point.y - worldPoint.y,
-                                ) <= 24f
+                                ) <= (28f / zoom).coerceIn(18f, 48f)
                             }?.id
                         }
                     },
@@ -151,51 +236,109 @@ fun NeuralObservatoryScreen(
                 val top = -pan.y / zoom
                 val right = (size.width - pan.x) / zoom
                 val bottom = (size.height - pan.y) / zoom
-                val visibleIds = positions.asSequence()
-                    .filter { node ->
-                        node.point.x in (left - 80f)..(right + 80f) &&
-                            node.point.y in (top - 80f)..(bottom + 80f)
-                    }
-                    .map { it.id }
-                    .toHashSet()
+                val margin = 70f
+                val visibleNodes = scene.nodes.filter { node ->
+                    node.point.x >= left - margin && node.point.x <= right + margin &&
+                        node.point.y >= top - margin && node.point.y <= bottom + margin
+                }
+                val visibleIds = visibleNodes.mapTo(HashSet(visibleNodes.size)) { it.id }
 
                 withTransform({
                     translate(pan.x, pan.y)
                     scale(zoom, zoom, pivot = Offset.Zero)
                 }) {
-                    structure.synapses.forEach { synapse ->
-                        if (synapse.sourceNeuronId !in visibleIds &&
-                            synapse.targetNeuronId !in visibleIds
-                        ) return@forEach
-                        val source = positionsById[synapse.sourceNeuronId]?.point ?: return@forEach
-                        val target = positionsById[synapse.targetNeuronId]?.point ?: return@forEach
+                    // Subtle world grid gives spatial orientation without implying neural data.
+                    val gridStep = 120f
+                    var gridX = (left / gridStep).toInt() * gridStep
+                    while (gridX <= right) {
                         drawLine(
-                            color = if (synapse.polarity == NeuralPolarity.EXCITATORY) {
-                                Color(0xFF3F9EBD).copy(alpha = 0.34f)
-                            } else {
-                                Color(0xFFE18B72).copy(alpha = 0.34f)
-                            },
-                            start = source,
-                            end = target,
-                            strokeWidth = 1.1f / zoom,
+                            color = Color(0xFF142638),
+                            start = Offset(gridX, top),
+                            end = Offset(gridX, bottom),
+                            strokeWidth = 0.7f / zoom,
                         )
+                        gridX += gridStep
                     }
-                    positions.forEach { node ->
-                        if (node.id !in visibleIds) return@forEach
+                    var gridY = (top / gridStep).toInt() * gridStep
+                    while (gridY <= bottom) {
+                        drawLine(
+                            color = Color(0xFF142638),
+                            start = Offset(left, gridY),
+                            end = Offset(right, gridY),
+                            strokeWidth = 0.7f / zoom,
+                        )
+                        gridY += gridStep
+                    }
+
+                    if (overviewMode) {
+                        // Every overview chord is an aggregate computed from real synapses.
+                        scene.overviewLinks.forEach { link ->
+                            val color = if (link.polarity == NeuralPolarity.EXCITATORY) {
+                                ExcitatoryColor
+                            } else {
+                                InhibitoryColor
+                            }
+                            val alpha = (0.12f + ln(link.count.toFloat() + 1f) * 0.055f)
+                                .coerceIn(0.14f, 0.48f)
+                            drawLine(
+                                color = color.copy(alpha = alpha),
+                                start = link.source,
+                                end = link.target,
+                                strokeWidth = (0.8f + ln(link.count.toFloat() + 1f) * 0.28f) / zoom,
+                            )
+                        }
+                    } else {
+                        // Mid zoom uses a stable, deterministic visual sample; close zoom
+                        // reveals every real synapse. The underlying snapshot is never sampled.
+                        val edges = if (detailMode) scene.synapses else scene.sampledSynapses
+                        edges.forEach { edge ->
+                            if (edge.sourceId !in visibleIds && edge.targetId !in visibleIds) {
+                                return@forEach
+                            }
+                            val incidentToSelection = selectedNeuronId != null &&
+                                (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
+                            val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                ExcitatoryColor
+                            } else {
+                                InhibitoryColor
+                            }
+                            drawLine(
+                                color = color.copy(
+                                    alpha = when {
+                                        incidentToSelection -> 0.9f
+                                        detailMode -> 0.24f
+                                        else -> 0.13f
+                                    },
+                                ),
+                                start = edge.source,
+                                end = edge.target,
+                                strokeWidth = (if (incidentToSelection) 1.8f else 0.85f) / zoom,
+                            )
+                        }
+                    }
+
+                    visibleNodes.forEach { node ->
                         val color = if (node.polarity == NeuralPolarity.EXCITATORY) {
-                            Color(0xFF63D4F2)
+                            ExcitatoryColor
                         } else {
-                            Color(0xFFFFA17D)
+                            InhibitoryColor
+                        }
+                        if (node.id == selectedNeuronId) {
+                            drawCircle(
+                                color = color.copy(alpha = 0.18f),
+                                radius = 17f / zoom,
+                                center = node.point,
+                            )
                         }
                         drawCircle(
-                            color = color.copy(alpha = 0.82f),
-                            radius = 5.2f / zoom,
+                            color = color.copy(alpha = if (overviewMode) 0.7f else 0.92f),
+                            radius = (if (overviewMode) 3.2f else 4.6f) / zoom,
                             center = node.point,
                         )
                         if (node.id == selectedNeuronId) {
                             drawCircle(
                                 color = Color.White,
-                                radius = 11f / zoom,
+                                radius = 10f / zoom,
                                 center = node.point,
                                 style = Stroke(width = 2f / zoom),
                             )
@@ -203,14 +346,19 @@ fun NeuralObservatoryScreen(
                     }
                 }
             }
+
             Surface(
                 modifier = Modifier.align(Alignment.BottomStart).padding(10.dp),
-                color = Color(0xDD111D2B),
+                color = Color(0xE6152638),
             ) {
                 Text(
-                    "Arraste para mover  •  Pinça para zoom  •  Toque em um neurônio",
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                    color = Color(0xFFB8C9DB),
+                    when {
+                        overviewMode -> "Visão geral • conexões agregadas por população e polaridade"
+                        detailMode -> "Detalhe • sinapses individuais • arraste para explorar"
+                        else -> "Visão intermediária • amostra determinística de sinapses"
+                    },
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                    color = Color(0xFFD1E2F2),
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
@@ -218,7 +366,7 @@ fun NeuralObservatoryScreen(
 
         Surface(
             modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
-            color = Color(0xFF101A27),
+            color = Color(0xFF101D2B),
         ) {
             Column(Modifier.padding(12.dp)) {
                 if (selected == null) {
@@ -228,9 +376,14 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Text(
-                        "Excitatórios em azul • Inibitórios em âmbar. As arestas são conexões direcionadas reais.",
-                        color = Color(0xFF9DB2C9),
+                        "Azul: excitatório  •  Âmbar: inibitório",
+                        color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        "A visão geral agrega conexões reais; aproxime para inspecionar sinapses individuais.",
+                        color = Color(0xFF829AB2),
+                        style = MaterialTheme.typography.labelSmall,
                     )
                 } else {
                     Text(
@@ -240,12 +393,12 @@ fun NeuralObservatoryScreen(
                     )
                     Text(
                         "População: ${selected.population}  •  Polaridade: ${selected.polarity.name}",
-                        color = Color(0xFF9DB2C9),
+                        color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "A anatomia é estática nesta etapa; atividade e pesos dinâmicos serão integrados nas etapas seguintes.",
-                        color = Color(0xFF71879F),
+                        "Anatomia estática • dados estruturais reais da sessão",
+                        color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
