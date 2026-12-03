@@ -302,6 +302,23 @@ fun NeuralObservatoryScreen(
                                 strokeWidth = (0.8f + ln(link.count.toFloat() + 1f) * 0.28f) / zoom,
                             )
                         }
+                        // Even in overview mode, a selected neuron exposes its actual
+                        // incident synapses instead of hiding them behind population bundles.
+                        selectedNeuronId?.let { selectedId ->
+                            scene.synapsesByNeuronId[selectedId].orEmpty().forEach { edge ->
+                                val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                    ExcitatoryColor
+                                } else {
+                                    InhibitoryColor
+                                }
+                                drawLine(
+                                    color = color.copy(alpha = 0.95f),
+                                    start = edge.source,
+                                    end = edge.target,
+                                    strokeWidth = 1.8f / zoom,
+                                )
+                            }
+                        }
                     } else {
                         // Mid zoom uses a stable, deterministic visual sample; close zoom
                         // reveals every real synapse. The underlying snapshot is never sampled.
@@ -315,15 +332,14 @@ fun NeuralObservatoryScreen(
                         }
                         // Selected-neuron connections bypass both LOD sampling and ordinary
                         // viewport culling; the Canvas clips distant portions naturally.
-                        val renderedEdgeKeys = HashSet<Long>()
+                        val renderedEdgeKeys = HashSet<Pair<String, String>>()
                         edges.forEach { edge ->
                             val incidentToSelection = selectedNeuronId != null &&
                                 (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
                             if (!incidentToSelection &&
                                 edge.sourceId !in visibleIds && edge.targetId !in visibleIds
                             ) return@forEach
-                            val edgeKey = (edge.sourceId.hashCode().toLong() shl 32) xor
-                                (edge.targetId.hashCode().toLong() and 0xffffffffL)
+                            val edgeKey = edge.sourceId to edge.targetId
                             if (!renderedEdgeKeys.add(edgeKey)) return@forEach
                             val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
                                 ExcitatoryColor
