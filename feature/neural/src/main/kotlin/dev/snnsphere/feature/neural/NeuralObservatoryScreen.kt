@@ -192,6 +192,11 @@ fun NeuralObservatoryScreen(
     val selected = scene.nodesById[selectedNeuronId]
     // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
     val activityByNeuronId = remember(activity) { activity.neurons.associateBy { it.neuronId } }
+    val potentialBounds = remember(activity) {
+        val minimum = activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0
+        val maximum = activity.neurons.maxOfOrNull { it.membranePotentialMv } ?: minimum
+        minimum to maximum
+    }
     val detailMode = zoom >= 1.25f
     val overviewMode = zoom < 0.58f
 
@@ -482,11 +487,9 @@ fun NeuralObservatoryScreen(
                             InhibitoryColor
                         }
                         val neuronActivity = activityByNeuronId[node.id]
-                        val potentialRange = (activity.neurons.maxOfOrNull { it.membranePotentialMv } ?: 0.0) -
-                            (activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0)
+                        val potentialRange = potentialBounds.second - potentialBounds.first
                         val potentialLevel = if (potentialRange > 1e-9 && neuronActivity != null) {
-                            ((neuronActivity.membranePotentialMv -
-                                (activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0)) /
+                            ((neuronActivity.membranePotentialMv - potentialBounds.first) /
                                 potentialRange).toFloat().coerceIn(0f, 1f)
                         } else 0f
                         val color = baseColor.copy(alpha = 0.55f + potentialLevel * 0.45f)
