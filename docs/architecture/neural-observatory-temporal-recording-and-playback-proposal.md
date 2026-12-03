@@ -2,13 +2,13 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** direção arquitetural aprovada pelo mantenedor em 2026-12-03; implementação condicionada à estabilização e validação da câmera/zoom-out na Etapa 2.
+**Status:** direção arquitetural aprovada; **próxima prioridade de implementação**, conforme repriorização explícita do mantenedor em 2026-12-03. A dívida de estabilidade de câmera/zoom-out foi adiada e não bloqueia o início deste trabalho.
 
 ## Motivação
 
-Durante a validação da Etapa 2, o mantenedor confirmou os halos de spikes no Moto G06 e relatou engasgadas pontuais no zoom-out e oscilação espontânea da câmera, inclusive sem os dedos na tela. A investigação de estabilidade da câmera permanece prioritária e independente desta proposta.
+Durante a validação da Etapa 2, o mantenedor confirmou os halos de spikes no Moto G06 e relatou microengasgadas e oscilação espontânea da câmera em zoom-out. Em 2026-12-03, decidiu manter esses sintomas como dívida técnica e avançar com gravação/reprodução temporal.
 
-O mantenedor propôs controlar a velocidade de representação (por exemplo, 0,1x, 0,25x, 0,5x e 1x), gravar aproximadamente dez segundos de atividade neural, pausar a simulação e navegar/reproduzir a gravação em velocidades diferentes, futuramente incluindo correntes sinápticas excitatórias e inibitórias.
+O objetivo é gravar aproximadamente dez segundos de atividade neural, pausar a simulação e navegar/reproduzir o registro em velocidades diferentes, futuramente incluindo correntes sinápticas excitatórias e inibitórias.
 
 ## Princípio central: dois relógios independentes
 
@@ -60,7 +60,7 @@ Não inferir uma chegada simplesmente desenhando uma partícula sempre que o neu
 
 Dez segundos não definem sozinhos o custo: ele depende da frequência de amostragem, do número de neurônios, da densidade de eventos e do volume de eventos sinápticos. Antes de implementar, medir tamanho por amostra e estimar o pior caso no perfil Sphere-500. Definir orçamento de memória e frequência máxima de captura com base em medições no Moto G06.
 
-A reprodução deve ter cadência visual limitada e independente da taxa de captura. Mudanças de velocidade não podem causar recomposição de toda a anatomia ou reconstrução de índices estruturais. A câmera deve manter seu próprio estado estável.
+A reprodução deve ter cadência visual limitada e independente da taxa de captura. Mudanças de velocidade não podem causar recomposição de toda a anatomia ou reconstrução de índices estruturais. A câmera deve manter seu próprio estado estável, embora a dívida de estabilidade existente não bloqueie o desenvolvimento temporal.
 
 ## Testes e critérios de aceitação propostos
 
@@ -69,16 +69,18 @@ A reprodução deve ter cadência visual limitada e independente da taxa de capt
 - Verificar que spikes e chegadas sinápticas não são duplicados, inventados ou perdidos silenciosamente.
 - Testar wrap-around do buffer, pausa, retomada, captura desabilitada e snapshots incompletos.
 - Medir custo de captura e reprodução, memória máxima e fluidez no Moto G06 com a rede ativa.
-- Verificar que zoom/pan e atividade temporal não compartilham estado mutável nem introduzem oscilação da câmera.
+- Verificar que zoom/pan e atividade temporal não compartilham estado mutável nem introduzem oscilação adicional da câmera.
 
-## Sequenciamento recomendado
+## Sequenciamento de implementação
 
-1. Resolver e validar a oscilação espontânea da câmera e as engasgadas no zoom-out da Etapa 2.
-2. Definir/instrumentar contratos de eventos temporais reais no motor, começando por spikes e estados neurais.
-3. Implementar buffer temporal limitado e congelamento de uma gravação curta.
-4. Implementar player com velocidades desacopladas e busca reversa/avançada.
+1. Definir contratos temporais e instrumentação observacional de spikes/estados neurais com tick e timestamp reais.
+2. Medir tamanho por amostra e custo de captura; estabelecer orçamento de memória para Sphere-500/Moto G06.
+3. Implementar buffer temporal limitado de aproximadamente dez segundos e congelamento do registro.
+4. Implementar linha do tempo, busca para frente/para trás e player com velocidades desacopladas.
 5. Instrumentar chegadas de corrente sináptica excitatória/inibitória no ponto real de aplicação e adicionar a camada visual.
-6. Validar custo, semântica e não interferência no dispositivo.
+6. Validar fidelidade, custo, memória e não interferência no dispositivo.
+
+A investigação do tremor da câmera e das microengasgadas permanece como dívida técnica separada, documentada em `docs/implementation/2026-12-03-neural-observatory-stage-2-device-instability.md`.
 
 ## Decisões ainda abertas
 
@@ -90,4 +92,4 @@ A reprodução deve ter cadência visual limitada e independente da taxa de capt
 
 ## Estado
 
-O mantenedor aprovou avançar com esta direção em 2026-12-03. A aprovação não altera o plano fixo de quatro etapas nem declara a Etapa 2 concluída. A implementação temporal permanece sequenciada após a correção e validação da instabilidade da câmera e do zoom-out. Qualquer instrumentação futura no scheduler deverá ser estritamente observacional, com testes explícitos de não interferência antes da integração visual.
+O mantenedor aprovou a direção arquitetural e, em 2026-12-03, definiu esta proposta como próxima prioridade de implementação. A dívida de estabilidade da câmera/zoom-out foi explicitamente adiada. A aprovação não altera o plano fixo de quatro etapas nem declara a Etapa 2 concluída. Toda instrumentação no scheduler deverá ser estritamente observacional, com testes explícitos de não interferência antes da integração visual.
