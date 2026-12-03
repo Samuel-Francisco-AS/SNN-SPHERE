@@ -135,3 +135,17 @@ A primeira fatia do motor foi publicada em 2026-12-03:
 Arquivos principais: `SynapticCurrentEvent.kt`, `SpikingNeuralNetwork.kt`, `TemporalRecording.kt`, `SimulationScheduler.kt` e `SynapticCurrentObservationTest.kt`.
 
 **Estado:** código publicado; ainda não executado localmente por Sam. DTOs de domínio, projeção do serviço, overlay visual no Canvas e inspeção de sinapse ainda não foram implementados. Não considerar a trilha de corrente funcionalmente completa até testes, compilação e validação no Moto G06.
+
+
+## Evidência de validação local — instrumentação de corrente sináptica (2026-12-03)
+
+Sam atualizou a branch para o commit `dcf6ac0` e confirmou no Fedora:
+
+| Verificação | Resultado |
+|---|---|
+| `SynapticCurrentObservationTest` + `TemporalRecordingTest` em `:core:neural:test` | **BUILD SUCCESSFUL**, 48 s |
+| `:app:compileDebugKotlin` | **BUILD SUCCESSFUL**, 8 s |
+
+Os testes direcionados da instrumentação passaram, incluindo os cenários cobertos pela classe `SynapticCurrentObservationTest`; a classe temporal também passou. A compilação Kotlin do app passou. Isso valida o incremento do núcleo em testes automatizados e compilabilidade Android, mas ainda não valida a apresentação visual nem o comportamento no Moto G06.
+
+**Próxima fatia:** projetar os eventos de corrente em DTOs de domínio, expô-los pela camada de serviço sem cópia por frame, integrá-los ao cursor temporal e renderizar as correntes por sinapse no Observatório. Depois executar testes/compilação e validar no Moto G06. Não gerar APK antes da conclusão dessa integração e de seus gates locais.
