@@ -98,3 +98,24 @@ Sam atualizou a branch em Fedora e executou em 2026-12-03:
 | `:app:compileDebugKotlin` | **BUILD SUCCESSFUL**, 8 s |
 
 Os testes de domínio dos novos rates (0,025x e 0,05x) e do passo discreto passaram; a compilação Android também passou. A validação funcional no Moto G06 com os novos controles ainda está pendente. Não gerar conclusão de aceitação do incremento antes dessa verificação.
+
+
+## Evidência de validação funcional — velocidades lentas e passo discreto
+
+Em 2026-12-03, Sam confirmou a validação no Moto G06: as velocidades de reprodução, incluindo 0,025x e 0,05x, e os controles `− Amostra` / `+ Amostra` funcionaram corretamente. Com isso, o incremento de inspeção temporal discreta está validado no dispositivo. A suíte de domínio e a compilação Android já tinham sido confirmadas como aprovadas antes dessa validação. Não se afirma aprovação da suíte completa de `:core:neural:test`.
+
+## Próxima fatia — corrente sináptica aplicada (projeto aprovado para implementação)
+
+A inspeção do motor confirmou o ponto semântico de captura: em `SpikingNeuralNetwork.advanceStep()`, cada neurônio soma as correntes de suas sinapses de entrada durante a integração; a corrente armazenada em cada sinapse é decaída exponencialmente somente depois da integração. Portanto, o registro observacional deve capturar, por sinapse e no próprio loop de integração, o valor assinado efetivamente somado à entrada do neurônio naquele tick — não o spike pré-sináptico nem apenas o peso nominal.
+
+Contrato planejado para cada observação não nula:
+
+- tick de integração e tempo simulado correspondente (`tick * deltaTimeMs`);
+- ID da sinapse, neurônio de origem e neurônio de destino;
+- polaridade excitatória/inibitória;
+- corrente assinada efetivamente aplicada em nA;
+- peso vigente em nA e atraso configurado em passos, como metadados explicativos.
+
+A captura será opcional e observacional, sem alterar a soma, o decaimento, a ordem de integração ou a dinâmica. O buffer temporal terá capacidade limitada e contador explícito de eventos descartados; eventos de corrente não substituirão nem reduzirão a retenção de spikes. O domínio receberá DTOs imutáveis, e a reprodução reconstruirá o valor mais recente por sinapse até o cursor temporal. A renderização inicial deverá realçar arestas individuais em zoom de detalhe, diferenciando polaridade e intensidade; agregações de visão geral só serão introduzidas se preservarem significado e tiverem custo medido.
+
+Ainda não há código de instrumentação ou visualização de corrente implementado nesta revisão. Esta seção registra a semântica e o escopo para a próxima implementação.
