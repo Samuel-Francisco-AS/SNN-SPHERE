@@ -133,7 +133,7 @@ class SynapticCurrentObservationTest {
 
     @Test
     fun compactSamplingCapturesActualAppliedCurrentsAtConfiguredTicks() {
-        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        val network = SpikingNeuralNetwork(deltaTimeMs = 5.0)
         network.addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
         network.addNeuron(LifNeuron("target"))
         network.addSynapse(
