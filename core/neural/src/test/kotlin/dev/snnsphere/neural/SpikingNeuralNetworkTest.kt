@@ -409,4 +409,421 @@ class SpikingNeuralNetworkTest {
         }
     }
 
+
+    @Test
+    fun mutableSynapticWeightChangesFutureDeliveryAndSurvivesReset() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 100.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "mutable-weight",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 1.0,
+                    delaySteps = 1,
+                ),
+            )
+        }
+
+        network.step() // Source spike schedules delivery for the next tick.
+        network.updateSynapticWeight("mutable-weight", 40.0)
+
+        val state = network.synapseState("mutable-weight")
+        assertEquals(40.0, state.weightNanoAmps)
+        assertEquals(40.0, state.signedWeightNanoAmps)
+
+        val delivery = network.step()
+        assertTrue(delivery.spikesThisStep.any { it.neuronId == "target" })
+
+        network.reset()
+        assertEquals(40.0, network.synapseState("mutable-weight").weightNanoAmps)
+    }
+
+    @Test
+    fun synapseStateReportsInhibitorySignWithoutExposingMutableStorage() {
+        val network = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "inhibitory-state",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.INHIBITORY,
+                    weightNanoAmps = 2.5,
+                ),
+            )
+        }
+
+        val state = network.synapseState("inhibitory-state")
+
+        assertEquals(2.5, state.weightNanoAmps)
+        assertEquals(-2.5, state.signedWeightNanoAmps)
+        assertFailsWith<IllegalArgumentException> {
+            network.synapseState("missing")
+        }
+    }
+
+    @Test
+    fun synapticWeightUpdatesRejectInvalidValuesAndUnknownIds() {
+        val network = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "validated-weight",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 1.0,
+                ),
+            )
+        }
+
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("validated-weight", -1.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("validated-weight", Double.NaN)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("missing", 1.0)
+        }
+        assertEquals(1.0, network.synapseState("validated-weight").weightNanoAmps)
+    }
+
+
+    @Test
+    fun stdpPotentiatesWhenPresynapticSpikePrecedesPostsynapticSpike() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(
+                aPlusNanoAmps = 2.0,
+                aMinusNanoAmps = 3.0,
+                tauPlusMs = 10.0,
+                tauMinusMs = 20.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    "causal",
+                    "source",
+                    "target",
+                    SynapseType.EXCITATORY,
+                    1.0,
+                    delaySteps = 2,
+                ),
+            )
+        }
+
+        network.step(mapOf("source" to 100.0))
+        network.step() // Configured delay has not elapsed.
+        network.step() // Presynaptic spike reaches the synapse.
+        network.step(mapOf("target" to 100.0))
+
+        val expected = 1.0 + 2.0 * kotlin.math.exp(-1.0 / 10.0)
+        assertEquals(expected, network.synapseState("causal").weightNanoAmps, 1e-12)
+    }
+
+    @Test
+    fun stdpDepressesWhenPostsynapticSpikePrecedesPresynapticSpike() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(
+                aPlusNanoAmps = 2.0,
+                aMinusNanoAmps = 3.0,
+                tauPlusMs = 10.0,
+                tauMinusMs = 20.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse("anti-causal", "source", "target", SynapseType.EXCITATORY, 5.0),
+            )
+        }
+
+        network.step(mapOf("target" to 100.0))
+        network.step(mapOf("source" to 100.0))
+        network.step() // Presynaptic spike reaches the synapse two ms after the post spike.
+
+        val expected = 5.0 - 3.0 * kotlin.math.exp(-2.0 / 20.0)
+        assertEquals(expected, network.synapseState("anti-causal").weightNanoAmps, 1e-12)
+    }
+
+    @Test
+    fun stdpIgnoresZeroLagPairsAndDoesNotModifyInhibitorySynapses() {
+        val config = StdpConfig(
+            aPlusNanoAmps = 2.0,
+            aMinusNanoAmps = 2.0,
+            maximumWeightNanoAmps = 10.0,
+        )
+        val simultaneous = SpikingNeuralNetwork(deltaTimeMs = 1.0, stdpConfig = config).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("zero-lag", "source", "target", SynapseType.EXCITATORY, 1.0))
+        }
+        simultaneous.step(mapOf("source" to 100.0))
+        simultaneous.step(mapOf("target" to 100.0)) // Arrival and post spike share this tick.
+        assertEquals(1.0, simultaneous.synapseState("zero-lag").weightNanoAmps)
+
+        val inhibitory = SpikingNeuralNetwork(deltaTimeMs = 1.0, stdpConfig = config).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("inhibitory", "source", "target", SynapseType.INHIBITORY, 1.0))
+        }
+        inhibitory.step(mapOf("source" to 100.0))
+        inhibitory.step(mapOf("target" to 100.0))
+        inhibitory.step()
+        assertEquals(1.0, inhibitory.synapseState("inhibitory").weightNanoAmps)
+    }
+
+    @Test
+    fun stdpClampsWeightsAndResetClearsTracesButPreservesLearnedWeight() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(
+                aPlusNanoAmps = 100.0,
+                aMinusNanoAmps = 100.0,
+                tauPlusMs = 10.0,
+                tauMinusMs = 10.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("bounded", "source", "target", SynapseType.EXCITATORY, 9.0))
+        }
+
+        network.step(mapOf("source" to 100.0))
+        network.step() // Presynaptic arrival is recorded.
+        network.step(mapOf("target" to 100.0))
+        assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
+
+        network.reset()
+        assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
+        network.step(mapOf("source" to 100.0))
+        network.step() // A pre arrival after reset must not see the old post trace.
+        assertEquals(10.0, network.synapseState("bounded").weightNanoAmps)
+    }
+
+    @Test
+    fun stdpIsDisabledByDefaultAndConfigurationRejectsInvalidValues() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("disabled", "source", "target", SynapseType.EXCITATORY, 1.0))
+        }
+        network.step(mapOf("source" to 100.0))
+        network.step(mapOf("target" to 100.0))
+        assertEquals(1.0, network.synapseState("disabled").weightNanoAmps)
+
+        assertFailsWith<IllegalArgumentException> {
+            StdpConfig(aPlusNanoAmps = Double.NaN)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            StdpConfig(tauMinusMs = 0.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            StdpConfig(maximumWeightNanoAmps = Double.POSITIVE_INFINITY)
+        }
+    }
+
+
+    @Test
+    fun homeostasisScalesSilentNeuronsMultiplicativelyWithoutDrivingThemToUpperBound() {
+        val config = HomeostasisConfig(
+            targetFiringRateHz = 5.0,
+            rateTimeConstantMs = 1_000.0,
+            learningRatePerSecond = 10.0,
+            updateIntervalSteps = 1,
+            minimumWeightNanoAmps = 1.0,
+            maximumWeightNanoAmps = 10.0,
+        )
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 100.0,
+            homeostasisConfig = config,
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("silent-input", "source", "target", SynapseType.EXCITATORY, 2.0))
+        }
+
+        network.step()
+
+        val expected = 2.0 * kotlin.math.exp(1.0)
+        assertEquals(expected, network.synapseState("silent-input").weightNanoAmps, 1e-12)
+    }
+
+    @Test
+    fun homeostasisPreservesRelativeExcitatoryWeightRatiosDuringScaling() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 100.0,
+            homeostasisConfig = HomeostasisConfig(
+                targetFiringRateHz = 5.0,
+                rateTimeConstantMs = 1_000.0,
+                learningRatePerSecond = 1.0,
+                updateIntervalSteps = 1,
+                minimumWeightNanoAmps = 0.1,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source-a"))
+            addNeuron(LifNeuron("source-b"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("small", "source-a", "target", SynapseType.EXCITATORY, 2.0))
+            addSynapse(Synapse("large", "source-b", "target", SynapseType.EXCITATORY, 4.0))
+        }
+
+        network.step()
+
+        val small = network.synapseState("small").weightNanoAmps
+        val large = network.synapseState("large").weightNanoAmps
+        assertEquals(2.0, large / small, 1e-12)
+        assertTrue(small > 2.0)
+        assertTrue(large < 10.0)
+    }
+
+    @Test
+    fun homeostasisReducesWeightsForOveractiveNeuronsWithinConfiguredBounds() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            homeostasisConfig = HomeostasisConfig(
+                targetFiringRateHz = 5.0,
+                rateTimeConstantMs = 1.0,
+                learningRatePerSecond = 10.0,
+                updateIntervalSteps = 1,
+                minimumWeightNanoAmps = 1.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("active-input", "source", "target", SynapseType.EXCITATORY, 8.0))
+        }
+
+        val result = network.step(mapOf("target" to 100.0))
+
+        assertTrue(result.spikesThisStep.any { it.neuronId == "target" })
+        assertTrue(network.synapseState("active-input").weightNanoAmps < 8.0)
+        assertTrue(network.synapseState("active-input").weightNanoAmps >= 1.0)
+    }
+
+    @Test
+    fun homeostasisLeavesInhibitoryWeightsUntouchedAndClampsExcitatoryWeights() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 100.0,
+            homeostasisConfig = HomeostasisConfig(
+                targetFiringRateHz = 5.0,
+                rateTimeConstantMs = 1_000.0,
+                learningRatePerSecond = 100.0,
+                updateIntervalSteps = 1,
+                minimumWeightNanoAmps = 1.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("exc", "source", "target", SynapseType.EXCITATORY, 9.0))
+            addSynapse(Synapse("inh", "source", "target", SynapseType.INHIBITORY, 9.0))
+        }
+
+        repeat(20) { network.step() }
+
+        assertTrue(network.synapseState("exc").weightNanoAmps <= 10.0)
+        assertEquals(9.0, network.synapseState("inh").weightNanoAmps)
+    }
+
+    @Test
+    fun homeostasisResetClearsRateHistoryButPreservesLearnedWeights() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            homeostasisConfig = HomeostasisConfig(
+                targetFiringRateHz = 5.0,
+                rateTimeConstantMs = 1.0,
+                learningRatePerSecond = 10.0,
+                updateIntervalSteps = 1,
+                minimumWeightNanoAmps = 1.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("reset-homeostasis", "source", "target", SynapseType.EXCITATORY, 8.0))
+        }
+
+        network.step(mapOf("target" to 100.0))
+        val learnedWeight = network.synapseState("reset-homeostasis").weightNanoAmps
+        assertTrue(learnedWeight < 8.0)
+
+        network.reset()
+        assertEquals(learnedWeight, network.synapseState("reset-homeostasis").weightNanoAmps)
+
+        network.step()
+        assertTrue(
+            network.synapseState("reset-homeostasis").weightNanoAmps > learnedWeight,
+            "A cleared firing-rate trace should allow the silent target to recover upward.",
+        )
+    }
+
+    @Test
+    fun homeostasisIsDisabledByDefaultAndRejectsInvalidConfiguration() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(Synapse("unchanged", "source", "target", SynapseType.EXCITATORY, 2.0))
+        }
+        repeat(10) { network.step(mapOf("target" to 100.0)) }
+        assertEquals(2.0, network.synapseState("unchanged").weightNanoAmps)
+
+        assertFailsWith<IllegalArgumentException> {
+            HomeostasisConfig(targetFiringRateHz = 0.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HomeostasisConfig(rateTimeConstantMs = Double.NaN)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HomeostasisConfig(updateIntervalSteps = 0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            HomeostasisConfig(minimumWeightNanoAmps = 5.0, maximumWeightNanoAmps = 5.0)
+        }
+    }
+
+
+    @Test
+    fun homeostasisAndStdpShareTheStrictestWeightBounds() {
+        val network = SpikingNeuralNetwork(
+            deltaTimeMs = 1.0,
+            stdpConfig = StdpConfig(maximumWeightNanoAmps = 8.0),
+            homeostasisConfig = HomeostasisConfig(
+                minimumWeightNanoAmps = 2.0,
+                maximumWeightNanoAmps = 10.0,
+            ),
+        ).apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+        }
+
+        assertFailsWith<IllegalArgumentException> {
+            network.addSynapse(Synapse("too-low", "source", "target", SynapseType.EXCITATORY, 1.0))
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.addSynapse(Synapse("too-high", "source", "target", SynapseType.EXCITATORY, 9.0))
+        }
+        network.addSynapse(Synapse("within-bounds", "source", "target", SynapseType.EXCITATORY, 5.0))
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("within-bounds", 1.0)
+        }
+        assertFailsWith<IllegalArgumentException> {
+            network.updateSynapticWeight("within-bounds", 9.0)
+        }
+    }
+
 }

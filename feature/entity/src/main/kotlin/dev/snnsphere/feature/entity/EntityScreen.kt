@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.snnsphere.domain.SessionStatus
+import dev.snnsphere.domain.SpatialDiagnostics
+import dev.snnsphere.domain.SpatialSensoryChannel
 import java.util.Locale
 
 @Composable
@@ -69,7 +71,7 @@ fun EntityScreen(
                     letterSpacing = 2.6.sp,
                 )
                 Text(
-                    "ENTIDADE NEURAL / FACE NEON",
+                    "ENTIDADE NEURAL / HABITAT",
                     color = Color(0xFF66778C),
                     fontSize = 9.sp,
                     letterSpacing = 1.7.sp,
@@ -94,9 +96,10 @@ fun EntityScreen(
         )
         Spacer(Modifier.height(8.dp))
 
-        SphereFace(
+        SphereHabitat(
             activity = activity,
             isRunning = active,
+            motorState = state.motorState,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(310.dp),
@@ -111,7 +114,7 @@ fun EntityScreen(
         )
         Spacer(Modifier.height(5.dp))
         Text(
-            "OLHOS NEON  •  EXPRESSÃO DIGITAL",
+            "CORPO GEOMÉTRICO  •  FACE NEON",
             color = Color(0xFF5D9CCB),
             fontSize = 8.sp,
             letterSpacing = 1.5.sp,
@@ -140,6 +143,10 @@ fun EntityScreen(
         if (dashboard.performanceProfile.enabled) {
             Spacer(Modifier.height(12.dp))
             PerformanceProfilePanel(dashboard.performanceProfile)
+        }
+        if (dashboard.spatialDiagnostics.enabled) {
+            Spacer(Modifier.height(12.dp))
+            SpatialDiagnosticsPanel(dashboard.spatialDiagnostics, dashboard.simulationTimeMs)
         }
 
         dashboard.failureMessage?.let { failure ->
@@ -287,6 +294,177 @@ private fun MetricsPanel(
             MetricCell("TICK", tick.toString())
             MetricCell("DISPAROS / s", String.format(Locale.US, "%.1f", spikesPerSecond))
             MetricCell("TEMPO REAL", String.format(Locale.US, "%.2f×", realTimeFactor))
+        }
+    }
+}
+
+
+@Composable
+private fun SpatialDiagnosticsPanel(diagnostics: SpatialDiagnostics, simulationTimeMs: Double) {
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        color = Color(0xFF0A1018),
+        shape = RoundedCornerShape(16.dp),
+        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF1B2939)),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(
+                "PERCEPÇÃO ESPACIAL • DEBUG",
+                color = Color(0xFF65C8E8),
+                fontSize = 9.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.4.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text("PERFIL NEURAL", color = Color(0xFF71839A), fontSize = 8.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.sp)
+            Text(diagnostics.dynamicsProfile, color = Color(0xFFEAF2FC), fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+            Text("Taxa populacional: ${String.format(Locale.US, "%.2f", diagnostics.populationRateHz)} Hz/neuronio", color = Color(0xFF91A2B7), fontSize = 10.sp)
+            Text("Neurônios únicos na janela recente: ${diagnostics.uniqueActiveNeuronCount}", color = Color(0xFFEAF2FC), fontSize = 10.sp)
+            Text(
+                "Ativos por população: " + diagnostics.activeNeuronCountsByPopulation.entries
+                    .filter { it.value > 0 }
+                    .joinToString(" • ") { (population, count) -> "$population: $count" }
+                    .ifEmpty { "nenhum disparo" },
+                color = Color(0xFF91A2B7), fontSize = 9.sp,
+            )
+            Text(
+                "Saturação: ${diagnostics.saturationStatus}  •  ${String.format(Locale.US, "%.1f", diagnostics.saturationFraction * 100.0)}% dos neurônios ≥ 450 Hz",
+                color = when (diagnostics.saturationStatus) {
+                    "SATURATED" -> Color(0xFFFF8794)
+                    "ELEVATED" -> Color(0xFFFFC979)
+                    "NOT_SATURATED" -> Color(0xFF69D6AE)
+                    else -> Color(0xFF91A2B7)
+                },
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "Tick ${diagnostics.tick}  •  posição (${String.format(Locale.US, "%.2f", diagnostics.positionX)}, ${String.format(Locale.US, "%.2f", diagnostics.positionY)})",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Tempo de simulação: ${String.format(Locale.US, "%.1f", simulationTimeMs / 1000.0)} s",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "MEMÓRIA ESPACIAL • OBSERVAÇÃO",
+                color = Color(0xFF65C8E8),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "Experiências positivas / negativas: ${diagnostics.memoryPositiveExperienceCount} / ${diagnostics.memoryNegativeExperienceCount}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Evidência positiva local: ${String.format(Locale.US, "%.4f", diagnostics.memoryPositiveEvidence)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Evidência negativa local: ${String.format(Locale.US, "%.4f", diagnostics.memoryNegativeEvidence)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Tendência contextual: ${String.format(Locale.US, "%+.4f", diagnostics.memoryPreference)}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+                fontWeight = FontWeight.SemiBold,
+            )
+            Text(
+                "Contagens de sessão; evidências ponderadas pela posição e pelo tempo. A memória não controla o movimento.",
+                color = Color(0xFF60738A),
+                fontSize = 9.sp,
+            )
+            Text(
+                "Velocidade (${String.format(Locale.US, "%.3f", diagnostics.velocityX)}, ${String.format(Locale.US, "%.3f", diagnostics.velocityY)})",
+                color = Color(0xFF91A2B7),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "ENTRADA SENSORIAL",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "Entrada: ${diagnostics.sensoryInputStatus}  •  resposta: ${diagnostics.sensoryResponseStatus}",
+                color = when {
+                    diagnostics.sensoryInputStatus == "NO_STIMULI" -> Color(0xFFFFC979)
+                    diagnostics.sensoryResponseStatus == "NO_SPIKES" -> Color(0xFFFFC979)
+                    else -> Color(0xFF69D6AE)
+                },
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Medium,
+            )
+            Text(
+                "Estímulos aceitos: ${diagnostics.acceptedStimuli}  •  alvos: ${diagnostics.acceptedNeuronSamples}  •  spikes sensoriais: ${diagnostics.sensorySpikes}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "RECRUTAMENTO POR CANAL (AMOSTRAS)",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            SpatialSensoryChannel.entries.chunked(2).forEach { channels ->
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    channels.forEach { channel ->
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                channel.name.lowercase().replace('_', ' '),
+                                color = Color(0xFF91A2B7),
+                                fontSize = 9.sp,
+                            )
+                            Text(
+                                diagnostics.recruitedPerChannel[channel]?.toString() ?: "0",
+                                color = Color(0xFFEAF2FC),
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                "SAÍDA MOTORA • SPIKES NA JANELA",
+                color = Color(0xFF71839A),
+                fontSize = 8.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 1.sp,
+            )
+            Text(
+                "L ${diagnostics.motorLeftSpikes}  •  R ${diagnostics.motorRightSpikes}  •  Cima ${diagnostics.motorUpSpikes}  •  Baixo ${diagnostics.motorDownSpikes}",
+                color = Color(0xFFEAF2FC),
+                fontSize = 10.sp,
+            )
+            Text(
+                "Taxas Hz — L ${String.format(Locale.US, "%.2f", diagnostics.motorLeftRateHz)}  R ${String.format(Locale.US, "%.2f", diagnostics.motorRightRateHz)}  C ${String.format(Locale.US, "%.2f", diagnostics.motorUpRateHz)}  B ${String.format(Locale.US, "%.2f", diagnostics.motorDownRateHz)}",
+                color = Color(0xFF91A2B7),
+                fontSize = 9.sp,
+            )
+            Spacer(Modifier.height(5.dp))
+            Text(
+                "Amostras agregadas em aproximadamente 10 s. Aceitação do estímulo não garante disparo; correlação não prova causalidade.",
+                color = Color(0xFF60738A),
+                fontSize = 9.sp,
+            )
         }
     }
 }

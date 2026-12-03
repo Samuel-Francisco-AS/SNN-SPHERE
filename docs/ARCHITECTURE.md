@@ -1,6 +1,6 @@
 # Arquitetura do SNN-SPHERE
 
-**Estado:** arquitetura de referência atualizada com integração Android/Compose e renderer procedural SceneView/Filament.
+**Estado:** integração Android/Compose com entidade visual 2D em Compose Canvas; habitat e face permanecem isolados do motor neural.
 
 ## 1. Princípios
 
@@ -24,7 +24,7 @@
 | Injeção | Composição manual inicial; Hilt avaliado futuramente | Sem dependência DI nesta primeira tela |
 | Persistência | Room + DataStore | Dados estruturados e preferências |
 | Testes | JUnit, coroutines-test, Turbine/MockK | Conforme necessidade |
-| Renderização 3D | SceneView 4.18.0 + Google Filament | Adaptador procedural isolado em :feature:entity; ver ADR-0011 |
+| Renderização da entidade | Jetpack Compose Canvas | Habitat geométrico 2D e face neon em :feature:entity; sem runtime 3D externo |
 | CI | GitHub Actions | Build, testes, lint |
 
 As versões iniciais de AGP, Kotlin, Compose BOM, Lifecycle e Coroutines estão centralizadas no Version Catalog. A compatibilidade efetiva ainda precisa ser confirmada no gate de build final; não foi executado build nesta etapa.
@@ -91,9 +91,20 @@ Este modelo é uma aproximação computacional, não uma simulação completa de
 
 ### 5.3 Topologia
 
-A fábrica `Network200Factory` constrói 200 neurônios por padrão, com 80% excitatórios e 20% inibitórios. A conectividade é direcionada, aleatória, esparsa (probabilidade padrão 0,08) e sem autoconexões. A polaridade das conexões de saída segue a classe do neurônio pré-sináptico. Topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente.
+A fábrica `Network200Factory` mantém 200 neurônios como padrão genérico, com 80% excitatórios e 20% inibitórios, e preserva a API de construção parametrizável. A escala de 500 neurônios é usada pelo runtime Android como configuração experimental, não como declaração de escala de desempenho validada.
 
-Esta é uma topologia experimental de engenharia, não um microcircuito biologicamente validado. Não atribuir funções cognitivas a grupos ou IDs sem hipóteses e evidências.
+A conectividade permanece direcionada, aleatória, esparsa e sem autoconexões; topologia e atividade usam sementes independentes. A quantidade de sinapses varia com a semente. Esta rede é um modelo de engenharia experimental, não um microcircuito biologicamente validado.
+
+**Layout de papéis adotado para a Sphere (ADR-0026):** `NetworkPopulationLayout.sphere500()` determina uma atribuição estável de 500 IDs:
+- 96 sensoriais excitatórios, na ordem dos 12 canais espaciais (oito células por canal);
+- quatro populações motoras excitatórias de 28 células (LEFT, RIGHT, UP e DOWN);
+- 292 células reservadas ao núcleo associativo, sendo 142 excitatórias e 150 inibitórias.
+
+O layout mantém 350 células excitatórias e 150 inibitórias, alinhadas à fração de 70% do perfil `COMBINED_DAMPING`. Papéis e polaridades deixam de depender do embaralhamento aleatório do mapa de neurônios. O layout é retornado pela fábrica como IDs agrupados por papel; a composição Android não infere papéis pela ordem incidental de mapas.
+
+**Limite importante:** nesta primeira etapa, o layout atribui papel e polaridade, mas não cria projeções seletivas. As sinapses continuam sendo geradas pelo mecanismo global aleatório do perfil. O nome “núcleo associativo” identifica uma população reservada; sua organização funcional e as rotas sensório-associativas-motoras pertencem à etapa 2.
+
+A fábrica também expõe perfis nomeados em `NetworkDynamicsProfile`: `BASELINE` reproduz os parâmetros históricos e continua como padrão das chamadas genéricas; `COMBINED_DAMPING` encapsula a combinação experimental registrada em ADR-0023. O serviço seleciona explicitamente `COMBINED_DAMPING` para validação. A seleção permanece experimental e reversível.
 
 ### 5.4 Atividade espontânea e estímulos externos
 
@@ -147,14 +158,16 @@ O repositório público [Samuel-Francisco-AS/My-CT](https://github.com/Samuel-Fr
 
 Não copiar a identidade visual dourada/industrial nem componentes de terminal. SNN-SPHERE terá identidade própria em preto e azul.
 
-### Renderer 3D e identidade neural
+### Habitat visual e identidade da Sphere
 
-A decisão aceita no ADR-0011 adota SceneView 4.18.0 sobre Google Filament, mantendo AGP 8.13.2, Kotlin 2.2.20, compileSdk 36 e JVM 17. O renderer procedural está encapsulado em :feature:entity: nódulos esféricos, ligações cilíndricas, olhos azuis independentes, boca minimalista e partículas luminosas limitadas. A distribuição dos nódulos é determinística e orgânica, com silhueta aproximadamente esférica.
+A implementação visual ativa usa Compose Canvas, sem SceneView/Filament. `SphereHabitat` apresenta um corpo geométrico arredondado, em tons azul-escuros com contorno ciano, e hospeda a face neon em uma camada independente. A face preserva olhos luminosos e sorriso minimalista em escala reduzida.
 
-Compose permanece responsável por layout, controles, textos, métricas, semântica e overlays. O renderer não controla o passo temporal nem importa o motor neural. A primeira versão usa atividade agregada para ajustar densidade/intensidade dos pulsos; a correspondência exata entre SpikeEvent, neurônio e ligação visual ainda é uma evolução explícita, não uma capacidade já entregue.
+A composição foi reduzida uniformemente a 50% por transformação gráfica, incluindo corpo, face, contorno e efeitos. Uma oscilação vertical de poucos dp continua sendo apenas flutuação decorativa.
 
-A quantidade de nós e partículas deve permanecer limitada até validação de CPU/GPU, memória, fluidez, consumo e temperatura no Moto G06. A validação de compatibilidade, acessibilidade e tamanho do APK permanece no gate final. O `NeuralSimulationService` possui o CoroutineScope do scheduler e publica `SimulationController` por Binder; a feature recebe somente `SimulationController` e `SimulationDashboard`. O `SceneView` recebe uma câmera configurada explicitamente no eixo frontal, mirando a origem. O estado apresentado é uma projeção imutável e não expõe a rede à UI.
+O domínio implementa `SphereMotor`, um integrador determinístico 2D com comando vetorial normalizado, aceleração, velocidade máxima, amortecimento exponencial e reflexão em limites que reservam margem para o corpo. `MotorState` usa coordenadas normalizadas do centro da entidade; `MotorCommand` representa entrada do atuador, ainda sem semântica neural. O motor não possui relógio: o serviço Android é seu proprietário e chama `advance` a 30 Hz durante a sessão RUNNING, limitando delta a 50 ms. O estado é publicado por `SimulationController` e consumido pelo ViewModel; Compose apenas projeta a posição.
 
+O comando inicial permanece neutro até a etapa 3 conectar saídas da SNN. Portanto, nesta entrega a esfera ainda não se locomove por conta própria. Não há ainda percepção espacial, recompensa, política de exploração ou persistência do estado motor. Ver ADR-0016 e ADR-0017.
+  
 ## 9. Persistência
 
 - Room: configurações, topologias salvas, sessões e resultados resumidos, quando necessário.
@@ -162,6 +175,8 @@ A quantidade de nós e partículas deve permanecer limitada até validação de 
 - Não persistir cada potencial a cada passo por padrão.
 - Snapshots completos ou gravação de eventos devem ser opt-in e avaliados quanto a volume/desempenho.
 - O motor funciona sem banco de dados.
+
+O núcleo neural define `LearnedNetworkState`, um snapshot versionado dos pesos efetivos com fingerprint estrutural e checksum SHA-256. `exportLearnedState()` e `restoreLearnedState()` não executam I/O: a restauração rejeita versão, topologia, integridade ou pesos incompatíveis antes de aplicar qualquer alteração. O snapshot não inclui estado transitório nem rastros de elegibilidade. Na camada Android, `LearnedStateFileStore` usa `AtomicFile` no armazenamento privado, com envelope binário versionado. `SimulationScheduler` serializa exportação/restauração no ator da rede. O controller restaura antes de permitir início, e salva a cada 30 s durante execução, ao pausar e ao encerrar explicitamente. Isso recupera pesos após recriação do processo, mas não retoma a sessão: relógio, estado neuronal e eventos transitórios são reinicializados. Falhas de restauração bloqueiam o início para evitar sobrescrever aprendizado incompatível. Implementação publicada; testes do snapshot e validação Fedora da persistência Android confirmados pelo usuário em 2026-11-29. A verificação física de criação/restauração/checkpoints no Moto G06 permanece pendente. Ver ADR-0014 e ADR-0015. Os caminhos Android de persistência também são separados pelo perfil de dinâmica e pelo identificador de layout: `learned-network-state-baseline-sphere500-role-layout-v1.bin` e `learned-network-state-combined-damping-sphere500-role-layout-v1.bin`. Os arquivos anteriores (`learned-network-state.bin` e `learned-network-state-combined-damping.bin`) permanecem intactos, mas não são importados pela nova composição, evitando restauração cruzada entre layouts.
 
 ## 10. Desempenho e observabilidade
 
@@ -174,3 +189,72 @@ Otimizar em etapas. Evitar alocação excessiva por passo, streams ilimitados e 
 ## 11. Evolução futura
 
 Possibilidades sujeitas a requisitos e ADRs: STDP, novos modelos de neurônio, topologias dinâmicas, sensores Android com consentimento, importação/exportação, visualização 3D da topologia, execução acelerada e compartilhamento do motor com desktop. Nenhuma extensão deve comprometer o isolamento do núcleo.
+
+
+### 5.6 Modulação por recompensa — primeira versão
+
+RewardSignal representa avaliação de consequência e é independente de ExternalStimulus, que representa entrada neural. A recompensa nunca é convertida em corrente ou estímulo. O motor pode ser construído com RewardModulationConfig opcional; sem configuração, applyReward não está disponível e a aprendizagem modulada permanece desativada.
+
+Rastros pré/pós e elegibilidade são mantidos separadamente do mecanismo STDP. A elegibilidade temporal é acumulada por sinapse excitatória e decai exponencialmente. Uma recompensa assinada modula o peso efetivo conforme a elegibilidade; limites configuráveis restringem taxa, delta por aplicação e magnitude do peso. A primeira versão não modifica sinapses inibitórias. applyReward é uma operação explícita entre passos, não avança o tick e não altera correntes neurais. Persistência de rastros e integração de domínio não fazem parte desta entrega.
+
+## Interface neural-motora da Sphere
+
+O SimulationScheduler agrega todos os SpikeEvent de cada janela de observação e os publica em SimulationFrame.spikesInWindow, preservando a serialização de acesso à rede no ator. `NeuralMotorDecoder` (domínio puro) recebe quatro listas tipadas e explícitas de IDs: LEFT, RIGHT, UP e DOWN. Calcula taxas normalizadas pelo tamanho de cada população, aplica suavização exponencial em tempo simulado e converte diferenças oponentes em `MotorCommand` limitado. IDs sensoriais, associativos ou desconhecidos não participam do readout.
+
+No layout Sphere 500, cada saída contém 28 neurônios excitatórios. O serviço constrói o encoder e o decoder usando os grupos retornados por `Network200Factory`, sem reconstruir papéis pela posição de um mapa. O serviço Android consome os frames e envia o comando ao `SphereMotor`; o loop físico de 30 Hz permanece separado da frequência de observação neural.
+
+A decodificação transforma assimetrias de disparo das populações de saída em movimento, não em objetivos semânticos. Ela não define direção de navegação nem política de afastamento de bordas. Ao pausar/encerrar a execução, o decoder é zerado e o comando retorna ao neutro. Ver ADR-0018 e ADR-0026.
+
+
+## Feedback de percepção espacial
+
+O domínio contém `SpatialPerceptionEncoder`, que converte `MotorState` em 12 canais sensoriais: posição horizontal/vertical, velocidade horizontal/vertical e proximidade das quatro bordas. Cada canal utiliza oito neurônios. No layout Sphere 500, as 96 células sensoriais são explicitamente atribuídas, excitatórias e ordenadas em blocos de oito na mesma ordem dos canais de `SpatialSensoryChannel`. A codificação atual ainda recruta de zero a oito células por canal; a perda de baixa velocidade foi corrigida na etapa 3 por densidade temporal de pulsos, conforme ADR-0028.
+
+O serviço Android obtém os IDs sensoriais do layout retornado pela fábrica, sem usar os primeiros elementos de um mapa embaralhado. A cada frame neural, amostra o estado motor e agenda estímulo externo para os IDs recrutados. A duração corresponde aos passos neurais transcorridos desde o frame anterior. As células sensoriais agora projetam apenas para o núcleo associativo pelo perfil `SPHERE_SENSORIMOTOR_V1`; a rota associativa e suas projeções para as quatro saídas estão descritas na seção de topologia abaixo.
+
+A direção de dependências permanece: estado motor → encoder de domínio → estímulo do scheduler → SNN → decoder tipado → motor 2D. O encoder não importa o motor neural nem o Android; a SNN não conhece o habitat. A codificação é experimental e não implica navegação ou comportamento aprendido. Ver ADR-0019 e ADR-0026.
+
+
+## Perfil de dinâmica recorrente no Android — validação experimental
+
+O ponto de composição de `NeuralSimulationService` seleciona explicitamente `NetworkDynamicsProfile.COMBINED_DAMPING` para a rodada de validação no Moto G06. Essa seleção não altera o padrão da `Network200Factory` nem chamadas existentes: `BASELINE` permanece o padrão do core e pode ser restaurado no serviço mudando uma única constante. O perfil selecionado é registrado no Logcat na inicialização do controller.
+
+Os pesos aprendidos são armazenados em arquivos separados por perfil de dinâmica e versão da topologia. `BASELINE` e `COMBINED_DAMPING` utilizam arquivos dedicados à topologia Sphere 500 (`*-sphere500-sensorimotor-topology-v1.bin`). Os arquivos do layout aleatório anterior permanecem preservados e não são restaurados na nova topologia. Dessa forma, o serviço nunca tenta restaurar pesos cujo fingerprint estrutural pertence ao outro perfil, e a mudança experimental não sobrescreve o estado aprendido baseline. O novo perfil inicia com seus próprios pesos iniciais até acumular e persistir aprendizado compatível.
+
+Essa ativação é temporária e não constitui promoção de configuração. A validação no dispositivo deve verificar atividade sustentada sem saturação, responsividade sensorial e custo de execução antes de qualquer decisão de adoção.
+
+
+## Trilha sensório-motora adotada — 2026-11-30
+
+A análise integrada das auditorias estruturais, do experimento causal e das observações Android levou à adoção da trilha registrada em ADR-0026:
+
+1. **Etapa 1 — papéis e readout explícitos:** atribuição determinística de polaridades e papéis para as 500 células; decoder recebe apenas IDs de quatro populações motoras.
+2. **Etapa 2 — rotas associativas:** organizar projeções sensoriais → núcleo associativo → saídas, com recorrência local e fan-out inicial equilibrado. Não inserir uma política fixa de navegação.
+3. **Etapa 3 — codificação contínua:** preservar sinais de velocidade/intensidade abaixo do limiar atual de recrutamento.
+4. **Etapa 4 — validação offline:** medir padrões por neurônio em múltiplas sementes, além das taxas agregadas.
+5. **Etapa 5 — validação no Moto G06:** observar o circuito fechado após os gates automatizados.
+6. **Etapa 6 — plasticidade gradual:** só habilitar mecanismos de aprendizagem após comprovar transmissão útil e dinâmica estável.
+
+A otimização de RTF permanece em trilha independente. A implementação da etapa 1 não presume que as etapas posteriores estejam concluídas.
+
+## Topologia associativa sensório-motora — etapa 2
+
+A fábrica separa agora `NetworkTopologyProfile` de `NetworkDynamicsProfile`. O perfil `SPHERE_SENSORIMOTOR_V1` organiza a rede Sphere 500 em três famílias de projeção: sensorial → associativa, recorrência local associativa e associativa → quatro populações motoras. Não há projeção sensorial direta para as saídas, conexões entre populações motoras nem feedback motor para o núcleo nesta primeira versão.
+
+Cada fonte sensorial recebe ao menos uma conexão associativa, mesmo no caso raro em que nenhuma amostra Bernoulli produza aresta. As probabilidades de recorrência são diferenciadas por polaridade. Para as saídas, cada neurônio associativo seleciona o mesmo número de alvos em cada uma das quatro populações (quatro alvos para fonte excitatória, dois para inibitória), com identidades aleatórias e reproduzíveis. Isso garante igualdade inicial de fan-out e de soma agregada de pesos assinados entre LEFT/RIGHT/UP/DOWN, sem associar um canal sensorial a uma direção. A igualdade agregada não garante igualdade de atividade dinâmica por neurônio.
+
+O perfil topológico exige `NetworkPopulationLayout` explícito. Chamadas legadas sem esse perfil preservam a conectividade aleatória global. O runtime Android seleciona a nova topologia e isola os pesos persistidos em arquivos próprios; os arquivos da topologia anterior não são restaurados nem apagados. Ver ADR-0027. A validação causal/multivariada e a observação no dispositivo permanecem gates posteriores; mecanismos de plasticidade seguem desativados.
+
+
+## Codificação sensorial contínua — etapa 3 (ADR-0028)
+
+O `SpatialPerceptionEncoder` usa densidade temporal de pulsos para representar intensidades abaixo da resolução de uma população sensorial finita. Cada um dos 12 canais mantém um acumulador fracionário próprio; em cada amostra, a parcela inteira de `intensidade × tamanhoDaPopulação` determina o prefixo recrutado, e a fração restante é transportada para a amostra seguinte. A intensidade normalizada sem quantização também acompanha o resultado detalhado em `signalIntensityPerChannel`. O método `reset()` limpa os acumuladores.
+
+Essa estratégia corrige o truncamento que eliminava velocidades de aproximadamente 0,006–0,008 unidades/s. O serviço continua aplicando 32 nA por estímulo e a duração correspondente aos ticks transcorridos. Não há corrente analógica por alvo nesta versão, nem aumento de corrente, mudança de topologia ou ativação de plasticidade. A taxa temporal efetiva depende da frequência de amostragem e do RTF; os testes de domínio verificam a preservação matemática da média, não a transmissão neural. O encoder é stateful e deve ser chamado serialmente na ordem das amostras, como ocorre no coletor do serviço.
+
+
+## Investigação multivariada sensório-motora — etapa 4 (ADR-0029)
+
+O teste `SensorimotorMultivariateExperimentTest` integra o encoder de produção ao motor neural apenas no escopo de teste. A cada amostra de 1 ms, o estado corporal é convertido em IDs sensoriais e os alvos são estimulados com a corrente fixa de 32 nA por um passo. A rede usa `COMBINED_DAMPING`, layout Sphere 500 e `SPHERE_SENSORIMOTOR_V1`, com seeds pareadas e condições de repouso, baixa/alta velocidade horizontal em ambas as direções.
+
+A coleta é por neurônio, permitindo analisar separadamente os 96 sensoriais, 142 associativos E, 150 associativos I e 28 células em cada saída motora. O classificador nearest-centroid leave-one-seed-out é uma métrica offline de separabilidade (chance 20% para cinco classes), nunca um controlador. A análise também acompanha taxas e fração de células próximas do teto de 450 Hz. Os CSVs são gerados em `core/neural/build/reports/experiments/`. O teste não mede o RTF real nem comprova aprendizagem ou navegação; a execução e a interpretação dos dados são gates antes de qualquer ajuste de arquitetura.

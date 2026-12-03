@@ -2,7 +2,7 @@
 
 **Plataforma experimental de Spiking Neural Networks (SNN) com uma entidade visual interativa para Android.**
 
-> Estado: motor neural, scheduler e primeira integração Android/Compose implementados na branch `feat/neural-core-foundation`. A Activity conecta-se a um serviço Android em primeiro plano, que mantém o actor e a rede neural independentes do ciclo de vida da interface. A entidade visual atual é uma face digital minimalista azul neon. Consulte [estado da implementação](docs/IMPLEMENTATION-STATUS.md) para evidências, validações e pendências.
+> Estado: o runtime Android utiliza a Sphere-500 com layout sensório-motor direcional, encoder Beacon com bearing e contexto de valência, Critic TD(0), STDP modulada por recompensa e persistência de pesos sinápticos/Critic. A validação de aprendizagem comportamental e retenção entre sessões ainda não está demonstrada. A estratégia científica e o plano de auditoria limitado a três rodadas estão em [Estratégia de aprendizagem e auditoria (2026-12-01)](docs/experiments/2026-12-01-sphere-learning-strategy-and-audit.md) e a implementação deve ser lida em conjunto com [estado da implementação](docs/IMPLEMENTATION-STATUS.md), [ADR-0026](docs/adr/0026-explicit-sensorimotor-population-layout.md) e [ADR-0048](docs/adr/0048-immersive-habitat-beacon-experiments.md).
 
 SNN-SPHERE é um projeto de pesquisa e engenharia exploratória para construir, observar e evoluir uma rede neural pulsada. O primeiro ambiente é um aplicativo Android em Kotlin e Jetpack Compose, com um núcleo neural independente da interface e da plataforma.
 
@@ -10,12 +10,13 @@ A direção de longo prazo é evoluir a Sphere para uma entidade digital persist
 
 ## Objetivos atuais
 
-- Implementar uma SNN reproduzível e observável, começando com uma configuração de referência de 200 neurônios.
+- Caracterizar e desenvolver uma rede SNN de referência Sphere-500 usada pelo runtime Android (a fábrica mantém configurações menores legadas).
 - Usar neurônios LIF (Leaky Integrate-and-Fire), com sinapses excitatórias e inibitórias.
 - Combinar atividade espontânea e estímulos externos.
+- Validar movimento sustentado, resposta sensorial e aprendizagem de política por experiência, sem confundir esses resultados.
+- Avaliar plasticidade, consolidação e retenção de mudanças entre sessões.
 - Manter o motor neural independente do Android, da renderização e da persistência.
-- Apresentar uma entidade digital expressiva, com estados visuais derivados de sinais do sistema.
-- Disponibilizar ferramentas para observar a atividade neural.
+- Disponibilizar ferramentas para observar a atividade neural e os resultados experimentais.
 
 ## Visão de evolução
 
@@ -35,6 +36,8 @@ As tendências comportamentais deverão ser modificáveis e emergir do históric
 - [Visão da entidade emergente](docs/ENTITY-VISION.md) — habitat, autonomia, memória, motivação, aprendizado, recompensas configuráveis, tendências, atividades e roadmap conceitual.
 - [Requisitos](docs/REQUIREMENTS.md) — escopo funcional, qualidade e critérios de aceite.
 - [Roadmap](docs/ROADMAP.md) — fases de construção e gates de validação.
+- [Estratégia científica e auditoria](docs/experiments/2026-12-01-sphere-learning-strategy-and-audit.md) — objetivos, evidências, duas trilhas e plano de até três rodadas.
+- [Análise sensório-motora anterior](docs/experiments/2026-11-30-integrated-sensorimotor-analysis-and-implementation-proposal.md) — evidências consolidadas e trilha de arquitetura anterior.
 - [Desempenho](docs/PERFORMANCE.md) — meta de 0,50×, hipóteses de gargalo e protocolo de benchmark no Moto G06.
 - [Desenvolvimento](docs/DEVELOPMENT.md) — stack, ambiente, convenções e testes.
 - [Segurança e privacidade](docs/SECURITY.md) — dados, permissões, logs e limites.

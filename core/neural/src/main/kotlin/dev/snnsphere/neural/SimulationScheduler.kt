@@ -77,6 +77,8 @@ data class SimulationMetrics(
 data class SimulationFrame(
     val snapshot: NetworkSnapshot,
     val metrics: SimulationMetrics,
+    /** All spikes emitted during the observation window, not only the final tick. */
+    val spikesInWindow: List<SpikeEvent> = emptyList(),
 )
 
 /**
@@ -112,6 +114,19 @@ class SimulationScheduler(
         ) : Command
         data class SubmitCurrents(
             val currents: Map<String, Double>,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
+        data class ExportLearnedState(
+            val stateReply: CompletableDeferred<LearnedNetworkState>,
+            override val reply: CompletableDeferred<Unit> = CompletableDeferred(),
+        ) : Command
+        data class RestoreLearnedState(
+            val state: LearnedNetworkState,
+            override val reply: CompletableDeferred<Unit>,
+        ) : Command
+        data class ApplyReward(
+            val signal: RewardSignal,
+            val resultReply: CompletableDeferred<RewardApplicationResult>,
             override val reply: CompletableDeferred<Unit>,
         ) : Command
         data class Shutdown(override val reply: CompletableDeferred<Unit>) : Command
@@ -215,6 +230,32 @@ class SimulationScheduler(
         request { Command.SubmitCurrents(currentsNanoAmps.toMap(), it) }
     }
 
+    /** Exports learned weights on the network actor, avoiding concurrent access to the network. */
+    suspend fun exportLearnedState(): LearnedNetworkState {
+        val stateReply = CompletableDeferred<LearnedNetworkState>()
+        val reply = CompletableDeferred<Unit>()
+        commands.send(Command.ExportLearnedState(stateReply, reply))
+        reply.await()
+        return stateReply.await()
+    }
+
+    /** Restores learned weights on the network actor, serialized with simulation ticks. */
+    suspend fun restoreLearnedState(state: LearnedNetworkState) =
+        request { Command.RestoreLearnedState(state, it) }
+
+    /**
+     * Applies an evaluative reward to accumulated eligibility on the network actor.
+     * This command never injects current or advances simulation time; it is serialized
+     * with ticks and is available while the session is idle, paused, or running.
+     */
+    suspend fun applyReward(signal: RewardSignal): RewardApplicationResult {
+        val resultReply = CompletableDeferred<RewardApplicationResult>()
+        val reply = CompletableDeferred<Unit>()
+        commands.send(Command.ApplyReward(signal, resultReply, reply))
+        reply.await()
+        return resultReply.await()
+    }
+
     /** Stops the actor and releases its command channel. The caller still owns [scope]. */
     suspend fun close() = closeMutex.withLock {
         if (!actorJob.isCompleted && mutableStatus.value != SimulationStatus.FAILED) {
@@ -306,10 +347,11 @@ class SimulationScheduler(
                 averageSnapshotBuildNanos = if (config.profilingEnabled) snapshotBuildNanos / divisor else 0L,
                 averageUnattributedNanos = if (config.profilingEnabled) unattributedNanos / divisor else 0L,
             )
+            val spikesForWindow = if (windowSpikeEvents.isEmpty()) emptyList() else windowSpikeEvents.toList()
             mutableMetrics.value = nextMetrics
-            mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics)
-            if (windowSpikeEvents.isNotEmpty()) {
-                mutableSpikeBatches.tryEmit(windowSpikeEvents.toList())
+            mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics, spikesForWindow)
+            if (spikesForWindow.isNotEmpty()) {
+                mutableSpikeBatches.tryEmit(spikesForWindow)
             }
             windowSpikeEvents.clear()
             windowStartedAtNanos = System.nanoTime()
@@ -409,6 +451,32 @@ class SimulationScheduler(
                                 }
                             }
                         }
+                        is Command.ExportLearnedState -> {
+                            try {
+                                command.stateReply.complete(network.exportLearnedState())
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.stateReply.completeExceptionally(error)
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
+                        is Command.RestoreLearnedState -> {
+                            try {
+                                network.restoreLearnedState(command.state)
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
+                        is Command.ApplyReward -> {
+                            try {
+                                command.resultReply.complete(network.applyReward(command.signal))
+                                command.reply.complete(Unit)
+                            } catch (error: Exception) {
+                                command.resultReply.completeExceptionally(error)
+                                command.reply.completeExceptionally(error)
+                            }
+                        }
                         is Command.Shutdown -> {
                             publishWindow()
                             if (mutableStatus.value != SimulationStatus.FAILED) {
@@ -486,6 +554,32 @@ class SimulationScheduler(
                                     command.reply.complete(Unit)
                                 } else {
                                     command.reply.completeExceptionally(IllegalArgumentException(inputError))
+                                }
+                            }
+                            is Command.ExportLearnedState -> {
+                                try {
+                                    command.stateReply.complete(network.exportLearnedState())
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.stateReply.completeExceptionally(error)
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.RestoreLearnedState -> {
+                                try {
+                                    network.restoreLearnedState(command.state)
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.reply.completeExceptionally(error)
+                                }
+                            }
+                            is Command.ApplyReward -> {
+                                try {
+                                    command.resultReply.complete(network.applyReward(command.signal))
+                                    command.reply.complete(Unit)
+                                } catch (error: Exception) {
+                                    command.resultReply.completeExceptionally(error)
+                                    command.reply.completeExceptionally(error)
                                 }
                             }
                             is Command.Shutdown -> {

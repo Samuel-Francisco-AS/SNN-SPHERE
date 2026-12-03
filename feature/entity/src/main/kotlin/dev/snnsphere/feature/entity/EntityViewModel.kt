@@ -5,6 +5,10 @@ import kotlinx.coroutines.CancellationException
 import androidx.lifecycle.viewModelScope
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.domain.MotorState
+import dev.snnsphere.domain.StimulusBeacon
+import dev.snnsphere.domain.BeaconValence
+import dev.snnsphere.domain.HabitatPoint
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +16,8 @@ import kotlinx.coroutines.launch
 
 data class EntityScreenState(
     val dashboard: SimulationDashboard = SimulationDashboard(),
+    val motorState: MotorState = MotorState(),
+    val beacons: List<StimulusBeacon> = emptyList(),
     val actionMessage: String? = null,
 )
 
@@ -27,6 +33,16 @@ class EntityViewModel(
                 mutableState.value = mutableState.value.copy(dashboard = dashboard)
             }
         }
+        viewModelScope.launch {
+            controller.motorState.collect { motorState ->
+                mutableState.value = mutableState.value.copy(motorState = motorState)
+            }
+        }
+        viewModelScope.launch {
+            controller.beacons.collect { beacons ->
+                mutableState.value = mutableState.value.copy(beacons = beacons)
+            }
+        }
     }
 
     fun start() = dispatch { controller.start() }
@@ -34,6 +50,9 @@ class EntityViewModel(
     fun resume() = dispatch { controller.resume() }
     fun stop() = dispatch { controller.stop() }
     fun stimulate() = dispatch { controller.stimulate() }
+    fun addBeacon(position: HabitatPoint, valence: BeaconValence) = dispatch { controller.addBeacon(position, valence, 0.5) }
+    fun updateBeacon(beacon: StimulusBeacon) = dispatch { controller.updateBeacon(beacon) }
+    fun removeBeacon(id: String) = dispatch { controller.removeBeacon(id) }
 
     fun dismissMessage() {
         mutableState.value = mutableState.value.copy(actionMessage = null)

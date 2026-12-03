@@ -35,7 +35,8 @@ O diagnóstico, os comandos, as saídas e os próximos gates estão registrados 
 - Evitar estado global mutável.
 - Injetar relógio, gerador aleatório e parâmetros no motor.
 - Não criar objetos de UI no core.
-- Não expor arrays mutáveis internos.
+- Não expor arrays mutáveis internos; publicar estado neural por snapshots imutáveis.
+- Separar configuração estrutural de estado de execução mutável, mantendo a autoridade de atualização dentro do módulo proprietário.
 - Usar unidades explícitas e documentar equações/hipóteses.
 
 ## Estratégia de testes
@@ -146,3 +147,47 @@ A primeira otimização na branch `perf/neural-step-hot-path` evita materializar
 ### Profiling do caminho crítico
 
 A opção `profilingEnabled` do `SimulationSchedulerConfig` habilita a coleta de tempos por fase no motor e no scheduler. Ela é desativada por padrão; o app ativa a coleta somente em builds debug. O painel na tela principal apresenta a média por tick em microssegundos. O campo não atribuído agrega coordenação e custos não isolados, não apenas UI. Para benchmark, comparar também uma build sem profiling e utilizar Android Studio Profiler/Perfetto para alocações, GC e CPU.
+
+
+### Estado sináptico mutável — 2026-11-29
+
+A etapa 1 da trilha de aprendizagem separa o peso inicial declarado em `Synapse` do peso efetivo mantido em `DoubleArray` por `SpikingNeuralNetwork`. A inspeção usa `SynapseStateSnapshot`; a atualização é interna ao módulo neural. O reset da simulação limpa correntes e filas, mas preserva pesos efetivos. O usuário confirmou no Fedora 44, em 2026-11-29, aprovação de `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`; a etapa 1 está validada.
+
+### STDP — etapa 2 validada
+
+A implementação é opt-in via `StdpConfig` (desabilitada por padrão). Usa rastros pré-sinápticos por sinapse e pós-sinápticos por neurônio, com decaimento exponencial. O rastro pré é registrado na chegada da corrente sináptica, respeitando o atraso configurado. A regra aditiva atua somente em sinapses excitatórias; pares simultâneos são neutros e pesos são limitados. `reset()` limpa os rastros, mas preserva pesos. Foram adicionados testes para causalidade, anti-causalidade, atraso, pares simultâneos, sinapses inibitórias, limites, reset e configuração inválida. O usuário confirmou no Fedora 44, em 2026-11-29, aprovação de `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`.
+
+### Homeostase — etapa 3 validada (2026-11-29)
+
+A implementação é opt-in via `HomeostasisConfig`. Mantém uma estimativa exponencial de taxa de disparo por neurônio e, em intervalos configuráveis, move gradualmente os pesos excitatórios de entrada em direção ao limite inferior ou superior conforme a taxa estimada esteja acima ou abaixo do alvo. O erro é normalizado e limitado para evitar saltos abruptos. Sinapses inibitórias não são alteradas. Quando STDP também está ativa, ambas compartilham a interseção dos limites de peso. O reset limpa estimativas e contadores, preservando os pesos. Testes cobrem adaptação ascendente/descendente, limites, sinapses inibitórias, reset, opt-in e parâmetros inválidos.
+
+O usuário confirmou no Fedora 44, em 2026-11-29, aprovação de `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug`. A implementação local está validada; isso não constitui evidência de estabilidade global em redes completas.
+
+
+### Experimento de estabilidade da rede de referência — validado no Fedora (2026-11-29)
+
+Foi adicionado `NetworkStabilityExperimentTest`, um ensaio determinístico e test-only sobre a topologia de referência de 200 neurônios. Para três intensidades de atividade de fundo (0,5 Hz, 2 Hz e 8 Hz), o ensaio compara redes com as mesmas seeds, uma sem plasticidade e outra com STDP + homeostase. Cada cenário executa 3.000 passos e coleta taxa média populacional, taxa máxima por neurônio, neurônios ativos, taxa populacional em janelas de 1.000 passos e estatísticas de pesos sinápticos.
+
+O teste verifica finitude das métricas, ausência de silêncio total, teto compatível com o período refratário e respeito aos limites de peso [0,25 nA, 4,0 nA]. Também verifica que a condição adaptativa alterou a média populacional de pesos em relação ao baseline. Esse ensaio é uma triagem de regressão determinística, não demonstra estabilidade matemática, robustez a qualquer seed ou comportamento biologicamente válido. O usuário executou `./gradlew :core:neural:test --tests dev.snnsphere.neural.NetworkStabilityExperimentTest` e o teste passou. Em seguida, `./gradlew :core:domain:test :core:neural:test`, `./gradlew test` e `./gradlew assembleDebug` também passaram no Fedora 44 em 2026-11-29. O gate experimental da rede 200 está aprovado; a evidência continua limitada aos cenários/seeds codificados no teste.
+
+
+### Configuração de 500 neurônios — implementação inicial aguardando Fedora
+
+A `Network200Factory` mantém 200 neurônios como padrão e agora declara `LARGE_NETWORK_NEURON_COUNT = 500` como escala experimental explícita. A topologia continua dirigida, sem autossinapses, com fração excitatória padrão de 80% e probabilidade de conexão de 8%. Para 500 neurônios, o número esperado de conexões é `500 × 499 × 0,08 ≈ 19.960`; o valor real varia com a seed.
+
+Foi adicionado `Network500ExperimentTest`: constrói 500 neurônios com seed fixa, verifica 400 excitatórios/100 inibitórios, IDs únicos, faixa esperada de 18.500–21.500 sinapses e executa 300 passos com STDP + homeostase ativos. Confere atividade não nula, tick final e pesos finitos dentro de [0,25 nA, 4,0 nA]. O teste é um gate funcional do core, não um benchmark de desempenho nem uma medição de memória.
+
+Executar no Fedora:
+```bash
+./gradlew :core:neural:test --tests dev.snnsphere.neural.Network500ExperimentTest
+./gradlew :core:domain:test :core:neural:test
+./gradlew test
+./gradlew assembleDebug
+```
+
+Mesmo com aprovação, manter 200 como padrão até medir CPU, heap/alocações, GC, fator de tempo real e temperatura no Moto G06 sob sessões sustentadas. A configuração de 500 é experimental e não deve ser ligada automaticamente à UI/runtime de produção nesta etapa.
+
+
+### Runtime Android selecionado para 500 neurônios — 2026-11-29
+
+Por solicitação do usuário, `NeuralSimulationService.AndroidSimulationController` passou a chamar `Network200Factory.create(..., neuronCount = Network200Factory.LARGE_NETWORK_NEURON_COUNT)`. O app passa a construir 500 neurônios nesta branch. A constante padrão da factory permanece 200, preservando o comportamento de outros consumidores e permitindo controle explícito. Esta é uma configuração de profiling experimental; não altera topologia, seed, passo temporal ou parâmetros de atividade. STDP/homeostase não foram habilitadas no runtime Android por esta alteração. **Validação local pendente:** executar testes, `assembleDebug` e confirmar no Moto G06 que o dashboard informa 500 neurônios antes de iniciar as medições.

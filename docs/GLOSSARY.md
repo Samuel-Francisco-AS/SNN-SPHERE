@@ -23,3 +23,7 @@
 - **Entity State:** interpretação de sinais do motor para orientar apresentação visual.
 - **Renderer:** componente que transforma estado visual em elementos de tela.
 - **ADR:** Architecture Decision Record; registro de contexto, decisão e consequências arquiteturais.
+- **MotorCommand:** comando vetorial normalizado [-1, 1] por eixo enviado ao atuador 2D.
+- **MotorState:** posição normalizada e velocidade atual da Sphere no habitat.
+- **Amortecimento:** redução gradual da velocidade quando não há aceleração aplicada.
+- **Restituição:** fração da velocidade preservada após reflexão em um limite.

@@ -132,6 +132,51 @@ class SimulationSchedulerTest {
     }
 
     @Test
+    fun learnedStateExportAndRestoreAreSerializedThroughTheActor() = runBlocking {
+        fun network(initialWeight: Double) = SpikingNeuralNetwork().apply {
+            addNeuron(LifNeuron("source"))
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "source-target",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = initialWeight,
+                ),
+            )
+        }
+
+        val sourceNetwork = network(1.0)
+        sourceNetwork.updateSynapticWeight("source-target", 3.75)
+        val sourceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val sourceScheduler = SimulationScheduler(sourceNetwork, sourceScope)
+        val targetNetwork = network(2.0)
+        val targetScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val targetScheduler = SimulationScheduler(targetNetwork, targetScope)
+
+        try {
+            val state = sourceScheduler.exportLearnedState()
+            targetScheduler.restoreLearnedState(state)
+            assertEquals(
+                3.75,
+                targetScheduler.exportLearnedState().synapseWeights.single().weightNanoAmps,
+            )
+
+            targetScheduler.start()
+            withTimeout(2_000) { targetScheduler.frames.first { it.snapshot.tick > 0L } }
+            targetScheduler.pause()
+            val duringSession = targetScheduler.exportLearnedState()
+            assertEquals(3.75, duringSession.synapseWeights.single().weightNanoAmps)
+        } finally {
+            sourceScheduler.close()
+            targetScheduler.close()
+            sourceScope.cancel()
+            targetScope.cancel()
+        }
+    }
+
+    @Test
     fun commandBufferCapacityMustBePositive() {
         assertFailsWith<IllegalArgumentException> {
             SimulationSchedulerConfig(commandBufferCapacity = 0)
@@ -159,6 +204,72 @@ class SimulationSchedulerTest {
             assertTrue(metrics.averageNeuronIntegrationNanos >= 0L)
             assertTrue(metrics.averageSchedulerWaitNanos >= 0L)
             assertTrue(metrics.averageSnapshotBuildNanos >= 0L)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun rewardIsAppliedThroughActorWithoutAdvancingSimulationClock() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val network = SpikingNeuralNetwork(
+            rewardModulationConfig = RewardModulationConfig(
+                eligibilityTimeConstantMs = 10_000.0,
+                learningRateNanoAmps = 0.1,
+                maximumWeightChangePerRewardNanoAmps = 0.5,
+                maximumWeightNanoAmps = 2.0,
+            ),
+        ).apply {
+            val parameters = NeuronParameters(
+                restingPotentialMv = -70.0,
+                resetPotentialMv = -70.0,
+                thresholdPotentialMv = -69.0,
+                membraneTimeConstantMs = 20.0,
+                membraneResistanceMegaOhms = 10.0,
+                refractoryPeriodMs = 0.0,
+            )
+            addNeuron(LifNeuron("pre", parameters))
+            addNeuron(LifNeuron("post", parameters))
+            addSynapse(Synapse("ex", "pre", "post", SynapseType.EXCITATORY, 1.0))
+            step(mapOf("pre" to 100.0))
+            step()
+            step(mapOf("post" to 100.0))
+        }
+        val scheduler = SimulationScheduler(network, scope)
+        try {
+            scheduler.start()
+            scheduler.pause()
+            val tickBeforeReward = scheduler.frames.value.snapshot.tick
+            val weightBeforeReward = scheduler.exportLearnedState().synapseWeights.single().weightNanoAmps
+
+            val result = scheduler.applyReward(RewardSignal(1.0))
+            val weightAfterReward = scheduler.exportLearnedState().synapseWeights.single().weightNanoAmps
+
+            assertEquals(1, result.modifiedSynapseCount)
+            assertTrue(weightAfterReward > weightBeforeReward)
+            assertEquals(tickBeforeReward, scheduler.frames.value.snapshot.tick)
+            assertEquals(SimulationStatus.PAUSED, scheduler.status.value)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
+    @Test
+    fun rewardCommandPropagatesDisabledPlasticityFailureWithoutFailingActor() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+        )
+        try {
+            assertFailsWith<IllegalStateException> {
+                scheduler.applyReward(RewardSignal(1.0))
+            }
+            assertEquals(SimulationStatus.IDLE, scheduler.status.value)
+            scheduler.start()
+            assertEquals(SimulationStatus.RUNNING, scheduler.status.value)
         } finally {
             scheduler.close()
             scope.cancel()

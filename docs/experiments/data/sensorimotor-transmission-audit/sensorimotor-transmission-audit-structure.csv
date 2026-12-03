@@ -1,0 +1,5 @@
+motor_population,excitatory_incoming_edges,inhibitory_incoming_edges,signed_input_weight_sum_nA,direct_sensory_edges
+MOTOR_LEFT,568,300,-32.0,0
+MOTOR_RIGHT,568,300,-32.0,0
+MOTOR_UP,568,300,-32.0,0
+MOTOR_DOWN,568,300,-32.0,0

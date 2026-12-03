@@ -8,7 +8,6 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,9 +26,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 /**
- * Minimal neon face for the neural entity.
+ * Compact neon face rendered independently from the character body.
  *
- * Expression is intentionally friendly and stable when a session starts.
+ * The transparent face layer is hosted by SphereHabitat, keeping body and face separate.
  * Neural activity modulates light and a very small smile variation; it never
  * forces the mouth open or squashes the eyes.
  */
@@ -86,17 +85,15 @@ fun SphereFace(
     // not as a muted blue shape.
     val neon = Color(0xFF00E5FF)
     val neonCore = Color(0xFFBDFBFF)
-    val background = Color(0xFF03080F)
 
     Box(
         modifier = modifier
-            .background(background)
             .semantics {
-                contentDescription = "Face digital minimalista com olhos e boca azul neon animados"
+                contentDescription = "Face digital com olhos e sorriso azul neon"
             },
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val unit = (size.minDimension / 2.35f).coerceAtLeast(1f)
+            val unit = (size.minDimension / 3.35f).coerceAtLeast(1f)
             val center = Offset(size.width * 0.5f, size.height * 0.49f)
             val eyeGap = unit * 0.69f
             val eyeWidth = unit * 0.58f
@@ -128,21 +125,21 @@ fun SphereFace(
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
-                        style = Stroke(width = 38.dp.toPx()),
+                        style = Stroke(width = 24.dp.toPx()),
                     )
                     drawRoundRect(
                         color = neon.copy(alpha = 0.34f * light),
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
-                        style = Stroke(width = 22.dp.toPx()),
+                        style = Stroke(width = 14.dp.toPx()),
                     )
                     drawRoundRect(
                         color = neon.copy(alpha = 0.62f * light),
                         topLeft = eyeTopLeft,
                         size = eyeSize,
                         cornerRadius = eyeRadius,
-                        style = Stroke(width = 10.dp.toPx()),
+                        style = Stroke(width = 7.dp.toPx()),
                     )
                     drawRoundRect(
                         color = neon.copy(alpha = light),
@@ -175,22 +172,22 @@ fun SphereFace(
             drawPath(
                 path = smile,
                 color = neon.copy(alpha = 0.20f * light),
-                style = Stroke(width = 34.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = 22.dp.toPx(), cap = StrokeCap.Round),
             )
             drawPath(
                 path = smile,
                 color = neon.copy(alpha = 0.38f * light),
-                style = Stroke(width = 20.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = 13.dp.toPx(), cap = StrokeCap.Round),
             )
             drawPath(
                 path = smile,
                 color = neon.copy(alpha = 0.72f * light),
-                style = Stroke(width = 10.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = 6.dp.toPx(), cap = StrokeCap.Round),
             )
             drawPath(
                 path = smile,
                 color = neonCore.copy(alpha = light),
-                style = Stroke(width = 4.5.dp.toPx(), cap = StrokeCap.Round),
+                style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round),
             )
         }
     }

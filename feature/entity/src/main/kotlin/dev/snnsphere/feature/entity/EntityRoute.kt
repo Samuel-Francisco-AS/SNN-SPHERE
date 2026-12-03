@@ -12,7 +12,7 @@ fun EntityRoute(controller: SimulationController) {
         factory = EntityViewModelFactory(controller),
     )
     val state by viewModel.state.collectAsStateWithLifecycle()
-    EntityScreen(
+    ImmersiveEntityScreen(
         state = state,
         onStart = viewModel::start,
         onPause = viewModel::pause,
@@ -20,5 +20,8 @@ fun EntityRoute(controller: SimulationController) {
         onStop = viewModel::stop,
         onStimulate = viewModel::stimulate,
         onDismissMessage = viewModel::dismissMessage,
+        onAddBeacon = viewModel::addBeacon,
+        onUpdateBeacon = viewModel::updateBeacon,
+        onRemoveBeacon = viewModel::removeBeacon,
     )
 }

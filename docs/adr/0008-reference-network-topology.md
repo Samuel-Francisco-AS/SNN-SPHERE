@@ -26,3 +26,8 @@
 ## Consequências
 
 A rede é uma linha de base de engenharia, não um microcircuito biologicamente validado nem uma arquitetura cognitiva. A conectividade exata depende da semente. O número real de sinapses deve ser observado após a construção e medido em benchmarks no ambiente Fedora antes de otimizações ou alegações de escala.
+
+
+## Evolução — população experimental de 500 neurônios (2026-11-29)
+
+A decisão original de 200 neurônios como padrão permanece válida. A implementação atual mantém `DEFAULT_NEURON_COUNT = 200` e adiciona `LARGE_NETWORK_NEURON_COUNT = 500` como tamanho de experimento, aproveitando o parâmetro `neuronCount` já suportado pela factory. Com conectividade dirigida de 8%, o valor esperado é aproximadamente 19.960 sinapses. O teste `Network500ExperimentTest` verifica a configuração e uma execução curta com STDP + homeostase; sua validação no Fedora ainda está pendente. Esta evolução não autoriza alterar o runtime padrão: benchmark sustentado de CPU/memória no Moto G06 e o gate de desempenho em `docs/PERFORMANCE.md` continuam obrigatórios.
