@@ -59,7 +59,6 @@ A observabilidade não deve reduzir materialmente o ritmo do motor. O caminho de
 - Correção: **não implementada**.
 - Aceitação da instrumentação visual: **suspensa**.
 
-
 ## Incremento diagnóstico publicado — captura de correntes desativada (2026-12-03)
 
 Foi adicionado `SimulationSchedulerConfig.captureSynapticCurrents` (padrão `true`) para permitir bypass explícito do observador no caminho crítico. A configuração do `NeuralSimulationService` foi temporariamente definida como `false`: o motor continua integrando as mesmas correntes e executando a dinâmica original, mas não instancia `SynapticCurrentEvent` nem chama o buffer por contribuição. A gravação temporal de estados e spikes permanece ativa.
@@ -94,11 +93,24 @@ A implementação foi refinada para copiar somente a região ativa dos arrays pr
 
 Esses testes estão publicados, mas ainda **não foram executados localmente**. A captura compacta está habilitada na aplicação com intervalo de 20 ticks. O desempenho ainda não foi validado com a nova captura ativa no Moto G06.
 
-
 ## Correção de compilação após primeiro pull do amostrador (2026-12-03)
 
-Sam executou os testes direcionados após atualizar a branch e encontrou erro de compilação em `SimulationScheduler.kt`: `TemporalRecordingBuffer` ainda implementava somente o contrato legado `SynapticCurrentObserver`, embora o scheduler o passasse como `SynapticCurrentSampleObserver`. Corrigido em `TemporalRecording.kt`: o buffer agora implementa ambos os contratos e encaminha `onCurrentSample` para o método de retenção compacta. Correção publicada no commit `9634524`. **Aguardar nova execução dos testes e compilação por Sam; ainda não há confirmação de sucesso.**
+Sam executou os testes direcionados após atualizar a branch e encontrou erro de compilação em `SimulationScheduler.kt`: `TemporalRecordingBuffer` ainda implementava somente o contrato legado `SynapticCurrentObserver`, embora o scheduler o passasse como `SynapticCurrentSampleObserver`. Corrigido em `TemporalRecording.kt`: o buffer agora implementa ambos os contratos e encaminha `onCurrentSample` para o método de retenção compacta. Correção publicada no commit `9634524`.
 
 ## Ajuste do teste de amostragem — sincronização com chegada sináptica (2026-12-03)
 
-Na primeira execução local, 13 dos 14 testes direcionados passaram; `compactSamplingCapturesActualAppliedCurrentsAtConfiguredTicks()` falhou porque o fixture usava passo de 1 ms e observava somente seis ticks. Com os parâmetros LIF padrão, o neurônio de origem ainda não havia produzido uma chegada sináptica não nula em nenhum dos ticks amostrados nesse intervalo. Isso era uma insuficiência do cenário de teste, não evidência de falha no caminho de amostragem. O fixture foi alinhado ao cenário já comprovado pelo teste de observação exata: passo de 5 ms, mantendo amostragem a cada dois ticks e verificando os ticks amostrados 2 e 4. Alteração publicada no commit `6ab38a1`. Reexecução dos testes ainda pendente; não declarar aprovado até novo resultado local.
+Na primeira execução local, 13 dos 14 testes direcionados passaram; `compactSamplingCapturesActualAppliedCurrentsAtConfiguredTicks()` falhou porque o fixture usava passo de 1 ms e observava somente seis ticks. Com os parâmetros LIF padrão, o neurônio de origem ainda não havia produzido uma chegada sináptica não nula em nenhum dos ticks amostrados nesse intervalo. Isso era uma insuficiência do cenário de teste, não evidência de falha no caminho de amostragem. O fixture foi alinhado ao cenário já comprovado pelo teste de observação exata: passo de 5 ms, mantendo amostragem a cada dois ticks e verificando os ticks amostrados 2 e 4. Alteração publicada no commit `6ab38a1`.
+
+## Reexecução dos testes direcionados — aprovada (2026-12-03)
+
+Após atualizar a branch até `a457cc0`, Sam executou:
+
+```bash
+./gradlew :core:neural:test \
+  --tests dev.snnsphere.neural.SynapticCurrentObservationTest \
+  --tests dev.snnsphere.neural.TemporalRecordingTest
+```
+
+Resultado reportado: **BUILD SUCCESSFUL** em 3 segundos. Portanto, as suítes direcionadas de observação compacta de correntes e gravação temporal passaram após o ajuste do fixture. Esta evidência cobre testes locais; ainda não confirma a compilação integrada do aplicativo nem o desempenho/visualização no Moto G06.
+
+**Próximas validações:** executar `./gradlew :app:compileDebugKotlin`; somente após sucesso, gerar o APK e verificar no Moto G06 se a captura compacta ativa recupera o fator de tempo real e se as amostras de corrente aparecem corretamente durante a reprodução. A resolução permanece a cada 20 ticks por padrão e não deve ser alterada antes dessa validação.
