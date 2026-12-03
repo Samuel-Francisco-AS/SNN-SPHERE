@@ -51,6 +51,7 @@ private data class RenderSynapse(
     val source: Offset,
     val target: Offset,
     val polarity: NeuralPolarity,
+    val index: Int,
 )
 
 private data class PopulationLinkKey(
@@ -73,6 +74,7 @@ private data class NeuralScene(
     val overviewLinks: List<PopulationLink>,
     val sampledSynapses: List<RenderSynapse>,
     val synapsesByNeuronId: Map<String, List<RenderSynapse>>,
+    val connectedNodeIdsByNeuronId: Map<String, Set<String>>,
     val populationNames: List<String>,
 )
 
@@ -109,7 +111,7 @@ fun NeuralObservatoryScreen(
             }
         }
         val nodesById = nodes.associateBy { it.id }
-        val synapses = structure.synapses.mapNotNull { synapse ->
+        val synapses = structure.synapses.mapIndexedNotNull { index, synapse ->
             val source = nodesById[synapse.sourceNeuronId] ?: return@mapNotNull null
             val target = nodesById[synapse.targetNeuronId] ?: return@mapNotNull null
             RenderSynapse(
@@ -118,6 +120,7 @@ fun NeuralObservatoryScreen(
                 source = source.point,
                 target = target.point,
                 polarity = synapse.polarity,
+                index = index,
             )
         }
         val populationCenters = nodes.groupBy { it.population }.mapValues { (_, members) ->
@@ -152,6 +155,11 @@ fun NeuralObservatoryScreen(
                 getOrPut(edge.targetId) { mutableListOf() }.add(edge)
             }
         }.mapValues { (_, edges) -> edges.toList() }
+        val connectedNodeIdsByNeuronId = synapsesByNeuronId.mapValues { (neuronId, edges) ->
+            edges.mapTo(HashSet()) { edge ->
+                if (edge.sourceId == neuronId) edge.targetId else edge.sourceId
+            }
+        }
         NeuralScene(
             nodes = nodes,
             nodesById = nodesById,
@@ -159,6 +167,7 @@ fun NeuralObservatoryScreen(
             overviewLinks = overviewLinks,
             sampledSynapses = sampledSynapses,
             synapsesByNeuronId = synapsesByNeuronId,
+            connectedNodeIdsByNeuronId = connectedNodeIdsByNeuronId,
             populationNames = populationNames,
         )
     }
@@ -320,53 +329,91 @@ fun NeuralObservatoryScreen(
                             }
                         }
                     } else {
-                        // Mid zoom uses a stable, deterministic visual sample; close zoom
-                        // reveals every real synapse. The underlying snapshot is never sampled.
+                        // At close zoom, visit only adjacency lists of visible nodes.
+                        // This avoids scanning all 10k+ synapses on every camera frame.
                         val selectedEdges = selectedNeuronId
                             ?.let { scene.synapsesByNeuronId[it].orEmpty() }
                             .orEmpty()
-                        val edges = if (detailMode) {
-                            scene.synapses
-                        } else {
-                            scene.sampledSynapses + selectedEdges
-                        }
-                        // Selected-neuron connections bypass both LOD sampling and ordinary
-                        // viewport culling; the Canvas clips distant portions naturally.
-                        val renderedEdgeKeys = HashSet<Pair<String, String>>()
-                        edges.forEach { edge ->
-                            val incidentToSelection = selectedNeuronId != null &&
-                                (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
-                            if (!incidentToSelection &&
-                                edge.sourceId !in visibleIds && edge.targetId !in visibleIds
-                            ) return@forEach
-                            val edgeKey = edge.sourceId to edge.targetId
-                            if (!renderedEdgeKeys.add(edgeKey)) return@forEach
-                            val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
-                                ExcitatoryColor
-                            } else {
-                                InhibitoryColor
+                        if (detailMode) {
+                            visibleNodes.forEach { visibleNode ->
+                                scene.synapsesByNeuronId[visibleNode.id].orEmpty().forEach edgeLoop@{ edge ->
+                                    // If both endpoints are visible, render from the source node only.
+                                    // If the source is off-screen, render from the visible target.
+                                    if (edge.sourceId != visibleNode.id &&
+                                        edge.sourceId in visibleIds
+                                    ) return@edgeLoop
+                                    val incidentToSelection = edge.sourceId == selectedNeuronId ||
+                                        edge.targetId == selectedNeuronId
+                                    val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                        ExcitatoryColor
+                                    } else {
+                                        InhibitoryColor
+                                    }
+                                    drawLine(
+                                        color = color.copy(alpha = if (incidentToSelection) 0.9f else 0.24f),
+                                        start = edge.source,
+                                        end = edge.target,
+                                        strokeWidth = (if (incidentToSelection) 1.8f else 0.85f) / zoom,
+                                    )
+                                }
                             }
-                            drawLine(
-                                color = color.copy(
-                                    alpha = when {
-                                        incidentToSelection -> 0.9f
-                                        detailMode -> 0.24f
-                                        else -> 0.13f
-                                    },
-                                ),
-                                start = edge.source,
-                                end = edge.target,
-                                strokeWidth = (if (incidentToSelection) 1.8f else 0.85f) / zoom,
-                            )
+                            // Selected edges whose endpoints are both outside the viewport
+                            // remain traceable, without forcing a full-network traversal.
+                            selectedEdges.forEach { edge ->
+                                if (edge.sourceId in visibleIds || edge.targetId in visibleIds) {
+                                    return@forEach
+                                }
+                                val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                    ExcitatoryColor
+                                } else {
+                                    InhibitoryColor
+                                }
+                                drawLine(
+                                    color = color.copy(alpha = 0.9f),
+                                    start = edge.source,
+                                    end = edge.target,
+                                    strokeWidth = 1.8f / zoom,
+                                )
+                            }
+                        } else {
+                            // Mid zoom keeps the deterministic sample and overlays selected edges.
+                            scene.sampledSynapses.forEach { edge ->
+                                val incidentToSelection = edge.sourceId == selectedNeuronId ||
+                                    edge.targetId == selectedNeuronId
+                                if (!incidentToSelection &&
+                                    edge.sourceId !in visibleIds && edge.targetId !in visibleIds
+                                ) return@forEach
+                                val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                    ExcitatoryColor
+                                } else {
+                                    InhibitoryColor
+                                }
+                                drawLine(
+                                    color = color.copy(alpha = if (incidentToSelection) 0.9f else 0.13f),
+                                    start = edge.source,
+                                    end = edge.target,
+                                    strokeWidth = (if (incidentToSelection) 1.8f else 0.85f) / zoom,
+                                )
+                            }
+                            selectedEdges.forEach { edge ->
+                                val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
+                                    ExcitatoryColor
+                                } else {
+                                    InhibitoryColor
+                                }
+                                drawLine(
+                                    color = color.copy(alpha = 0.9f),
+                                    start = edge.source,
+                                    end = edge.target,
+                                    strokeWidth = 1.8f / zoom,
+                                )
+                            }
                         }
                     }
 
-                    val connectedNodeIds = if (selectedNeuronId == null) {
-                        emptySet()
-                    } else {
-                        scene.synapsesByNeuronId[selectedNeuronId].orEmpty()
-                            .flatMapTo(HashSet()) { edge -> listOf(edge.sourceId, edge.targetId) }
-                    }
+                    val connectedNodeIds = selectedNeuronId
+                        ?.let { scene.connectedNodeIdsByNeuronId[it] }
+                        .orEmpty();
                     visibleNodes.forEach { node ->
                         val color = if (node.polarity == NeuralPolarity.EXCITATORY) {
                             ExcitatoryColor
