@@ -78,3 +78,51 @@ data class NeuralTemporalSpikeEvent(
         require(tick >= 0L)
     }
 }
+
+/**
+ * Independent playback clock for a frozen domain recording.
+ * Advancing this clock changes only the observer position, never simulation state.
+ */
+class NeuralTemporalPlaybackClock(
+    private val recording: NeuralTemporalRecording,
+    initialPositionMs: Double = recording.startTimeMs ?: 0.0,
+) {
+    var positionMs: Double = initialPositionMs
+        private set
+    var speed: Double = 1.0
+        private set
+    var direction: Int = 1
+        private set
+
+    init {
+        require(recording.isFrozen) { "Playback requires a frozen recording." }
+        seek(initialPositionMs)
+    }
+
+    fun setSpeed(value: Double) {
+        require(value in SPEED_VALUES) { "Unsupported playback speed." }
+        speed = value
+    }
+
+    fun setDirection(value: Int) {
+        require(value == -1 || value == 1)
+        direction = value
+    }
+
+    fun seek(simulationTimeMs: Double) {
+        require(simulationTimeMs.isFinite())
+        val start = recording.startTimeMs ?: 0.0
+        val end = recording.endTimeMs ?: start
+        positionMs = simulationTimeMs.coerceIn(start, end)
+    }
+
+    fun advance(elapsedWallTimeMs: Double): Double {
+        require(elapsedWallTimeMs.isFinite() && elapsedWallTimeMs >= 0.0)
+        seek(positionMs + elapsedWallTimeMs * speed * direction)
+        return positionMs
+    }
+
+    companion object {
+        val SPEED_VALUES = setOf(0.1, 0.25, 0.5, 1.0)
+    }
+}
