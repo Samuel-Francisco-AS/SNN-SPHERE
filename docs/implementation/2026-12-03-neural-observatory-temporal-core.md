@@ -10,12 +10,13 @@
 - Captura automática quando o scheduler entra em RUNNING; congelamento em PAUSED e STOPPED.
 - Amostras baseadas em `NetworkSnapshot`, preservando tick, timestamp, potenciais de membrana e refratariedade fornecidos pelo snapshot original.
 - Spikes preservados como eventos discretos `SpikeEvent`, sem reconstrução a partir de indicadores visuais e sem depender de coletores dos fluxos públicos confláveis/limitados.
-- Limite provisório de 512 amostras de estado e 50.000 spikes. Os descartes por capacidade são contabilizados em `droppedStateSamples` e `droppedSpikeEvents`; não há descarte silencioso.
+- Amostragem de estado desacoplada dos eventos, com intervalo-alvo de 20 ms e limite provisório de 512 snapshots (aproximadamente 10,24 s nessa cadência), além de 50.000 spikes. Os descartes por capacidade são contabilizados em `droppedStateSamples` e `droppedSpikeEvents`; não há descarte silencioso.
+- O scheduler não copia o histórico inteiro em cada janela: a cópia imutável é criada sob demanda por `snapshot()`, reduzindo o custo recorrente da captura.
 - `TemporalPlaybackClock` independente do scheduler, com busca, direção para frente/para trás e velocidades 0,1x, 0,25x, 0,5x e 1x.
 
 ## Integração e isolamento
 
-A captura é alimentada diretamente por `publishWindow()`, no actor do scheduler, usando o snapshot já construído e a lista completa de spikes daquela janela. O recorder não possui referência à rede e não executa passos, altera relógio, injeta estímulos ou acessa pesos.
+A captura é alimentada diretamente por `publishWindow()`, no actor do scheduler, usando o snapshot já construído e a lista completa de spikes daquela janela. O recorder mantém apenas uma amostra de estado a cada ~20 ms, mas preserva cada spike observado. O histórico imutável só é copiado quando solicitado, não a cada frame. O recorder não possui referência à rede e não executa passos, altera relógio, injeta estímulos ou acessa pesos.
 
 A reprodução opera somente sobre um `TemporalRecording` congelado. O relógio do player altera exclusivamente a posição de inspeção.
 
