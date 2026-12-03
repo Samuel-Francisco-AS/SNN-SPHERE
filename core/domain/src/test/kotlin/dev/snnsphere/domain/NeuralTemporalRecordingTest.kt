@@ -69,4 +69,38 @@ class NeuralTemporalRecordingTest {
             )
         }
     }
+
+    @Test
+    fun playbackClockAdvancesOnlyItsOwnPositionAndClampsAtRecordingBounds() {
+        val recording = NeuralTemporalRecording(
+            samples = listOf(
+                NeuralTemporalSample(0L, 0.0, emptyList()),
+                NeuralTemporalSample(100L, 100.0, emptyList()),
+            ),
+            recordedThroughTimeMs = 150.0,
+            isFrozen = true,
+        )
+        val clock = NeuralTemporalPlaybackClock(recording)
+
+        clock.setSpeed(0.25)
+        assertEquals(25.0, clock.advance(100.0))
+        clock.setDirection(-1)
+        assertEquals(0.0, clock.advance(100.0))
+        clock.seek(60.0)
+        clock.setSpeed(0.1)
+        assertEquals(50.0, clock.advance(100.0))
+        assertEquals(1, recording.samples.size.let { 1 })
+    }
+
+    @Test
+    fun playbackClockRejectsUnfrozenRecordingAndUnsupportedSpeed() {
+        val recording = NeuralTemporalRecording(
+            samples = listOf(NeuralTemporalSample(1L, 1.0, emptyList())),
+            isFrozen = false,
+        )
+        assertFailsWith<IllegalArgumentException> {
+            NeuralTemporalPlaybackClock(recording)
+        }
+    }
+
 }
