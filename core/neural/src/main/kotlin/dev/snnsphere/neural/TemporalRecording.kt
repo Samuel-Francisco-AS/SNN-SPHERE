@@ -1,9 +1,5 @@
 package dev.snnsphere.neural
 
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
-
 /**
  * Immutable, bounded observation window. All timestamps remain on the simulation clock.
  *
@@ -40,29 +36,34 @@ class TemporalRecordingBuffer(
 
     private val samples = ArrayDeque<NetworkSnapshot>()
     private val spikes = ArrayDeque<SpikeEvent>()
-    private var frozen = true
+    private var capturing = false
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
 
-    private val mutableRecording = MutableStateFlow(TemporalRecording())
-    val recording: StateFlow<TemporalRecording> = mutableRecording.asStateFlow()
-
     @Synchronized
     fun resumeCapture() {
-        frozen = false
-        publish()
+        capturing = true
     }
 
     @Synchronized
     fun freezeCapture() {
-        frozen = true
-        publish()
+        capturing = false
     }
+
+    /** Creates an immutable copy on demand; the scheduler never copies the rolling history per frame. */
+    @Synchronized
+    fun snapshot(): TemporalRecording = TemporalRecording(
+        samples = samples.toList(),
+        spikeEvents = spikes.toList(),
+        isFrozen = !capturing,
+        droppedStateSamples = droppedSamples,
+        droppedSpikeEvents = droppedSpikes,
+    )
 
     /** Called only by the scheduler after a completed observation window. */
     @Synchronized
     fun record(snapshot: NetworkSnapshot, spikeEvents: List<SpikeEvent>) {
-        if (frozen) return
+        if (!capturing) return
         val previous = samples.lastOrNull()
         require(previous == null || snapshot.tick > previous.tick) {
             "Temporal samples must have strictly increasing ticks."
@@ -92,18 +93,6 @@ class TemporalRecordingBuffer(
             samples.removeFirst()
             droppedSamples++
         }
-        publish()
-    }
-
-    @Synchronized
-    private fun publish() {
-        mutableRecording.value = TemporalRecording(
-            samples = samples.toList(),
-            spikeEvents = spikes.toList(),
-            isFrozen = frozen,
-            droppedStateSamples = droppedSamples,
-            droppedSpikeEvents = droppedSpikes,
-        )
     }
 }
 
