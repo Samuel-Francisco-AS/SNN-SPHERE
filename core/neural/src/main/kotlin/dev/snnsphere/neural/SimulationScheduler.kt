@@ -40,6 +40,8 @@ data class SimulationSchedulerConfig(
     val commandBufferCapacity: Int = 256,
     /** Detailed timing collection; disabled by default to avoid measurement overhead. */
     val profilingEnabled: Boolean = false,
+    /** Diagnostic switch: bypasses per-contribution synaptic-current recording in the simulation hot path. */
+    val captureSynapticCurrents: Boolean = true,
 ) {
     init {
         require(stepIntervalMs >= 1L) { "Step interval must be at least one millisecond." }
@@ -609,7 +611,11 @@ class SimulationScheduler(
                         val spikes = network.advanceStep(
                             externalCurrentsNanoAmps = currentsForStep,
                             profile = stepProfile,
-                            synapticCurrentObserver = temporalRecordingBuffer.takeIf { it.isCapturing },
+                            synapticCurrentObserver = if (config.captureSynapticCurrents) {
+                                temporalRecordingBuffer.takeIf { it.isCapturing }
+                            } else {
+                                null
+                            },
                         )
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
                         nextStepDeadlineNanos = startedAt + stepIntervalNanos
