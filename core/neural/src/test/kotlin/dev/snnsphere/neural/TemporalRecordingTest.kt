@@ -127,6 +127,7 @@ class TemporalRecordingTest {
             scheduler.pause()
             val frozen = scheduler.temporalRecordingBuffer.snapshot()
             assertTrue(frozen.isFrozen)
+            assertEquals(0L, frozen.samples.first().tick)
             assertTrue(frozen.samples.size >= 3)
             val frozenTick = scheduler.frames.value.snapshot.tick
             val frozenSampleTime = frozen.samples.last().simulationTimeMs
