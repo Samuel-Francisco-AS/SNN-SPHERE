@@ -58,3 +58,12 @@ A observabilidade não deve reduzir materialmente o ritmo do motor. O caminho de
 - Causa no callback síncrono do loop de integração: **hipótese fortemente sustentada pela inspeção**, ainda sem A/B.
 - Correção: **não implementada**.
 - Aceitação da instrumentação visual: **suspensa**.
+
+
+## Incremento diagnóstico publicado — captura de correntes desativada (2026-12-03)
+
+Foi adicionado `SimulationSchedulerConfig.captureSynapticCurrents` (padrão `true`) para permitir bypass explícito do observador no caminho crítico. A configuração do `NeuralSimulationService` foi temporariamente definida como `false`: o motor continua integrando as mesmas correntes e executando a dinâmica original, mas não instancia `SynapticCurrentEvent` nem chama o buffer por contribuição. A gravação temporal de estados e spikes permanece ativa.
+
+Foi adicionado teste de scheduler que verifica que, com a opção desativada, amostras de estado e spikes continuam sendo gravados, enquanto a lista de correntes permanece vazia e o contador de descarte fica em zero.
+
+**Validação local e no Moto G06 pendente.** Este commit apenas prepara a compilação diagnóstica; não há ainda evidência de recuperação do fator de tempo real. Não considerar a regressão resolvida até Sam comparar a faixa no dispositivo sob condições equivalentes.
