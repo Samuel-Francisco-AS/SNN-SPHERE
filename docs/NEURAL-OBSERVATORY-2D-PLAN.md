@@ -42,7 +42,7 @@ Formalizar os contratos imutáveis para topologia, populações, estado neural e
 
 Integrar snapshots dinâmicos e lotes de spikes com cadência e buffers limitados. Representar disparos, potenciais e atividade sobre a topologia, mantendo a câmera estável e aplicando culling e níveis de detalhe conforme o zoom. Validar o comportamento sob consumidor lento e com a tela em segundo plano/fechada.
 
-**Resultado esperado:** a cena ganha atividade observável sem interferir na simulação. **Estado:** autorizada e em implementação em 2026-12-03; ver ADR-0029.
+**Resultado esperado:** a cena ganha atividade observável sem interferir na simulação. **Estado:** primeira implementação publicada em 2026-12-03; testes/compilação e validação no Moto G06 pendentes. Ver ADR-0029 e [registro técnico da Etapa 2](implementation/2026-12-03-neural-observatory-stage-2-live-activity.md).
 
 ### Etapa 3 — Plasticidade e mudanças causadas pelo aprendizado
 
