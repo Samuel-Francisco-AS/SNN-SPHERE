@@ -1193,3 +1193,19 @@ A instrumentação do core foi conectada à camada de domínio e à interface:
 DTO, projeção do serviço, recorte no player, overlay no Canvas e seleção/inspeção de sinapse foram publicados. O overlay usa somente eventos de corrente aplicados registrados no intervalo temporal da amostra exibida até o cursor; não interpola corrente nem extrapola decaimento. Testes de domínio foram adicionados para cronologia e sinal/polaridade.
 
 **Validação pendente:** executar testes de domínio e compilação dos módulos de apresentação/app; depois validar no Moto G06. Os testes direcionados do core neural e a compilação Android anteriores referem-se apenas ao incremento de instrumentação do motor, não a esta integração de UI. Não gerar APK antes dos novos gates locais.
+
+
+## Evidência de validação local da integração visual — 2026-12-03
+
+Sam atualizou a branch local para `b1ca620` e confirmou no Fedora:
+
+| Gate | Resultado |
+|---|---|
+| `./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL**, 5 s |
+| `:feature:neural:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `:feature:entity:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `:app:compileDebugKotlin` | **BUILD SUCCESSFUL**, execução conjunta em 8 s |
+
+A integração de domínio, player e Canvas passou pelos testes de domínio direcionados e pela compilação Kotlin dos módulos de apresentação, entidade e app. A validação no Moto G06 permanece pendente; não há ainda evidência de legibilidade, desempenho ou comportamento tátil no dispositivo. A suíte completa de testes não foi executada nesta rodada.
+
+**Próximo passo autorizado:** gerar e instalar o APK Debug para avaliação no Moto G06. Validar: seleção de sinapses sem prejudicar a seleção de neurônios, cores excitatória/inibitória, corrente/tick/tempo exibidos, sincronização ao avançar/retroceder e stepping, comportamento em diferentes níveis de zoom e custo de renderização. Não marcar a etapa como aceita antes dessa inspeção.
