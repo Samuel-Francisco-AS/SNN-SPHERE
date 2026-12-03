@@ -98,3 +98,7 @@ Esses testes estão publicados, mas ainda **não foram executados localmente**. 
 ## Correção de compilação após primeiro pull do amostrador (2026-12-03)
 
 Sam executou os testes direcionados após atualizar a branch e encontrou erro de compilação em `SimulationScheduler.kt`: `TemporalRecordingBuffer` ainda implementava somente o contrato legado `SynapticCurrentObserver`, embora o scheduler o passasse como `SynapticCurrentSampleObserver`. Corrigido em `TemporalRecording.kt`: o buffer agora implementa ambos os contratos e encaminha `onCurrentSample` para o método de retenção compacta. Correção publicada no commit `9634524`. **Aguardar nova execução dos testes e compilação por Sam; ainda não há confirmação de sucesso.**
+
+## Ajuste do teste de amostragem — sincronização com chegada sináptica (2026-12-03)
+
+Na primeira execução local, 13 dos 14 testes direcionados passaram; `compactSamplingCapturesActualAppliedCurrentsAtConfiguredTicks()` falhou porque o fixture usava passo de 1 ms e observava somente seis ticks. Com os parâmetros LIF padrão, o neurônio de origem ainda não havia produzido uma chegada sináptica não nula em nenhum dos ticks amostrados nesse intervalo. Isso era uma insuficiência do cenário de teste, não evidência de falha no caminho de amostragem. O fixture foi alinhado ao cenário já comprovado pelo teste de observação exata: passo de 5 ms, mantendo amostragem a cada dois ticks e verificando os ticks amostrados 2 e 4. Alteração publicada no commit `6ab38a1`. Reexecução dos testes ainda pendente; não declarar aprovado até novo resultado local.
