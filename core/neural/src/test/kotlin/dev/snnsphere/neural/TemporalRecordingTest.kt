@@ -151,4 +151,52 @@ class TemporalRecordingTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun schedulerCanDisableSynapticCurrentCaptureWithoutDisablingTemporalStateRecording() = runBlocking {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "edge",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 10.0,
+                    delaySteps = 1,
+                ),
+            )
+        }
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = network,
+            scope = scope,
+            config = SimulationSchedulerConfig(
+                stepIntervalMs = 2,
+                observationIntervalSteps = 1,
+                captureSynapticCurrents = false,
+            ),
+        )
+        try {
+            scheduler.start()
+            withTimeout(2_000) {
+                scheduler.frames.first { it.snapshot.tick >= 20L }
+            }
+            scheduler.pause()
+
+            val recording = scheduler.temporalRecordingBuffer.snapshot()
+            assertTrue(recording.samples.isNotEmpty(), "Neural state samples must remain recorded.")
+            assertTrue(recording.spikeEvents.isNotEmpty(), "Spike recording must remain enabled.")
+            assertTrue(
+                recording.synapticCurrentEvents.isEmpty(),
+                "The diagnostic switch must bypass only synaptic-current capture.",
+            )
+            assertEquals(0L, recording.droppedSynapticCurrentEvents)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
 }
