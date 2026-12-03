@@ -72,9 +72,9 @@ A interface já tem custo conhecido em zoom-out; não atualizar a geometria estr
 ## Plano de implementação e validação
 
 1. **Core neural e buffer (implementados; testes direcionados aprovados por Sam):** evento no ponto real de integração, retenção limitada a 50.000, poda temporal e contador de descarte.
-2. **Domínio/serviço (implementados; validação pendente):** DTO imutável e projeção apenas nas fronteiras de lifecycle.
-3. **Player/Canvas (implementados; validação pendente):** recorte temporal por sinapse, overlay de detalhe e painel de inspeção; player sem acesso ao scheduler.
-4. **Validação local pendente:** executar testes de domínio e compilar módulos de observatório/entidade/app.
+2. **Domínio/serviço (implementados; testes e compilação aprovados):** DTO imutável e projeção apenas nas fronteiras de lifecycle.
+3. **Player/Canvas (implementados; compilação aprovada):** recorte temporal por sinapse, overlay de detalhe e painel de inspeção; player sem acesso ao scheduler.
+4. **Validação local:** testes de domínio e compilação de neural/entity/app aprovados em 2026-12-03.
 5. **Dispositivo pendente:** avaliar estabilidade, responsividade, memória e legibilidade no Moto G06 antes de aceitar a trilha.
 
 ## Não objetivos
@@ -94,4 +94,20 @@ A trilha foi conectada à apresentação:
 - Player recorta os eventos reais entre a amostra selecionada e o cursor.
 - Canvas mapeia cada evento pelo ID estável da sinapse, aplica overlay no detalhe e permite selecionar uma aresta para inspecionar sua contribuição, polaridade, origem/destino, peso inicial e atraso.
 
-O overlay é deliberadamente um retrato de contribuições observadas no intervalo amostra→cursor. Não se afirma que seja um traçado contínuo da corrente nem se extrapola o decaimento quando não há evento. A visualização ainda precisa de testes locais, compilação e validação de desempenho/legibilidade no Moto G06.
+O overlay é deliberadamente um retrato de contribuições observadas no intervalo amostra→cursor. Não se afirma que seja um traçado contínuo da corrente nem se extrapola o decaimento quando não há evento. Testes de domínio e compilação dos módulos neural/entity/app aprovados em 2026-12-03; validação de desempenho/legibilidade no Moto G06 permanece pendente.
+
+
+## Evidência de validação local da integração visual — 2026-12-03
+
+Sam atualizou a branch local para `b1ca620` e confirmou no Fedora:
+
+| Gate | Resultado |
+|---|---|
+| `./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL**, 5 s |
+| `:feature:neural:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `:feature:entity:compileDebugKotlin` | **BUILD SUCCESSFUL** |
+| `:app:compileDebugKotlin` | **BUILD SUCCESSFUL**, execução conjunta em 8 s |
+
+A integração de domínio, player e Canvas passou pelos testes de domínio direcionados e pela compilação Kotlin dos módulos de apresentação, entidade e app. A validação no Moto G06 permanece pendente; não há ainda evidência de legibilidade, desempenho ou comportamento tátil no dispositivo. A suíte completa de testes não foi executada nesta rodada.
+
+**Próximo passo autorizado:** gerar e instalar o APK Debug para avaliação no Moto G06. Validar: seleção de sinapses sem prejudicar a seleção de neurônios, cores excitatória/inibitória, corrente/tick/tempo exibidos, sincronização ao avançar/retroceder e stepping, comportamento em diferentes níveis de zoom e custo de renderização. Não marcar a etapa como aceita antes dessa inspeção.
