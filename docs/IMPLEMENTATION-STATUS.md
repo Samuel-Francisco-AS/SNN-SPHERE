@@ -1214,3 +1214,9 @@ A integração de domínio, player e Canvas passou pelos testes de domínio dire
 ## Incidente de desempenho — instrumentação de corrente sináptica (2026-12-03)
 
 A validação de dispositivo relatou queda do tempo real simulado de 0,25x–0,32x para 0,05x–0,06x após a integração de correntes, além de 16.228.523 eventos descartados com buffer de 50.000. A inspeção aponta criação de evento e callback sincronizado por contribuição não nula dentro do loop crítico de integração. A causa ainda precisa de confirmação A/B, mas a trilha de corrente está **sob investigação e não aceita**. Não ampliar o buffer como paliativo. Plano detalhado: [registro do incidente](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
+
+## Diagnóstico temporário — bypass da captura de correntes (2026-12-03)
+
+Publicado um controle explícito `SimulationSchedulerConfig.captureSynapticCurrents`. O serviço da aplicação está temporariamente com a opção desativada para o diagnóstico no dispositivo. A dinâmica sináptica permanece ligada; somente a produção/registro de eventos de observabilidade é ignorada. A gravação de estados e spikes continua ativa. Teste automatizado adicionado para proteger essa separação.
+
+**Status:** código publicado; testes, compilação APK e comparação no Moto G06 pendentes. A opção não é uma correção definitiva da instrumentação; é um bypass diagnóstico. Ver [incidente de desempenho](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
