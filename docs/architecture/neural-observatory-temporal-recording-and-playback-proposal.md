@@ -84,12 +84,15 @@ A investigação do tremor da câmera e das microengasgadas permanece como dívi
 
 ## Decisões ainda abertas
 
-- Captura contínua automática dos últimos dez segundos versus botão explícito de iniciar/parar gravação.
-- Frequência de amostragem de estado neural e política de retenção de eventos.
+- Frequência de amostragem de estado neural e política final de retenção de eventos, a calibrar com medições.
 - Orçamento de memória no Moto G06.
 - Se a gravação congelada será apenas em memória ou poderá ser exportada.
 - Quais grandezas de corrente o motor consegue expor sem alterar o caminho crítico.
 
+**Decisão inicial de implementação (2026-12-03):** captura rolling automática durante RUNNING, congelada em PAUSED/STOPPED; sem botão de iniciar/parar na primeira versão. O primeiro buffer usa janela temporal de 10.000 ms, limite de 512 snapshots de estado e limite de 50.000 spikes, com contadores explícitos de descarte por capacidade. Esses limites são provisórios e ainda precisam de validação de memória/desempenho no Moto G06.
+
 ## Estado
 
-O mantenedor aprovou a direção arquitetural e, em 2026-12-03, definiu esta proposta como próxima prioridade de implementação. A dívida de estabilidade da câmera/zoom-out foi explicitamente adiada. A aprovação não altera o plano fixo de quatro etapas nem declara a Etapa 2 concluída. Toda instrumentação no scheduler deverá ser estritamente observacional, com testes explícitos de não interferência antes da integração visual.
+O mantenedor aprovou a direção arquitetural e, em 2026-12-03, definiu esta proposta como próxima prioridade de implementação. A primeira fatia do núcleo temporal já foi publicada: buffer rolling limitado, amostras `NetworkSnapshot`, preservação dos `SpikeEvent` com ticks/timestamps originais, congelamento no pause/stop e relógio de reprodução independente. A integração acontece no limite de publicação das janelas do scheduler; ela não coleta `StateFlow` conflado nem `SharedFlow` com descarte antigo. Ainda não há player visual nem instrumentação de chegadas sinápticas.
+
+A dívida de estabilidade da câmera/zoom-out foi explicitamente adiada. A aprovação não altera o plano fixo de quatro etapas nem declara a Etapa 2 concluída. A implementação temporal ainda depende de testes Gradle e validação de memória/desempenho no Moto G06.
