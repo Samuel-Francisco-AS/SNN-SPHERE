@@ -116,6 +116,35 @@ class NeuralTemporalPlaybackClock(
         positionMs = simulationTimeMs.coerceIn(start, end)
     }
 
+    /**
+     * Move to the adjacent recorded state sample without synthesizing/interpolating time.
+     * If the cursor is between samples, reverse stepping selects the currently displayed
+     * sample; forward stepping selects the next sample.
+     */
+    fun stepSample(stepDirection: Int): Double {
+        require(stepDirection == -1 || stepDirection == 1)
+        if (recording.samples.isEmpty()) return positionMs
+
+        val currentIndex = recording.samples.indexOfLast {
+            it.simulationTimeMs <= positionMs
+        }
+        val targetIndex = if (stepDirection > 0) {
+            currentIndex + 1
+        } else if (
+            currentIndex >= 0 &&
+            recording.samples[currentIndex].simulationTimeMs < positionMs
+        ) {
+            currentIndex
+        } else {
+            currentIndex - 1
+        }
+
+        if (targetIndex in recording.samples.indices) {
+            seek(recording.samples[targetIndex].simulationTimeMs)
+        }
+        return positionMs
+    }
+
     fun advance(elapsedWallTimeMs: Double): Double {
         require(elapsedWallTimeMs.isFinite() && elapsedWallTimeMs >= 0.0)
         seek(positionMs + elapsedWallTimeMs * speed * direction)
@@ -123,6 +152,6 @@ class NeuralTemporalPlaybackClock(
     }
 
     companion object {
-        val SPEED_VALUES = setOf(0.1, 0.25, 0.5, 1.0)
+        val SPEED_VALUES = setOf(0.025, 0.05, 0.1, 0.25, 0.5, 1.0)
     }
 }
