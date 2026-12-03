@@ -50,7 +50,7 @@ class TemporalRecordingTest {
             )
         }
 
-        val recording = buffer.recording.value
+        val recording = buffer.snapshot()
         assertEquals(listOf(2L, 3L), recording.samples.map { it.tick })
         assertEquals(listOf(2L, 3L), recording.spikeEvents.map { it.tick })
         assertEquals(1L, recording.droppedStateSamples)
@@ -65,12 +65,12 @@ class TemporalRecordingTest {
         buffer.freezeCapture()
         buffer.record(snapshot(2, 2.0), emptyList())
 
-        assertEquals(listOf(1L), buffer.recording.value.samples.map { it.tick })
-        assertTrue(buffer.recording.value.isFrozen)
+        assertEquals(listOf(1L), buffer.snapshot().samples.map { it.tick })
+        assertTrue(buffer.snapshot().isFrozen)
 
         buffer.resumeCapture()
         buffer.record(snapshot(2, 2.0), emptyList())
-        assertEquals(listOf(1L, 2L), buffer.recording.value.samples.map { it.tick })
+        assertEquals(listOf(1L, 2L), buffer.snapshot().samples.map { it.tick })
     }
 
     @Test
@@ -90,7 +90,7 @@ class TemporalRecordingTest {
         buffer.record(snapshot(1, 0.0), emptyList())
         buffer.record(snapshot(2, 100.0), emptyList())
         buffer.freezeCapture()
-        val clock = TemporalPlaybackClock(buffer.recording.value)
+        val clock = TemporalPlaybackClock(buffer.snapshot())
 
         clock.setSpeed(0.25)
         assertEquals(25.0, clock.advance(100.0))
