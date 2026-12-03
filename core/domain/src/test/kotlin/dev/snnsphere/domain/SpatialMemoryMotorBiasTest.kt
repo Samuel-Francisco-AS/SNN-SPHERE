@@ -81,6 +81,27 @@ class SpatialMemoryMotorBiasTest {
     }
 
     @Test
+    fun `runtime calibration keeps memory contribution within selected conservative gain`() {
+        val controller = SpatialMemoryMotorBias(
+            memory = memory(),
+            sessionId = "bias",
+            config = SpatialMemoryMotorBiasConfig(
+                maximumBiasMagnitude = 0.16,
+                gradientProbeDistance = 0.02,
+                gradientScale = 0.20,
+            ),
+        )
+
+        val bias = controller.command(
+            position = HabitatPoint(0.50, 0.50),
+            simulationTimeMs = 10_000.0,
+        )
+
+        assertTrue(hypot(bias.horizontal, bias.vertical) <= 0.1600001)
+        assertTrue(hypot(bias.horizontal, bias.vertical) > 0.0)
+    }
+
+    @Test
     fun `composition preserves baseline direction when memory is neutral and remains bounded`() {
         val baseline = MotorCommand(0.30, -0.10)
         assertEquals(baseline, SpatialMemoryMotorBias.compose(baseline, MotorCommand.NEUTRAL))
