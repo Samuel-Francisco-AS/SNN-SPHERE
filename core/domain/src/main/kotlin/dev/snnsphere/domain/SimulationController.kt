@@ -10,6 +10,8 @@ interface SimulationController {
     val neuralStructure: StateFlow<NeuralStructureSnapshot>
     /** Latest real neural activity, aligned to scheduler observation frames. */
     val neuralActivity: StateFlow<NeuralActivitySnapshot>
+    /** Frozen, immutable temporal history for read-only observatory playback. */
+    val neuralTemporalRecording: StateFlow<NeuralTemporalRecording>
     val dashboard: StateFlow<SimulationDashboard>
     val beacons: StateFlow<List<StimulusBeacon>>
     val motorState: StateFlow<MotorState>
