@@ -28,6 +28,15 @@ The bridge reads the existing session-local `SpatialExperienceMemory` at the cur
 
 The Runtime diagnostic line now reports `memoryMotorBias`, its magnitude, and `memoryInfluenceMode` alongside the existing neural, exploration, and final motor commands. This is intended to make the causal contribution observable rather than infer it from occupancy alone.
 
+## Automated validation — 2026-12-03
+
+After aligning the causal experiment to the selected Runtime operating point (0.16 maximum bias, 0.20 gradient scale, 0.02 probe distance), the user ran:
+
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.SpatialMemoryMotorCausalExperimentTest` — BUILD SUCCESSFUL.
+- `./gradlew :core:domain:test` — BUILD SUCCESSFUL.
+
+The per-seed exploration and locomotion acceptance criteria were not relaxed. This closes the automated domain-test gate for the isolated causal bridge at the selected configuration. It does not establish live-SNN behavioral acquisition, behavioral reversal, or persistent memory.
+
 ## Required validation
 
 The integration is not considered accepted until the following are checked on the same Runtime build and comparable initial conditions:
