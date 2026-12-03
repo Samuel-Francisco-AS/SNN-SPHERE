@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralNeuronActivity
 import dev.snnsphere.domain.NeuralTemporalRecording
+import dev.snnsphere.domain.NeuralTemporalPlaybackClock
 import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
 import dev.snnsphere.domain.SessionStatus
@@ -42,8 +43,11 @@ internal fun NeuralTemporalPlaybackControls(
         recording.samples.isNotEmpty() && status != SessionStatus.RUNNING
     val timelineStartMs = start ?: 0.0
     val timelineEndMs = end ?: timelineStartMs
+    val playbackClock = remember(recording) {
+        if (recording.isFrozen) NeuralTemporalPlaybackClock(recording) else null
+    }
     var positionMs by remember(recording) {
-        mutableFloatStateOf((start ?: 0.0).toFloat())
+        mutableFloatStateOf((playbackClock?.positionMs ?: start ?: 0.0).toFloat())
     }
     var isPlaying by remember(recording) { mutableStateOf(false) }
     var direction by remember(recording) { mutableStateOf(1) }
@@ -72,15 +76,17 @@ internal fun NeuralTemporalPlaybackControls(
 
     LaunchedEffect(enabled, isPlaying, direction, speedIndex, recording) {
         if (enabled && isPlaying) {
+            val clock = playbackClock ?: return@LaunchedEffect
+            clock.setSpeed(speeds[speedIndex].toDouble())
+            clock.setDirection(direction)
             var previousFrameNanos = 0L
             while (true) {
                 val frameNanos = withFrameNanos { it }
                 if (previousFrameNanos != 0L) {
                     val elapsedMs = (frameNanos - previousFrameNanos) / 1_000_000.0
-                    val next = positionMs + (elapsedMs * speeds[speedIndex] * direction).toFloat()
-                    val bounded = next.coerceIn(timelineStartMs.toFloat(), timelineEndMs.toFloat())
-                    positionMs = bounded
-                    if (bounded == timelineStartMs.toFloat() || bounded == timelineEndMs.toFloat()) {
+                    val nextPosition = clock.advance(elapsedMs)
+                    positionMs = nextPosition.toFloat()
+                    if (nextPosition <= timelineStartMs || nextPosition >= timelineEndMs) {
                         isPlaying = false
                         break
                     }
@@ -112,6 +118,7 @@ internal fun NeuralTemporalPlaybackControls(
             value = positionMs.coerceIn(timelineStartMs.toFloat(), timelineEndMs.toFloat()),
             onValueChange = {
                 isPlaying = false
+                playbackClock?.seek(it.toDouble())
                 positionMs = it
             },
             valueRange = timelineStartMs.toFloat()..timelineEndMs.toFloat().coerceAtLeast(timelineStartMs.toFloat() + 0.001f),
@@ -127,12 +134,17 @@ internal fun NeuralTemporalPlaybackControls(
             Button(onClick = {\n                direction = -direction\n                isPlaying = false\n                if (direction < 0 && positionMs <= timelineStartMs.toFloat()) {\n                    positionMs = timelineEndMs.toFloat()\n                } else if (direction > 0 && positionMs >= timelineEndMs.toFloat()) {\n                    positionMs = timelineStartMs.toFloat()\n                }\n            }) {
                 Text(if (direction > 0) "→" else "←")
             }
-            Button(onClick = { speedIndex = (speedIndex + 1) % speeds.size }) {
+            Button(onClick = {
+                speedIndex = (speedIndex + 1) % speeds.size
+                playbackClock?.setSpeed(speeds[speedIndex].toDouble())
+            }) {
                 Text("${speeds[speedIndex]}x")
             }
             Button(onClick = {
                 isPlaying = false
-                positionMs = if (direction > 0) timelineStartMs.toFloat() else timelineEndMs.toFloat()
+                val nextPosition = if (direction > 0) timelineStartMs else timelineEndMs
+                playbackClock?.seek(nextPosition)
+                positionMs = nextPosition.toFloat()
             }) {
                 Text("Início")
             }
