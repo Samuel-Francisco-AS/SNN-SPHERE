@@ -136,6 +136,7 @@ class TemporalPlaybackClock(
     }
 
     fun seek(simulationTimeMs: Double) {
+        require(simulationTimeMs.isFinite())
         val start = recording.startTimeMs ?: 0.0
         val end = recording.endTimeMs ?: start
         positionMs = simulationTimeMs.coerceIn(start, end)
