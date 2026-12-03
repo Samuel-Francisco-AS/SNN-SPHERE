@@ -196,4 +196,39 @@ class SynapticCurrentObservationTest {
         assertEquals(2L, recording.droppedSynapticCurrentEvents)
     }
 
+
+    @Test
+    fun compactSamplingDoesNotChangeNeuralDynamics() {
+        fun createNetwork() = SpikingNeuralNetwork(deltaTimeMs = 1.0).apply {
+            addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+            addNeuron(LifNeuron("target"))
+            addSynapse(
+                Synapse(
+                    id = "edge",
+                    sourceNeuronId = "source",
+                    targetNeuronId = "target",
+                    type = SynapseType.EXCITATORY,
+                    weightNanoAmps = 3.0,
+                    delaySteps = 2,
+                ),
+            )
+        }
+
+        val plain = createNetwork()
+        val sampled = createNetwork()
+        val buffer = TemporalRecordingBuffer()
+        buffer.configureSynapses(sampled.synapseDescriptors())
+        buffer.resumeCapture()
+
+        repeat(40) {
+            plain.advanceStep()
+            sampled.advanceStep(
+                synapticCurrentSampleObserver = buffer,
+                synapticCurrentSampleIntervalTicks = 5,
+            )
+            assertEquals(plain.snapshot(), sampled.snapshot())
+        }
+        assertTrue(buffer.snapshot().synapticCurrentEvents.isNotEmpty())
+    }
+
 }
