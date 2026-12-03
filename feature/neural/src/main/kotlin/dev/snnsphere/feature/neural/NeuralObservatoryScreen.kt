@@ -186,6 +186,7 @@ fun NeuralObservatoryScreen(
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
     var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
+    var playbackPulseDurationMs by remember(recording) { mutableFloatStateOf(20f) }
     val displayedActivity = playbackActivity ?: activity
     val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
         playbackSynapticCurrents.associateBy { it.synapseId }
@@ -388,10 +389,11 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents, positionMs ->
+            onFrameSelected = { frame, currents, positionMs, pulseDurationMs ->
                 playbackActivity = frame
                 playbackSynapticCurrents = currents
                 playbackPositionMs = positionMs.toFloat()
+                playbackPulseDurationMs = pulseDurationMs.toFloat()
             },
             modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -518,8 +520,8 @@ fun NeuralObservatoryScreen(
                         populationCurrentActivity.forEach { current ->
                             val link = populationLinksByKey[current.key] ?: return@forEach
                             val ageMs = playbackPositionMs.toDouble() - current.representativeEvent.simulationTimeMs
-                            if (ageMs !in 0.0..20.0) return@forEach
-                            val progress = (ageMs / 20.0).toFloat()
+                            if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
+                            val progress = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
                             val intensity = if (peakPopulationCurrent > 0.0) {
                                 (current.totalAbsoluteCurrentNanoAmps / peakPopulationCurrent).toFloat().coerceIn(0.25f, 1f)
                             } else 0.25f
@@ -650,8 +652,8 @@ fun NeuralObservatoryScreen(
                             edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         if (!relevant) return@forEach
                         val ageMs = playbackPositionMs.toDouble() - event.simulationTimeMs
-                        if (ageMs !in 0.0..20.0) return@forEach
-                        val progress = (ageMs / 20.0).toFloat()
+                        if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
+                        val progress = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
                         val magnitude = if (peakRecordedCurrent > 0.0) {
                             (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat().coerceIn(0.25f, 1f)
                         } else 0.25f
