@@ -78,3 +78,14 @@ This is a diagnostic-only test change. No model dynamics, topology, stimulus par
 Commit: `4e0da72faa9ae6979e4a97733f3e4d99cbdd961a`.
 
 Pending: pull the branch locally and rerun the isolated experiment to identify the failing observation.
+
+
+## Kotlin assertion API correction
+
+The first remote diagnostic edit used trailing lambda messages with `assertTrue(actual)`, which did not match the Kotlin test assertion overloads used by this module. The compiler reported errors at lines 98 and 104 before the experiment could run.
+
+Corrected both assertions to pass the diagnostic as the explicit second argument: `assertTrue(condition, message)`. The conditions and experimental expectations remain unchanged.
+
+Correction commit: `c18d7955c91d727cb6a9f60bd511e79a6fb02cc6`.
+
+Pending: pull the correction and rerun the isolated experiment. No test execution is claimed for this remote edit.
