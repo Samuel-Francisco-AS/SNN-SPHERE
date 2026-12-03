@@ -42,12 +42,15 @@ data class SimulationSchedulerConfig(
     val profilingEnabled: Boolean = false,
     /** Diagnostic switch: bypasses per-contribution synaptic-current recording in the simulation hot path. */
     val captureSynapticCurrents: Boolean = true,
+    /** Capture one compact current sample every N simulation ticks; default 20 ms at 1 ms/tick. */
+    val synapticCurrentSampleIntervalTicks: Int = 20,
 ) {
     init {
         require(stepIntervalMs >= 1L) { "Step interval must be at least one millisecond." }
         require(observationIntervalSteps >= 1) { "Observation interval must be at least one step." }
         require(spikeBatchBufferCapacity >= 1) { "Spike batch buffer capacity must be positive." }
         require(commandBufferCapacity >= 1) { "Command buffer capacity must be positive." }
+        require(synapticCurrentSampleIntervalTicks >= 1) { "Synaptic current sample interval must be positive." }
     }
 }
 
@@ -170,6 +173,10 @@ class SimulationScheduler(
         onBufferOverflow = kotlinx.coroutines.channels.BufferOverflow.DROP_OLDEST,
     )
     val spikeBatches: SharedFlow<List<SpikeEvent>> = mutableSpikeBatches.asSharedFlow()
+
+    init {
+        temporalRecordingBuffer.configureSynapses(network.synapseDescriptors())
+    }
 
     private val actorJob: Job = scope.launch(Dispatchers.Default) { runActor() }.also { job ->
         job.invokeOnCompletion { cause ->
@@ -611,11 +618,12 @@ class SimulationScheduler(
                         val spikes = network.advanceStep(
                             externalCurrentsNanoAmps = currentsForStep,
                             profile = stepProfile,
-                            synapticCurrentObserver = if (config.captureSynapticCurrents) {
+                            synapticCurrentSampleObserver = if (config.captureSynapticCurrents) {
                                 temporalRecordingBuffer.takeIf { it.isCapturing }
                             } else {
                                 null
                             },
+                            synapticCurrentSampleIntervalTicks = config.synapticCurrentSampleIntervalTicks,
                         )
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
                         nextStepDeadlineNanos = startedAt + stepIntervalNanos
