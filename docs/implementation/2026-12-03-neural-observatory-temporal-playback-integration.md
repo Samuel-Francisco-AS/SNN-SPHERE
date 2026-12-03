@@ -203,3 +203,9 @@ A inspeção identificou produção de um objeto e chamada sincronizada ao buffe
 A aplicação foi configurada temporariamente com `captureSynapticCurrents = false`, através de nova opção do scheduler. Isso remove a chamada ao observador e a alocação de eventos por contribuição no loop de integração, sem desligar correntes sinápticas da rede, alterar a dinâmica, nem interromper gravação de estados/spikes. Teste de scheduler adicionado para verificar a separação.
 
 Ainda não executado localmente nem validado no Moto G06. A captura visual de correntes fica indisponível nesta compilação diagnóstica. Próximo passo: puxar a branch, executar o teste direcionado, compilar APK Debug e comparar o fator de tempo real com a faixa anterior sob as mesmas condições.
+
+## Captura compacta de correntes — implementação publicada (2026-12-03)
+
+O caminho de produção foi redesenhado: amostragem a cada 20 ticks por padrão, armazenamento em arrays primitivos pré-alocados no motor e uma única chamada em lote por tick amostrado. O buffer retém no máximo 512 quadros e 50.000 contribuições; converte índices em eventos completos apenas ao criar o snapshot do histórico. A aplicação voltou a ativar captura por esse mecanismo. O bypass de diagnóstico permanece configurável.
+
+A trilha tem resolução discreta de 20 ticks (20 ms com `deltaTimeMs=1 ms`), não cobertura de cada tick. Foram adicionados testes para a amostragem e retenção limitada. Execução de testes, compilação e validação no Moto G06 ainda pendentes.
