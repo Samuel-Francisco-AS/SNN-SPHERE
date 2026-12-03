@@ -67,3 +67,14 @@ The failing source assertion at line 99 is `row.targetAssociativeHz > 0.0`. The 
 This identifies the failed invariant but not yet the failing seed/direction/condition. The experiment writes its CSV artifacts only after the assertions, so the failure may occur before those reports are emitted.
 
 Next diagnostic: add assertion messages containing seed, condition ID, direction, target associative rate, sensory/associative spike totals, and first associative tick, then rerun this test in isolation. Do not change topology, stimulus current, simulation duration, seed set, or expected positive-rate invariant until the failing observation is identified.
+
+
+## Diagnostic assertion update
+
+The assertion block in `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest.kt` was updated remotely on `feat/neural-observatory-2d` to include failure messages for both sensory recruitment and target-associative recruitment. The associative diagnostic reports seed, condition ID, direction, target associative rate, sensory and total associative spike counts, and first associative tick.
+
+This is a diagnostic-only test change. No model dynamics, topology, stimulus parameters, recording duration, seed set, or pass/fail expectations were changed.
+
+Commit: `4e0da72faa9ae6979e4a97733f3e4d99cbdd961a`.
+
+Pending: pull the branch locally and rerun the isolated experiment to identify the failing observation.
