@@ -6,6 +6,8 @@ import dev.snnsphere.domain.BeaconValence
 
 /** Application-facing commands and observable state for one simulation session. */
 interface SimulationController {
+    /** Static, immutable anatomy captured from the session's actual generated network. */
+    val neuralStructure: StateFlow<NeuralStructureSnapshot>
     val dashboard: StateFlow<SimulationDashboard>
     val beacons: StateFlow<List<StimulusBeacon>>
     val motorState: StateFlow<MotorState>
