@@ -397,6 +397,7 @@ class SimulationScheduler(
                                     IllegalStateException("Only a paused session can be resumed."),
                                 )
                             } else {
+                                temporalRecordingBuffer.resumeCapture()
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
                                 nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
@@ -406,6 +407,7 @@ class SimulationScheduler(
                         }
                         is Command.Stop -> {
                             publishWindow()
+                            temporalRecordingBuffer.freezeCapture()
                             mutableStatus.value = SimulationStatus.STOPPED
                             command.reply.complete(Unit)
                         }
@@ -630,6 +632,7 @@ class SimulationScheduler(
             throw cancelled
         } catch (error: Throwable) {
             running = false
+            temporalRecordingBuffer.freezeCapture()
             mutableFailure.value = error.message ?: error::class.simpleName
             mutableStatus.value = SimulationStatus.FAILED
             publishWindow()
