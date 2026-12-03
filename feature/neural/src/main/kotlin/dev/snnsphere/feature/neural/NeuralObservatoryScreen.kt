@@ -72,6 +72,7 @@ private data class NeuralScene(
     val synapses: List<RenderSynapse>,
     val overviewLinks: List<PopulationLink>,
     val sampledSynapses: List<RenderSynapse>,
+    val synapsesByNeuronId: Map<String, List<RenderSynapse>>,
     val populationNames: List<String>,
 )
 
@@ -145,12 +146,19 @@ fun NeuralObservatoryScreen(
         val sampledSynapses = if (synapses.size <= 2200) synapses else {
             synapses.filterIndexed { index, _ -> index % stride == 0 }.take(2200)
         }
+        val synapsesByNeuronId = buildMap<String, MutableList<RenderSynapse>> {
+            synapses.forEach { edge ->
+                getOrPut(edge.sourceId) { mutableListOf() }.add(edge)
+                getOrPut(edge.targetId) { mutableListOf() }.add(edge)
+            }
+        }.mapValues { (_, edges) -> edges.toList() }
         NeuralScene(
             nodes = nodes,
             nodesById = nodesById,
             synapses = synapses,
             overviewLinks = overviewLinks,
             sampledSynapses = sampledSynapses,
+            synapsesByNeuronId = synapsesByNeuronId,
             populationNames = populationNames,
         )
     }
@@ -207,9 +215,14 @@ fun NeuralObservatoryScreen(
                     .background(CanvasBackground)
                     // Stable pointer-input keys: camera movement must not restart gesture detectors.
                     .pointerInput(Unit) {
-                        detectTransformGestures { _, panChange, zoomChange, _ ->
-                            pan += panChange
-                            zoom = (zoom * zoomChange).coerceIn(0.25f, 3.5f)
+                        detectTransformGestures { centroid, panChange, zoomChange, _ ->
+                            // Keep the world point under the gesture centroid stationary
+                            // while scaling, then apply the user's translation.
+                            val oldZoom = zoom
+                            val newZoom = (oldZoom * zoomChange).coerceIn(0.25f, 3.5f)
+                            val worldPoint = (centroid - pan) / oldZoom
+                            pan = centroid - worldPoint * newZoom + panChange
+                            zoom = newZoom
                         }
                     }
                     .pointerInput(Unit) {
@@ -236,7 +249,9 @@ fun NeuralObservatoryScreen(
                 val top = -pan.y / zoom
                 val right = (size.width - pan.x) / zoom
                 val bottom = (size.height - pan.y) / zoom
-                val margin = 70f
+                // Keep a generous off-screen neighborhood alive so connected nodes
+                // enter the viewport progressively while the user follows selected edges.
+                val margin = if (selectedNeuronId != null) 280f else 110f
                 val visibleNodes = scene.nodes.filter { node ->
                     node.point.x >= left - margin && node.point.x <= right + margin &&
                         node.point.y >= top - margin && node.point.y <= bottom + margin
@@ -290,13 +305,26 @@ fun NeuralObservatoryScreen(
                     } else {
                         // Mid zoom uses a stable, deterministic visual sample; close zoom
                         // reveals every real synapse. The underlying snapshot is never sampled.
-                        val edges = if (detailMode) scene.synapses else scene.sampledSynapses
+                        val selectedEdges = selectedNeuronId
+                            ?.let { scene.synapsesByNeuronId[it].orEmpty() }
+                            .orEmpty()
+                        val edges = if (detailMode) {
+                            scene.synapses
+                        } else {
+                            scene.sampledSynapses + selectedEdges
+                        }
+                        // Selected-neuron connections bypass both LOD sampling and ordinary
+                        // viewport culling; the Canvas clips distant portions naturally.
+                        val renderedEdgeKeys = HashSet<Long>()
                         edges.forEach { edge ->
-                            if (edge.sourceId !in visibleIds && edge.targetId !in visibleIds) {
-                                return@forEach
-                            }
                             val incidentToSelection = selectedNeuronId != null &&
                                 (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
+                            if (!incidentToSelection &&
+                                edge.sourceId !in visibleIds && edge.targetId !in visibleIds
+                            ) return@forEach
+                            val edgeKey = (edge.sourceId.hashCode().toLong() shl 32) xor
+                                (edge.targetId.hashCode().toLong() and 0xffffffffL)
+                            if (!renderedEdgeKeys.add(edgeKey)) return@forEach
                             val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
                                 ExcitatoryColor
                             } else {
@@ -317,6 +345,12 @@ fun NeuralObservatoryScreen(
                         }
                     }
 
+                    val connectedNodeIds = if (selectedNeuronId == null) {
+                        emptySet()
+                    } else {
+                        scene.synapsesByNeuronId[selectedNeuronId].orEmpty()
+                            .flatMapTo(HashSet()) { edge -> listOf(edge.sourceId, edge.targetId) }
+                    }
                     visibleNodes.forEach { node ->
                         val color = if (node.polarity == NeuralPolarity.EXCITATORY) {
                             ExcitatoryColor
@@ -331,7 +365,13 @@ fun NeuralObservatoryScreen(
                             )
                         }
                         drawCircle(
-                            color = color.copy(alpha = if (overviewMode) 0.7f else 0.92f),
+                            color = color.copy(
+                                alpha = when {
+                                    overviewMode -> 0.7f
+                                    selectedNeuronId != null && node.id in connectedNodeIds -> 1f
+                                    else -> 0.92f
+                                },
+                            ),
                             radius = (if (overviewMode) 3.2f else 4.6f) / zoom,
                             center = node.point,
                         )
