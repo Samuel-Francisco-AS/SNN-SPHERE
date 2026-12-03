@@ -134,8 +134,7 @@ fun NeuralObservatoryScreen(
     }
     val displayedActivity = playbackActivity ?: activity
     val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
-        playbackSynapticCurrents.groupBy { it.synapseId }
-            .mapValues { (_, events) -> events.last() }
+        playbackSynapticCurrents.associateBy { it.synapseId }
     }
     val peakRecordedCurrent = remember(latestCurrentBySynapse) {
         latestCurrentBySynapse.values.maxOfOrNull {
