@@ -99,7 +99,11 @@ private data class PopulationCurrentActivity(
     val totalAbsoluteCurrentNanoAmps: Double,
 )
 
-/** Draws a high-contrast, time-positioned pulse; progress is derived only from recorded time. */
+/**
+ * Draws a localized, directional current pulse. The structural synapse remains a
+ * separate dim line; only this short comet moves with the recorded playback cursor.
+ * Position is a visual encoding of event age, not an interpolated current value.
+ */
 private fun DrawScope.drawSynapticPulse(
     start: Offset,
     end: Offset,
@@ -108,39 +112,61 @@ private fun DrawScope.drawSynapticPulse(
     intensity: Float,
     zoom: Float,
 ) {
+    val normalizedProgress = progress.coerceIn(0f, 1f)
+    // Keep the head clear of node glyphs, which are rendered after the synapse overlay.
+    val travelProgress = 0.07f + normalizedProgress * 0.86f
+    val dx = end.x - start.x
+    val dy = end.y - start.y
     val pulsePosition = Offset(
-        x = start.x + (end.x - start.x) * progress.coerceIn(0f, 1f),
-        y = start.y + (end.y - start.y) * progress.coerceIn(0f, 1f),
+        x = start.x + dx * travelProgress,
+        y = start.y + dy * travelProgress,
     )
-    drawLine(
-        color = color.copy(alpha = 0.22f + intensity * 0.20f),
-        start = start,
-        end = end,
-        strokeWidth = 10f / zoom,
-        cap = StrokeCap.Round,
+    val tailProgress = (travelProgress - 0.13f).coerceAtLeast(0.02f)
+    val tailPosition = Offset(
+        x = start.x + dx * tailProgress,
+        y = start.y + dy * tailProgress,
     )
+    val strength = intensity.coerceIn(0.25f, 1f)
+
+    // A short moving tail replaces the previous full-edge glow, which looked static.
     drawLine(
-        color = color.copy(alpha = 0.88f + intensity * 0.12f),
-        start = start,
-        end = end,
-        strokeWidth = (3.2f + intensity * 2.0f) / zoom,
+        color = color.copy(alpha = 0.35f + strength * 0.45f),
+        start = tailPosition,
+        end = pulsePosition,
+        strokeWidth = (4.5f + strength * 2.5f) / zoom,
         cap = StrokeCap.Round,
     )
     drawCircle(
-        color = color.copy(alpha = 0.24f + intensity * 0.20f),
-        radius = 13f / zoom,
+        color = color.copy(alpha = 0.30f + strength * 0.34f),
+        radius = (10f + strength * 5f) / zoom,
         center = pulsePosition,
     )
     drawCircle(
-        color = Color.White.copy(alpha = 0.92f),
-        radius = 4.8f / zoom,
+        color = Color.White.copy(alpha = 0.96f),
+        radius = 6.2f / zoom,
         center = pulsePosition,
     )
     drawCircle(
         color = color,
-        radius = 2.8f / zoom,
+        radius = 4.2f / zoom,
         center = pulsePosition,
     )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.72f),
+        radius = 1.8f / zoom,
+        center = pulsePosition,
+    )
+
+    // A brief destination-side activation marker makes the direction legible.
+    if (normalizedProgress >= 0.82f) {
+        val arrivalStrength = ((normalizedProgress - 0.82f) / 0.18f).coerceIn(0f, 1f)
+        drawCircle(
+            color = color.copy(alpha = 0.18f + arrivalStrength * 0.34f),
+            radius = (8f + arrivalStrength * 8f) / zoom,
+            center = end,
+            style = Stroke(width = (2f + arrivalStrength * 1.5f) / zoom),
+        )
+    }
 }
 
 private data class NeuralScene(
