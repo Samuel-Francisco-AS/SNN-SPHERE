@@ -5,7 +5,8 @@
 Durante a inspeção da Etapa 2 no dispositivo, o mantenedor confirmou que os halos dos spikes aparecem na rede em atividade. Também relatou:
 
 - engasgadas pontuais ao executar zoom-out;
-- em determinado momento, a câmera começou a chacoalhar; em confirmação posterior, o mantenedor esclareceu que o tremor também ocorre com os dedos completamente fora da tela.
+- a câmera chacoalha mesmo com os dedos completamente fora da tela;
+- ao pausar a simulação, a câmera fica estável.
 
 Este registro documenta sintomas observados; ainda não há reprodução controlada, perfil de desempenho ou causa-raiz confirmada.
 
@@ -23,23 +24,35 @@ Pontos relevantes:
 ## Hipóteses a verificar
 
 - **Engasgadas no zoom-out:** aumento súbito do trabalho de desenho quando a transição cruza os limiares entre detalhe, visão intermediária e visão geral; combinado com a invalidação contínua provocada pelos frames de atividade.
-- **Chacoalhamento da câmera:** pode ser ruído de gesto/centroide durante transformação multitouch ou acoplamento entre atualização de atividade, recomposição e leitura do estado da câmera. A inspeção estática ainda não permite escolher entre essas causas.
+- **Chacoalhamento da câmera:** pode ser acoplamento entre atualização de atividade, recomposição e desenho, com quadros perdidos/jitter perceptivo. A inspeção estática ainda não prova que a posição da câmera esteja sendo alterada indevidamente.
 
 As hipóteses não são conclusões. Não alterar a matemática da câmera sem uma reprodução que demonstre deriva ou oscilação causada pelo código.
 
+## Evidência adicional do dispositivo
+
+O mantenedor esclareceu que a instabilidade ocorre quando está em zoom-out enquadrando toda a estrutura ou a maior parte dela. O fenômeno é **intermitente e variável**:
+
+- pode começar logo após enquadrar a estrutura em atividade ou aparecer somente depois de algum tempo;
+- a intensidade varia entre uma leve balançada e um chacoalhamento perceptível;
+- não acontece de forma contínua nem em todas as ocasiões;
+- com a simulação pausada, a câmera permanece estável.
+
+Essa caracterização restringe a condição de ocorrência à visão geral com atividade em execução, mas não demonstra que o limiar exato de 58% seja a causa. A variabilidade temporal também recomenda medir duração/custo dos frames e cadência de atualização, em vez de assumir um gargalo constante.
+
 ## Próxima verificação necessária
 
-Reproduzir no Moto G06 distinguindo:
 - [x] câmera chacoalha enquanto os dedos estão completamente fora da tela.
-- [ ] ocorre especificamente ao cruzar o limiar de visão geral (aproximadamente 58% de zoom), ou em qualquer zoom-out?
-- [x] o sintoma desaparece ao pausar a simulação; o mantenedor confirmou que a câmera fica estável durante a pausa.
+- [x] ocorre ao enquadrar toda ou a maior parte da estrutura em zoom-out; manifestação intermitente, com latência e intensidade variáveis.
+- [x] o sintoma desaparece ao pausar a simulação.
+- [ ] medir frequência de snapshots de atividade, recomposições/desenhos e duração dos frames.
+- [ ] comparar o custo do Canvas em visão geral ativa e pausada.
 
-Em seguida, instrumentar/medir separadamente a frequência de snapshots de atividade, recomposições/desenhos e duração do frame. Priorizar desacoplar o fluxo de atividade do estado/gestos da câmera e reduzir trabalho no modo overview, preservando os halos reais dos spikes.
+Priorizar desacoplar o fluxo de atividade do estado/gestos da câmera e reduzir trabalho de desenho no modo overview, preservando os halos reais dos spikes e todos os dados/eventos neurais.
 
-## Estado
+## Estado e restrições
 
-Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada pelo mantenedor; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. A confirmação de tremor sem toque elimina o gesto ativo como condição necessária, mas não identifica a causa-raiz. Nenhuma alteração matemática da câmera foi aplicada sem evidência. **Nova evidência do dispositivo:** ao pausar a simulação, a câmera fica estável. Em conjunto com a ocorrência sem toque, isso associa fortemente o sintoma ao caminho de atualização/renderização da atividade em tempo real. A hipótese prioritária passa a ser sobrecarga/invalidação excessiva do Canvas pela publicação frequente de snapshots e pelo desenho dinâmico de todos os neurônios, especialmente em zoom-out. Ainda não está provado que exista mutação indevida de `pan`/`zoom`; o efeito observado pode ser instabilidade perceptiva causada por quadros perdidos.
+Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. A evidência atual associa fortemente o sintoma ao caminho de atualização/renderização da atividade em tempo real, especialmente na visão geral, mas a causa-raiz permanece não confirmada. Nenhuma alteração matemática da câmera foi aplicada.
 
-**Próxima intervenção:** instrumentar/inspecionar a cadência efetiva dos frames e reduzir o trabalho de desenho dinâmico no regime de visão geral, mantendo o estado neural e o scheduler intocados. Não descartar eventos de spike silenciosamente nem alterar o relógio da simulação. Validar primeiro compilação e testes; em seguida, comparar no Moto G06 com a mesma cena e condições: execução ativa em zoom-out, execução pausada e zoom próximo. Se o tremor persistir após aliviar o desenho, investigar separadamente qualquer escrita em `pan`/`zoom`.
+**Próxima intervenção:** instrumentar/inspecionar a cadência efetiva dos frames e reduzir o trabalho de desenho dinâmico no regime de visão geral, mantendo estado neural, scheduler, ticks e semântica dos eventos intocados. Não descartar eventos de spike silenciosamente nem alterar o relógio da simulação. Validar compilação e testes; em seguida, comparar no Moto G06 com a mesma cena e condições: execução ativa em zoom-out, execução pausada e zoom próximo. Se o tremor persistir após aliviar o desenho, investigar separadamente qualquer escrita em `pan`/`zoom`.
 
 A direção de gravação/reprodução temporal foi aprovada pelo mantenedor, mas permanece sequenciada após esta estabilização.
