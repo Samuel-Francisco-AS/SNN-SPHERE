@@ -56,3 +56,18 @@ Sam atualizou a branch local por fast-forward de `a457cc0` para `9a46867` e exec
 A atualização Git foi concluída em fast-forward até `9a46867`. Os testes focais de domínio e a compilação Kotlin dos três módulos passaram. Isso não valida visualmente o Canvas, não substitui testes instrumentados/da suíte neural e não confirma desempenho no dispositivo.
 
 **Próximo gate:** gerar e instalar APK Debug no Moto G06; avaliar pulsos em visão geral, zoom intermediário e detalhe; progressão e recuo temporal; cores e intensidade; stepping discreto; seleção/painel da sinapse; e manutenção do desempenho da captura compacta. A etapa permanece pendente até essa observação.
+
+
+## Correção após observação no Moto G06 — fronteira de amostras (2026-12-03)
+
+Após instalar o APK, Sam reportou que ainda não conseguia perceber os pulsos. A inspeção do fluxo temporal identificou uma falha reproduzível por análise: ao posicionar o cursor exatamente no timestamp de uma amostra (como ocorre no stepping discreto), a janela de correntes começava nesse mesmo timestamp. Assim, as contribuições do intervalo recém-concluído ficavam fora da janela e o passo podia mostrar zero eventos, embora existissem contribuições gravadas.
+
+Correção publicada em `NeuralTemporalPlaybackControls.kt`:
+- quando o cursor está exatamente em uma fronteira de amostra, selecionar as contribuições reais desde a amostra anterior até o cursor;
+- dimensionar a duração do pulso pela duração do intervalo recém-concluído nessa fronteira;
+- manter a janela normal (amostra atual até cursor) durante a reprodução contínua dentro do intervalo;
+- não inferir correntes, persistência ou decaimento.
+
+**Commit:** `6fd04dc84f1b3683d7330159e222ba9e9c414bf4`.
+
+**Estado:** correção publicada; ainda requer compilação, geração de APK e validação visual no Moto G06. Não declarar os pulsos visualmente validados até Sam confirmar.
