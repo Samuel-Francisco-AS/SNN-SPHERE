@@ -197,10 +197,10 @@ fun NeuralObservatoryScreen(
     }
     val selected = scene.nodesById[selectedNeuronId]
     // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
-    val activityByNeuronId = remember(activity) { displayedActivity.neurons.associateBy { it.neuronId } }
+    val activityByNeuronId = remember(displayedActivity) { displayedActivity.neurons.associateBy { it.neuronId } }
     val potentialBounds = remember(activity) {
-        val minimum = activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0
-        val maximum = activity.neurons.maxOfOrNull { it.membranePotentialMv } ?: minimum
+        val minimum = displayedActivity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0
+        val maximum = displayedActivity.neurons.maxOfOrNull { it.membranePotentialMv } ?: minimum
         minimum to maximum
     }
     val detailMode = zoom >= 1.25f
@@ -242,14 +242,14 @@ fun NeuralObservatoryScreen(
                 style = MaterialTheme.typography.labelMedium,
             )
             Text(
-                when (activity.status) {
+                when (displayedActivity.status) {
                     dev.snnsphere.domain.SessionStatus.RUNNING -> "AO VIVO"
                     dev.snnsphere.domain.SessionStatus.PAUSED -> "PAUSADA"
                     dev.snnsphere.domain.SessionStatus.STOPPED -> "ENCERRADA"
                     dev.snnsphere.domain.SessionStatus.FAILED -> "FALHA"
                     dev.snnsphere.domain.SessionStatus.IDLE -> "AGUARDANDO"
-                } + " • tick ${activity.tick}",
-                color = if (activity.status == dev.snnsphere.domain.SessionStatus.RUNNING) Color(0xFF83E6AE) else Color(0xFF9DB2C9),
+                } + " • tick ${displayedActivity.tick}",
+                color = if (displayedActivity.status == dev.snnsphere.domain.SessionStatus.RUNNING) Color(0xFF83E6AE) else Color(0xFF9DB2C9),
                 style = MaterialTheme.typography.labelSmall,
             )
             Text(
@@ -264,12 +264,12 @@ fun NeuralObservatoryScreen(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "${activity.spikeEventsInWindow} spikes • ${activity.uniqueSpikingNeuronCount} neurônios",
+                "${displayedActivity.spikeEventsInWindow} spikes • ${displayedActivity.uniqueSpikingNeuronCount} neurônios",
                 color = Color(0xFF75CBE6),
                 style = MaterialTheme.typography.labelSmall,
             )
             Text(
-                "${"%.1f".format(activity.spikesPerSecond)}/s • ${"%.1f".format(activity.simulationTimeMs)} ms",
+                "${"%.1f".format(displayedActivity.spikesPerSecond)}/s • ${"%.1f".format(displayedActivity.simulationTimeMs)} ms",
                 color = Color(0xFF9DB2C9),
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -277,7 +277,7 @@ fun NeuralObservatoryScreen(
 
         NeuralTemporalPlaybackControls(
             recording = recording,
-            status = activity.status,
+            status = displayedActivity.status,
             onFrameSelected = { playbackActivity = it },
             modifier = Modifier.padding(bottom = 8.dp),
         )
