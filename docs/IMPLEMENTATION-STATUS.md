@@ -1156,3 +1156,12 @@ A proposta temporal foi aprovada e a primeira fatia do núcleo foi publicada na 
 - A dívida técnica de tremor da câmera e microengasgadas em zoom-out permanece adiada e não aceita.
 
 Ver [proposta arquitetural](architecture/neural-observatory-temporal-recording-and-playback-proposal.md) e [registro do núcleo temporal](implementation/2026-12-03-neural-observatory-temporal-core.md).
+
+
+## Neural Observatory — reprodução temporal e instrumentação sináptica (2026-12-03)
+
+- Reprodução temporal, velocidades lentas e passo discreto validados por Sam no Moto G06.
+- Instrumentação inicial de corrente sináptica publicada: observa a contribuição assinada realmente consumida no loop de integração, com buffer temporal independente e limite explícito de 50.000 eventos.
+- Testes direcionados da nova instrumentação foram adicionados, mas ainda aguardam execução local; DTOs de domínio, integração visual e validação Android da corrente permanecem pendentes.
+- Decisão e contrato: [ADR-0049](adr/0049-synaptic-current-application-observability.md) e [especificação temporal](architecture/neural-observatory-synaptic-current-recording.md).
+- Evidências e histórico: [integração temporal do Neural Observatory](implementation/2026-12-03-neural-observatory-temporal-playback-integration.md).
