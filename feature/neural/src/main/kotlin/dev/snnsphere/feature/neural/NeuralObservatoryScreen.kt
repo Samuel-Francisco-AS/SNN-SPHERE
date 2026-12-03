@@ -33,6 +33,7 @@ import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import dev.snnsphere.domain.NeuralTemporalRecording
+import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
 import kotlin.math.hypot
 import kotlin.math.ln
 
@@ -66,6 +67,7 @@ private data class NeuralNodePosition(
 )
 
 private data class RenderSynapse(
+    val synapseId: String,
     val sourceId: String,
     val targetId: String,
     val source: Offset,
@@ -93,6 +95,7 @@ private data class NeuralScene(
     val overviewLinks: List<PopulationLink>,
     val sampledSynapses: List<RenderSynapse>,
     val synapsesByNeuronId: Map<String, List<RenderSynapse>>,
+    val synapsesById: Map<String, RenderSynapse>,
     val connectedNodeIdsByNeuronId: Map<String, Set<String>>,
     val populationNames: List<String>,
 )
@@ -110,6 +113,9 @@ fun NeuralObservatoryScreen(
     var selectedNeuronId by remember { mutableStateOf<String?>(null) }
     var playbackActivity by remember(recording) {
         mutableStateOf<NeuralActivitySnapshot?>(null)
+    }
+    var playbackSynapticCurrents by remember(recording) {
+        mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
     val displayedActivity = playbackActivity ?: activity
 
@@ -140,6 +146,7 @@ fun NeuralObservatoryScreen(
             val source = nodesById[synapse.sourceNeuronId] ?: return@mapNotNull null
             val target = nodesById[synapse.targetNeuronId] ?: return@mapNotNull null
             RenderSynapse(
+                synapseId = synapse.id,
                 sourceId = synapse.sourceNeuronId,
                 targetId = synapse.targetNeuronId,
                 source = source.point,
@@ -191,6 +198,7 @@ fun NeuralObservatoryScreen(
             overviewLinks = overviewLinks,
             sampledSynapses = sampledSynapses,
             synapsesByNeuronId = synapsesByNeuronId,
+            synapsesById = synapses.associateBy { it.synapseId },
             connectedNodeIdsByNeuronId = connectedNodeIdsByNeuronId,
             populationNames = populationNames,
         )
@@ -282,7 +290,10 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { playbackActivity = it },
+            onFrameSelected = { frame, currents ->
+                playbackActivity = frame
+                playbackSynapticCurrents = currents
+            },
             modifier = Modifier.padding(bottom = 8.dp),
         )
 
@@ -494,6 +505,37 @@ fun NeuralObservatoryScreen(
                         }
                     }
 
+                    // Each highlighted edge is the latest real contribution from that synapse
+                    // inside the selected temporal interval; no current is inferred from spikes.
+                    val latestCurrentBySynapse = playbackSynapticCurrents
+                        .groupBy { it.synapseId }
+                        .mapValues { (_, events) -> events.last() }
+                    val peakCurrent = latestCurrentBySynapse.values
+                        .maxOfOrNull { kotlin.math.abs(it.appliedCurrentNanoAmps) } ?: 0.0
+                    latestCurrentBySynapse.forEach { (synapseId, event) ->
+                        val edge = scene.synapsesById[synapseId] ?: return@forEach
+                        val relevant = if (detailMode) {
+                            edge.sourceId in visibleIds || edge.targetId in visibleIds ||
+                                edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
+                        } else {
+                            selectedNeuronId != null &&
+                                (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
+                        }
+                        if (!relevant) return@forEach
+                        val magnitude = if (peakCurrent > 0.0) {
+                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakCurrent).toFloat()
+                        } else 0f
+                        val color = if (event.polarity == NeuralPolarity.EXCITATORY) {
+                            ExcitatoryColor
+                        } else InhibitoryColor
+                        drawLine(
+                            color = color.copy(alpha = 0.48f + magnitude * 0.5f),
+                            start = edge.source,
+                            end = edge.target,
+                            strokeWidth = (1.2f + magnitude * 2.2f) / zoom,
+                        )
+                    }
+
                     val connectedNodeIds = selectedNeuronId
                         ?.let { scene.connectedNodeIdsByNeuronId[it] }
                         .orEmpty();
@@ -614,6 +656,17 @@ fun NeuralObservatoryScreen(
                     Text(
                         "Spikes nesta janela: ${neuronActivity?.spikeCountInWindow ?: 0}",
                         color = Color(0xFF75CBE6),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    val selectedCurrents = playbackSynapticCurrents.filter {
+                        it.sourceNeuronId == selected.id || it.targetNeuronId == selected.id
+                    }
+                    val peakAppliedCurrent = selectedCurrents.maxOfOrNull {
+                        kotlin.math.abs(it.appliedCurrentNanoAmps)
+                    } ?: 0.0
+                    Text(
+                        "Correntes sinápticas no intervalo: ${selectedCurrents.size} eventos • pico ${"%.4f".format(peakAppliedCurrent)} nA",
+                        color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
