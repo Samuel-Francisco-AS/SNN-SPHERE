@@ -39,6 +39,8 @@ internal fun NeuralTemporalPlaybackControls(
     val end = recording.endTimeMs
     val enabled = recording.isFrozen && start != null && end != null &&
         recording.samples.isNotEmpty() && status != SessionStatus.RUNNING
+    val timelineStartMs = start ?: 0.0
+    val timelineEndMs = end ?: timelineStartMs
     var positionMs by remember(recording) {
         mutableFloatStateOf((start ?: 0.0).toFloat())
     }
@@ -65,9 +67,9 @@ internal fun NeuralTemporalPlaybackControls(
                 if (previousFrameNanos != 0L) {
                     val elapsedMs = (frameNanos - previousFrameNanos) / 1_000_000.0
                     val next = positionMs + (elapsedMs * speeds[speedIndex] * direction).toFloat()
-                    val bounded = next.coerceIn(start!!.toFloat(), end!!.toFloat())
+                    val bounded = next.coerceIn(timelineStartMs.toFloat(), timelineEndMs.toFloat())
                     positionMs = bounded
-                    if (bounded == start.toFloat() || bounded == end.toFloat()) {
+                    if (bounded == timelineStartMs.toFloat() || bounded == timelineEndMs.toFloat()) {
                         isPlaying = false
                         break
                     }
@@ -90,18 +92,18 @@ internal fun NeuralTemporalPlaybackControls(
                 style = MaterialTheme.typography.labelSmall,
             )
             Text(
-                "${positionMs.toLong()} / ${end!!.toLong()} ms",
+                "${positionMs.toLong()} / ${timelineEndMs.toLong()} ms",
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.labelSmall,
             )
         }
         Slider(
-            value = positionMs.coerceIn(start!!.toFloat(), end!!.toFloat()),
+            value = positionMs.coerceIn(timelineStartMs.toFloat(), timelineEndMs.toFloat()),
             onValueChange = {
                 isPlaying = false
                 positionMs = it
             },
-            valueRange = start.toFloat()..end.toFloat().coerceAtLeast(start.toFloat() + 0.001f),
+            valueRange = timelineStartMs.toFloat()..timelineEndMs.toFloat().coerceAtLeast(timelineStartMs.toFloat() + 0.001f),
             modifier = Modifier.fillMaxWidth(),
         )
         Row(
@@ -119,7 +121,7 @@ internal fun NeuralTemporalPlaybackControls(
             }
             Button(onClick = {
                 isPlaying = false
-                positionMs = if (direction > 0) start.toFloat() else end.toFloat()
+                positionMs = if (direction > 0) timelineStartMs.toFloat() else timelineEndMs.toFloat()
             }) {
                 Text("Início")
             }
