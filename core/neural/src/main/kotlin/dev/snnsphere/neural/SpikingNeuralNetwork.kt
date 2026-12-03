@@ -349,6 +349,7 @@ class SpikingNeuralNetwork(
     internal fun advanceStep(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
         profile: NeuralStepProfile? = null,
+        synapticCurrentObserver: SynapticCurrentObserver? = null,
     ): List<SpikeEvent> {
         val neuronCount = neuronNodes.size
         externalCurrentBuffer.fill(0.0, 0, neuronCount)
@@ -403,7 +404,24 @@ class SpikingNeuralNetwork(
             var synapticCurrent = 0.0
             for (incomingPosition in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[incomingPosition]
-                synapticCurrent += synapticCurrents[synapseIndex]
+                val appliedCurrent = synapticCurrents[synapseIndex]
+                synapticCurrent += appliedCurrent
+                if (synapticCurrentObserver != null && appliedCurrent != 0.0) {
+                    val synapse = synapsesByIndex[synapseIndex]
+                    synapticCurrentObserver.onCurrentApplied(
+                        SynapticCurrentEvent(
+                            tick = tick,
+                            simulationTimeMs = currentTimeMs,
+                            synapseId = synapse.id,
+                            sourceNeuronId = synapse.sourceNeuronId,
+                            targetNeuronId = synapse.targetNeuronId,
+                            polarity = synapse.type,
+                            appliedCurrentNanoAmps = appliedCurrent,
+                            weightNanoAmps = synapticWeights[synapseIndex],
+                            delaySteps = synapse.delaySteps,
+                        ),
+                    )
+                }
             }
             val totalCurrent = node.baselineCurrentNanoAmps +
                 externalCurrentBuffer[nodeIndex] +
