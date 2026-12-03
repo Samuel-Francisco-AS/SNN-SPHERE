@@ -51,6 +51,24 @@ class SpatialMemoryMotorBiasTest {
     }
 
     @Test
+    fun `empty experience ledger produces no motor bias`() {
+        val bias = SpatialMemoryMotorBias(
+            memory = SpatialExperienceMemory(),
+            sessionId = "empty",
+            config = SpatialMemoryMotorBiasConfig(
+                maximumBiasMagnitude = 0.16,
+                gradientProbeDistance = 0.02,
+                gradientScale = 0.20,
+            ),
+        ).command(
+            position = HabitatPoint(0.50, 0.50),
+            simulationTimeMs = 1_000.0,
+        )
+
+        assertEquals(MotorCommand.NEUTRAL, bias)
+    }
+
+    @Test
     fun `disabled mode contributes exactly zero`() {
         val bias = SpatialMemoryMotorBias(memory(), "bias").command(
             position = HabitatPoint(0.50, 0.50),
