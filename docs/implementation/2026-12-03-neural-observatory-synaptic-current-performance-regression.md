@@ -124,3 +124,20 @@ Após os testes direcionados, Sam executou:
 Resultado reportado: **BUILD SUCCESSFUL** em 3 segundos, com 60 tarefas acionáveis (1 executada e 59 atualizadas). Portanto, a integração Kotlin do aplicativo compila com a captura compacta habilitada. Esta verificação não substitui a geração/instalação do APK nem a validação de desempenho e visualização no Moto G06.
 
 **Próximo passo:** gerar o APK de debug e validar no Moto G06, observando (1) se o fator de tempo real permanece próximo da faixa anterior de 0,25x–0,30x com captura compacta ativa e (2) se as amostras reais de corrente aparecem corretamente na reprodução temporal. A resolução permanece a cada 20 ticks por padrão e não deve ser alterada antes dessa validação. A regressão ainda não está considerada resolvida.
+
+
+## Validação no Moto G06 — desempenho preservado e descarte acumulado (2026-12-03)
+
+Sam compilou o novo APK e testou a captura compacta no Moto G06. Relatou que o desempenho permaneceu no ritmo de tempo simulado anterior, sem queda perceptível. Isso é evidência qualitativa de dispositivo favorável ao redesenho; não foi fornecida uma nova medição numérica do fator de tempo real.
+
+O painel de limites apresentou:
+
+- 0 amostras de estado descartadas;
+- 0 spikes descartados;
+- 5.193.007 contribuições de corrente descartadas.
+
+Os contadores exibidos são perdas acumuladas, não contagens do conteúdo atualmente retido. O buffer de correntes possui orçamento móvel de 50.000 contribuições e 512 quadros; ao exceder o orçamento, remove quadros antigos e incrementa `droppedSynapticCurrentEvents`. Portanto, um contador alto pode ser esperado durante captura contínua e, isoladamente, não demonstra que o buffer esteja vazio ou que a reprodução falhe.
+
+**Validação ainda incompleta:** não foi informado o total de correntes retidas no cabeçalho da gravação nem se as correntes aparecem ao pausar e percorrer a linha temporal. Próxima verificação no dispositivo: pausar a simulação e conferir o contador de correntes retidas no cabeçalho `GRAVAÇÃO`, depois navegar por amostras recentes e verificar se as contribuições aparecem. Não aumentar os limites antes dessa observação.
+
+**Estado atualizado:** desempenho com captura compacta — qualitativamente preservado no Moto G06; retenção e apresentação visual das correntes — pendentes de confirmação.
