@@ -125,7 +125,7 @@ class TemporalRecordingTest {
             scheduler.resume()
             withTimeout(2_000) {
                 scheduler.temporalRecordingBuffer.recording.first {
-                    !it.isFrozen && it.samples.lastOrNull()?.tick ?: 0L > frozenTick
+                    !it.isFrozen && (it.samples.lastOrNull()?.tick ?: 0L) > frozenTick
                 }
             }
             scheduler.pause()
