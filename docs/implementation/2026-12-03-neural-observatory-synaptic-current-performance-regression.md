@@ -111,6 +111,16 @@ Após atualizar a branch até `a457cc0`, Sam executou:
   --tests dev.snnsphere.neural.TemporalRecordingTest
 ```
 
-Resultado reportado: **BUILD SUCCESSFUL** em 3 segundos. Portanto, as suítes direcionadas de observação compacta de correntes e gravação temporal passaram após o ajuste do fixture. Esta evidência cobre testes locais; ainda não confirma a compilação integrada do aplicativo nem o desempenho/visualização no Moto G06.
+Resultado reportado: **BUILD SUCCESSFUL** em 3 segundos. As suítes direcionadas de observação compacta de correntes e gravação temporal passaram após o ajuste do fixture.
 
-**Próximas validações:** executar `./gradlew :app:compileDebugKotlin`; somente após sucesso, gerar o APK e verificar no Moto G06 se a captura compacta ativa recupera o fator de tempo real e se as amostras de corrente aparecem corretamente durante a reprodução. A resolução permanece a cada 20 ticks por padrão e não deve ser alterada antes dessa validação.
+## Compilação integrada do aplicativo — aprovada (2026-12-03)
+
+Após os testes direcionados, Sam executou:
+
+```bash
+./gradlew :app:compileDebugKotlin
+```
+
+Resultado reportado: **BUILD SUCCESSFUL** em 3 segundos, com 60 tarefas acionáveis (1 executada e 59 atualizadas). Portanto, a integração Kotlin do aplicativo compila com a captura compacta habilitada. Esta verificação não substitui a geração/instalação do APK nem a validação de desempenho e visualização no Moto G06.
+
+**Próximo passo:** gerar o APK de debug e validar no Moto G06, observando (1) se o fator de tempo real permanece próximo da faixa anterior de 0,25x–0,30x com captura compacta ativa e (2) se as amostras reais de corrente aparecem corretamente na reprodução temporal. A resolução permanece a cada 20 ticks por padrão e não deve ser alterada antes dessa validação. A regressão ainda não está considerada resolvida.
