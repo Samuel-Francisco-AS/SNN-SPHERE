@@ -25,7 +25,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
@@ -84,11 +86,62 @@ private data class PopulationLinkKey(
 )
 
 private data class PopulationLink(
+    val key: PopulationLinkKey,
     val source: Offset,
     val target: Offset,
     val polarity: NeuralPolarity,
     val count: Int,
 )
+
+private data class PopulationCurrentActivity(
+    val key: PopulationLinkKey,
+    val representativeEvent: NeuralTemporalSynapticCurrentEvent,
+    val totalAbsoluteCurrentNanoAmps: Double,
+)
+
+/** Draws a high-contrast, time-positioned pulse; progress is derived only from recorded time. */
+private fun DrawScope.drawSynapticPulse(
+    start: Offset,
+    end: Offset,
+    color: Color,
+    progress: Float,
+    intensity: Float,
+    zoom: Float,
+) {
+    val pulsePosition = Offset(
+        x = start.x + (end.x - start.x) * progress.coerceIn(0f, 1f),
+        y = start.y + (end.y - start.y) * progress.coerceIn(0f, 1f),
+    )
+    drawLine(
+        color = color.copy(alpha = 0.22f + intensity * 0.20f),
+        start = start,
+        end = end,
+        strokeWidth = 10f / zoom,
+        cap = StrokeCap.Round,
+    )
+    drawLine(
+        color = color.copy(alpha = 0.88f + intensity * 0.12f),
+        start = start,
+        end = end,
+        strokeWidth = (3.2f + intensity * 2.0f) / zoom,
+        cap = StrokeCap.Round,
+    )
+    drawCircle(
+        color = color.copy(alpha = 0.24f + intensity * 0.20f),
+        radius = 13f / zoom,
+        center = pulsePosition,
+    )
+    drawCircle(
+        color = Color.White.copy(alpha = 0.92f),
+        radius = 4.8f / zoom,
+        center = pulsePosition,
+    )
+    drawCircle(
+        color = color,
+        radius = 2.8f / zoom,
+        center = pulsePosition,
+    )
+}
 
 private data class NeuralScene(
     val nodes: List<NeuralNodePosition>,
@@ -132,6 +185,8 @@ fun NeuralObservatoryScreen(
     var playbackSynapticCurrents by remember(recording) {
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
+    var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
+    var playbackDirection by remember(recording) { mutableStateOf(1) }
     val displayedActivity = playbackActivity ?: activity
     val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
         playbackSynapticCurrents.associateBy { it.synapseId }
@@ -195,6 +250,7 @@ fun NeuralObservatoryScreen(
             }
             .map { (key, edges) ->
                 PopulationLink(
+                    key = key,
                     source = populationCenters.getValue(key.source),
                     target = populationCenters.getValue(key.target),
                     polarity = key.polarity,
@@ -227,6 +283,24 @@ fun NeuralObservatoryScreen(
             connectedNodeIdsByNeuronId = connectedNodeIdsByNeuronId,
             populationNames = populationNames,
         )
+    }
+    val populationLinksByKey = remember(scene) { scene.overviewLinks.associateBy { it.key } }
+    val populationCurrentActivity = remember(scene, latestCurrentBySynapse) {
+        latestCurrentBySynapse.values.mapNotNull { event ->
+            val sourcePopulation = scene.nodesById[event.sourceNeuronId]?.population ?: return@mapNotNull null
+            val targetPopulation = scene.nodesById[event.targetNeuronId]?.population ?: return@mapNotNull null
+            val key = PopulationLinkKey(sourcePopulation, targetPopulation, event.polarity)
+            key to event
+        }.groupBy({ it.first }, { it.second }).map { (key, events) ->
+            PopulationCurrentActivity(
+                key = key,
+                representativeEvent = events.maxBy { kotlin.math.abs(it.appliedCurrentNanoAmps) },
+                totalAbsoluteCurrentNanoAmps = events.sumOf { kotlin.math.abs(it.appliedCurrentNanoAmps) },
+            )
+        }
+    }
+    val peakPopulationCurrent = remember(populationCurrentActivity) {
+        populationCurrentActivity.maxOfOrNull { it.totalAbsoluteCurrentNanoAmps } ?: 0.0
     }
     val selected = scene.nodesById[selectedNeuronId]
     // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
@@ -315,9 +389,11 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents ->
+            onFrameSelected = { frame, currents, positionMs, direction ->
                 playbackActivity = frame
                 playbackSynapticCurrents = currents
+                playbackPositionMs = positionMs.toFloat()
+                playbackDirection = direction
             },
             modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -440,6 +516,20 @@ fun NeuralObservatoryScreen(
                                 strokeWidth = (0.8f + ln(link.count.toFloat() + 1f) * 0.28f) / zoom,
                             )
                         }
+                        // Current events remain legible in overview as population-level aggregates.
+                        populationCurrentActivity.forEach { current ->
+                            val link = populationLinksByKey[current.key] ?: return@forEach
+                            val ageMs = playbackPositionMs.toDouble() - current.representativeEvent.simulationTimeMs
+                            if (ageMs !in 0.0..20.0) return@forEach
+                            val progress = (ageMs / 20.0).toFloat()
+                            val intensity = if (peakPopulationCurrent > 0.0) {
+                                (current.totalAbsoluteCurrentNanoAmps / peakPopulationCurrent).toFloat().coerceIn(0.25f, 1f)
+                            } else 0.25f
+                            val color = if (current.key.polarity == NeuralPolarity.EXCITATORY) {
+                                ExcitatoryColor
+                            } else InhibitoryColor
+                            drawSynapticPulse(link.source, link.target, color, progress, intensity, zoom)
+                        }
                         // Even in overview mode, a selected neuron exposes its actual
                         // incident synapses instead of hiding them behind population bundles.
                         selectedNeuronId?.let { selectedId ->
@@ -552,30 +642,25 @@ fun NeuralObservatoryScreen(
                         }
                     }
 
-                    // Each highlighted edge is the latest real contribution from that synapse
-                    // inside the selected temporal interval; no current is inferred from spikes.
+                    // Individual current pulses are visible at medium/detail zoom.
+                    // At overview scale the same events are aggregated by population link above.
                     latestCurrentBySynapse.forEach { (synapseId, event) ->
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
-                        val relevant = synapseId == selectedSynapseId || (if (detailMode) {
+                        if (overviewMode) return@forEach
+                        val relevant = synapseId == selectedSynapseId ||
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
-                                edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
-                        } else {
-                            selectedNeuronId != null &&
-                                (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
-                        })
+                            edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         if (!relevant) return@forEach
+                        val ageMs = playbackPositionMs.toDouble() - event.simulationTimeMs
+                        if (ageMs !in 0.0..20.0) return@forEach
+                        val progress = (ageMs / 20.0).toFloat()
                         val magnitude = if (peakRecordedCurrent > 0.0) {
-                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat()
-                        } else 0f
+                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat().coerceIn(0.25f, 1f)
+                        } else 0.25f
                         val color = if (event.polarity == NeuralPolarity.EXCITATORY) {
                             ExcitatoryColor
                         } else InhibitoryColor
-                        drawLine(
-                            color = color.copy(alpha = 0.48f + magnitude * 0.5f),
-                            start = edge.source,
-                            end = edge.target,
-                            strokeWidth = (if (synapseId == selectedSynapseId) 3.4f else 1.2f + magnitude * 2.2f) / zoom,
-                        )
+                        drawSynapticPulse(edge.source, edge.target, color, progress, magnitude, zoom)
                     }
                     selectedSynapseId?.let { synapseId ->
                         val edge = scene.synapsesById[synapseId]
@@ -704,12 +789,12 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Text(
-                        "Azul: excitatório  •  Âmbar: inibitório  •  Halo claro: spike  •  Anel âmbar: refratário",
+                        "Ciano: excitatório  •  Âmbar: inibitório  •  Pulso luminoso: corrente real no sentido origem → destino",
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "Brilho do nó: potencial relativo na amostra atual. Atividade vem dos frames reais do motor.",
+                        "Halo claro: spike • anel âmbar: refratário • brilho do nó: potencial relativo. Na visão geral, correntes são agregadas por população.",
                         color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
