@@ -1030,7 +1030,7 @@ class NeuralSimulationService : Service() {
             }
             persistLearnedState()
             scheduler.start()
-            publishTemporalRecording()
+            mutableNeuralTemporalRecording.value = NeuralTemporalRecording.EMPTY.copy(isFrozen = false)
         }
         override suspend fun pause() {
             initialization.await()
@@ -1041,7 +1041,9 @@ class NeuralSimulationService : Service() {
         override suspend fun resume() {
             initialization.await()
             scheduler.resume()
-            publishTemporalRecording()
+            // Reuse the already-published immutable history; a full copy is needed only on freeze.
+            mutableNeuralTemporalRecording.value =
+                mutableNeuralTemporalRecording.value.copy(isFrozen = false)
         }
 
         override suspend fun stop() {
