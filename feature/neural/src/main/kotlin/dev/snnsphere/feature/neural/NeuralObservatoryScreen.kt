@@ -269,7 +269,11 @@ fun NeuralObservatoryScreen(
                 style = MaterialTheme.typography.labelSmall,
             )
             Text(
-                "${"%.1f".format(displayedActivity.spikesPerSecond)}/s • ${"%.1f".format(displayedActivity.simulationTimeMs)} ms",
+                if (playbackActivity == null) {
+                    "${"%.1f".format(displayedActivity.spikesPerSecond)}/s • ${"%.1f".format(displayedActivity.simulationTimeMs)} ms"
+                } else {
+                    "REPRODUÇÃO • ${"%.1f".format(displayedActivity.simulationTimeMs)} ms"
+                },
                 color = Color(0xFF9DB2C9),
                 style = MaterialTheme.typography.labelSmall,
             )
