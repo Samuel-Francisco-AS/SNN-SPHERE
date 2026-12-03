@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** integração validada por testes e compilação; reprodução temporal exercitada no Moto G06. Ajustes de velocidade lenta e instrumentação de corrente sináptica permanecem como próximos incrementos.
+**Status:** gravação/reprodução temporal validada no Moto G06; velocidades lentas e avanço discreto implementados e publicados, aguardando validação local. Instrumentação de corrente sináptica permanece como etapa posterior.
 
 ## Objetivo desta fatia
 
@@ -14,8 +14,8 @@ Conectar o buffer temporal já existente à tela Neural Observatory e permitir i
 - `SimulationController.neuralTemporalRecording`: fluxo observável do registro temporal.
 - `NeuralSimulationService`: marca captura ativa sem copiar o histórico em start/resume; converte o buffer para o DTO em pause/stop/falha, executando a projeção em `Dispatchers.Default`. Não copia o histórico a cada frame neural nem bloqueia a thread chamadora da UI.
 - `SimulationScheduler`: registra um snapshot basal no tick 0 ao iniciar a captura, antes do primeiro passo. Isso ancora o começo da linha do tempo e permite reproduzir os primeiros eventos a partir de um estado real.
-- `NeuralTemporalPlaybackClock`: relógio independente no domínio, com busca, direção e velocidades 0,1x, 0,25x, 0,5x e 1x.
-- `NeuralTemporalPlaybackControls`: controles de reprodução, pausa, direção reversa, velocidade e busca na linha do tempo.
+- `NeuralTemporalPlaybackClock`: relógio independente no domínio, com busca, direção, velocidades 0,025x, 0,05x, 0,1x, 0,25x, 0,5x e 1x, além de avanço/retrocesso por amostra registrada.
+- `NeuralTemporalPlaybackControls`: controles de reprodução, pausa, direção reversa, ciclo de velocidades e busca na linha do tempo; segunda linha com botões `− Amostra` e `+ Amostra`.
 - `NeuralObservatoryScreen` / `EntityRoute`: a tela recebe o registro congelado e usa a amostra selecionada para atualizar os indicadores visuais de potencial, refratariedade e spikes.
 
 ## Fidelidade temporal
@@ -57,7 +57,19 @@ A confirmação posterior de Sam cobre a classe completa `TemporalRecordingTest`
 
 Sam confirmou que, após compilar e instalar o novo APK Debug, testou a gravação, a seleção temporal, a reprodução para frente e para trás; todos esses fluxos funcionaram corretamente.
 
-Observação de usabilidade: a menor velocidade disponível (0,1x) ainda parece rápida demais para inspeção detalhada. Isso é feedback de uso, não falha de fidelidade temporal. Próximo incremento recomendado: oferecer velocidades abaixo de 0,1x (avaliar 0,05x e 0,025x) e controles de avanço/retrocesso por amostra ou passo temporal, mantendo o relógio do player isolado do motor.
+Observação de usabilidade: Sam considerou 0,1x rápido demais para inspeção detalhada. Em resposta, foram implementadas velocidades 0,05x e 0,025x e navegação discreta por amostra registrada. A velocidade inicial permanece 1x; o botão de velocidade percorre 0,025x → 0,05x → 0,1x → 0,25x → 0,5x → 1x. Os botões de amostra pausam a reprodução e posicionam o cursor no timestamp original da amostra adjacente, sem interpolar ou criar estados.
+
+## Implementação incremental — velocidades lentas e passo discreto
+
+Arquivos alterados:
+
+- `core/domain/src/main/kotlin/dev/snnsphere/domain/NeuralTemporalRecording.kt`
+- `feature/neural/src/main/kotlin/dev/snnsphere/feature/neural/NeuralTemporalPlaybackControls.kt`
+- `core/domain/src/test/kotlin/dev/snnsphere/domain/NeuralTemporalRecordingTest.kt`
+
+Foram adicionadas as velocidades 0,025x e 0,05x ao relógio de domínio e à interface. O controle discreto navega entre timestamps de amostras realmente gravadas. Quando o cursor está entre duas amostras, voltar seleciona a amostra atualmente exibida; avançar seleciona a próxima. Nos limites da gravação, o cursor permanece no limite e os botões correspondentes ficam desabilitados. Cada passo interrompe a reprodução contínua. O mecanismo continua isolado do scheduler e não altera ticks, estado neural ou habitat.
+
+Testes adicionados para a progressão das duas velocidades lentas e para avanço/retrocesso, limites e cursor entre amostras. **Esses novos testes ainda precisam ser executados localmente**, assim como a compilação Android e a validação dos controles no Moto G06.
 
 ## Limitações funcionais ainda abertas
 
@@ -67,7 +79,7 @@ Observação de usabilidade: a menor velocidade disponível (0,1x) ainda parece 
 
 ## Próximos passos
 
-1. Melhorar a inspeção lenta com velocidades abaixo de 0,1x e avanço/retrocesso discreto, sem alterar scheduler, tick ou estado da simulação.
+1. Validar os novos controles e velocidades no Moto G06; ajustar layout/ergonomia se necessário.
 2. Projetar instrumentação de corrente sináptica no ponto real em que a corrente é entregue/aplicada ao neurônio pós-sináptico; registrar tempo/tick, IDs de sinapse/origem/destino, polaridade, corrente e unidade, além de peso/atraso quando disponíveis.
 3. Só então adicionar a representação visual da corrente na sinapse e sua reprodução temporal, sem inferir corrente a partir de spikes.
 4. A suíte completa de `:core:neural:test` ainda não foi confirmada como aprovada; a validação funcional no Moto G06 cobre os fluxos de gravação e reprodução descritos acima.
