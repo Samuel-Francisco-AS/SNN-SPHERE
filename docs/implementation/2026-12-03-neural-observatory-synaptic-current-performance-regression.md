@@ -87,3 +87,9 @@ Implementado caminho alternativo para remover alocação/lock por contribuição
 - materialização de eventos com IDs e metadados da topologia apenas em `snapshot()`, fora do loop de integração.
 
 A aplicação foi reconfigurada para usar a captura compacta. O bypass continua disponível para comparação. A resolução da trilha passa a ser amostrada, não tick-a-tick. Testes direcionados foram adicionados, mas **execução local, compilação e validação no dispositivo ainda pendentes**. Não considerar regressão resolvida antes de nova medição no Moto G06.
+
+## Revisão de implementação compacta — limites e equivalência (2026-12-03)
+
+A implementação foi refinada para copiar somente a região ativa dos arrays pré-alocados, validar apenas os índices efetivamente preenchidos e podar quadros também quando avança a janela temporal mesmo que não haja uma nova amostra de corrente. Foram adicionados testes para: amostragem nos ticks configurados; retenção limitada por quadros e por número total de contribuições; e igualdade de snapshots neurais entre execução sem observador e execução com amostragem compacta.
+
+Esses testes estão publicados, mas ainda **não foram executados localmente**. A captura compacta está habilitada na aplicação com intervalo de 20 ticks. O desempenho ainda não foi validado com a nova captura ativa no Moto G06.
