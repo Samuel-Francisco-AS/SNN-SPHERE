@@ -1077,3 +1077,18 @@ Limites e integridade:
 - Conexões agregadas representam contagens derivadas de arestas reais; não devem ser interpretadas como sinapses individuais.
 - A implementação ainda precisa ser compilada e testada localmente, inspecionada no Moto G06 e perfilada. Não declarar desempenho resolvido antes dessas validações.
 - A Etapa 2 continua bloqueada até a aceitação da Etapa 1.
+
+
+## Correções de câmera e continuidade de seleção (2026-12-03)
+
+Publicadas duas correções em `NeuralObservatoryScreen.kt`:
+
+- Zoom ancorado ao centroide do gesto: a transformação calcula o ponto do mundo sob os dedos antes da escala e compensa a translação depois dela, evitando deriva lateral ao aproximar/afastar.
+- Índice de adjacência por neurônio pré-computado a partir das sinapses reais.
+- Ao selecionar um neurônio, suas sinapses incidentes passam a ignorar a amostragem intermediária e o culling ordinário; também são destacadas na visão geral agregada.
+- Vizinhança conectada recebe margem espacial ampliada e maior destaque para permitir que nós próximos entrem na viewport gradualmente durante a exploração.
+- A renderização continua limitada pelo recorte natural do Canvas; nenhum dado ou coordenada topológica é alterado.
+
+Commits: `d7ece0d` (zoom ancorado e primeira preservação de caminhos) e `9524a55` (seleção também na visão geral e deduplicação de arestas).
+
+**Validação pendente:** teste de compilação e APK após os commits, seguido de verificação no Moto G06. A correção matemática do zoom precisa ser confirmada por interação real; continuidade visual das sinapses selecionadas também requer teste em zoom baixo, intermediário e alto.
