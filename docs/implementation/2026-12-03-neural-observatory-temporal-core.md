@@ -16,7 +16,7 @@
 
 ## Integração e isolamento
 
-A captura é alimentada diretamente por `publishWindow()`, no actor do scheduler, usando o snapshot já construído e a lista completa de spikes daquela janela. O recorder mantém apenas uma amostra de estado a cada ~20 ms, mas preserva cada spike observado. O histórico imutável só é copiado quando solicitado, não a cada frame. O recorder não possui referência à rede e não executa passos, altera relógio, injeta estímulos ou acessa pesos.
+A captura é alimentada diretamente por `publishWindow()`, no actor do scheduler, usando o snapshot já construído e a lista completa de spikes daquela janela. O recorder mantém apenas uma amostra de estado a cada ~20 ms, mas preserva cada spike observado. O histórico imutável só é copiado quando solicitado, não a cada frame. O endpoint do registro preserva o último tempo observado mesmo quando ele cai entre duas amostras de estado, mantendo eventos recentes navegáveis. O recorder não possui referência à rede e não executa passos, altera relógio, injeta estímulos ou acessa pesos.
 
 A reprodução opera somente sobre um `TemporalRecording` congelado. O relógio do player altera exclusivamente a posição de inspeção.
 
