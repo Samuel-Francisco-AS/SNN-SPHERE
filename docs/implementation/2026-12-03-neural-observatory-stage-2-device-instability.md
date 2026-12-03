@@ -32,10 +32,14 @@ As hipóteses não são conclusões. Não alterar a matemática da câmera sem u
 Reproduzir no Moto G06 distinguindo:
 - [x] câmera chacoalha enquanto os dedos estão completamente fora da tela.
 - [ ] ocorre especificamente ao cruzar o limiar de visão geral (aproximadamente 58% de zoom), ou em qualquer zoom-out?
-- [ ] o sintoma desaparece ao pausar a simulação?
+- [x] o sintoma desaparece ao pausar a simulação; o mantenedor confirmou que a câmera fica estável durante a pausa.
 
 Em seguida, instrumentar/medir separadamente a frequência de snapshots de atividade, recomposições/desenhos e duração do frame. Priorizar desacoplar o fluxo de atividade do estado/gestos da câmera e reduzir trabalho no modo overview, preservando os halos reais dos spikes.
 
 ## Estado
 
-Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada pelo mantenedor; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. A confirmação de tremor sem toque elimina o gesto ativo como condição necessária, mas não identifica a causa-raiz. Nenhuma alteração matemática da câmera foi aplicada sem evidência. Próximo dado discriminante: verificar se o tremor persiste quando a simulação está pausada. A direção de gravação/reprodução temporal foi aprovada pelo mantenedor, mas permanece sequenciada após esta estabilização.
+Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada pelo mantenedor; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. A confirmação de tremor sem toque elimina o gesto ativo como condição necessária, mas não identifica a causa-raiz. Nenhuma alteração matemática da câmera foi aplicada sem evidência. **Nova evidência do dispositivo:** ao pausar a simulação, a câmera fica estável. Em conjunto com a ocorrência sem toque, isso associa fortemente o sintoma ao caminho de atualização/renderização da atividade em tempo real. A hipótese prioritária passa a ser sobrecarga/invalidação excessiva do Canvas pela publicação frequente de snapshots e pelo desenho dinâmico de todos os neurônios, especialmente em zoom-out. Ainda não está provado que exista mutação indevida de `pan`/`zoom`; o efeito observado pode ser instabilidade perceptiva causada por quadros perdidos.
+
+**Próxima intervenção:** instrumentar/inspecionar a cadência efetiva dos frames e reduzir o trabalho de desenho dinâmico no regime de visão geral, mantendo o estado neural e o scheduler intocados. Não descartar eventos de spike silenciosamente nem alterar o relógio da simulação. Validar primeiro compilação e testes; em seguida, comparar no Moto G06 com a mesma cena e condições: execução ativa em zoom-out, execução pausada e zoom próximo. Se o tremor persistir após aliviar o desenho, investigar separadamente qualquer escrita em `pan`/`zoom`.
+
+A direção de gravação/reprodução temporal foi aprovada pelo mantenedor, mas permanece sequenciada após esta estabilização.
