@@ -1209,3 +1209,8 @@ Sam atualizou a branch local para `b1ca620` e confirmou no Fedora:
 A integração de domínio, player e Canvas passou pelos testes de domínio direcionados e pela compilação Kotlin dos módulos de apresentação, entidade e app. A validação no Moto G06 permanece pendente; não há ainda evidência de legibilidade, desempenho ou comportamento tátil no dispositivo. A suíte completa de testes não foi executada nesta rodada.
 
 **Próximo passo autorizado:** gerar e instalar o APK Debug para avaliação no Moto G06. Validar: seleção de sinapses sem prejudicar a seleção de neurônios, cores excitatória/inibitória, corrente/tick/tempo exibidos, sincronização ao avançar/retroceder e stepping, comportamento em diferentes níveis de zoom e custo de renderização. Não marcar a etapa como aceita antes dessa inspeção.
+
+
+## Incidente de desempenho — instrumentação de corrente sináptica (2026-12-03)
+
+A validação de dispositivo relatou queda do tempo real simulado de 0,25x–0,32x para 0,05x–0,06x após a integração de correntes, além de 16.228.523 eventos descartados com buffer de 50.000. A inspeção aponta criação de evento e callback sincronizado por contribuição não nula dentro do loop crítico de integração. A causa ainda precisa de confirmação A/B, mas a trilha de corrente está **sob investigação e não aceita**. Não ampliar o buffer como paliativo. Plano detalhado: [registro do incidente](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
