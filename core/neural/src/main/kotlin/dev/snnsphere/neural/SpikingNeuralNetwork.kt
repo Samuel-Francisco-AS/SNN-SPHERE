@@ -69,6 +69,9 @@ class SpikingNeuralNetwork(
     private var synapseTargetNeuronIndices = IntArray(16)
     private var synapticCurrents = DoubleArray(16)
     private var synapticDecayFactors = DoubleArray(16)
+    private var sampledSynapseIndices = IntArray(16)
+    private var sampledCurrentValues = DoubleArray(16)
+    private var sampledWeightValues = DoubleArray(16)
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
     private var stdpPreArrivalsThisTick = IntArray(16)
     private var stdpPreArrivalCount = 0
@@ -107,6 +110,9 @@ class SpikingNeuralNetwork(
 
     val neuronCount: Int get() = neuronNodes.size
     val synapseCount: Int get() = synapsesByIndex.size
+
+    /** Immutable topology metadata, requested only at recording lifecycle boundaries. */
+    fun synapseDescriptors(): List<Synapse> = synapsesByIndex.toList()
 
     /** Immutable eligibility inspection; reward signals never enter neural current buffers. */
     fun eligibilityState(synapseId: String): EligibilityTraceSnapshot {
@@ -350,7 +356,13 @@ class SpikingNeuralNetwork(
         externalCurrentsNanoAmps: Map<String, Double> = emptyMap(),
         profile: NeuralStepProfile? = null,
         synapticCurrentObserver: SynapticCurrentObserver? = null,
+        synapticCurrentSampleObserver: SynapticCurrentSampleObserver? = null,
+        synapticCurrentSampleIntervalTicks: Int = 20,
     ): List<SpikeEvent> {
+        require(synapticCurrentSampleIntervalTicks >= 1)
+        val captureSynapticCurrentSample = synapticCurrentSampleObserver != null &&
+            tick % synapticCurrentSampleIntervalTicks == 0L
+        var sampledSynapseCount = 0
         val neuronCount = neuronNodes.size
         externalCurrentBuffer.fill(0.0, 0, neuronCount)
         spontaneousCurrentBuffer.fill(0.0, 0, neuronCount)
@@ -406,6 +418,12 @@ class SpikingNeuralNetwork(
                 val synapseIndex = node.incomingSynapseIndices[incomingPosition]
                 val appliedCurrent = synapticCurrents[synapseIndex]
                 synapticCurrent += appliedCurrent
+                if (captureSynapticCurrentSample && appliedCurrent != 0.0) {
+                    sampledSynapseIndices[sampledSynapseCount] = synapseIndex
+                    sampledCurrentValues[sampledSynapseCount] = appliedCurrent
+                    sampledWeightValues[sampledSynapseCount] = synapticWeights[synapseIndex]
+                    sampledSynapseCount++
+                }
                 if (synapticCurrentObserver != null && appliedCurrent != 0.0) {
                     val synapse = synapsesByIndex[synapseIndex]
                     synapticCurrentObserver.onCurrentApplied(
@@ -459,6 +477,18 @@ class SpikingNeuralNetwork(
         if (profile != null) {
             profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
             phaseStartedAt = System.nanoTime()
+        }
+        if (captureSynapticCurrentSample && sampledSynapseCount > 0) {
+            synapticCurrentSampleObserver?.onCurrentSample(
+                SynapticCurrentSample(
+                    tick = tick,
+                    simulationTimeMs = currentTimeMs,
+                    synapseIndices = sampledSynapseIndices,
+                    appliedCurrentNanoAmps = sampledCurrentValues,
+                    weightNanoAmps = sampledWeightValues,
+                    entryCount = sampledSynapseCount,
+                ),
+            )
         }
         decaySynapticCurrents()
         if (profile != null) {
@@ -830,6 +860,9 @@ class SpikingNeuralNetwork(
         synapseTargetNeuronIndices = synapseTargetNeuronIndices.copyOf(newCapacity)
         synapticCurrents = synapticCurrents.copyOf(newCapacity)
         synapticDecayFactors = synapticDecayFactors.copyOf(newCapacity)
+        sampledSynapseIndices = sampledSynapseIndices.copyOf(newCapacity)
+        sampledCurrentValues = sampledCurrentValues.copyOf(newCapacity)
+        sampledWeightValues = sampledWeightValues.copyOf(newCapacity)
     }
 
     internal fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
