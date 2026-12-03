@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** integração publicada; validação local parcial concluída; suíte completa de `:core:neural:test` e validação no Moto G06 pendentes.
+**Status:** integração validada por testes e compilação; reprodução temporal exercitada no Moto G06. Ajustes de velocidade lenta e instrumentação de corrente sináptica permanecem como próximos incrementos.
 
 ## Objetivo desta fatia
 
@@ -48,14 +48,28 @@ Executado por Sam após atualizar `feat/neural-observatory-2d`:
 | `:core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL** |
 | `:core:neural:test` (execução ampla anterior) | Interrompido manualmente após permanecer em execução por vários minutos; não considerar aprovado |
 | `:core:neural:test --tests dev.snnsphere.neural.TemporalRecordingTest.schedulerFreezesCaptureOnPauseAndResumesItWithoutResettingTicks --no-daemon --info` | **BUILD SUCCESSFUL**, 14 s; executor de testes iniciou e encerrou normalmente |
+| Classe completa `dev.snnsphere.neural.TemporalRecordingTest` | Sam confirmou posteriormente que **todos os testes passaram** |
 | `:app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
 
-A execução isolada confirma o teste do ciclo de pausa/retomada do gravador, mas não substitui a execução dos demais testes da classe nem da suíte completa de `:core:neural:test`. A compilação Android confirma compilabilidade, não valida o comportamento no dispositivo.
+A confirmação posterior de Sam cobre a classe completa `TemporalRecordingTest`; não há evidência aqui de aprovação da suíte inteira de `:core:neural:test`. A compilação Android confirma compilabilidade, não substitui a validação funcional no dispositivo.
+
+## Validação funcional no Moto G06 — 2026-12-03
+
+Sam confirmou que, após compilar e instalar o novo APK Debug, testou a gravação, a seleção temporal, a reprodução para frente e para trás; todos esses fluxos funcionaram corretamente.
+
+Observação de usabilidade: a menor velocidade disponível (0,1x) ainda parece rápida demais para inspeção detalhada. Isso é feedback de uso, não falha de fidelidade temporal. Próximo incremento recomendado: oferecer velocidades abaixo de 0,1x (avaliar 0,05x e 0,025x) e controles de avanço/retrocesso por amostra ou passo temporal, mantendo o relógio do player isolado do motor.
+
+## Limitações funcionais ainda abertas
+
+- A visualização atual reproduz amostras de estado neuronal e eventos de spike, mas **não representa corrente sináptica atravessando as sinapses**.
+- Não há instrumentação no ponto real de entrega/aplicação da corrente sináptica. Um spike pré-sináptico não deve ser usado como substituto visual dessa corrente: transmissão, atraso, peso, sinal e corrente efetivamente aplicada precisam vir do evento real do motor.
+- Não há interpolação de potencial, persistência em disco ou exportação nesta fatia.
 
 ## Próximos passos
 
-1. Executar os demais testes de `TemporalRecordingTest` isoladamente ou em conjunto para identificar se algum deles explica a execução longa anterior.
-2. Executar a suíte completa de `:core:neural:test` somente depois de esclarecer o comportamento dos testes temporais.
-3. Após validação dos testes, gerar o APK Debug e validar no Moto G06: pausar a simulação, reproduzir para frente e para trás, buscar pontos intermediários e alternar 0,1x/0,25x/0,5x/1x. Confirmar que o tick do motor e o estado do habitat permanecem congelados durante a reprodução.
+1. Melhorar a inspeção lenta com velocidades abaixo de 0,1x e avanço/retrocesso discreto, sem alterar scheduler, tick ou estado da simulação.
+2. Projetar instrumentação de corrente sináptica no ponto real em que a corrente é entregue/aplicada ao neurônio pós-sináptico; registrar tempo/tick, IDs de sinapse/origem/destino, polaridade, corrente e unidade, além de peso/atraso quando disponíveis.
+3. Só então adicionar a representação visual da corrente na sinapse e sua reprodução temporal, sem inferir corrente a partir de spikes.
+4. A suíte completa de `:core:neural:test` ainda não foi confirmada como aprovada; a validação funcional no Moto G06 cobre os fluxos de gravação e reprodução descritos acima.
 
 A oscilação de câmera e as microengasgadas em zoom-out continuam como dívida técnica adiada. Não fazem parte desta fatia e não foram alteradas.
