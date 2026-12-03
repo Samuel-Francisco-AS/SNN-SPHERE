@@ -38,6 +38,24 @@ private val ExcitatoryColor = Color(0xFF55C8E8)
 private val InhibitoryColor = Color(0xFFFFA078)
 private val CanvasBackground = Color(0xFF07111E)
 
+
+private fun segmentBoundsIntersectViewport(
+    start: Offset,
+    end: Offset,
+    left: Float,
+    top: Float,
+    right: Float,
+    bottom: Float,
+    margin: Float,
+): Boolean {
+    val minX = minOf(start.x, end.x)
+    val maxX = maxOf(start.x, end.x)
+    val minY = minOf(start.y, end.y)
+    val maxY = maxOf(start.y, end.y)
+    return maxX >= left - margin && minX <= right + margin &&
+        maxY >= top - margin && minY <= bottom + margin
+}
+
 private data class NeuralNodePosition(
     val id: String,
     val population: String,
@@ -258,7 +276,9 @@ fun NeuralObservatoryScreen(
                 val bottom = (size.height - pan.y) / zoom
                 // Keep a generous off-screen neighborhood alive so connected nodes
                 // enter the viewport progressively while the user follows selected edges.
-                val margin = if (selectedNeuronId != null) 280f else 110f
+                // Keep the overscan constant in screen pixels, not world units.
+                // A fixed world-space margin explodes the candidate set at high zoom.
+                val margin = (if (selectedNeuronId != null) 96f else 32f) / zoom
                 val visibleNodes = scene.nodes.filter { node ->
                     node.point.x >= left - margin && node.point.x <= right + margin &&
                         node.point.y >= top - margin && node.point.y <= bottom + margin
@@ -340,6 +360,16 @@ fun NeuralObservatoryScreen(
                                     if (edge.sourceId != visibleNode.id &&
                                         edge.sourceId in visibleIds
                                     ) return@edgeLoop
+                                    if (!segmentBoundsIntersectViewport(
+                                            edge.source,
+                                            edge.target,
+                                            left,
+                                            top,
+                                            right,
+                                            bottom,
+                                            12f / zoom,
+                                        )
+                                    ) return@edgeLoop
                                     val incidentToSelection = edge.sourceId == selectedNeuronId ||
                                         edge.targetId == selectedNeuronId
                                     val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
@@ -358,9 +388,11 @@ fun NeuralObservatoryScreen(
                             // Selected edges whose endpoints are both outside the viewport
                             // remain traceable, without forcing a full-network traversal.
                             selectedEdges.forEach { edge ->
-                                if (edge.sourceId in visibleIds || edge.targetId in visibleIds) {
-                                    return@forEach
-                                }
+                                if ((edge.sourceId in visibleIds || edge.targetId in visibleIds) ||
+                                    !segmentBoundsIntersectViewport(
+                                        edge.source, edge.target, left, top, right, bottom, 12f / zoom
+                                    )
+                                ) return@forEach
                                 val color = if (edge.polarity == NeuralPolarity.EXCITATORY) {
                                     ExcitatoryColor
                                 } else {
