@@ -36,13 +36,13 @@ A plasticidade será apresentada como alteração de peso e de sinais de aprendi
 
 Formalizar os contratos imutáveis para topologia, populações, estado neural e metadados da sessão. Implementar a primeira cena 2D com layout determinístico, neurônios e sinapses reais, pan, zoom, seleção e inspeção estrutural. Estabelecer testes de fidelidade da topologia e de isolamento entre observador e motor.
 
-**Resultado esperado:** uma rede estática navegável, estruturalmente fiel e maior que a tela.
+**Resultado esperado:** uma rede estática navegável, estruturalmente fiel e maior que a tela. **Estado:** concluída e aceita pelo mantenedor após validação prática no Moto G06 em 2026-12-03; refinamentos de câmera, seleção, culling e desempenho incorporados.
 
 ### Etapa 2 — Atividade neural e spikes em tempo real
 
 Integrar snapshots dinâmicos e lotes de spikes com cadência e buffers limitados. Representar disparos, potenciais e atividade sobre a topologia, mantendo a câmera estável e aplicando culling e níveis de detalhe conforme o zoom. Validar o comportamento sob consumidor lento e com a tela em segundo plano/fechada.
 
-**Resultado esperado:** a cena ganha atividade observável sem interferir na simulação.
+**Resultado esperado:** a cena ganha atividade observável sem interferir na simulação. **Estado:** autorizada e em implementação em 2026-12-03; ver ADR-0029.
 
 ### Etapa 3 — Plasticidade e mudanças causadas pelo aprendizado
 
