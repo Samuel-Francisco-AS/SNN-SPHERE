@@ -96,3 +96,16 @@ Pending: pull the correction and rerun the isolated experiment. No test executio
 After correcting the Kotlin assertion calls, the isolated experiment compiled and executed. Sam reported one failed test in 21 seconds, at the target-associative activity assertion (line 105 in the corrected file). The abbreviated Gradle output did not include the assertion message, so the failing seed, condition, direction, and observed activity values are not yet known.
 
 No model or experimental parameters have been changed. Next step is to retrieve the full assertion message from the generated JUnit XML report before investigating the failing condition.
+
+
+## Harness audit after diagnostic failure
+
+The JUnit report identified the first failing row as seed `98201`, condition `LEFT_INTACT`: 167 sensory spikes, zero associative spikes, and no first associative tick.
+
+Inspection found a harness inconsistency: `BeaconSensorEncoder.encode()` is stateful and accumulates fractional neuron recruitment across calls, but the selective-ablation experiment called it only once before the 500-step recording window and reused that initial target set at every step. The existing `Sphere500BeaconEvokedPropagationExperimentTest` correctly invokes the encoder on each simulation step. Freezing the first output can under-recruit the intended directional channel and makes the selective-ablation harness inconsistent with the encoder's temporal contract.
+
+The selective-ablation test was corrected to call `encoder.encode()` on each recording step, matching the established Beacon propagation harness. The stimulus remains a one-step 32 nA current pulse per simulation step, and the network/topology/seed/recording duration and pass criteria remain unchanged. This is a harness correction, not a neural-dynamics change.
+
+Commit: `28e908c77d81215f7e757ecae0cb9d8c6c749461`.
+
+Pending: rerun the isolated experiment. This diagnosis is a plausible explanation for under-recruitment, not yet a confirmed explanation of the zero associative response; the new run must establish whether the correction restores propagation.
