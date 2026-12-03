@@ -51,8 +51,8 @@ internal fun NeuralTemporalPlaybackControls(
     }
     var isPlaying by remember(recording) { mutableStateOf(false) }
     var direction by remember(recording) { mutableStateOf(1) }
-    var speedIndex by remember(recording) { mutableStateOf(3) }
-    val speeds = remember { listOf(0.1, 0.25, 0.5, 1.0) }
+    var speedIndex by remember(recording) { mutableStateOf(5) }
+    val speeds = remember { listOf(0.025, 0.05, 0.1, 0.25, 0.5, 1.0) }
     val selectedSample = remember(recording, positionMs) {
         recording.samples.lastOrNull { it.simulationTimeMs <= positionMs.toDouble() }
             ?: recording.samples.firstOrNull()
@@ -97,6 +97,12 @@ internal fun NeuralTemporalPlaybackControls(
     }
 
     if (!enabled) return
+
+    val selectedSampleIndex = selectedSample?.let { sample ->
+        recording.samples.indexOf(sample)
+    } ?: -1
+    val canStepBackward = selectedSampleIndex > 0 || positionMs > timelineStartMs.toFloat()
+    val canStepForward = selectedSampleIndex in 0 until recording.samples.lastIndex
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -158,6 +164,29 @@ internal fun NeuralTemporalPlaybackControls(
                 positionMs = nextPosition.toFloat()
             }) {
                 Text("Início")
+            }
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Button(
+                onClick = {
+                    isPlaying = false
+                    positionMs = playbackClock?.stepSample(-1)?.toFloat() ?: positionMs
+                },
+                enabled = canStepBackward,
+            ) {
+                Text("− Amostra")
+            }
+            Button(
+                onClick = {
+                    isPlaying = false
+                    positionMs = playbackClock?.stepSample(1)?.toFloat() ?: positionMs
+                },
+                enabled = canStepForward,
+            ) {
+                Text("+ Amostra")
             }
         }
         if (recording.droppedStateSamples > 0L || recording.droppedSpikeEvents > 0L) {
