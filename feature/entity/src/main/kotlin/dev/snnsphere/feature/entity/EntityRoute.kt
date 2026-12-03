@@ -26,9 +26,11 @@ fun EntityRoute(controller: SimulationController) {
 
     if (showNeuralObservatory) {
         val neuralActivity by controller.neuralActivity.collectAsStateWithLifecycle()
+        val neuralTemporalRecording by controller.neuralTemporalRecording.collectAsStateWithLifecycle()
         NeuralObservatoryScreen(
             structure = structure,
             activity = neuralActivity,
+            recording = neuralTemporalRecording,
             onBack = { showNeuralObservatory = false },
         )
     } else {
