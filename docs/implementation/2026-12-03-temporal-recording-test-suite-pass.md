@@ -89,3 +89,10 @@ Corrected both assertions to pass the diagnostic as the explicit second argument
 Correction commit: `c18d7955c91d727cb6a9f60bd511e79a6fb02cc6`.
 
 Pending: pull the correction and rerun the isolated experiment. No test execution is claimed for this remote edit.
+
+
+## Diagnostic experiment rerun
+
+After correcting the Kotlin assertion calls, the isolated experiment compiled and executed. Sam reported one failed test in 21 seconds, at the target-associative activity assertion (line 105 in the corrected file). The abbreviated Gradle output did not include the assertion message, so the failing seed, condition, direction, and observed activity values are not yet known.
+
+No model or experimental parameters have been changed. Next step is to retrieve the full assertion message from the generated JUnit XML report before investigating the failing condition.
