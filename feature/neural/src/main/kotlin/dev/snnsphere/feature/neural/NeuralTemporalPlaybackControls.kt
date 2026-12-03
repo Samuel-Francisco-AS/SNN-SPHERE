@@ -66,23 +66,39 @@ internal fun NeuralTemporalPlaybackControls(
             if (last <= first) emptyList() else events.subList(first, last)
         }
     }
-    // Show only real per-synapse contributions applied since the displayed state sample.
-    // This is an event window, not an inferred persistent current or a synthesized decay.
-    val selectedSynapticCurrentEvents = remember(recording, selectedSample, positionMs) {
-        if (selectedSample == null) emptyList() else {
+    val selectedSampleIndexForPulse = selectedSample?.let { recording.samples.indexOf(it) } ?: -1
+    val selectedSampleTimeMs = selectedSample?.simulationTimeMs
+    // At an exact sample boundary, show the real contributions from the interval
+    // that just ended. This makes discrete sample stepping observable instead of
+    // selecting an empty (sampleTime, cursor] interval.
+    val isOnSampleBoundary = selectedSampleTimeMs != null &&
+        kotlin.math.abs(positionMs.toDouble() - selectedSampleTimeMs) < 0.001
+    val selectedCurrentWindowStartMs = if (
+        isOnSampleBoundary && selectedSampleIndexForPulse > 0
+    ) {
+        recording.samples[selectedSampleIndexForPulse - 1].simulationTimeMs
+    } else {
+        selectedSampleTimeMs
+    }
+    // Only recorded contributions are selected; no persistent current or decay is inferred.
+    val selectedSynapticCurrentEvents = remember(
+        recording, selectedSampleIndexForPulse, selectedCurrentWindowStartMs, positionMs
+    ) {
+        if (selectedCurrentWindowStartMs == null) emptyList() else {
             val events = recording.synapticCurrentEvents
-            val first = events.lowerBoundCurrent(selectedSample.simulationTimeMs)
+            val first = events.lowerBoundCurrent(selectedCurrentWindowStartMs)
             val last = events.upperBoundCurrent(positionMs.toDouble())
             if (last <= first) emptyList() else events.subList(first, last)
         }
     }
 
-    val selectedSampleIndexForPulse = selectedSample?.let { recording.samples.indexOf(it) } ?: -1
-    val pulseDurationMs = remember(recording, selectedSampleIndexForPulse) {
+    val pulseDurationMs = remember(recording, selectedSampleIndexForPulse, isOnSampleBoundary) {
         val currentTime = recording.samples.getOrNull(selectedSampleIndexForPulse)?.simulationTimeMs
         val nextTime = recording.samples.getOrNull(selectedSampleIndexForPulse + 1)?.simulationTimeMs
         val previousTime = recording.samples.getOrNull(selectedSampleIndexForPulse - 1)?.simulationTimeMs
         when {
+            isOnSampleBoundary && currentTime != null && previousTime != null ->
+                (currentTime - previousTime).coerceAtLeast(1.0)
             currentTime != null && nextTime != null -> (nextTime - currentTime).coerceAtLeast(1.0)
             currentTime != null && previousTime != null -> (currentTime - previousTime).coerceAtLeast(1.0)
             else -> 20.0
