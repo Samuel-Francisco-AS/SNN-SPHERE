@@ -235,9 +235,11 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
         val beacon = direction?.let {
             StimulusBeacon("natural-${it.name}", it.beacon, BeaconValence.POSITIVE)
         }
-        val encoded = beacon?.let { encoder.encode(AGENT, listOf(it)) }.orEmpty()
 
         repeat(RECORDING_STEPS) { sample ->
+            // BeaconSensorEncoder carries fractional recruitment between calls;
+            // evaluate it on every simulation step rather than freezing its first output.
+            val encoded = beacon?.let { encoder.encode(AGENT, listOf(it)) }.orEmpty()
             if (encoded.isNotEmpty()) {
                 network.scheduleStimulus(
                     ExternalStimulus(
