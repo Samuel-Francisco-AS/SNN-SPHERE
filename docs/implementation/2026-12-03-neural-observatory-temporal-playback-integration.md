@@ -190,3 +190,10 @@ Sam atualizou a branch local para `b1ca620` e confirmou no Fedora:
 A integração de domínio, player e Canvas passou pelos testes de domínio direcionados e pela compilação Kotlin dos módulos de apresentação, entidade e app. A validação no Moto G06 permanece pendente; não há ainda evidência de legibilidade, desempenho ou comportamento tátil no dispositivo. A suíte completa de testes não foi executada nesta rodada.
 
 **Próximo passo autorizado:** gerar e instalar o APK Debug para avaliação no Moto G06. Validar: seleção de sinapses sem prejudicar a seleção de neurônios, cores excitatória/inibitória, corrente/tick/tempo exibidos, sincronização ao avançar/retroceder e stepping, comportamento em diferentes níveis de zoom e custo de renderização. Não marcar a etapa como aceita antes dessa inspeção.
+
+
+## Validação no Moto G06 — regressão crítica da trilha de corrente (2026-12-03)
+
+Sam confirmou que a interface não permitiu observar satisfatoriamente as correntes. A tela reportou o buffer no limite de 50.000 eventos e 16.228.523 correntes descartadas. Também foi observada queda do indicador de tempo real simulado de 0,25x–0,32x antes da integração para 0,05x–0,06x depois dela.
+
+A inspeção identificou produção de um objeto e chamada sincronizada ao buffer para cada contribuição sináptica não nula dentro de `SpikingNeuralNetwork.advanceStep()`. Esse trabalho síncrono é uma hipótese fortemente sustentada para a regressão, mas ainda exige A/B controlado. A aceitação da trilha de corrente fica suspensa; não aumentar o buffer nem prosseguir com novas camadas visuais antes de redesenhar a coleta e recuperar o desempenho. Evidência e plano: [incidente de regressão](2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
