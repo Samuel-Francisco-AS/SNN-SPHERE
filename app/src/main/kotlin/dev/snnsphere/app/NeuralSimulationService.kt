@@ -21,6 +21,10 @@ import dev.snnsphere.domain.NeuralSynapseDescriptor
 import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralNeuronActivity
+import dev.snnsphere.domain.NeuralTemporalRecording
+import dev.snnsphere.domain.NeuralTemporalSample
+import dev.snnsphere.domain.NeuralNeuronState
+import dev.snnsphere.domain.NeuralTemporalSpikeEvent
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
@@ -274,6 +278,51 @@ class NeuralSimulationService : Service() {
         private val mutableNeuralActivity = MutableStateFlow(NeuralActivitySnapshot.EMPTY)
         override val neuralActivity: StateFlow<NeuralActivitySnapshot> =
             mutableNeuralActivity.asStateFlow()
+        private val mutableNeuralTemporalRecording =
+            MutableStateFlow(NeuralTemporalRecording.EMPTY)
+        override val neuralTemporalRecording: StateFlow<NeuralTemporalRecording> =
+            mutableNeuralTemporalRecording.asStateFlow()
+
+        /**
+         * Copies the bounded recorder only at lifecycle boundaries, never on each neural frame.
+         * Playback receives domain-owned immutable data and cannot access the live network.
+         */
+        private fun publishTemporalRecording() {
+            val recording = scheduler.temporalRecordingBuffer.snapshot()
+            mutableNeuralTemporalRecording.value = NeuralTemporalRecording(
+                samples = recording.samples.map { sample ->
+                    NeuralTemporalSample(
+                        tick = sample.tick,
+                        simulationTimeMs = sample.simulationTimeMs,
+                        neurons = sample.neurons.map { neuron ->
+                            NeuralNeuronState(
+                                neuronId = neuron.neuronId,
+                                membranePotentialMv = neuron.membranePotentialMv,
+                                refractoryRemainingMs = neuron.refractoryRemainingMs,
+                            )
+                        },
+                        spikesThisStep = sample.spikesThisStep.map { spike ->
+                            NeuralTemporalSpikeEvent(
+                                neuronId = spike.neuronId,
+                                simulationTimeMs = spike.simulationTimeMs,
+                                tick = spike.tick,
+                            )
+                        },
+                    )
+                },
+                spikeEvents = recording.spikeEvents.map { spike ->
+                    NeuralTemporalSpikeEvent(
+                        neuronId = spike.neuronId,
+                        simulationTimeMs = spike.simulationTimeMs,
+                        tick = spike.tick,
+                    )
+                },
+                recordedThroughTimeMs = recording.recordedThroughTimeMs,
+                isFrozen = recording.isFrozen,
+                droppedStateSamples = recording.droppedStateSamples,
+                droppedSpikeEvents = recording.droppedSpikeEvents,
+            )
+        }
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
@@ -980,21 +1029,25 @@ class NeuralSimulationService : Service() {
             }
             persistLearnedState()
             scheduler.start()
+            publishTemporalRecording()
         }
         override suspend fun pause() {
             initialization.await()
             scheduler.pause()
+            publishTemporalRecording()
             persistLearnedState()
         }
         override suspend fun resume() {
             initialization.await()
             scheduler.resume()
+            publishTemporalRecording()
         }
 
         override suspend fun stop() {
             try {
                 initialization.await()
                 scheduler.stop()
+                publishTemporalRecording()
                 persistLearnedState()
             } finally {
                 try {
