@@ -121,8 +121,10 @@ class TemporalRecordingBuffer(
     @Synchronized
     fun recordSynapticCurrentSample(sample: SynapticCurrentSample) {
         if (!capturing || sample.size == 0) return
-        require(sample.synapseIndices.all { it in synapseDescriptors.indices }) {
-            "Sample contains a synapse index outside the configured topology."
+        for (entry in 0 until sample.size) {
+            require(sample.synapseIndices[entry] in synapseDescriptors.indices) {
+                "Sample contains a synapse index outside the configured topology."
+            }
         }
         val previousTick = lastSynapticCurrentTick
         require(previousTick == null || sample.tick > previousTick) {
