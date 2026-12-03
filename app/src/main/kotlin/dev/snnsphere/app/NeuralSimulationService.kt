@@ -25,6 +25,7 @@ import dev.snnsphere.domain.NeuralTemporalRecording
 import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralNeuronState
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
+import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
@@ -59,6 +60,7 @@ import dev.snnsphere.neural.RewardModulationConfig
 import dev.snnsphere.neural.RewardSignal
 import dev.snnsphere.neural.StdpConfig
 import dev.snnsphere.neural.SimulationScheduler
+import dev.snnsphere.neural.SynapseType
 import dev.snnsphere.neural.SimulationStatus
 import androidx.core.content.ContextCompat
 import kotlinx.coroutines.CompletableDeferred
@@ -319,10 +321,24 @@ class NeuralSimulationService : Service() {
                         tick = spike.tick,
                     )
                 },
+                synapticCurrentEvents = recording.synapticCurrentEvents.map { event ->
+                    NeuralTemporalSynapticCurrentEvent(
+                        tick = event.tick,
+                        simulationTimeMs = event.simulationTimeMs,
+                        synapseId = event.synapseId,
+                        sourceNeuronId = event.sourceNeuronId,
+                        targetNeuronId = event.targetNeuronId,
+                        polarity = if (event.polarity == SynapseType.EXCITATORY) NeuralPolarity.EXCITATORY else NeuralPolarity.INHIBITORY,
+                        appliedCurrentNanoAmps = event.appliedCurrentNanoAmps,
+                        weightNanoAmps = event.weightNanoAmps,
+                        delaySteps = event.delaySteps,
+                    )
+                },
                 recordedThroughTimeMs = recording.recordedThroughTimeMs,
                 isFrozen = recording.isFrozen,
                     droppedStateSamples = recording.droppedStateSamples,
                     droppedSpikeEvents = recording.droppedSpikeEvents,
+                    droppedSynapticCurrentEvents = recording.droppedSynapticCurrentEvents,
                 )
             }
             mutableNeuralTemporalRecording.value = domainRecording
