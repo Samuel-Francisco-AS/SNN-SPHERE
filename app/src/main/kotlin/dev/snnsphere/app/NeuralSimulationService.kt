@@ -282,8 +282,20 @@ class NeuralSimulationService : Service() {
         }
         private var previousCriticState = criticState(MotorState(), HabitatPoint(0.5, 0.5))
         private val sessionId = UUID.randomUUID().toString()
-        // Session-local event memory; persistence and motor influence are deliberately deferred.
+        // Session-local event memory. The bounded motor bridge is enabled experimentally;
+        // it does not alter neural weights and is intentionally not persisted across sessions.
         private val spatialExperienceMemory = SpatialExperienceMemory()
+        private val spatialMemoryMotorBias = SpatialMemoryMotorBias(
+            memory = spatialExperienceMemory,
+            sessionId = sessionId,
+            config = SpatialMemoryMotorBiasConfig(
+                maximumBiasMagnitude = 0.16,
+                gradientProbeDistance = 0.02,
+                gradientScale = 0.20,
+            ),
+        )
+        private val spatialMemoryInfluenceMode = SpatialMemoryInfluenceMode.ACTIVE
+        private var lastSpatialMemoryBiasCommand = MotorCommand.NEUTRAL
         private val exploratoryMotorController = ExploratoryMotorController(seed = UUID.fromString(sessionId).leastSignificantBits)
         private var lastExplorationCommand = MotorCommand.NEUTRAL
         private var lastNeuralMotorCommand = MotorCommand.NEUTRAL
@@ -454,15 +466,22 @@ class NeuralSimulationService : Service() {
                             state = currentMotorState,
                             deltaSeconds = elapsedSeconds.coerceIn(0.001, 0.5),
                         )
-                        val combinedHorizontal = actorOutput.command.horizontal * 0.65 +
+                        // Preserve the established neural/exploration blend as the baseline.
+                        // Contextual memory contributes only a small, bounded vector afterward.
+                        val baselineHorizontal = actorOutput.command.horizontal * 0.65 +
                             lastExplorationCommand.horizontal * 0.35
-                        val combinedVertical = actorOutput.command.vertical * 0.65 +
+                        val baselineVertical = actorOutput.command.vertical * 0.65 +
                             lastExplorationCommand.vertical * 0.35
-                        val combinedMagnitude = kotlin.math.hypot(combinedHorizontal, combinedVertical)
-                        val commandScale = if (combinedMagnitude > 1.0) 1.0 / combinedMagnitude else 1.0
-                        motorCommand.value = MotorCommand(
-                            horizontal = combinedHorizontal * commandScale,
-                            vertical = combinedVertical * commandScale,
+                        val baselineCommand = MotorCommand(baselineHorizontal, baselineVertical)
+                        lastSpatialMemoryBiasCommand = spatialMemoryMotorBias.command(
+                            position = HabitatPoint(currentMotorState.positionX, currentMotorState.positionY),
+                            simulationTimeMs = frame.snapshot.simulationTimeMs,
+                            mode = spatialMemoryInfluenceMode,
+                        )
+                        motorCommand.value = SpatialMemoryMotorBias.compose(
+                            baseline = baselineCommand,
+                            memoryBias = lastSpatialMemoryBiasCommand,
+                            maximumMagnitude = 1.0,
                         )
                         lastSelectedMotorAction = actorOutput.selectedAction
                         lastActionScoresHz = actorOutput.actionScoresHz
@@ -837,6 +856,9 @@ class NeuralSimulationService : Service() {
                     "actionScoresHz=${MotorAction.entries.joinToString(",") { action -> "${action.name}:${"%.3f".format(lastActionScoresHz[action] ?: 0.0)}" }} " +
                     "neuralCommand=(${"%.3f".format(lastNeuralMotorCommand.horizontal)},${"%.3f".format(lastNeuralMotorCommand.vertical)}) " +
                     "explorationCommand=(${"%.3f".format(lastExplorationCommand.horizontal)},${"%.3f".format(lastExplorationCommand.vertical)}) " +
+                    "memoryMotorBias=(${"%.3f".format(lastSpatialMemoryBiasCommand.horizontal)},${"%.3f".format(lastSpatialMemoryBiasCommand.vertical)}) " +
+                    "memoryMotorBiasMagnitude=${"%.4f".format(kotlin.math.hypot(lastSpatialMemoryBiasCommand.horizontal, lastSpatialMemoryBiasCommand.vertical))} " +
+                    "memoryInfluenceMode=$spatialMemoryInfluenceMode " +
                     "motorCommand=(${"%.3f".format(motorCommand.value.horizontal)},${"%.3f".format(motorCommand.value.vertical)}) " +
                     "memoryPreference=${"%.4f".format(spatialMemoryEstimate.preference)} " +
                     "memoryPositiveEvidence=${"%.4f".format(spatialMemoryEstimate.positiveEvidence)} " +
