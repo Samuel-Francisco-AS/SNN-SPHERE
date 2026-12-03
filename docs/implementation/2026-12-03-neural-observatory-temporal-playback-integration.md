@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** primeira integração publicada; compilação, testes locais e validação no Moto G06 pendentes.
+**Status:** integração publicada; validação local parcial concluída; suíte completa de `:core:neural:test` e validação no Moto G06 pendentes.
 
 ## Objetivo desta fatia
 
@@ -37,22 +37,25 @@ A gravação permanece em memória. Não foi adicionada persistência em disco, 
 
 - `NeuralTemporalRecordingTest`: limites da linha do tempo, preservação de ticks/timestamps e rejeição de ordenação temporal inválida.
 - Testes do relógio de domínio: velocidade, direção, limites do cursor, gravação não congelada e velocidade não suportada.
-- `TemporalRecordingTest.schedulerFreezesCaptureOnPauseAndResumesItWithoutResettingTicks`: passa a exigir que a gravação inclua o estado basal do tick 0.
+- `TemporalRecordingTest.schedulerFreezesCaptureOnPauseAndResumesItWithoutResettingTicks`: verifica captura congelada durante pausa, retomada sem reset e âncora basal no tick 0.
 
-**Nenhum teste, compilação Android, APK ou validação em dispositivo foi executado por esta alteração remota.** A validação local deve ser feita após atualizar a branch.
+## Evidência de validação local — 2026-12-03
 
-## Próxima validação local
+Executado por Sam após atualizar `feat/neural-observatory-2d`:
 
-```bash
-git pull --ff-only origin feat/neural-observatory-2d
+| Verificação | Resultado |
+|---|---|
+| `:core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL** |
+| `:core:neural:test` (execução ampla anterior) | Interrompido manualmente após permanecer em execução por vários minutos; não considerar aprovado |
+| `:core:neural:test --tests dev.snnsphere.neural.TemporalRecordingTest.schedulerFreezesCaptureOnPauseAndResumesItWithoutResettingTicks --no-daemon --info` | **BUILD SUCCESSFUL**, 14 s; executor de testes iniciou e encerrou normalmente |
+| `:app:compileDebugKotlin` | **BUILD SUCCESSFUL** |
 
-./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest
+A execução isolada confirma o teste do ciclo de pausa/retomada do gravador, mas não substitui a execução dos demais testes da classe nem da suíte completa de `:core:neural:test`. A compilação Android confirma compilabilidade, não valida o comportamento no dispositivo.
 
-./gradlew :core:neural:test --tests dev.snnsphere.neural.TemporalRecordingTest
+## Próximos passos
 
-./gradlew :app:compileDebugKotlin
-```
-
-Se os três passos passarem, gerar o APK Debug e validar no Moto G06: pausar a simulação, reproduzir para frente e para trás, buscar pontos intermediários e alternar 0,1x/0,25x/0,5x/1x. Confirmar que o tick do motor e o estado do habitat permanecem congelados durante a reprodução.
+1. Executar os demais testes de `TemporalRecordingTest` isoladamente ou em conjunto para identificar se algum deles explica a execução longa anterior.
+2. Executar a suíte completa de `:core:neural:test` somente depois de esclarecer o comportamento dos testes temporais.
+3. Após validação dos testes, gerar o APK Debug e validar no Moto G06: pausar a simulação, reproduzir para frente e para trás, buscar pontos intermediários e alternar 0,1x/0,25x/0,5x/1x. Confirmar que o tick do motor e o estado do habitat permanecem congelados durante a reprodução.
 
 A oscilação de câmera e as microengasgadas em zoom-out continuam como dívida técnica adiada. Não fazem parte desta fatia e não foram alteradas.
