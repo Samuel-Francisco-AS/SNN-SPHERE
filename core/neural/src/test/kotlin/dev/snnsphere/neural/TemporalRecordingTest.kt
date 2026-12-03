@@ -4,7 +4,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -29,7 +28,7 @@ class TemporalRecordingTest {
         buffer.record(snapshot(2, 5.0), listOf(SpikeEvent("n1", 5.0, 2)))
         buffer.record(snapshot(3, 11.0), listOf(SpikeEvent("n1", 11.0, 3)))
 
-        val recording = buffer.recording.value
+        val recording = buffer.snapshot()
         assertEquals(listOf(2L, 3L), recording.samples.map { it.tick })
         assertEquals(listOf(2L, 3L), recording.spikeEvents.map { it.tick })
         assertEquals(6.0, recording.durationMs)
@@ -113,25 +112,30 @@ class TemporalRecordingTest {
         )
         try {
             scheduler.start()
-            withTimeout(2_000) { scheduler.temporalRecordingBuffer.recording.first { it.samples.size >= 3 } }
+            kotlinx.coroutines.delay(30)
             scheduler.pause()
-            val frozen = scheduler.temporalRecordingBuffer.recording.value
+            val frozen = scheduler.temporalRecordingBuffer.snapshot()
             assertTrue(frozen.isFrozen)
+            assertTrue(frozen.samples.size >= 3)
             val frozenTick = frozen.samples.last().tick
 
             kotlinx.coroutines.delay(30)
-            assertEquals(frozenTick, scheduler.temporalRecordingBuffer.recording.value.samples.last().tick)
+            assertEquals(frozenTick, scheduler.frames.value.snapshot.tick)
 
             scheduler.resume()
-            withTimeout(2_000) {
-                scheduler.temporalRecordingBuffer.recording.first {
-                    !it.isFrozen && (it.samples.lastOrNull()?.tick ?: 0L) > frozenTick
-                }
-            }
+            withTimeoutTicks(scheduler, frozenTick)
             scheduler.pause()
+            assertTrue(scheduler.temporalRecordingBuffer.snapshot().samples.last().tick > frozenTick)
         } finally {
             scheduler.close()
             scope.cancel()
+        }
+    }
+    private suspend fun withTimeoutTicks(scheduler: SimulationScheduler, previousTick: Long) {
+        withTimeout(2_000) {
+            while (scheduler.frames.value.snapshot.tick <= previousTick) {
+                kotlinx.coroutines.delay(2)
+            }
         }
     }
 }
