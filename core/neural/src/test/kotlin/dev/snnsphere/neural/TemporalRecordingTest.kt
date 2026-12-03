@@ -87,12 +87,17 @@ class TemporalRecordingTest {
 
     @Test
     fun playbackSpeedAndDirectionChangeOnlyTheIndependentPlayerClock() {
-        val buffer = TemporalRecordingBuffer()
+        val buffer = TemporalRecordingBuffer(stateSampleIntervalMs = 100.0)
         buffer.resumeCapture()
         buffer.record(snapshot(1, 0.0), emptyList())
         buffer.record(snapshot(2, 100.0), emptyList())
+        buffer.record(snapshot(3, 150.0), listOf(SpikeEvent("n1", 150.0, 3)))
         buffer.freezeCapture()
-        val clock = TemporalPlaybackClock(buffer.snapshot())
+        val recording = buffer.snapshot()
+        assertEquals(2, recording.samples.size)
+        assertEquals(150.0, recording.endTimeMs)
+        assertEquals(listOf(3L), recording.spikeEvents.map { it.tick })
+        val clock = TemporalPlaybackClock(recording)
 
         clock.setSpeed(0.25)
         assertEquals(25.0, clock.advance(100.0))
@@ -101,6 +106,8 @@ class TemporalRecordingTest {
         clock.seek(60.0)
         clock.setSpeed(0.1)
         assertEquals(50.0, clock.advance(100.0))
+        clock.seek(150.0)
+        assertEquals(150.0, clock.positionMs)
         assertFailsWith<IllegalArgumentException> { clock.setSpeed(2.0) }
     }
 
