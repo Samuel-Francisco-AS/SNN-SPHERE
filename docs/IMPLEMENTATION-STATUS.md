@@ -1236,3 +1236,13 @@ A trilha agora tem resolução amostrada (20 ticks por padrão), não captura in
 ## Correção de compilação do amostrador compacto (2026-12-03)
 
 O primeiro teste após o pull falhou em `core:neural:compileKotlin` por incompatibilidade de interface: o scheduler esperava `SynapticCurrentSampleObserver`, mas o buffer só implementava o observador legado. Corrigido em `TemporalRecording.kt`; o buffer implementa agora ambos os contratos. Commit `9634524`. Testes e compilação ainda aguardam nova execução local.
+
+## Neural Observatory — pulsos sinápticos de alto contraste (2026-12-03)
+
+Após feedback de que o overlay anterior era discreto demais, a interface foi revisada para exibir halo luminoso, traço central e núcleo móvel em cada conexão com contribuição registrada. O núcleo percorre origem → destino com progresso calculado pelo cursor temporal e pelos timestamps reais das amostras; na reprodução reversa, recua. Ciano/âmbar distinguem polaridade, e a intensidade acompanha a magnitude observada.
+
+Em zoom intermediário/de detalhe, os pulsos aparecem nas sinapses individuais visíveis/selecionadas. Em visão geral, as contribuições são agregadas por população de origem/destino e polaridade, sem sugerir que o agregado seja uma sinapse individual. Nenhuma dinâmica neural, scheduler ou evento gravado foi alterado.
+
+Implementação e limites: [registro da revisão visual](implementation/2026-12-03-neural-observatory-synaptic-pulse-visualization.md).
+
+**Gate atual:** implementação publicada; testes/compilação locais e validação visual no Moto G06 pendentes. Verificar legibilidade nos três níveis de zoom, reprodução direta/reversa, passo discreto e ausência de regressão de desempenho. A Etapa 2 permanece não aceita; tremor da câmera/microengasgadas em zoom-out seguem como dívida técnica deferida.
