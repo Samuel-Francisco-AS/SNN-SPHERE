@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Estado:** contrato semântico decidido; implementação pendente.
+**Estado:** contrato semântico decidido; instrumentação do motor e buffer temporal implementados e publicados; testes locais, DTOs, serviço e visualização pendentes.
 
 ## Objetivo
 
@@ -71,8 +71,8 @@ A interface já tem custo conhecido em zoom-out; não atualizar a geometria estr
 
 ## Plano de implementação e validação
 
-1. **Core neural:** tipo do evento e observador opcional; teste de igualdade entre valor observado e valor somado à integração, sinal, atraso e decaimento; prova de equivalência da dinâmica com/sem observador.
-2. **Buffer temporal:** retenção limitada, poda pelo horizonte, contador de descarte e congelamento/retomada; testes de ordem e limites.
+1. **Core neural (implementado; validação pendente):** tipo do evento e observador opcional no ponto de integração; testes para valor aplicado, sinal, atraso, decaimento e equivalência da dinâmica com/sem observador.
+2. **Buffer temporal (implementado; validação pendente):** retenção independente limitada a 50.000 eventos, poda pelo horizonte e contador de descarte; testes de ordem e limites.
 3. **Domínio/serviço:** DTOs imutáveis e projeção somente em fronteiras de lifecycle.
 4. **Player/Canvas:** lookup temporal por sinapse, detalhe visual e painel de inspeção; nenhum acesso ao scheduler pelo player.
 5. **Validação local:** testes direcionados de `:core:neural:test`, testes de domínio e compilação Android.
