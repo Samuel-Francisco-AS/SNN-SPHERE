@@ -71,3 +71,24 @@ Correção publicada em `NeuralTemporalPlaybackControls.kt`:
 **Commit:** `6fd04dc84f1b3683d7330159e222ba9e9c414bf4`.
 
 **Estado:** correção publicada; ainda requer compilação, geração de APK e validação visual no Moto G06. Não declarar os pulsos visualmente validados até Sam confirmar.
+
+
+## Segunda revisão após validação no Moto G06 — pulso direcional localizado (2026-12-03)
+
+Sam confirmou que, mesmo com os gates de compilação aprovados e o APK instalado, a corrente não era visualmente perceptível: as sinapses pareciam estáticas e não havia um elemento claro percorrendo uma conexão.
+
+A revisão do Canvas identificou um problema de comunicação visual: o desenho do pulso iluminava a aresta inteira com dois traços brilhantes permanentes durante a janela do evento. Isso fazia a conexão parecer apenas uma linha estática; o pequeno núcleo móvel não tinha contraste espacial suficiente para comunicar deslocamento.
+
+Alteração publicada em `NeuralObservatoryScreen.kt`:
+- remover o brilho uniforme de toda a aresta do desenho do pulso;
+- preservar a linha estrutural separada e discreta;
+- representar a corrente como um cometa localizado: núcleo branco/cromático de alto contraste e cauda curta que acompanha a posição temporal;
+- deslocar a faixa de percurso para dentro dos extremos da conexão, evitando que os nós cubram o núcleo;
+- acrescentar um anel de chegada no destino durante a fase final do percurso;
+- manter ciano/âmbar por polaridade e intensidade baseada na magnitude absoluta observada.
+
+A posição continua sendo uma codificação visual do timestamp do evento e do cursor de reprodução. Nenhum valor de corrente é interpolado ou sintetizado; não há mudança no motor neural, no scheduler ou na captura.
+
+**Commit:** `7361f29e06b44d7d5fe430893ccb34c637dfbd90`.
+
+**Validação pendente:** compilação, novo APK e confirmação visual no Moto G06. O teste deve ocorrer com gravação congelada, reprodução em velocidade baixa (0,025x ou 0,05x), zoom de detalhe e uma sinapse selecionada. Confirmar se o núcleo percorre a conexão e se o painel mostra corrente/tick/tempo da sinapse selecionada. Não considerar a representação aceita antes dessa confirmação.
