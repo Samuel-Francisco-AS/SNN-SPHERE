@@ -10,7 +10,7 @@ import kotlin.test.assertTrue
  * Paired parameter sweep for the spatial-memory motor bias.
  *
  * This is a calibration experiment, not an acceptance test: it exports the
- * preference/exploration trade-off across bias limits without selecting a
+ * preference/exploration trade-off across bias limits and gradient scales without selecting a
  * winner from one seed or silently relaxing the causal experiment criteria.
  */
 class SpatialMemoryMotorBiasGainSurfaceExperimentTest {
@@ -41,6 +41,7 @@ class SpatialMemoryMotorBiasGainSurfaceExperimentTest {
                     gradientScales.forEach { gradientScale ->
                         Condition.entries.forEach { condition ->
                             add(runCondition(seed, maximumBias, gradientScale, condition))
+                        }
                     }
                 }
             }
