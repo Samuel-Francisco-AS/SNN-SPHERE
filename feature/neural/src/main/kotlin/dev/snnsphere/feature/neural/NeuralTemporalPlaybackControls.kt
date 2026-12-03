@@ -52,7 +52,7 @@ internal fun NeuralTemporalPlaybackControls(
     var isPlaying by remember(recording) { mutableStateOf(false) }
     var direction by remember(recording) { mutableStateOf(1) }
     var speedIndex by remember(recording) { mutableStateOf(3) }
-    val speeds = remember { listOf(0.1f, 0.25f, 0.5f, 1.0f) }
+    val speeds = remember { listOf(0.1, 0.25, 0.5, 1.0) }
     val selectedSample = remember(recording, positionMs) {
         recording.samples.lastOrNull { it.simulationTimeMs <= positionMs.toDouble() }
             ?: recording.samples.firstOrNull()
@@ -77,7 +77,7 @@ internal fun NeuralTemporalPlaybackControls(
     LaunchedEffect(enabled, isPlaying, direction, speedIndex, recording) {
         if (enabled && isPlaying) {
             val clock = playbackClock ?: return@LaunchedEffect
-            clock.setSpeed(speeds[speedIndex].toDouble())
+            clock.setSpeed(speeds[speedIndex])
             clock.setDirection(direction)
             var previousFrameNanos = 0L
             while (true) {
@@ -136,7 +136,7 @@ internal fun NeuralTemporalPlaybackControls(
             }
             Button(onClick = {
                 speedIndex = (speedIndex + 1) % speeds.size
-                playbackClock?.setSpeed(speeds[speedIndex].toDouble())
+                playbackClock?.setSpeed(speeds[speedIndex])
             }) {
                 Text("${speeds[speedIndex]}x")
             }
