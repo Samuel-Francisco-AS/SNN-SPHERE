@@ -1246,3 +1246,15 @@ Em zoom intermediário/de detalhe, os pulsos aparecem nas sinapses individuais v
 Implementação e limites: [registro da revisão visual](implementation/2026-12-03-neural-observatory-synaptic-pulse-visualization.md).
 
 **Gate atual:** implementação publicada; testes/compilação locais e validação visual no Moto G06 pendentes. Verificar legibilidade nos três níveis de zoom, reprodução direta/reversa, passo discreto e ausência de regressão de desempenho. A Etapa 2 permanece não aceita; tremor da câmera/microengasgadas em zoom-out seguem como dívida técnica deferida.
+
+
+## Neural Observatory — validação local dos pulsos sinápticos (2026-12-03)
+
+Sam atualizou localmente `feat/neural-observatory-2d` por fast-forward até `9a46867` e confirmou no Fedora:
+
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` — **BUILD SUCCESSFUL**, 1 s (4 tarefas up-to-date).
+- `./gradlew :feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin` — **BUILD SUCCESSFUL**, 3 s (4 executadas, 56 up-to-date).
+
+Os gates focais de domínio e compilação dos módulos neural/entity/app passaram. Não equivalem à validação visual nem à confirmação de desempenho no Moto G06. A evidência foi registrada em [validação dos pulsos sinápticos](implementation/2026-12-03-neural-observatory-synaptic-pulse-visualization.md).
+
+**Próximo gate:** gerar/instalar APK Debug e validar no Moto G06 legibilidade em três escalas, reprodução direta/reversa, stepping, polaridade, seleção/inspeção e ausência de regressão de desempenho. A Etapa 2 continua não aceita; dívida técnica de tremor de câmera/microengasgadas em zoom-out permanece deferida.
