@@ -33,7 +33,7 @@ class TemporalRecordingBuffer(
     private val maxSpikeEvents: Int = 50_000,
     private val maxSynapticCurrentEvents: Int = 50_000,
     private val maxSynapticCurrentSamples: Int = 512,
-) : SynapticCurrentObserver {
+) : SynapticCurrentObserver, SynapticCurrentSampleObserver {
     init {
         require(windowDurationMs.isFinite() && windowDurationMs > 0.0)
         require(stateSampleIntervalMs.isFinite() && stateSampleIntervalMs > 0.0)
@@ -118,6 +118,11 @@ class TemporalRecordingBuffer(
     )
 
     /** Receives one compact sample per configured sampling interval. */
+    @Synchronized
+    override fun onCurrentSample(sample: SynapticCurrentSample) {
+        recordSynapticCurrentSample(sample)
+    }
+
     @Synchronized
     fun recordSynapticCurrentSample(sample: SynapticCurrentSample) {
         if (!capturing || sample.size == 0) return
