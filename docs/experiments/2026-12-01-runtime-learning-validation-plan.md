@@ -1720,3 +1720,28 @@ Foi adicionado SpatialMemoryMotorBiasCalibrationExperimentTest, uma varredura pa
 Os resultados incluem ocupação positiva/aversiva, trajetória, movimento, bordas, transições e magnitude média do viés. A varredura não escolhe automaticamente um vencedor nem usa transições como filtro de aprovação: seu objetivo é revelar a curva de compromisso entre aquisição de preferência e exploração. A validação de aceitação original permanece aberta até que os dados sustentem uma configuração que evite confinamento sem apagar o efeito causal.
 
 **Próximo passo:** executar primeiro a varredura de calibração no Fedora, analisar médias e dispersão entre seeds e só então ajustar o ganho/forma de composição. Não integrar a ponte ao Runtime Android nesta fase.
+
+
+### 22.7 Calibração bidimensional do ganho memória→motor — 2026-12-03
+
+A análise dos CSVs da calibração unidimensional (commit `cd88ee6`) confirmou aumento pareado da ocupação preferida em todos os 16 seeds para cada limite de viés. Também mostrou que a exploração espacial diminui progressivamente nos ganhos maiores. ACTIVE e FROZEN permaneceram quase indistinguíveis nesta configuração. A calibração anterior manteve `gradientScale=0.20), portanto não reproduziu a combinação `maximumBiasMagnitude=0.30` + `gradientScale=0.12` que havia produzido confinamento na experiência causal.
+
+Para separar os dois parâmetros, foi criado `SpatialMemoryMotorBiasGainSurfaceExperimentTest`, com uma varredura fatorial:
+
+- `maximumBiasMagnitude`: 0.08, 0.12, 0.16, 0.22 e 0.30;
+- `gradientScale`: 0.12, 0.20 e 0.30;
+- condições ACTIVE, FROZEN e DISABLED;
+- 16 seeds pareadas (98601–98616);
+- 120 segundos simulados por execução, passo de 50 ms;
+- mesmas experiências contextuais, controlador exploratório e estado inicial da calibração anterior.
+
+Total: 720 execuções. A varredura inclui explicitamente a combinação agressiva anteriormente associada ao confinamento. As métricas continuam incluindo ocupação positiva/aversiva, trajetória, fração em movimento, ocupação de borda, transições entre lados e magnitude média do viés.
+
+Relatórios gerados:
+
+- `core/domain/build/reports/experiments/spatial-memory-motor-bias-gain-surface-raw.csv`
+- `core/domain/build/reports/experiments/spatial-memory-motor-bias-gain-surface-summary.csv`
+
+A experiência é diagnóstica, não uma aceitação automática: não relaxa critérios da experiência causal e não seleciona parâmetros com base apenas na ocupação preferida. A análise deverá considerar efeitos pareados por seed, dispersão, confinamento extremo e preservação de exploração. ACTIVE versus FROZEN permanece uma comparação explícita; sem diferença comportamental replicável, não declarar demonstrado o efeito da recência.
+
+**Escopo preservado:** nenhuma integração da ponte com o NeuralSimulationService, decoder neural ou APK. O drive neural permanece isolado nesta calibração. H1 continua não demonstrada.
