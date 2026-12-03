@@ -594,6 +594,7 @@ class SimulationScheduler(
                             }
                             is Command.Shutdown -> {
                                 publishWindow()
+                                temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
                                 command.reply.complete(Unit)
@@ -634,10 +635,11 @@ class SimulationScheduler(
             throw cancelled
         } catch (error: Throwable) {
             running = false
+            // Flush the last completed observation window before freezing capture.
+            publishWindow()
             temporalRecordingBuffer.freezeCapture()
             mutableFailure.value = error.message ?: error::class.simpleName
             mutableStatus.value = SimulationStatus.FAILED
-            publishWindow()
         } finally {
             commands.close()
         }
