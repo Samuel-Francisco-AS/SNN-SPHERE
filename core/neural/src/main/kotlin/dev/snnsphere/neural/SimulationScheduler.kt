@@ -382,6 +382,9 @@ class SimulationScheduler(
                                 )
                             } else {
                                 temporalRecordingBuffer.resumeCapture()
+                                // Anchor the recording at the exact pre-run network state.
+                                // This preserves the beginning of the first event interval.
+                                temporalRecordingBuffer.record(network.snapshot(), emptyList())
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
                                 nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
