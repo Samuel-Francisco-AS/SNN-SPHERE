@@ -1,10 +1,18 @@
 # Atualização de fase — Neural Observatory 2D (2026-12-03)
 
 **Branch dedicada:** `feat/neural-observatory-2d` (criada a partir de `feat/neural-plasticity-learning`).  
-**Status:** documentação arquitetural aprovada; implementação ainda não iniciada.
+**Status:** Etapa 1 em implementação; contrato estrutural read-only e primeira cena anatômica 2D adicionados ao código. Validação local ainda pendente.
 
 - [Plano da fase Neural Observatory 2D](NEURAL-OBSERVATORY-2D-PLAN.md): trilha aprovada em exatamente quatro etapas, sem subetapas.
 - [ADR-0028 — Neural Observatory 2D](adr/0028-neural-observatory-2d.md): decisão arquitetural, contratos de observabilidade, isolamento, pan/zoom, desempenho e critérios de aceitação.
+
+**Implementação iniciada nesta branch:**
+- Contrato `NeuralStructureSnapshot` no domínio, com identidade de neurônios, população, polaridade e conexões direcionadas; valida unicidade e integridade dos endpoints e copia as coleções de entrada.
+- `SimulationController.neuralStructure` publica a anatomia estática criada a partir dos dados reais de `Network200Factory`; não expõe `SpikingNeuralNetwork`, scheduler ou objetos mutáveis.
+- Nova feature `:feature:neural` com cena Compose Canvas 2D, disposição determinística por população, pan/zoom e seleção estrutural; entrada acessível pela tela da entidade.
+- Testes de contrato adicionados em `NeuralStructureSnapshotTest`.
+
+**Validação pendente:** os arquivos foram escritos no GitHub, mas não executei Gradle, testes, build APK nem validação no Moto G06. A semântica de imutabilidade é de API Kotlin read-only com cópia defensiva das listas recebidas; a etapa ainda requer revisão/compilação local e teste visual.
 
 **Decisões confirmadas:** cena 2D ampla, maior que a viewport, navegável por pan e zoom; Jetpack Compose Canvas; topologia e eventos provenientes de dados reais; observabilidade somente leitura; nenhuma interferência no scheduler ou na dinâmica neural. A validação de desempenho no Moto G06 é obrigatória.
 
