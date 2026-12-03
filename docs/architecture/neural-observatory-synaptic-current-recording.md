@@ -1,0 +1,87 @@
+# Neural Observatory — registro e reprodução da corrente sináptica
+
+**Data:** 2026-12-03  
+**Branch:** `feat/neural-observatory-2d`  
+**Estado:** contrato semântico decidido; implementação pendente.
+
+## Objetivo
+
+Acrescentar ao registro temporal uma trilha observacional das contribuições de corrente sináptica realmente aplicadas aos neurônios pós-sinápticos. A trilha deverá ser reproduzível no mesmo cursor temporal já usado para estados neuronais e spikes.
+
+## Semântica do motor atual
+
+A inspeção de `SpikingNeuralNetwork.advanceStep()` estabeleceu esta ordem:
+
+1. `deliverArrivalsForCurrentTick()` remove as entregas pendentes do tick atual e soma o peso com sinal ao acumulador da sinapse.
+2. Durante o loop de integração, cada neurônio percorre suas sinapses de entrada, lê `synapticCurrents[synapseIndex]` e soma o valor à corrente total de entrada.
+3. Depois da integração de todos os neurônios, `decaySynapticCurrents()` multiplica cada acumulador pelo fator exponencial configurado.
+4. O tick da rede avança.
+
+Logo, a observação canônica é o valor do acumulador **antes do decaimento**, no instante em que é lido e incorporado à soma do neurônio. Esse é o valor que efetivamente contribuiu para a integração daquele passo.
+
+## Contrato de evento
+
+Cada contribuição não nula será registrada como evento imutável:
+
+| Campo | Significado |
+| --- | --- |
+| `tick` | Tick de integração em que a corrente foi aplicada |
+| `simulationTimeMs` | `tick * deltaTimeMs`, no relógio simulado do passo |
+| `synapseId` | Identidade estável da conexão |
+| `sourceNeuronId` | Neurônio pré-sináptico |
+| `targetNeuronId` | Neurônio cuja integração recebeu a contribuição |
+| `polarity` | Excitatória ou inibitória |
+| `appliedCurrentNanoAmps` | Valor assinado realmente somado, em nA |
+| `weightNanoAmps` | Magnitude de peso vigente no momento da leitura, em nA |
+| `delaySteps` | Atraso configurado da conexão, em passos |
+
+O sinal do valor aplicado deve ser preservado. A polaridade também será preservada explicitamente para facilitar leitura e validação. Corrente excitatória será positiva; inibitória, negativa, conforme o modelo atual.
+
+Eventos de corrente são amostras discretas de contribuição por passo, não impulsos novos nem spikes. A chegada que iniciou ou reforçou a corrente pode ter ocorrido em um tick anterior. O campo `weightNanoAmps` é metadado; não deve ser confundido com a corrente residual efetivamente aplicada.
+
+## Arquitetura de captura
+
+- Adicionar um observador opcional ao caminho de integração da rede.
+- O observador é chamado no mesmo ponto em que cada corrente é lida e somada.
+- Com observador ausente, o motor não cria evento, lista ou callback por sinapse.
+- O scheduler conecta o observador ao `TemporalRecordingBuffer` somente enquanto a captura temporal estiver ativa.
+- O buffer armazena eventos em uma estrutura limitada, preserva ordem temporal e remove eventos anteriores ao horizonte móvel.
+- A capacidade inicial deve ser conservadora e independente dos limites de amostras de estado e spikes. Excesso gera contador `droppedSynapticCurrentEvents`; nunca descarte silencioso.
+- A captura de corrente não deve exigir snapshot completo por tick nem cópia do histórico em cada frame.
+- A conversão para DTOs de domínio ocorre somente ao congelar/publicar o registro, fora do caminho quente sempre que possível.
+
+## Reprodução
+
+No cursor temporal (t), para cada sinapse, a interface seleciona o último evento original com `simulationTimeMs <= t`. Como o motor registra a contribuição em cada passo enquanto o acumulador é não nulo, esse evento representa o último valor conhecido aplicado naquela sinapse até o cursor. A âncora temporal inicial deve tratar todas as correntes como zero antes da primeira contribuição registrada.
+
+Não interpolar valores entre ticks. Não reconstruir uma corrente a partir de spikes, pesos ou parâmetros. Se a retenção descartar eventos, a interface deve expor o contador e evitar sugerir completude que os dados não oferecem.
+
+## Representação visual incremental
+
+1. **Detalhe:** destacar a aresta individual com corrente não nula. Cor representa polaridade; intensidade/espessura/brilho representam magnitude absoluta com escala limitada e documentada. A direção visual é origem → destino.
+2. **Inspeção:** ao selecionar uma sinapse, exibir origem, destino, polaridade, corrente aplicada (nA), peso vigente (nA), atraso (passos), tick e tempo.
+3. **Reprodução:** a geometria da conexão permanece estrutural; apenas o overlay de atividade é derivado do evento selecionado no cursor. Pausa, direção, velocidade e passo por amostra continuam sendo controles do player, nunca do motor.
+4. **Visão geral:** agregação por população não será incluída no primeiro incremento. Só poderá ser adicionada com regra de agregação explícita (por exemplo, soma assinada e contagem de conexões ativas), sem confundir magnitude agregada com uma corrente individual.
+
+## Limites e riscos
+
+O volume é potencialmente elevado: uma conexão com corrente residual pode produzir um evento por tick durante vários passos. O buffer já é limitado, mas a nova trilha exige seu próprio orçamento, contador de descarte e medição de memória/custo. O limite inicial deverá ser validado no Moto G06 com a topologia de referência antes de ser considerado adequado.
+
+A interface já tem custo conhecido em zoom-out; não atualizar a geometria estrutural nem reconstruir toda a topologia por evento. O estado de corrente deve ser projetado em lookup por sinapse e o Canvas deve consumir uma projeção imutável, com renderização de detalhe restrita às arestas visíveis/selecionadas.
+
+## Plano de implementação e validação
+
+1. **Core neural:** tipo do evento e observador opcional; teste de igualdade entre valor observado e valor somado à integração, sinal, atraso e decaimento; prova de equivalência da dinâmica com/sem observador.
+2. **Buffer temporal:** retenção limitada, poda pelo horizonte, contador de descarte e congelamento/retomada; testes de ordem e limites.
+3. **Domínio/serviço:** DTOs imutáveis e projeção somente em fronteiras de lifecycle.
+4. **Player/Canvas:** lookup temporal por sinapse, detalhe visual e painel de inspeção; nenhum acesso ao scheduler pelo player.
+5. **Validação local:** testes direcionados de `:core:neural:test`, testes de domínio e compilação Android.
+6. **Dispositivo:** medir estabilidade, responsividade, memória e legibilidade no Moto G06 antes de aceitar a trilha.
+
+## Não objetivos
+
+- Alterar a equação current-based, pesos, atrasos ou constantes de decaimento.
+- Mudar scheduler, tick, ordem causal, estímulos, spikes, STDP, homeostase, recompensa ou comportamento motor.
+- Inferir transmissão a partir de spikes pré-sinápticos.
+- Persistência em disco ou exportação nesta primeira fatia.
+- Correntes pós-sinápticas agregadas por neurônio como substituto da trilha por sinapse.
