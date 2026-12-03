@@ -75,3 +75,15 @@ Sam instalou o APK diagnóstico com `captureSynapticCurrents = false` e informou
 **Conclusão:** evidência A/B de dispositivo fortemente confirma que a coleta de eventos de corrente no caminho crítico causou a regressão observada. O teste foi reportado pelo mantenedor; não temos ainda benchmark automatizado nem duração/condições quantitativas controladas. A dinâmica sináptica permaneceu ativa no APK diagnóstico; apenas a observação/registro de eventos foi desativada.
 
 A opção diagnóstica permanece desligada na aplicação. Não reativar captura por evento síncrono. Próxima implementação deve remover alocação e sincronização por contribuição do loop de integração, ter orçamento de dados/resolução explícitos e demonstrar recuperação de desempenho antes de voltar ao dispositivo. A interface atual de correntes permanece sem dados nesse APK e não está aceita.
+
+## Redesenho da instrumentação — amostragem compacta publicado (2026-12-03)
+
+Implementado caminho alternativo para remover alocação/lock por contribuição do loop quente:
+
+- amostragem a cada 20 ticks por padrão (20 ms com passo de 1 ms), configurável no scheduler;
+- arrays primitivos pré-alocados no motor para índice da sinapse, corrente aplicada e peso vigente;
+- uma chamada em lote após a integração dos neurônios e antes do decaimento;
+- buffer limitado a 512 quadros e 50.000 contribuições, com descarte contabilizado por quadro;
+- materialização de eventos com IDs e metadados da topologia apenas em `snapshot()`, fora do loop de integração.
+
+A aplicação foi reconfigurada para usar a captura compacta. O bypass continua disponível para comparação. A resolução da trilha passa a ser amostrada, não tick-a-tick. Testes direcionados foram adicionados, mas **execução local, compilação e validação no dispositivo ainda pendentes**. Não considerar regressão resolvida antes de nova medição no Moto G06.
