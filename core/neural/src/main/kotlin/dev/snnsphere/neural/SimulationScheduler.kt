@@ -382,7 +382,6 @@ class SimulationScheduler(
                                 )
                             } else {
                                 temporalRecordingBuffer.resumeCapture()
-                                temporalRecordingBuffer.resumeCapture()
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
                                 nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
