@@ -9,10 +9,12 @@ package dev.snnsphere.neural
 data class TemporalRecording(
     val samples: List<NetworkSnapshot> = emptyList(),
     val spikeEvents: List<SpikeEvent> = emptyList(),
+    val synapticCurrentEvents: List<SynapticCurrentEvent> = emptyList(),
     val recordedThroughTimeMs: Double? = null,
     val isFrozen: Boolean = true,
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
+    val droppedSynapticCurrentEvents: Long = 0L,
 ) {
     val startTimeMs: Double? get() = samples.firstOrNull()?.simulationTimeMs
     val endTimeMs: Double? get() = recordedThroughTimeMs ?: samples.lastOrNull()?.simulationTimeMs
@@ -29,21 +31,30 @@ class TemporalRecordingBuffer(
     private val stateSampleIntervalMs: Double = 20.0,
     private val maxStateSamples: Int = 512,
     private val maxSpikeEvents: Int = 50_000,
-) {
+    private val maxSynapticCurrentEvents: Int = 50_000,
+) : SynapticCurrentObserver {
     init {
         require(windowDurationMs.isFinite() && windowDurationMs > 0.0)
         require(stateSampleIntervalMs.isFinite() && stateSampleIntervalMs > 0.0)
         require(maxStateSamples >= 2)
         require(maxSpikeEvents >= 1)
+        require(maxSynapticCurrentEvents >= 1)
     }
 
     private val samples = ArrayDeque<NetworkSnapshot>()
     private val spikes = ArrayDeque<SpikeEvent>()
+    private val synapticCurrents = ArrayDeque<SynapticCurrentEvent>()
     private var capturing = false
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
+    private var droppedSynapticCurrents = 0L
+    private var lastSynapticCurrentTick: Long? = null
+    private var lastSynapticCurrentTimeMs: Double? = null
     private var lastObservedTick: Long? = null
     private var lastObservedTimeMs: Double? = null
+
+    val isCapturing: Boolean
+        @Synchronized get() = capturing
 
     @Synchronized
     fun resumeCapture() {
@@ -60,11 +71,38 @@ class TemporalRecordingBuffer(
     fun snapshot(): TemporalRecording = TemporalRecording(
         samples = samples.toList(),
         spikeEvents = spikes.toList(),
+        synapticCurrentEvents = synapticCurrents.toList(),
         recordedThroughTimeMs = lastObservedTimeMs,
         isFrozen = !capturing,
         droppedStateSamples = droppedSamples,
         droppedSpikeEvents = droppedSpikes,
+        droppedSynapticCurrentEvents = droppedSynapticCurrents,
     )
+
+    /** Receives the exact signed contribution consumed by postsynaptic integration. */
+    @Synchronized
+    override fun onCurrentApplied(event: SynapticCurrentEvent) {
+        if (!capturing) return
+        val previousTick = lastSynapticCurrentTick
+        require(previousTick == null || event.tick >= previousTick) {
+            "Synaptic current events must preserve non-decreasing ticks."
+        }
+        val previousTime = lastSynapticCurrentTimeMs
+        require(previousTime == null || event.simulationTimeMs >= previousTime) {
+            "Synaptic current event time must be monotonic."
+        }
+        lastSynapticCurrentTick = event.tick
+        lastSynapticCurrentTimeMs = event.simulationTimeMs
+        if (synapticCurrents.size == maxSynapticCurrentEvents) {
+            synapticCurrents.removeFirst()
+            droppedSynapticCurrents++
+        }
+        synapticCurrents.addLast(event)
+        val cutoff = (lastObservedTimeMs ?: event.simulationTimeMs) - windowDurationMs
+        while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
+            synapticCurrents.removeFirst()
+        }
+    }
 
     /** Called only by the scheduler after a completed observation window. */
     @Synchronized
@@ -105,6 +143,9 @@ class TemporalRecordingBuffer(
         }
         while (spikes.isNotEmpty() && spikes.first().simulationTimeMs < cutoff) {
             spikes.removeFirst()
+        }
+        while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
+            synapticCurrents.removeFirst()
         }
         while (samples.size > maxStateSamples) {
             samples.removeFirst()
