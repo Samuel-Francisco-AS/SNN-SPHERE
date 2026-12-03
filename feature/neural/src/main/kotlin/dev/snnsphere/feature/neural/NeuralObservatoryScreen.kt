@@ -285,8 +285,9 @@ fun NeuralObservatoryScreen(
         )
     }
     val populationLinksByKey = remember(scene) { scene.overviewLinks.associateBy { it.key } }
-    val populationCurrentActivity = remember(scene, latestCurrentBySynapse) {
-        latestCurrentBySynapse.values.mapNotNull { event ->
+    val isOverviewScale = zoom < 0.58f
+    val populationCurrentActivity = remember(scene, latestCurrentBySynapse, isOverviewScale) {
+        if (!isOverviewScale) emptyList() else latestCurrentBySynapse.values.mapNotNull { event ->
             val sourcePopulation = scene.nodesById[event.sourceNeuronId]?.population ?: return@mapNotNull null
             val targetPopulation = scene.nodesById[event.targetNeuronId]?.population ?: return@mapNotNull null
             val key = PopulationLinkKey(sourcePopulation, targetPopulation, event.polarity)
@@ -647,7 +648,10 @@ fun NeuralObservatoryScreen(
                     latestCurrentBySynapse.forEach { (synapseId, event) ->
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
                         if (overviewMode) return@forEach
-                        val relevant = synapseId == selectedSynapseId ||
+                        val crossesViewport = segmentBoundsIntersectViewport(
+                            edge.source, edge.target, left, top, right, bottom, 12f / zoom
+                        )
+                        val relevant = synapseId == selectedSynapseId || crossesViewport ||
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
                             edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         if (!relevant) return@forEach
