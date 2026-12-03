@@ -118,3 +118,9 @@ A integração de domínio, player e Canvas passou pelos testes de domínio dire
 A primeira validação real revelou que a coleta síncrona por contribuição é excessivamente cara na topologia Sphere-500: o indicador de tempo real simulado caiu da faixa anterior de 0,25x–0,32x para 0,05x–0,06x, e o buffer de 50.000 eventos reportou 16.228.523 correntes descartadas. A inspeção do código confirmou criação de evento e chamada sincronizada do buffer dentro do loop de integração para cada corrente não nula. A causa é fortemente suspeita, mas requer A/B controlado.
 
 **A trilha de corrente não está aceita.** Não aumentar o buffer como paliativo. Redesenhar a captura para remover alocação/lock por contribuição do caminho quente, declarar a resolução temporal e validar custo, memória e fidelidade. Ver [registro da regressão](../implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
+
+## Evidência no Moto G06: diagnóstico A/B de desempenho (2026-12-03)
+
+Com a captura de correntes desativada no scheduler, Sam observou recuperação do fator de tempo real simulado para **0,25x–0,30x**. Isso se aproxima da faixa anterior à instrumentação (**0,25x–0,32x**) e contrasta com **0,05x–0,06x** quando a captura estava ativa. A rede continuou aplicando correntes sinápticas normalmente; somente a emissão/armazenamento dos eventos de observabilidade foi bypassada.
+
+A evidência no dispositivo confirma fortemente a regressão causada pela instrumentação síncrona no caminho crítico. Manter `captureSynapticCurrents = false` na aplicação até existir uma coleta redesenhada e validada. A interface de corrente não deve ser considerada funcional/aceita nessa configuração diagnóstica.
