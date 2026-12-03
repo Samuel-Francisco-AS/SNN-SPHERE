@@ -37,6 +37,9 @@ import dev.snnsphere.domain.SimulationPerformanceProfile
 import dev.snnsphere.domain.SpatialDiagnostics
 import dev.snnsphere.domain.SpatialExperience
 import dev.snnsphere.domain.SpatialExperienceMemory
+import dev.snnsphere.domain.SpatialMemoryMotorBias
+import dev.snnsphere.domain.SpatialMemoryMotorBiasConfig
+import dev.snnsphere.domain.SpatialMemoryInfluenceMode
 import dev.snnsphere.neural.Network200Factory
 import dev.snnsphere.neural.NetworkDynamicsProfile
 import dev.snnsphere.neural.NetworkNeuronPopulation
