@@ -1165,3 +1165,12 @@ Ver [proposta arquitetural](architecture/neural-observatory-temporal-recording-a
 - Testes direcionados da nova instrumentação foram adicionados, mas ainda aguardam execução local; DTOs de domínio, integração visual e validação Android da corrente permanecem pendentes.
 - Decisão e contrato: [ADR-0049](adr/0049-synaptic-current-application-observability.md) e [especificação temporal](architecture/neural-observatory-synaptic-current-recording.md).
 - Evidências e histórico: [integração temporal do Neural Observatory](implementation/2026-12-03-neural-observatory-temporal-playback-integration.md).
+
+
+## Neural Observatory — instrumentação de corrente sináptica: testes locais aprovados (2026-12-03)
+
+Sam atualizou `feat/neural-observatory-2d` para `dcf6ac0` e confirmou no Fedora:
+- `./gradlew :core:neural:test --tests dev.snnsphere.neural.SynapticCurrentObservationTest --tests dev.snnsphere.neural.TemporalRecordingTest` — **BUILD SUCCESSFUL** (48 s).
+- `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (8 s).
+
+Os testes direcionados da instrumentação e a classe temporal passaram; a compilação Kotlin do app também. Isso não representa aprovação da suíte completa de `:core:neural:test`, nem validação no dispositivo. Próximo passo: integrar eventos de corrente aos DTOs de domínio, serviço, reprodução temporal e Canvas; só então compilar e validar no Moto G06.
