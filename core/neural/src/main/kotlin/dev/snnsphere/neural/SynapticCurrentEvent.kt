@@ -46,14 +46,16 @@ data class SynapticCurrentSample(
     val synapseIndices: IntArray,
     val appliedCurrentNanoAmps: DoubleArray,
     val weightNanoAmps: DoubleArray,
+    val entryCount: Int = synapseIndices.size,
 ) {
     init {
         require(tick >= 0L && simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
+        require(entryCount in 0..synapseIndices.size)
         require(synapseIndices.size == appliedCurrentNanoAmps.size)
         require(synapseIndices.size == weightNanoAmps.size)
     }
 
-    val size: Int get() = synapseIndices.size
+    val size: Int get() = entryCount
 }
 
 /** One callback per sampled tick, rather than one callback per active synapse. */
