@@ -428,8 +428,9 @@ class NeuralSimulationService : Service() {
             scope = scope,
             config = dev.snnsphere.neural.SimulationSchedulerConfig(
                 profilingEnabled = BuildConfig.DEBUG,
-                // Temporary device diagnostic: keep state/spike recording, bypass per-synapse callbacks.
-                captureSynapticCurrents = false,
+                // Compact sampled capture: one batch per 20 simulation ticks, never per synapse callback.
+                captureSynapticCurrents = true,
+                synapticCurrentSampleIntervalTicks = 20,
             ),
         )
         private val stimulusSequence = AtomicLong(0L)
