@@ -552,6 +552,7 @@ class NeuralSimulationService : Service() {
                         SimulationStatus.FAILED -> SessionStatus.FAILED
                     }
                     mutableNeuralActivity.value = mutableNeuralActivity.value.copy(status = domainStatus)
+                    if (status == SimulationStatus.FAILED) publishTemporalRecording()
                 }
             }
             scope.launch {
