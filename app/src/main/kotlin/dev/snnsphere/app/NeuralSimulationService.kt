@@ -494,6 +494,18 @@ class NeuralSimulationService : Service() {
             }
             scope.launch { dashboard.collect { publishNotification(it.status) } }
             scope.launch {
+                scheduler.status.collect { status ->
+                    val domainStatus = when (status) {
+                        SimulationStatus.IDLE -> SessionStatus.IDLE
+                        SimulationStatus.RUNNING -> SessionStatus.RUNNING
+                        SimulationStatus.PAUSED -> SessionStatus.PAUSED
+                        SimulationStatus.STOPPED -> SessionStatus.STOPPED
+                        SimulationStatus.FAILED -> SessionStatus.FAILED
+                    }
+                    mutableNeuralActivity.value = mutableNeuralActivity.value.copy(status = domainStatus)
+                }
+            }
+            scope.launch {
                 scheduler.frames.collect { frame ->
                     // Publish one bounded, immutable projection per scheduler observation frame.
                     // The UI receives latest-value semantics and never touches the neural actor.
