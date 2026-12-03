@@ -1,12 +1,13 @@
 # Atualização de fase — Neural Observatory 2D (2026-12-03)
 
 **Branch dedicada:** `feat/neural-observatory-2d`  
-**Status atual:** Etapa 1 concluída e aprovada pelo mantenedor após validação prática no Moto G06. Etapa 2 autorizada e em implementação.
+**Status atual:** Etapa 1 concluída e aprovada pelo mantenedor após validação prática no Moto G06. Etapa 2 com primeira implementação publicada; validação local e no dispositivo pendente.
 
 - [Plano da fase Neural Observatory 2D](NEURAL-OBSERVATORY-2D-PLAN.md): trilha fixa de quatro etapas, sem subetapas.
 - [ADR-0028 — Neural Observatory 2D](adr/0028-neural-observatory-2d.md): arquitetura da cena, isolamento e desempenho.
 - [ADR-0029 — Atividade neural em tempo real](adr/0029-neural-observatory-live-activity.md): contrato e semântica da camada dinâmica.
 - [Aceitação da Etapa 1 e início da Etapa 2](implementation/2026-12-03-neural-observatory-stage-1-acceptance-stage-2-start.md).
+- [Primeira implementação da atividade neural em tempo real](implementation/2026-12-03-neural-observatory-stage-2-live-activity.md).
 
 ## Etapa 1 — concluída e aceita
 
@@ -16,16 +17,15 @@
 - Teste focal `NeuralStructureSnapshotTest`, compilação dos módulos afetados e `assembleDebug` foram executados com sucesso pelo mantenedor durante a validação da etapa.
 - O mantenedor confirmou melhora significativa de desempenho após os refinamentos de culling no Moto G06. Aceitação prática registrada; não equivale a benchmark instrumentado.
 
-## Etapa 2 — em implementação
+## Etapa 2 — primeira implementação publicada; validação pendente
 
-Objetivo: sobrepor atividade neural real à anatomia, usando os dados já publicados pelo scheduler.
-
-- Fonte existente: `SimulationFrame` em `StateFlow`, com `NetworkSnapshot`, `SimulationMetrics` e `spikesInWindow`.
-- O snapshot contém potencial de membrana, estado refratário e identidade dos neurônios.
-- Próxima implementação: contrato de atividade read-only no domínio, projeção dos frames pelo serviço e camada visual dinâmica na feature neural.
-- A UI deve consumir o valor mais recente, sem fila ilimitada de eventos e sem acessar diretamente o scheduler ou a rede.
-- A semântica de contagem de spikes deve distinguir eventos de neurônios únicos ativos.
-- A validação no Moto G06 continua obrigatória; fluidez da câmera deve ser preservada com a atividade ligada.
+- `NeuralActivitySnapshot` e `NeuralNeuronActivity` publicados como contrato read-only de atividade observada.
+- `SimulationController.neuralActivity` expõe a projeção por `StateFlow`.
+- O serviço projeta `SimulationFrame.snapshot` e `spikesInWindow` existentes, sem segunda leitura da rede.
+- A tela apresenta spikes por neurônio, potencial relativo, refratariedade, tick, tempo simulado, taxa e contagens com semântica distinta.
+- A coleta de atividade pela tela só ocorre enquanto o observatório está visível; não há histórico ilimitado nem partículas persistentes.
+- `NeuralActivitySnapshotTest` adicionado.
+- Testes, compilação APK e validação no Moto G06 ainda precisam ser executados pelo mantenedor.
 
 ## Etapas futuras
 
