@@ -89,7 +89,7 @@ A investigação do tremor da câmera e das microengasgadas permanece como dívi
 - Se a gravação congelada será apenas em memória ou poderá ser exportada.
 - Quais grandezas de corrente o motor consegue expor sem alterar o caminho crítico.
 
-**Decisão inicial de implementação (2026-12-03):** captura rolling automática durante RUNNING, congelada em PAUSED/STOPPED; sem botão de iniciar/parar na primeira versão. O primeiro buffer usa janela temporal de 10.000 ms, limite de 512 snapshots de estado e limite de 50.000 spikes, com contadores explícitos de descarte por capacidade. Esses limites são provisórios e ainda precisam de validação de memória/desempenho no Moto G06.
+**Decisão inicial de implementação (2026-12-03):** captura rolling automática durante RUNNING, congelada em PAUSED/STOPPED; sem botão de iniciar/parar na primeira versão. O primeiro buffer usa janela temporal de 10.000 ms, amostragem de estado em intervalo-alvo de 20 ms, limite de 512 snapshots (cobertura aproximada de 10,24 s nessa cadência) e limite de 50.000 spikes, com contadores explícitos de descarte por capacidade. A cópia imutável do histórico é feita sob demanda, não em cada janela do scheduler. Esses limites são provisórios e ainda precisam de validação de memória/desempenho no Moto G06.
 
 ## Estado
 
