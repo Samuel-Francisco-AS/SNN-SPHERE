@@ -71,12 +71,11 @@ A interface já tem custo conhecido em zoom-out; não atualizar a geometria estr
 
 ## Plano de implementação e validação
 
-1. **Core neural (implementado; validação pendente):** tipo do evento e observador opcional no ponto de integração; testes para valor aplicado, sinal, atraso, decaimento e equivalência da dinâmica com/sem observador.
-2. **Buffer temporal (implementado; validação pendente):** retenção independente limitada a 50.000 eventos, poda pelo horizonte e contador de descarte; testes de ordem e limites.
-3. **Domínio/serviço:** DTOs imutáveis e projeção somente em fronteiras de lifecycle.
-4. **Player/Canvas:** lookup temporal por sinapse, detalhe visual e painel de inspeção; nenhum acesso ao scheduler pelo player.
-5. **Validação local:** testes direcionados de `:core:neural:test`, testes de domínio e compilação Android.
-6. **Dispositivo:** medir estabilidade, responsividade, memória e legibilidade no Moto G06 antes de aceitar a trilha.
+1. **Core neural e buffer (implementados; testes direcionados aprovados por Sam):** evento no ponto real de integração, retenção limitada a 50.000, poda temporal e contador de descarte.
+2. **Domínio/serviço (implementados; validação pendente):** DTO imutável e projeção apenas nas fronteiras de lifecycle.
+3. **Player/Canvas (implementados; validação pendente):** recorte temporal por sinapse, overlay de detalhe e painel de inspeção; player sem acesso ao scheduler.
+4. **Validação local pendente:** executar testes de domínio e compilar módulos de observatório/entidade/app.
+5. **Dispositivo pendente:** avaliar estabilidade, responsividade, memória e legibilidade no Moto G06 antes de aceitar a trilha.
 
 ## Não objetivos
 
