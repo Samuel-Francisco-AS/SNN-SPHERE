@@ -141,3 +141,16 @@ A resolução temporal é discreta: a visualização representa contribuições 
 ## Correção da interface do observador em lote (2026-12-03)
 
 O buffer agora implementa explicitamente `SynapticCurrentSampleObserver` além do contrato legado e encaminha `onCurrentSample` para a retenção compacta. Isso corrige o erro de tipo encontrado na compilação do scheduler. Validação local pendente.
+
+## Revisão visual — pulsos sinápticos de alto contraste (2026-12-03)
+
+Após Sam relatar que o overlay anterior era difícil de perceber durante a inspeção temporal, a representação foi reforçada:
+
+- Arestas individuais recebem halo externo, traço luminoso central e núcleo brilhante móvel, em vez de apenas pequenas variações de espessura/opacidade.
+- O núcleo percorre a aresta origem → destino conforme a posição do cursor em relação ao timestamp do evento. Como o progresso é derivado do relógio temporal, a reprodução reversa faz o núcleo recuar; o passo discreto continua usando os timestamps gravados.
+- O intervalo de percurso deriva dos timestamps das amostras adjacentes, sem pressupor uma duração fixa.
+- Ciano identifica corrente excitatória; âmbar identifica corrente inibitória. A magnitude absoluta observada controla a intensidade, com piso de visibilidade.
+- Em zoom intermediário/de detalhe, os eventos são desenhados nas conexões individuais visíveis ou selecionadas.
+- Em visão geral, os eventos são agregados por população de origem/destino e polaridade. A intensidade agregada é a soma das magnitudes absolutas, e o pulso usa um evento representativo. Essa vista não deve ser interpretada como corrente de uma única sinapse.
+
+A revisão continua estritamente observacional: usa apenas eventos gravados, sem inferir correntes de spikes, interpolar valores, extrapolar decaimento ou alterar a dinâmica/scheduler. A implementação está publicada em `NeuralObservatoryScreen.kt` e `NeuralTemporalPlaybackControls.kt`; validação local e no Moto G06 ainda pendentes. Registro: [reforço visual dos pulsos sinápticos](../implementation/2026-12-03-neural-observatory-synaptic-pulse-visualization.md).
