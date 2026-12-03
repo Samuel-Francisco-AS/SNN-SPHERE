@@ -9,7 +9,11 @@ The two-dimensional gain-surface experiment (16 paired seeds, 15 gain/scale pair
 - gradient scale: 0.20
 - influence mode: ACTIVE
 
-At this point the setting is an experimental starting point, not a validated optimum. At this operating point, the isolated controller increased preferred-region occupancy by about 5.5 percentage points versus DISABLED while retaining about 7.3 mean midline transitions versus 7.4 in the disabled condition. The 0.30 gain settings produced substantially stronger occupancy concentration and fewer transitions, so they were not selected.
+At this point the setting is an experimental starting point, not a validated optimum. The paired causal acceptance experiment must use this same operating point; it must not silently use a more aggressive calibration point. At this operating point, the isolated controller increased preferred-region occupancy by about 5.5 percentage points versus DISABLED while retaining about 7.3 mean midline transitions versus 7.4 in the disabled condition. The 0.30 gain settings produced substantially stronger occupancy concentration and fewer transitions, so they were not selected.
+
+## Calibration-to-causal consistency correction
+
+The first execution of `SpatialMemoryMotorCausalExperimentTest` used a different, substantially stronger setting (maximum bias 0.30, gradient scale 0.12) than the selected Runtime setting (0.16, 0.20). Seed 98612 in ACTIVE remained in the positive half for 96.54% of samples, crossed the midline once, and had a mean bias magnitude of 0.275 while still moving for 100% of samples. This is spatial over-concentration, not locomotor collapse. The causal test configuration has therefore been aligned to 0.16/0.20. Its per-seed exploration criteria remain unchanged; the experiment must demonstrate that the selected setting preserves exploration rather than relaxing the acceptance threshold.
 
 ## Runtime change
 
