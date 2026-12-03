@@ -33,12 +33,21 @@ A cena representa anatomia estrutural estática. O valor sináptico é o valor i
 
 ## Validação
 
-**Ainda não executada nesta alteração remota.** A implementação precisa passar pelos testes de domínio e pela compilação Android/Compose em ambiente local. Também depende de inspeção visual e medição no Moto G06. Não declarar a Etapa 1 concluída até que esses gates sejam avaliados.
+**Executada localmente pelo mantenedor em 2026-12-03, no Fedora.** A branch local `feat/neural-observatory-2d` acompanha `origin/feat/neural-observatory-2d`; o HEAD validado foi `2bdf101`.
 
-Comandos focais sugeridos:
+Comandos e resultados reportados:
 
-```bash
+```text
 ./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralStructureSnapshotTest
+BUILD SUCCESSFUL in 18s
+
 ./gradlew :feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin
+BUILD SUCCESSFUL in 12s
+
 ./gradlew :app:assembleDebug
+BUILD SUCCESSFUL in 6s
 ```
+
+**Conclusão delimitada:** o teste focal do contrato estrutural passou; os módulos Kotlin de observatório, entidade e app compilaram; o APK Debug foi gerado. A evidência é o log de terminal fornecido pelo mantenedor. Nenhuma execução de CI remota foi realizada.
+
+**Pendente:** inspeção visual da cena no app, validação de pan/zoom e seleção, legibilidade em escala, estabilidade e medição de desempenho no Moto G06. Portanto, a Etapa 1 está **validada em testes/build local, mas ainda não concluída**.
