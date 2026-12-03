@@ -124,3 +124,16 @@ A primeira validação real revelou que a coleta síncrona por contribuição é
 Com a captura de correntes desativada no scheduler, Sam observou recuperação do fator de tempo real simulado para **0,25x–0,30x**. Isso se aproxima da faixa anterior à instrumentação (**0,25x–0,32x**) e contrasta com **0,05x–0,06x** quando a captura estava ativa. A rede continuou aplicando correntes sinápticas normalmente; somente a emissão/armazenamento dos eventos de observabilidade foi bypassada.
 
 A evidência no dispositivo confirma fortemente a regressão causada pela instrumentação síncrona no caminho crítico. Manter `captureSynapticCurrents = false` na aplicação até existir uma coleta redesenhada e validada. A interface de corrente não deve ser considerada funcional/aceita nessa configuração diagnóstica.
+
+## Redesenho da captura — amostragem compacta (implementado, validação pendente)
+
+O callback por contribuição foi substituído no caminho de produção por amostragem compacta por tick:
+
+- O scheduler solicita uma amostra a cada 20 ticks (20 ms quando `deltaTimeMs = 1.0`). O intervalo é configurável por `synapticCurrentSampleIntervalTicks`.
+- Dentro do loop de integração, a rede apenas escreve índice da sinapse, corrente aplicada e peso vigente em arrays primitivos pré-alocados. Não cria `SynapticCurrentEvent` nem executa callback/lock por contribuição.
+- Após integrar todos os neurônios e antes do decaimento das correntes, a rede faz uma única chamada por tick amostrado, com os arrays reutilizados e uma contagem de entradas válidas.
+- O buffer copia somente a região ativa dos arrays, retém no máximo 512 quadros e limita a 50.000 contribuições retidas. A remoção de quadros é atômica e contabiliza todas as contribuições descartadas.
+- IDs, origem/destino, polaridade e atraso são reconstruídos a partir dos metadados imutáveis da topologia apenas quando `snapshot()` publica o histórico congelado. Peso e corrente são os valores observados naquele tick.
+- A configuração da aplicação reativa a captura usando o novo caminho compacto. O bypass de diagnóstico fica disponível via `captureSynapticCurrents = false`.
+
+A resolução temporal é discreta: a visualização representa contribuições nos ticks amostrados, não cada tick da simulação. Nenhuma corrente é inferida a partir de spikes e nenhuma dinâmica foi alterada. Testes adicionados para ticks de amostragem e limites de retenção. **Ainda não executados por Sam; compilação e validação no Moto G06 pendentes.**
