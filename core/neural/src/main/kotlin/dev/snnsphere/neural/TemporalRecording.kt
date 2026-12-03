@@ -9,12 +9,13 @@ package dev.snnsphere.neural
 data class TemporalRecording(
     val samples: List<NetworkSnapshot> = emptyList(),
     val spikeEvents: List<SpikeEvent> = emptyList(),
+    val recordedThroughTimeMs: Double? = null,
     val isFrozen: Boolean = true,
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
 ) {
     val startTimeMs: Double? get() = samples.firstOrNull()?.simulationTimeMs
-    val endTimeMs: Double? get() = samples.lastOrNull()?.simulationTimeMs
+    val endTimeMs: Double? get() = recordedThroughTimeMs ?: samples.lastOrNull()?.simulationTimeMs
     val durationMs: Double
         get() = if (startTimeMs != null && endTimeMs != null) endTimeMs!! - startTimeMs!! else 0.0
 }
@@ -42,6 +43,7 @@ class TemporalRecordingBuffer(
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
     private var lastObservedTick: Long? = null
+    private var lastObservedTimeMs: Double? = null
 
     @Synchronized
     fun resumeCapture() {
@@ -58,6 +60,7 @@ class TemporalRecordingBuffer(
     fun snapshot(): TemporalRecording = TemporalRecording(
         samples = samples.toList(),
         spikeEvents = spikes.toList(),
+        recordedThroughTimeMs = lastObservedTimeMs,
         isFrozen = !capturing,
         droppedStateSamples = droppedSamples,
         droppedSpikeEvents = droppedSpikes,
@@ -72,7 +75,12 @@ class TemporalRecordingBuffer(
             "Observed snapshots must have strictly increasing ticks."
         }
         require(snapshot.simulationTimeMs.isFinite())
+        val previousTime = lastObservedTimeMs
+        require(previousTime == null || snapshot.simulationTimeMs >= previousTime) {
+            "Observed simulation time must be monotonic."
+        }
         lastObservedTick = snapshot.tick
+        lastObservedTimeMs = snapshot.simulationTimeMs
         require(spikeEvents.all { it.tick <= snapshot.tick && it.simulationTimeMs <= snapshot.simulationTimeMs }) {
             "A recorded event cannot be later than its observation snapshot."
         }
