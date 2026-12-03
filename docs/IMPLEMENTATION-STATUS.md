@@ -1057,3 +1057,23 @@ A primeira inspeção no dispositivo confirmou que a tela abre, apresenta a topo
 A inspeção de `NeuralObservatoryScreen.kt` identificou que o Canvas percorre todas as sinapses a cada desenho; o culling atual só descarta conexões quando ambos os endpoints estão fora da região visível. Não há LOD nem agregação por população. Isso é uma explicação plausível para o custo, ainda sem perfil objetivo de FPS/CPU/GPU.
 
 **Decisão:** não avançar à Etapa 2. Revisar a Etapa 1 com LOD por escala, agregação fiel por população/polaridade em zoom distante, renderização individual progressiva em zoom próximo, pré-computação de índices/geometria e medição no Moto G06. O registro completo está em [revisão no dispositivo](implementation/2026-12-03-neural-observatory-stage-1-device-review.md).
+
+
+## Revisão de desempenho e apresentação — implementação inicial (2026-12-03)
+
+Foi publicada uma primeira revisão de `NeuralObservatoryScreen.kt` no commit `133d486fa0e01b227c3b4628a1c6839a4bef1b62`.
+
+Mudanças:
+- Pré-resolução de IDs de origem/destino para coordenadas e polaridade em uma cena memorizada por snapshot estrutural, fora do Canvas.
+- Agregação da visão geral por população de origem, população de destino e polaridade, calculada exclusivamente a partir das sinapses reais.
+- Três regimes de detalhe: visão geral agregada abaixo de 58% de zoom; amostra visual determinística de até 2.200 arestas na faixa intermediária; sinapses individuais no zoom a partir de 125%.
+- Indicação textual explícita de quando a cena está agregada, amostrada ou exibindo sinapses individuais.
+- Destaque visual das sinapses incidentes ao neurônio selecionado.
+- Grade espacial discreta, contraste e hierarquia visual refinados.
+- Detectores de gesto com chave estável para não reiniciar a cada atualização de pan/zoom.
+
+Limites e integridade:
+- A amostragem e agregação afetam apenas a representação gráfica. O snapshot estrutural, a topologia e os dados do motor não são alterados.
+- Conexões agregadas representam contagens derivadas de arestas reais; não devem ser interpretadas como sinapses individuais.
+- A implementação ainda precisa ser compilada e testada localmente, inspecionada no Moto G06 e perfilada. Não declarar desempenho resolvido antes dessas validações.
+- A Etapa 2 continua bloqueada até a aceitação da Etapa 1.
