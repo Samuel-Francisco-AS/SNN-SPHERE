@@ -32,7 +32,7 @@
 
 ## Prioridade atual — gravação e reprodução temporal
 
-A proposta arquitetural está aprovada e a primeira fatia do núcleo temporal foi publicada. O scheduler alimenta um buffer rolling de 10 segundos com snapshots e spikes reais, preservando tick e tempo simulado; captura inicia em RUNNING e congela em PAUSED/STOPPED. O buffer limita snapshots a 512 e spikes a 50.000, expondo contadores de descarte. O relógio de reprodução oferece velocidades 0,1x, 0,25x, 0,5x e 1x, busca e direção reversa sem dependência ou chamada ao scheduler. Ainda faltam execução dos testes, integração de UI, medição de memória e validação no Moto G06. Ver [proposta arquitetural](architecture/neural-observatory-temporal-recording-and-playback-proposal.md) e [registro de implementação](implementation/2026-12-03-neural-observatory-temporal-core.md).
+A proposta arquitetural está aprovada e a primeira fatia do núcleo temporal foi publicada. O scheduler alimenta um buffer rolling de 10 segundos com snapshots e spikes reais, preservando tick e tempo simulado; captura inicia em RUNNING e congela em PAUSED/STOPPED. O buffer amostra estados a cada ~20 ms, limita snapshots a 512 e spikes a 50.000, expondo contadores de descarte. O relógio de reprodução oferece velocidades 0,1x, 0,25x, 0,5x e 1x, busca e direção reversa sem dependência ou chamada ao scheduler. Ainda faltam execução dos testes, integração de UI, medição de memória e validação no Moto G06. Ver [proposta arquitetural](architecture/neural-observatory-temporal-recording-and-playback-proposal.md) e [registro de implementação](implementation/2026-12-03-neural-observatory-temporal-core.md).
 
 ## Dívida técnica adiada
 
