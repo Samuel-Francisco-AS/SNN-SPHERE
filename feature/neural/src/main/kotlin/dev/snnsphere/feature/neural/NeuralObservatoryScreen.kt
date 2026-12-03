@@ -281,7 +281,7 @@ fun NeuralObservatoryScreen(
 
         NeuralTemporalPlaybackControls(
             recording = recording,
-            status = displayedActivity.status,
+            status = activity.status,
             onFrameSelected = { playbackActivity = it },
             modifier = Modifier.padding(bottom = 8.dp),
         )
