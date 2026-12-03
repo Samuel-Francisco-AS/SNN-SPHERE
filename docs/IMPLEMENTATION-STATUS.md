@@ -1034,3 +1034,17 @@ Foi adicionado SensorimotorTdCriticActorObservationExperimentTest em :core:neura
 Os relatórios registram transições (V(s), V(s'), recompensa, alvo/erro TD, terminalidade e retorno descontado) e métricas por episódio. A implementação e os protocolos estão em [ADR-0046](adr/0046-observational-td-critic-actor-integration.md) e [relatório](experiments/2026-12-01-sensorimotor-td-critic-actor-observation.md).
 
 **Gate atual:** executar o teste focal no Fedora e compartilhar ambos os CSVs. Não habilitar STDP, recompensa moduladora, homeostase ou qualquer influência do Critic sobre a política/runtime Android.
+
+## Neural Observatory 2D — validação local inicial da Etapa 1 (2026-12-03)
+
+O mantenedor sincronizou a branch `feat/neural-observatory-2d` com `origin/feat/neural-observatory-2d` usando tracking local. O HEAD validado foi `2bdf101` (`docs: reconcile implementation status with stage 1 code`).
+
+Resultados reportados pelo mantenedor no Fedora:
+
+- `./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralStructureSnapshotTest` — **BUILD SUCCESSFUL**.
+- `./gradlew :feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin` — **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` — **BUILD SUCCESSFUL**.
+
+Isso confirma o teste focal do contrato estrutural, a compilação Kotlin dos módulos de observatório/entidade/app e a geração do APK Debug. A evidência é o log de terminal fornecido pelo mantenedor em 2026-12-03; não foi executada CI remota.
+
+**Estado do gate:** validação automatizada e build local inicial aprovados. A Etapa 1 permanece **parcialmente validada**, não concluída: inspeção visual da cena, navegação pan/zoom, seleção/legibilidade, estabilidade e medição de desempenho no Moto G06 ainda estão pendentes. Não inferir que a experiência no dispositivo foi validada apenas pelo sucesso do build.
