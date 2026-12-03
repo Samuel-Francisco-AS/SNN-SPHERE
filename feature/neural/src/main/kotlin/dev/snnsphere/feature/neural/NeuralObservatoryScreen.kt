@@ -73,6 +73,8 @@ private data class RenderSynapse(
     val source: Offset,
     val target: Offset,
     val polarity: NeuralPolarity,
+    val initialWeightNanoAmps: Double,
+    val delaySteps: Int,
 )
 
 private data class PopulationLinkKey(
@@ -100,6 +102,18 @@ private data class NeuralScene(
     val populationNames: List<String>,
 )
 
+
+private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+    val dx = end.x - start.x
+    val dy = end.y - start.y
+    val lengthSquared = dx * dx + dy * dy
+    if (lengthSquared <= 1e-9f) return hypot(point.x - start.x, point.y - start.y)
+    val projection = (((point.x - start.x) * dx + (point.y - start.y) * dy) / lengthSquared)
+        .coerceIn(0f, 1f)
+    val closest = Offset(start.x + projection * dx, start.y + projection * dy)
+    return hypot(point.x - closest.x, point.y - closest.y)
+}
+
 @Composable
 fun NeuralObservatoryScreen(
     structure: NeuralStructureSnapshot,
@@ -111,6 +125,7 @@ fun NeuralObservatoryScreen(
     var zoom by remember { mutableFloatStateOf(0.72f) }
     var pan by remember { mutableStateOf(Offset(48f, 48f)) }
     var selectedNeuronId by remember { mutableStateOf<String?>(null) }
+    var selectedSynapseId by remember { mutableStateOf<String?>(null) }
     var playbackActivity by remember(recording) {
         mutableStateOf<NeuralActivitySnapshot?>(null)
     }
@@ -118,6 +133,15 @@ fun NeuralObservatoryScreen(
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
     val displayedActivity = playbackActivity ?: activity
+    val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
+        playbackSynapticCurrents.groupBy { it.synapseId }
+            .mapValues { (_, events) -> events.last() }
+    }
+    val peakRecordedCurrent = remember(latestCurrentBySynapse) {
+        latestCurrentBySynapse.values.maxOfOrNull {
+            kotlin.math.abs(it.appliedCurrentNanoAmps)
+        } ?: 0.0
+    }
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
     // never inside Canvas draw or during camera gestures.
@@ -152,6 +176,8 @@ fun NeuralObservatoryScreen(
                 source = source.point,
                 target = target.point,
                 polarity = synapse.polarity,
+                initialWeightNanoAmps = synapse.initialWeightNanoAmps,
+                delaySteps = synapse.delaySteps,
             )
         }
         val populationCenters = nodes.groupBy { it.population }.mapValues { (_, members) ->
@@ -320,17 +346,29 @@ fun NeuralObservatoryScreen(
                                 x = (tap.x - pan.x) / zoom,
                                 y = (tap.y - pan.y) / zoom,
                             )
-                            selectedNeuronId = scene.nodes.minByOrNull { node ->
-                                hypot(
-                                    node.point.x - worldPoint.x,
-                                    node.point.y - worldPoint.y,
-                                )
-                            }?.takeIf { node ->
-                                hypot(
-                                    node.point.x - worldPoint.x,
-                                    node.point.y - worldPoint.y,
-                                ) <= (28f / zoom).coerceIn(18f, 48f)
-                            }?.id
+                            val nearestSynapse = scene.synapses.minByOrNull { edge ->
+                                distanceToSegment(worldPoint, edge.source, edge.target)
+                            }
+                            val synapseDistance = nearestSynapse?.let { edge ->
+                                distanceToSegment(worldPoint, edge.source, edge.target)
+                            } ?: Float.MAX_VALUE
+                            if (nearestSynapse != null && synapseDistance <= 8f / zoom) {
+                                selectedSynapseId = nearestSynapse.synapseId
+                                selectedNeuronId = null
+                            } else {
+                                selectedSynapseId = null
+                                selectedNeuronId = scene.nodes.minByOrNull { node ->
+                                    hypot(
+                                        node.point.x - worldPoint.x,
+                                        node.point.y - worldPoint.y,
+                                    )
+                                }?.takeIf { node ->
+                                    hypot(
+                                        node.point.x - worldPoint.x,
+                                        node.point.y - worldPoint.y,
+                                    ) <= (28f / zoom).coerceIn(18f, 48f)
+                                }?.id
+                            }
                         }
                     },
             ) {
@@ -507,14 +545,9 @@ fun NeuralObservatoryScreen(
 
                     // Each highlighted edge is the latest real contribution from that synapse
                     // inside the selected temporal interval; no current is inferred from spikes.
-                    val latestCurrentBySynapse = playbackSynapticCurrents
-                        .groupBy { it.synapseId }
-                        .mapValues { (_, events) -> events.last() }
-                    val peakCurrent = latestCurrentBySynapse.values
-                        .maxOfOrNull { kotlin.math.abs(it.appliedCurrentNanoAmps) } ?: 0.0
                     latestCurrentBySynapse.forEach { (synapseId, event) ->
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
-                        val relevant = if (detailMode) {
+                        val relevant = synapseId == selectedSynapseId || if (detailMode) {
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
                                 edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         } else {
@@ -522,8 +555,8 @@ fun NeuralObservatoryScreen(
                                 (edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId)
                         }
                         if (!relevant) return@forEach
-                        val magnitude = if (peakCurrent > 0.0) {
-                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakCurrent).toFloat()
+                        val magnitude = if (peakRecordedCurrent > 0.0) {
+                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat()
                         } else 0f
                         val color = if (event.polarity == NeuralPolarity.EXCITATORY) {
                             ExcitatoryColor
@@ -532,8 +565,20 @@ fun NeuralObservatoryScreen(
                             color = color.copy(alpha = 0.48f + magnitude * 0.5f),
                             start = edge.source,
                             end = edge.target,
-                            strokeWidth = (1.2f + magnitude * 2.2f) / zoom,
+                            strokeWidth = (if (synapseId == selectedSynapseId) 3.4f else 1.2f + magnitude * 2.2f) / zoom,
                         )
+                    }
+                    selectedSynapseId?.let { synapseId ->
+                        val edge = scene.synapsesById[synapseId]
+                        if (edge != null && latestCurrentBySynapse[synapseId] == null) {
+                            val color = if (edge.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
+                            drawLine(
+                                color = color.copy(alpha = 0.95f),
+                                start = edge.source,
+                                end = edge.target,
+                                strokeWidth = 3.2f / zoom,
+                            )
+                        }
                     }
 
                     val connectedNodeIds = selectedNeuronId
@@ -619,7 +664,31 @@ fun NeuralObservatoryScreen(
             color = Color(0xFF101D2B),
         ) {
             Column(Modifier.padding(12.dp)) {
-                if (selected == null) {
+                val selectedSynapse = selectedSynapseId?.let { scene.synapsesById[it] }
+                if (selectedSynapse != null) {
+                    val currentEvent = latestCurrentBySynapse[selectedSynapse.synapseId]
+                    Text(
+                        "SINAPSE • ${selectedSynapse.synapseId}",
+                        color = Color(0xFFE7F2FF),
+                        style = MaterialTheme.typography.titleSmall,
+                    )
+                    Text(
+                        "${selectedSynapse.sourceId} → ${selectedSynapse.targetId} • ${selectedSynapse.polarity.name}",
+                        color = Color(0xFFB5C8DC),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        "Peso estrutural inicial: ${"%.4f".format(selectedSynapse.initialWeightNanoAmps)} nA • atraso: ${selectedSynapse.delaySteps} passos",
+                        color = Color(0xFF829AB2),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        if (currentEvent == null) "Nenhuma contribuição registrada para esta sinapse no intervalo exibido"
+                        else "Corrente aplicada: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms",
+                        color = if (currentEvent == null) Color(0xFF829AB2) else Color(0xFF75CBE6),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                } else if (selected == null) {
                     Text(
                         "ANATOMIA ESTRUTURAL",
                         color = Color(0xFF75CBE6),
