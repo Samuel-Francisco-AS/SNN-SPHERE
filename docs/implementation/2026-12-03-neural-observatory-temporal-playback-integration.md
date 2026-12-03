@@ -12,7 +12,7 @@ Conectar o buffer temporal já existente à tela Neural Observatory e permitir i
 
 - `core/domain/.../NeuralTemporalRecording.kt`: DTOs imutáveis de domínio para amostras, estados de neurônios e eventos de spike. O contrato preserva tick e timestamp originais sem expor tipos internos de `:core:neural`.
 - `SimulationController.neuralTemporalRecording`: fluxo observável do registro temporal.
-- `NeuralSimulationService`: converte o buffer para o DTO somente em fronteiras de ciclo de vida — start, pause, resume, stop e falha. Não copia o histórico a cada frame neural.
+- `NeuralSimulationService`: marca captura ativa sem copiar o histórico em start/resume; converte o buffer para o DTO em pause/stop/falha, executando a projeção em `Dispatchers.Default`. Não copia o histórico a cada frame neural nem bloqueia a thread chamadora da UI.
 - `SimulationScheduler`: registra um snapshot basal no tick 0 ao iniciar a captura, antes do primeiro passo. Isso ancora o começo da linha do tempo e permite reproduzir os primeiros eventos a partir de um estado real.
 - `NeuralTemporalPlaybackClock`: relógio independente no domínio, com busca, direção e velocidades 0,1x, 0,25x, 0,5x e 1x.
 - `NeuralTemporalPlaybackControls`: controles de reprodução, pausa, direção reversa, velocidade e busca na linha do tempo.
