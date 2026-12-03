@@ -130,4 +130,70 @@ class SynapticCurrentObservationTest {
         assertEquals(listOf("edge-1", "edge-2"), recording.synapticCurrentEvents.map { it.synapseId })
         assertEquals(1L, recording.droppedSynapticCurrentEvents)
     }
+
+    @Test
+    fun compactSamplingCapturesActualAppliedCurrentsAtConfiguredTicks() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+        network.addNeuron(LifNeuron("target"))
+        network.addSynapse(
+            Synapse(
+                id = "edge",
+                sourceNeuronId = "source",
+                targetNeuronId = "target",
+                type = SynapseType.EXCITATORY,
+                weightNanoAmps = 10.0,
+                delaySteps = 1,
+            ),
+        )
+        val buffer = TemporalRecordingBuffer()
+        buffer.configureSynapses(network.synapseDescriptors())
+        buffer.resumeCapture()
+
+        repeat(6) {
+            network.advanceStep(
+                synapticCurrentSampleObserver = buffer,
+                synapticCurrentSampleIntervalTicks = 2,
+            )
+        }
+
+        val events = buffer.snapshot().synapticCurrentEvents
+        assertTrue(events.isNotEmpty())
+        assertTrue(events.all { it.synapseId == "edge" })
+        assertTrue(events.all { it.appliedCurrentNanoAmps > 0.0 })
+        assertEquals(listOf(2L, 4L), events.map { it.tick }.distinct())
+    }
+
+    @Test
+    fun compactSampleBufferBoundsFramesAndCountsDiscardedContributions() {
+        val buffer = TemporalRecordingBuffer(
+            maxSynapticCurrentEvents = 3,
+            maxSynapticCurrentSamples = 2,
+        )
+        buffer.configureSynapses(
+            listOf(
+                Synapse("e1", "s", "t", SynapseType.EXCITATORY, 1.0, 1),
+                Synapse("e2", "s", "t", SynapseType.EXCITATORY, 1.0, 1),
+            ),
+        )
+        buffer.resumeCapture()
+        repeat(3) { tick ->
+            val indices = intArrayOf(0, 1)
+            val values = doubleArrayOf(1.0, 2.0)
+            buffer.recordSynapticCurrentSample(
+                SynapticCurrentSample(
+                    tick = tick.toLong(),
+                    simulationTimeMs = tick.toDouble(),
+                    synapseIndices = indices,
+                    appliedCurrentNanoAmps = values,
+                    weightNanoAmps = values,
+                ),
+            )
+        }
+
+        val recording = buffer.snapshot()
+        assertEquals(listOf(1L, 2L), recording.synapticCurrentEvents.map { it.tick }.distinct())
+        assertEquals(2L, recording.droppedSynapticCurrentEvents)
+    }
+
 }
