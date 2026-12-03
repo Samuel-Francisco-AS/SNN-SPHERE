@@ -145,4 +145,43 @@ class NeuralTemporalRecordingTest {
         val clock = NeuralTemporalPlaybackClock(frozen)
         assertFailsWith<IllegalArgumentException> { clock.setSpeed(2.0) }
     }
+    @Test
+    fun synapticCurrentEventsMustRemainChronological() {
+        val first = NeuralTemporalSynapticCurrentEvent(
+            tick = 10L,
+            simulationTimeMs = 10.0,
+            synapseId = "s-1",
+            sourceNeuronId = "n-1",
+            targetNeuronId = "n-2",
+            polarity = NeuralPolarity.EXCITATORY,
+            appliedCurrentNanoAmps = 0.4,
+            weightNanoAmps = 0.5,
+            delaySteps = 1,
+        )
+        val second = first.copy(tick = 9L, simulationTimeMs = 9.0)
+
+        assertFailsWith<IllegalArgumentException> {
+            NeuralTemporalRecording(
+                synapticCurrentEvents = listOf(first, second),
+            )
+        }
+    }
+
+    @Test
+    fun synapticCurrentEventRequiresPolarityConsistentWithAppliedCurrent() {
+        assertFailsWith<IllegalArgumentException> {
+            NeuralTemporalSynapticCurrentEvent(
+                tick = 1L,
+                simulationTimeMs = 1.0,
+                synapseId = "s-1",
+                sourceNeuronId = "n-1",
+                targetNeuronId = "n-2",
+                polarity = NeuralPolarity.INHIBITORY,
+                appliedCurrentNanoAmps = 0.4,
+                weightNanoAmps = 0.5,
+                delaySteps = 1,
+            )
+        }
+    }
+
 }
