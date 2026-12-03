@@ -89,18 +89,22 @@ class NeuralTemporalRecordingTest {
         clock.seek(60.0)
         clock.setSpeed(0.1)
         assertEquals(50.0, clock.advance(100.0))
-        assertEquals(1, recording.samples.size.let { 1 })
+        assertEquals(0L, recording.samples.first().tick)
     }
 
     @Test
     fun playbackClockRejectsUnfrozenRecordingAndUnsupportedSpeed() {
-        val recording = NeuralTemporalRecording(
+        val unfrozen = NeuralTemporalRecording(
             samples = listOf(NeuralTemporalSample(1L, 1.0, emptyList())),
             isFrozen = false,
         )
         assertFailsWith<IllegalArgumentException> {
-            NeuralTemporalPlaybackClock(recording)
+            NeuralTemporalPlaybackClock(unfrozen)
         }
+
+        val frozen = unfrozen.copy(isFrozen = true)
+        val clock = NeuralTemporalPlaybackClock(frozen)
+        assertFailsWith<IllegalArgumentException> { clock.setSpeed(2.0) }
     }
 
 }
