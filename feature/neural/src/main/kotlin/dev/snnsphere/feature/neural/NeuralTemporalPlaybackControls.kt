@@ -24,6 +24,7 @@ import dev.snnsphere.domain.NeuralTemporalRecording
 import dev.snnsphere.domain.NeuralTemporalPlaybackClock
 import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
+import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
 import dev.snnsphere.domain.SessionStatus
 
 /**
@@ -34,7 +35,7 @@ import dev.snnsphere.domain.SessionStatus
 internal fun NeuralTemporalPlaybackControls(
     recording: NeuralTemporalRecording,
     status: SessionStatus,
-    onFrameSelected: (NeuralActivitySnapshot?) -> Unit,
+    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val start = recording.startTimeMs
@@ -65,12 +66,23 @@ internal fun NeuralTemporalPlaybackControls(
             if (last <= first) emptyList() else events.subList(first, last)
         }
     }
+    // Show only real per-synapse contributions applied since the displayed state sample.
+    // This is an event window, not an inferred persistent current or a synthesized decay.
+    val selectedSynapticCurrentEvents = remember(recording, selectedSample, positionMs) {
+        if (selectedSample == null) emptyList() else {
+            val events = recording.synapticCurrentEvents
+            val first = events.lowerBoundCurrent(selectedSample.simulationTimeMs)
+            val last = events.upperBoundCurrent(positionMs.toDouble())
+            if (last <= first) emptyList() else events.subList(first, last)
+        }
+    }
 
     LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, status) {
         onFrameSelected(
             if (enabled && selectedSample != null) {
                 selectedSample.toActivity(status, selectedSpikeEvents)
             } else null,
+            if (enabled) selectedSynapticCurrentEvents else emptyList(),
         )
     }
 
@@ -189,9 +201,9 @@ internal fun NeuralTemporalPlaybackControls(
                 Text("+ Amostra")
             }
         }
-        if (recording.droppedStateSamples > 0L || recording.droppedSpikeEvents > 0L) {
+        if (recording.droppedStateSamples > 0L || recording.droppedSpikeEvents > 0L || recording.droppedSynapticCurrentEvents > 0L) {
             Text(
-                "Limites do buffer: ${recording.droppedStateSamples} amostras e ${recording.droppedSpikeEvents} spikes descartados",
+                "Limites do buffer: ${recording.droppedStateSamples} amostras, ${recording.droppedSpikeEvents} spikes e ${recording.droppedSynapticCurrentEvents} correntes descartados",
                 color = MaterialTheme.colorScheme.error,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -236,6 +248,28 @@ private fun List<NeuralTemporalSpikeEvent>.lowerBound(timeMs: Double): Int {
 
 /** First event whose timestamp is strictly greater than the requested time. */
 private fun List<NeuralTemporalSpikeEvent>.upperBound(timeMs: Double): Int {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val middle = (low + high) ushr 1
+        if (this[middle].simulationTimeMs <= timeMs) low = middle + 1 else high = middle
+    }
+    return low
+}
+
+/** First current event whose timestamp is greater than or equal to the requested time. */
+private fun List<NeuralTemporalSynapticCurrentEvent>.lowerBoundCurrent(timeMs: Double): Int {
+    var low = 0
+    var high = size
+    while (low < high) {
+        val middle = (low + high) ushr 1
+        if (this[middle].simulationTimeMs < timeMs) low = middle + 1 else high = middle
+    }
+    return low
+}
+
+/** First current event whose timestamp is strictly greater than the requested time. */
+private fun List<NeuralTemporalSynapticCurrentEvent>.upperBoundCurrent(timeMs: Double): Int {
     var low = 0
     var high = size
     while (low < high) {
