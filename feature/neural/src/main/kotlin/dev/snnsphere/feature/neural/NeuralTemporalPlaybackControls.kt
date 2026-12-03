@@ -1,0 +1,155 @@
+package dev.snnsphere.feature.neural
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Modifier
+import dev.snnsphere.domain.NeuralActivitySnapshot
+import dev.snnsphere.domain.NeuralNeuronActivity
+import dev.snnsphere.domain.NeuralTemporalRecording
+import dev.snnsphere.domain.NeuralTemporalSample
+import dev.snnsphere.domain.SessionStatus
+
+/**
+ * Read-only playback controls for a frozen recording. The frame clock advances only
+ * the presentation cursor; no simulation controller or scheduler command is available here.
+ */
+@Composable
+internal fun NeuralTemporalPlaybackControls(
+    recording: NeuralTemporalRecording,
+    status: SessionStatus,
+    onFrameSelected: (NeuralActivitySnapshot?) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val start = recording.startTimeMs
+    val end = recording.endTimeMs
+    val enabled = recording.isFrozen && start != null && end != null &&
+        recording.samples.isNotEmpty() && status != SessionStatus.RUNNING
+    var positionMs by remember(recording) {
+        mutableFloatStateOf((start ?: 0.0).toFloat())
+    }
+    var isPlaying by remember(recording) { mutableStateOf(false) }
+    var direction by remember(recording) { mutableStateOf(1) }
+    var speedIndex by remember(recording) { mutableStateOf(3) }
+    val speeds = remember { listOf(0.1f, 0.25f, 0.5f, 1.0f) }
+    val selectedSample = remember(recording, positionMs) {
+        recording.samples.lastOrNull { it.simulationTimeMs <= positionMs.toDouble() }
+            ?: recording.samples.firstOrNull()
+    }
+
+    LaunchedEffect(enabled, selectedSample, status) {
+        onFrameSelected(
+            if (enabled && selectedSample != null) selectedSample.toActivity(status) else null,
+        )
+    }
+
+    LaunchedEffect(enabled, isPlaying, direction, speedIndex, recording) {
+        if (enabled && isPlaying) {
+            var previousFrameNanos = 0L
+            while (true) {
+                val frameNanos = withFrameNanos { it }
+                if (previousFrameNanos != 0L) {
+                    val elapsedMs = (frameNanos - previousFrameNanos) / 1_000_000.0
+                    val next = positionMs + (elapsedMs * speeds[speedIndex] * direction).toFloat()
+                    val bounded = next.coerceIn(start!!.toFloat(), end!!.toFloat())
+                    positionMs = bounded
+                    if (bounded == start.toFloat() || bounded == end.toFloat()) {
+                        isPlaying = false
+                        break
+                    }
+                }
+                previousFrameNanos = frameNanos
+            }
+        }
+    }
+
+    if (!enabled) return
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "GRAVAÇÃO • ${recording.samples.size} amostras • ${recording.spikeEvents.size} spikes",
+                color = MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                "${positionMs.toLong()} / ${end!!.toLong()} ms",
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+        Slider(
+            value = positionMs.coerceIn(start!!.toFloat(), end!!.toFloat()),
+            onValueChange = {
+                isPlaying = false
+                positionMs = it
+            },
+            valueRange = start.toFloat()..end.toFloat().coerceAtLeast(start.toFloat() + 0.001f),
+            modifier = Modifier.fillMaxWidth(),
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Button(onClick = { isPlaying = !isPlaying }) {
+                Text(if (isPlaying) "Pausar" else "Reproduzir")
+            }
+            Button(onClick = { direction = -direction; isPlaying = false }) {
+                Text(if (direction > 0) "→" else "←")
+            }
+            Button(onClick = { speedIndex = (speedIndex + 1) % speeds.size }) {
+                Text("${speeds[speedIndex]}x")
+            }
+            Button(onClick = {
+                isPlaying = false
+                positionMs = if (direction > 0) start.toFloat() else end.toFloat()
+            }) {
+                Text("Início")
+            }
+        }
+        if (recording.droppedStateSamples > 0L || recording.droppedSpikeEvents > 0L) {
+            Text(
+                "Limites do buffer: ${recording.droppedStateSamples} amostras e ${recording.droppedSpikeEvents} spikes descartados",
+                color = MaterialTheme.colorScheme.error,
+                style = MaterialTheme.typography.labelSmall,
+            )
+        }
+    }
+}
+
+private fun NeuralTemporalSample.toActivity(status: SessionStatus): NeuralActivitySnapshot {
+    val spikeCounts = spikesThisStep.groupingBy { it.neuronId }.eachCount()
+    val neuronActivities = neurons.map { neuron ->
+        NeuralNeuronActivity(
+            neuronId = neuron.neuronId,
+            membranePotentialMv = neuron.membranePotentialMv,
+            refractoryRemainingMs = neuron.refractoryRemainingMs,
+            spikeCountInWindow = spikeCounts[neuron.neuronId] ?: 0,
+        )
+    }
+    return NeuralActivitySnapshot(
+        tick = tick,
+        simulationTimeMs = simulationTimeMs,
+        status = status,
+        neurons = neuronActivities,
+        spikeEventsInWindow = spikesThisStep.size,
+        uniqueSpikingNeuronCount = spikeCounts.size,
+        spikesPerSecond = 0.0,
+    )
+}
