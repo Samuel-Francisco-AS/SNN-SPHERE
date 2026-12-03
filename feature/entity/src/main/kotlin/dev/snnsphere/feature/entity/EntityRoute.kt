@@ -23,10 +23,12 @@ import dev.snnsphere.feature.neural.NeuralObservatoryScreen
 fun EntityRoute(controller: SimulationController) {
     var showNeuralObservatory by remember { mutableStateOf(false) }
     val structure by controller.neuralStructure.collectAsStateWithLifecycle()
+    val neuralActivity by controller.neuralActivity.collectAsStateWithLifecycle()
 
     if (showNeuralObservatory) {
         NeuralObservatoryScreen(
             structure = structure,
+            activity = neuralActivity,
             onBack = { showNeuralObservatory = false },
         )
     } else {
