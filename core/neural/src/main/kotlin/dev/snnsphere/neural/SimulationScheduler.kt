@@ -606,7 +606,11 @@ class SimulationScheduler(
                         pendingCurrents.clear()
                         stepProfile?.reset()
                         val startedAt = System.nanoTime()
-                        val spikes = network.advanceStep(currentsForStep, stepProfile)
+                        val spikes = network.advanceStep(
+                            externalCurrentsNanoAmps = currentsForStep,
+                            profile = stepProfile,
+                            synapticCurrentObserver = temporalRecordingBuffer.takeIf { it.isCapturing },
+                        )
                         val durationNanos = max(0L, System.nanoTime() - startedAt)
                         nextStepDeadlineNanos = startedAt + stepIntervalNanos
                         if (stepProfile != null) {
