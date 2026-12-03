@@ -5,9 +5,9 @@ import kotlin.math.hypot
 /**
  * Experimental bridge from contextual spatial memory to a bounded motor bias.
  *
- * This is deliberately not wired into the Android Runtime yet. It allows paired,
- * deterministic domain experiments to test whether memory can alter action direction
- * while leaving the baseline locomotor command intact.
+ * The bridge adds a bounded contextual gradient to an independently generated baseline
+ * motor command. It does not modify neural weights or the append-only experience ledger.
+ * Paired domain experiments calibrate its influence before and alongside Runtime use.
  */
 class SpatialMemoryMotorBias(
     private val memory: SpatialExperienceMemory,
