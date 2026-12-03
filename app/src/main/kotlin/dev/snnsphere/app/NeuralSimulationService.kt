@@ -75,6 +75,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.delay
 import java.io.File
 import java.util.concurrent.atomic.AtomicLong
@@ -287,9 +288,10 @@ class NeuralSimulationService : Service() {
          * Copies the bounded recorder only at lifecycle boundaries, never on each neural frame.
          * Playback receives domain-owned immutable data and cannot access the live network.
          */
-        private fun publishTemporalRecording() {
-            val recording = scheduler.temporalRecordingBuffer.snapshot()
-            mutableNeuralTemporalRecording.value = NeuralTemporalRecording(
+        private suspend fun publishTemporalRecording() {
+            val domainRecording = withContext(Dispatchers.Default) {
+                val recording = scheduler.temporalRecordingBuffer.snapshot()
+                NeuralTemporalRecording(
                 samples = recording.samples.map { sample ->
                     NeuralTemporalSample(
                         tick = sample.tick,
@@ -319,9 +321,11 @@ class NeuralSimulationService : Service() {
                 },
                 recordedThroughTimeMs = recording.recordedThroughTimeMs,
                 isFrozen = recording.isFrozen,
-                droppedStateSamples = recording.droppedStateSamples,
-                droppedSpikeEvents = recording.droppedSpikeEvents,
-            )
+                    droppedStateSamples = recording.droppedStateSamples,
+                    droppedSpikeEvents = recording.droppedSpikeEvents,
+                )
+            }
+            mutableNeuralTemporalRecording.value = domainRecording
         }
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val sensorimotorEncoder = SensorimotorStateEncoder(
