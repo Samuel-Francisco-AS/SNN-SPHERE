@@ -1174,3 +1174,15 @@ Sam atualizou `feat/neural-observatory-2d` para `dcf6ac0` e confirmou no Fedora:
 - `./gradlew :app:compileDebugKotlin` — **BUILD SUCCESSFUL** (8 s).
 
 Os testes direcionados da instrumentação e a classe temporal passaram; a compilação Kotlin do app também. Isso não representa aprovação da suíte completa de `:core:neural:test`, nem validação no dispositivo. Próximo passo: integrar eventos de corrente aos DTOs de domínio, serviço, reprodução temporal e Canvas; só então compilar e validar no Moto G06.
+
+
+## Neural Observatory — DTO, reprodução e overlay de corrente sináptica publicados (2026-12-03)
+
+A instrumentação do core foi conectada à camada de domínio e à interface:
+- DTO imutável de corrente sináptica com identidade da sinapse, origem/destino, polaridade, corrente aplicada assinada em nA, peso, atraso, tick e tempo.
+- Projeção do buffer pelo serviço apenas nas fronteiras de lifecycle, preservando o contador de descarte.
+- Seleção dos eventos reais entre a amostra de estado exibida e o cursor temporal, sem inferência de corrente a partir de spikes.
+- Overlay por sinapse no Canvas, com intensidade relativa e cor excitatória/inibitória; seleção por toque e painel com metadados e última contribuição no intervalo.
+- Testes de domínio adicionados para cronologia e consistência de polaridade/sinal.
+
+**Status:** código publicado, mas testes, compilação e validação no Moto G06 desta integração ainda pendentes. O overlay representa eventos de contribuição observados no intervalo, não corrente contínua interpolada nem decaimento extrapolado. Não gerar APK até aprovação dos gates locais.
