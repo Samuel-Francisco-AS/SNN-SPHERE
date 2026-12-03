@@ -138,9 +138,9 @@ class TemporalRecordingBuffer(
         val copied = SynapticCurrentSample(
             tick = sample.tick,
             simulationTimeMs = sample.simulationTimeMs,
-            synapseIndices = sample.synapseIndices.copyOf(),
-            appliedCurrentNanoAmps = sample.appliedCurrentNanoAmps.copyOf(),
-            weightNanoAmps = sample.weightNanoAmps.copyOf(),
+            synapseIndices = sample.synapseIndices.copyOf(sample.size),
+            appliedCurrentNanoAmps = sample.appliedCurrentNanoAmps.copyOf(sample.size),
+            weightNanoAmps = sample.weightNanoAmps.copyOf(sample.size),
         )
         sampledSynapticCurrents.addLast(copied)
         sampledCurrentEntryCount += copied.size
