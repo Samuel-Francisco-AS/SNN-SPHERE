@@ -97,6 +97,7 @@ class SimulationScheduler(
     private val network: SpikingNeuralNetwork,
     private val scope: CoroutineScope,
     private val config: SimulationSchedulerConfig = SimulationSchedulerConfig(),
+    val temporalRecordingBuffer: TemporalRecordingBuffer = TemporalRecordingBuffer(),
 ) {
     private sealed interface Command {
         val reply: CompletableDeferred<Unit>
@@ -348,6 +349,7 @@ class SimulationScheduler(
                 averageUnattributedNanos = if (config.profilingEnabled) unattributedNanos / divisor else 0L,
             )
             val spikesForWindow = if (windowSpikeEvents.isEmpty()) emptyList() else windowSpikeEvents.toList()
+            temporalRecordingBuffer.record(nextSnapshot, spikesForWindow)
             mutableMetrics.value = nextMetrics
             mutableFrames.value = SimulationFrame(nextSnapshot, nextMetrics, spikesForWindow)
             if (spikesForWindow.isNotEmpty()) {
@@ -379,6 +381,8 @@ class SimulationScheduler(
                                     IllegalStateException("Only an idle session can be started."),
                                 )
                             } else {
+                                temporalRecordingBuffer.resumeCapture()
+                                temporalRecordingBuffer.resumeCapture()
                                 running = true
                                 windowStartedAtNanos = System.nanoTime()
                                 nextStepDeadlineNanos = System.nanoTime() + stepIntervalNanos
@@ -515,6 +519,7 @@ class SimulationScheduler(
                             )
                             is Command.Pause -> {
                                 publishWindow()
+                                temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.PAUSED
                                 command.reply.complete(Unit)
@@ -524,6 +529,7 @@ class SimulationScheduler(
                             )
                             is Command.Stop -> {
                                 publishWindow()
+                                temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
                                 command.reply.complete(Unit)
