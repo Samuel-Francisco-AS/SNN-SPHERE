@@ -9,10 +9,12 @@ package dev.snnsphere.domain
 data class NeuralTemporalRecording(
     val samples: List<NeuralTemporalSample> = emptyList(),
     val spikeEvents: List<NeuralTemporalSpikeEvent> = emptyList(),
+    val synapticCurrentEvents: List<NeuralTemporalSynapticCurrentEvent> = emptyList(),
     val recordedThroughTimeMs: Double? = null,
     val isFrozen: Boolean = true,
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
+    val droppedSynapticCurrentEvents: Long = 0L,
 ) {
     val startTimeMs: Double? get() = samples.firstOrNull()?.simulationTimeMs
     val endTimeMs: Double? get() = recordedThroughTimeMs ?: samples.lastOrNull()?.simulationTimeMs
@@ -20,7 +22,7 @@ data class NeuralTemporalRecording(
         get() = if (startTimeMs != null && endTimeMs != null) endTimeMs!! - startTimeMs!! else 0.0
 
     init {
-        require(droppedStateSamples >= 0L && droppedSpikeEvents >= 0L)
+        require(droppedStateSamples >= 0L && droppedSpikeEvents >= 0L && droppedSynapticCurrentEvents >= 0L)
         require(recordedThroughTimeMs == null || recordedThroughTimeMs.isFinite())
         require(samples.zipWithNext().all { (a, b) ->
             b.tick > a.tick && b.simulationTimeMs >= a.simulationTimeMs
@@ -28,6 +30,9 @@ data class NeuralTemporalRecording(
         require(spikeEvents.zipWithNext().all { (a, b) ->
             b.tick >= a.tick && b.simulationTimeMs >= a.simulationTimeMs
         }) { "Temporal spike events must preserve chronological order." }
+        require(synapticCurrentEvents.zipWithNext().all { (a, b) ->
+            b.tick >= a.tick && b.simulationTimeMs >= a.simulationTimeMs
+        }) { "Synaptic current events must preserve chronological order." }
     }
 
     companion object {
