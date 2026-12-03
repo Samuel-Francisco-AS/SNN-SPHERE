@@ -1263,3 +1263,8 @@ Os gates focais de domínio e compilação dos módulos neural/entity/app passar
 ### Neural Observatory — correção da visibilidade dos pulsos (2026-12-03)
 
 Após Sam instalar o APK e relatar que não percebia os pulsos sinápticos, foi identificada e corrigida uma falha na seleção da janela temporal no stepping discreto: em fronteiras exatas de amostra, as correntes do intervalo recém-concluído eram excluídas. A correção seleciona eventos gravados do intervalo anterior ao cursor somente nessa fronteira, preservando a janela normal durante reprodução contínua. Commit: `6fd04dc`. Validação de compilação/APK e inspeção visual no Moto G06 ainda pendentes.
+
+
+### Neural Observatory — pulso sináptico direcional (2026-12-03)
+
+Após Sam reportar que o overlay instalado continuava parecendo estático, o Canvas foi revisado: o pulso anterior iluminava a aresta inteira, ocultando a percepção de deslocamento. O desenho agora separa a conexão estrutural discreta de um cometa localizado com núcleo de alto contraste, cauda curta e marcador de chegada. Commit: `7361f29`. A posição é derivada do timestamp gravado/cursor; os valores de corrente permanecem discretos e reais. Novo APK e validação visual no Moto G06 ainda pendentes.
