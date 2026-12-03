@@ -33,3 +33,30 @@ data class SynapticCurrentEvent(
 fun interface SynapticCurrentObserver {
     fun onCurrentApplied(event: SynapticCurrentEvent)
 }
+
+
+/**
+ * Compact sample of all non-zero synaptic contributions observed at one integration tick.
+ * Arrays are parallel and indexed by stable network synapse index; no per-contribution
+ * objects or callbacks are created in the integration loop.
+ */
+data class SynapticCurrentSample(
+    val tick: Long,
+    val simulationTimeMs: Double,
+    val synapseIndices: IntArray,
+    val appliedCurrentNanoAmps: DoubleArray,
+    val weightNanoAmps: DoubleArray,
+) {
+    init {
+        require(tick >= 0L && simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
+        require(synapseIndices.size == appliedCurrentNanoAmps.size)
+        require(synapseIndices.size == weightNanoAmps.size)
+    }
+
+    val size: Int get() = synapseIndices.size
+}
+
+/** One callback per sampled tick, rather than one callback per active synapse. */
+fun interface SynapticCurrentSampleObserver {
+    fun onCurrentSample(sample: SynapticCurrentSample)
+}
