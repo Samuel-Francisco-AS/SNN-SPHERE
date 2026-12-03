@@ -237,6 +237,12 @@ class TemporalRecordingBuffer(
         while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
             synapticCurrents.removeFirst()
         }
+        while (sampledSynapticCurrents.isNotEmpty() &&
+            sampledSynapticCurrents.first().simulationTimeMs < cutoff
+        ) {
+            val removed = sampledSynapticCurrents.removeFirst()
+            sampledCurrentEntryCount -= removed.size
+        }
         while (samples.size > maxStateSamples) {
             samples.removeFirst()
             droppedSamples++
