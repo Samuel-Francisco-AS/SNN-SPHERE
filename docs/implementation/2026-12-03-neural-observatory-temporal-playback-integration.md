@@ -209,3 +209,11 @@ Ainda não executado localmente nem validado no Moto G06. A captura visual de co
 O caminho de produção foi redesenhado: amostragem a cada 20 ticks por padrão, armazenamento em arrays primitivos pré-alocados no motor e uma única chamada em lote por tick amostrado. O buffer retém no máximo 512 quadros e 50.000 contribuições; converte índices em eventos completos apenas ao criar o snapshot do histórico. A aplicação voltou a ativar captura por esse mecanismo. O bypass de diagnóstico permanece configurável.
 
 A trilha tem resolução discreta de 20 ticks (20 ms com `deltaTimeMs=1 ms`), não cobertura de cada tick. Foram adicionados testes para a amostragem e retenção limitada. Execução de testes, compilação e validação no Moto G06 ainda pendentes.
+
+## Revisão da apresentação de corrente — pulsos luminosos (2026-12-03)
+
+O overlay inicial foi considerado discreto demais durante a inspeção no Moto G06. A apresentação foi reforçada com halo externo, traço central luminoso e núcleo móvel sobre a conexão. A posição do núcleo deriva do cursor e dos timestamps originais; ao reproduzir para frente ele progride da origem ao destino, e ao reproduzir para trás recua. A duração é calculada pelo intervalo entre amostras adjacentes.
+
+Em zoom intermediário/de detalhe, contribuições registradas realçam arestas individuais visíveis ou selecionadas. Em visão geral, eventos são agrupados por população de origem/destino e polaridade, com intensidade agregada pela soma das magnitudes absolutas. A agregação é apenas visual e não altera eventos ou dinâmica.
+
+A implementação não infere correntes a partir de spikes, não interpola corrente nem extrapola decaimento. A revisão está descrita em [registro de pulsos sinápticos](2026-12-03-neural-observatory-synaptic-pulse-visualization.md). **Validação de compilação e dispositivo pendente**; não marcar a trilha de corrente nem a Etapa 2 como aceitas até inspeção no Moto G06.
