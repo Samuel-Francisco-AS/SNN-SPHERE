@@ -149,3 +149,21 @@ Sam atualizou a branch para o commit `dcf6ac0` e confirmou no Fedora:
 Os testes direcionados da instrumentação passaram, incluindo os cenários cobertos pela classe `SynapticCurrentObservationTest`; a classe temporal também passou. A compilação Kotlin do app passou. Isso valida o incremento do núcleo em testes automatizados e compilabilidade Android, mas ainda não valida a apresentação visual nem o comportamento no Moto G06.
 
 **Próxima fatia:** projetar os eventos de corrente em DTOs de domínio, expô-los pela camada de serviço sem cópia por frame, integrá-los ao cursor temporal e renderizar as correntes por sinapse no Observatório. Depois executar testes/compilação e validar no Moto G06. Não gerar APK antes da conclusão dessa integração e de seus gates locais.
+
+
+## Integração de domínio, reprodução e renderização de corrente — publicada; validação pendente
+
+Foi publicada uma segunda fatia da trilha sináptica:
+
+- NeuralTemporalSynapticCurrentEvent projeta para o domínio tick/tempo, ID da sinapse, origem/destino, polaridade, corrente aplicada assinada em nA, peso e atraso. O DTO valida finitude, identidade, ordem temporal no registro e consistência do sinal com a polaridade.
+- NeuralSimulationService.publishTemporalRecording() converte a trilha do buffer em DTOs em fronteira de lifecycle, incluindo o contador droppedSynapticCurrentEvents; não há cópia por frame.
+- NeuralTemporalPlaybackControls seleciona eventos reais no intervalo entre a amostra de estado exibida e o cursor temporal atual. O player não consulta o motor nem sintetiza correntes.
+- O Canvas associa eventos ao ID estrutural da sinapse. No detalhe, arestas visíveis recebem overlay de intensidade relativa e cor por polaridade; tocar uma aresta seleciona a sinapse e abre um painel com origem/destino, polaridade, peso estrutural inicial, atraso e última contribuição registrada no intervalo.
+- Ao selecionar um neurônio, o painel também informa quantos eventos de corrente envolveram aquele neurônio no intervalo e o pico absoluto observado.
+- A interface exibe a quantidade total de eventos registrados e contabiliza descartes de corrente no aviso de capacidade.
+
+**Semântica visual importante:** o overlay representa contribuições efetivamente observadas no intervalo temporal selecionado, usando o último evento de cada sinapse nesse intervalo. Não representa uma corrente contínua interpolada, não extrapola o decaimento após o último evento e não transforma spike pré-sináptico em corrente. Na visão geral, o overlay fica restrito a conexões selecionadas; no detalhe, a conexões com endpoint visível. A trilha continua disponível somente na reprodução de gravação congelada nesta fatia.
+
+Arquivos alterados: NeuralTemporalRecording.kt (domínio), NeuralSimulationService.kt, NeuralTemporalPlaybackControls.kt, NeuralObservatoryScreen.kt e NeuralTemporalRecordingTest.kt.
+
+Testes de domínio adicionados para ordenação cronológica dos eventos e coerência entre polaridade e sinal. **Nenhum teste ou compilação desta nova integração foi executado ainda.** Não gerar APK. Próximo gate: testes de domínio, compilação dos módulos de observatório/entidade/app e inspeção no Moto G06; avaliar legibilidade, custo de renderização e retenção de eventos.
