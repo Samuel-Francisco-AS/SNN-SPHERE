@@ -1220,3 +1220,9 @@ A validação de dispositivo relatou queda do tempo real simulado de 0,25x–0,3
 Publicado um controle explícito `SimulationSchedulerConfig.captureSynapticCurrents`. O serviço da aplicação está temporariamente com a opção desativada para o diagnóstico no dispositivo. A dinâmica sináptica permanece ligada; somente a produção/registro de eventos de observabilidade é ignorada. A gravação de estados e spikes continua ativa. Teste automatizado adicionado para proteger essa separação.
 
 **Status:** código publicado; testes, compilação APK e comparação no Moto G06 pendentes. A opção não é uma correção definitiva da instrumentação; é um bypass diagnóstico. Ver [incidente de desempenho](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
+
+## Resultado do diagnóstico de desempenho no Moto G06 — 2026-12-03
+
+Sam validou o APK com captura de correntes desativada e observou o tempo real simulado recuperar-se para **0,25x–0,30x**, comparável à faixa anterior à instrumentação (**0,25x–0,32x**). Com a captura ativa, a faixa observada havia caído para **0,05x–0,06x**.
+
+Esse resultado de dispositivo confirma fortemente que a produção/registro síncrono dos eventos de corrente era responsável pela regressão. A dinâmica sináptica permaneceu ativa; o bypass desativou apenas a observabilidade das contribuições. A captura continua temporariamente desativada. A trilha visual de correntes não está aceita e deverá ser redesenhada sem trabalho por contribuição no caminho crítico, com resolução e orçamento de retenção explícitos. A confirmação foi reportada por Sam; benchmark automatizado e A/B cronometrado ainda não existem. Ver [registro detalhado](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
