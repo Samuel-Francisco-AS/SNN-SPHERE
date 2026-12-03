@@ -5,7 +5,7 @@
 Durante a inspeção da Etapa 2 no dispositivo, o mantenedor confirmou que os halos dos spikes aparecem na rede em atividade. Também relatou:
 
 - engasgadas pontuais ao executar zoom-out;
-- em determinado momento, a câmera começou a chacoalhar.
+- em determinado momento, a câmera começou a chacoalhar; em confirmação posterior, o mantenedor esclareceu que o tremor também ocorre com os dedos completamente fora da tela.
 
 Este registro documenta sintomas observados; ainda não há reprodução controlada, perfil de desempenho ou causa-raiz confirmada.
 
@@ -17,8 +17,8 @@ Pontos relevantes:
 
 1. O snapshot de atividade é atualizado em tempo real e usado diretamente pela tela. Cada nova observação recompõe os indicadores e invalida o desenho do Canvas, mesmo quando a câmera está parada.
 2. A faixa de visão geral (`zoom < 0.58f`) desenha os vínculos agregados por população, mas ainda filtra a lista completa de neurônios para obter os nós visíveis e desenha os nós/indicadores de atividade a cada invalidação.
-3. O detector de transformação usa `pointerInput(Unit)`, portanto sua identidade não muda com as recomposições. A transformação ancora o ponto sob o centroide e aplica `panChange`; não foi encontrado, nesta leitura estática, um reset explícito de `pan` ou `zoom`.
-4. A câmera e a atividade compartilham a mesma função composable/Canvas. Isso torna importante separar invalidações de desenho causadas por atividade das atualizações de estado causadas por gestos, e medir o custo de cada uma.
+3. O detector de transformação usa `pointerInput(Unit)`, portanto sua identidade não muda com as recomposições. A transformação ancora o ponto sob o centroide e aplica `panChange`; não foi encontrado, nesta leitura estática, um reset explícito de `pan` ou `zoom`. Como o tremor ocorre sem contato, a hipótese de ruído exclusivamente originado pelo gesto não explica o sintoma observado.
+4. A câmera e a atividade compartilham a mesma função composable/Canvas. O Canvas lê `pan`, `zoom`, `selectedNeuronId` e a projeção de atividade; novos snapshots atualizam os indicadores e invalidam o desenho mesmo sem interação. Isso é um caminho plausível para custo/instabilidade perceptiva, mas ainda não prova movimento real da câmera.
 
 ## Hipóteses a verificar
 
@@ -30,12 +30,12 @@ As hipóteses não são conclusões. Não alterar a matemática da câmera sem u
 ## Próxima verificação necessária
 
 Reproduzir no Moto G06 distinguindo:
-- câmera chacoalha enquanto os dedos estão completamente fora da tela, ou somente durante o gesto?
-- ocorre especificamente ao cruzar o limiar de visão geral (aproximadamente 58% de zoom), ou em qualquer zoom-out?
-- o sintoma desaparece ao pausar a simulação?
+- [x] câmera chacoalha enquanto os dedos estão completamente fora da tela.
+- [ ] ocorre especificamente ao cruzar o limiar de visão geral (aproximadamente 58% de zoom), ou em qualquer zoom-out?
+- [ ] o sintoma desaparece ao pausar a simulação?
 
 Em seguida, instrumentar/medir separadamente a frequência de snapshots de atividade, recomposições/desenhos e duração do frame. Priorizar desacoplar o fluxo de atividade do estado/gestos da câmera e reduzir trabalho no modo overview, preservando os halos reais dos spikes.
 
 ## Estado
 
-Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada pelo mantenedor; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. Nenhuma correção foi aplicada nesta revisão, pois a causa-raiz ainda precisa ser isolada.
+Etapa 2 continua em validação no dispositivo. A presença visual dos halos foi confirmada pelo mantenedor; fluidez em zoom-out e estabilidade da câmera **não aprovadas**. A confirmação de tremor sem toque elimina o gesto ativo como condição necessária, mas não identifica a causa-raiz. Nenhuma alteração matemática da câmera foi aplicada sem evidência. Próximo dado discriminante: verificar se o tremor persiste quando a simulação está pausada. A direção de gravação/reprodução temporal foi aprovada pelo mantenedor, mas permanece sequenciada após esta estabilização.
