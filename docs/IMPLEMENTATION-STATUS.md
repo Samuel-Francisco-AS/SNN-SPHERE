@@ -1226,3 +1226,9 @@ Publicado um controle explícito `SimulationSchedulerConfig.captureSynapticCurre
 Sam validou o APK com captura de correntes desativada e observou o tempo real simulado recuperar-se para **0,25x–0,30x**, comparável à faixa anterior à instrumentação (**0,25x–0,32x**). Com a captura ativa, a faixa observada havia caído para **0,05x–0,06x**.
 
 Esse resultado de dispositivo confirma fortemente que a produção/registro síncrono dos eventos de corrente era responsável pela regressão. A dinâmica sináptica permaneceu ativa; o bypass desativou apenas a observabilidade das contribuições. A captura continua temporariamente desativada. A trilha visual de correntes não está aceita e deverá ser redesenhada sem trabalho por contribuição no caminho crítico, com resolução e orçamento de retenção explícitos. A confirmação foi reportada por Sam; benchmark automatizado e A/B cronometrado ainda não existem. Ver [registro detalhado](implementation/2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
+
+## Instrumentação de corrente — redesenho compacto publicado (2026-12-03)
+
+A coleta de correntes foi redesenhada para não criar objetos nem chamar o buffer por sinapse no loop crítico. O motor mantém arrays primitivos pré-alocados e registra somente um quadro compacto a cada 20 ticks (configurável). O buffer limita 512 quadros e 50.000 contribuições; os metadados de cada evento são materializados na publicação do histórico congelado. A aplicação voltou a habilitar captura usando esse caminho compacto. O bypass `captureSynapticCurrents=false` permanece para diagnóstico.
+
+A trilha agora tem resolução amostrada (20 ticks por padrão), não captura integral de todos os ticks. Testes adicionados para fidelidade dos valores observados, intervalo e limites. **Validação local e Moto G06 pendentes**; a recuperação de desempenho ainda não foi demonstrada com a nova captura ativa.
