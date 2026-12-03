@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
+import dev.snnsphere.domain.NeuralTemporalRecording
 import kotlin.math.hypot
 import kotlin.math.ln
 
@@ -100,12 +101,17 @@ private data class NeuralScene(
 fun NeuralObservatoryScreen(
     structure: NeuralStructureSnapshot,
     activity: NeuralActivitySnapshot,
+    recording: NeuralTemporalRecording,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var zoom by remember { mutableFloatStateOf(0.72f) }
     var pan by remember { mutableStateOf(Offset(48f, 48f)) }
     var selectedNeuronId by remember { mutableStateOf<String?>(null) }
+    var playbackActivity by remember(recording) {
+        mutableStateOf<NeuralActivitySnapshot?>(null)
+    }
+    val displayedActivity = playbackActivity ?: activity
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
     // never inside Canvas draw or during camera gestures.
@@ -191,7 +197,7 @@ fun NeuralObservatoryScreen(
     }
     val selected = scene.nodesById[selectedNeuronId]
     // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
-    val activityByNeuronId = remember(activity) { activity.neurons.associateBy { it.neuronId } }
+    val activityByNeuronId = remember(activity) { displayedActivity.neurons.associateBy { it.neuronId } }
     val potentialBounds = remember(activity) {
         val minimum = activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0
         val maximum = activity.neurons.maxOfOrNull { it.membranePotentialMv } ?: minimum
@@ -268,6 +274,13 @@ fun NeuralObservatoryScreen(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
+
+        NeuralTemporalPlaybackControls(
+            recording = recording,
+            status = activity.status,
+            onFrameSelected = { playbackActivity = it },
+            modifier = Modifier.padding(bottom = 8.dp),
+        )
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Canvas(
