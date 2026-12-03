@@ -69,3 +69,4 @@ ADRs registram decisões duradouras. Uma decisão aceita pode ser substituída, 
 | [0046](0046-observational-td-critic-actor-integration.md) | Observação TD(0) em episódios do Actor congelado sem influência sobre a política | Implementado; execução pendente |
 | [0047](0047-actor-critic-stdp-android-runtime.md) | Integração online Actor–Critic–STDP no Runtime Android | Implementação inicial registrada; validação Fedora/Android pendente |
 | [0048](0048-immersive-habitat-beacon-experiments.md) | Habitat imersivo e experimentos interativos com Beacons | Layout implementado; mecanismo Beacon planejado |
+| [0049](0049-synaptic-current-application-observability.md) | Instrumentação observacional da corrente sináptica realmente aplicada | Aceito para implementação incremental |
