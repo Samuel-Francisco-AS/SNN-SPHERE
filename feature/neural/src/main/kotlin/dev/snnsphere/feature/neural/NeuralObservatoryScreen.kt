@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import dev.snnsphere.domain.NeuralPolarity
+import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -98,6 +99,7 @@ private data class NeuralScene(
 @Composable
 fun NeuralObservatoryScreen(
     structure: NeuralStructureSnapshot,
+    activity: NeuralActivitySnapshot,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -188,6 +190,8 @@ fun NeuralObservatoryScreen(
         )
     }
     val selected = scene.nodesById[selectedNeuronId]
+    // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
+    val activityByNeuronId = remember(activity) { activity.neurons.associateBy { it.neuronId } }
     val detailMode = zoom >= 1.25f
     val overviewMode = zoom < 0.58f
 
@@ -227,9 +231,36 @@ fun NeuralObservatoryScreen(
                 style = MaterialTheme.typography.labelMedium,
             )
             Text(
+                when (activity.status) {
+                    dev.snnsphere.domain.SessionStatus.RUNNING -> "AO VIVO"
+                    dev.snnsphere.domain.SessionStatus.PAUSED -> "PAUSADA"
+                    dev.snnsphere.domain.SessionStatus.STOPPED -> "ENCERRADA"
+                    dev.snnsphere.domain.SessionStatus.FAILED -> "FALHA"
+                    dev.snnsphere.domain.SessionStatus.IDLE -> "AGUARDANDO"
+                } + " • tick ${activity.tick}",
+                color = if (activity.status == dev.snnsphere.domain.SessionStatus.RUNNING) Color(0xFF83E6AE) else Color(0xFF9DB2C9),
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
                 "Zoom ${(zoom * 100).toInt()}%",
                 color = Color(0xFF9DB2C9),
                 style = MaterialTheme.typography.labelMedium,
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Text(
+                "${activity.spikeEventsInWindow} spikes • ${activity.uniqueSpikingNeuronCount} neurônios",
+                color = Color(0xFF75CBE6),
+                style = MaterialTheme.typography.labelSmall,
+            )
+            Text(
+                "${"%.1f".format(activity.spikesPerSecond)}/s • ${"%.1f".format(activity.simulationTimeMs)} ms",
+                color = Color(0xFF9DB2C9),
+                style = MaterialTheme.typography.labelSmall,
             )
         }
 
@@ -445,10 +476,34 @@ fun NeuralObservatoryScreen(
                         ?.let { scene.connectedNodeIdsByNeuronId[it] }
                         .orEmpty();
                     visibleNodes.forEach { node ->
-                        val color = if (node.polarity == NeuralPolarity.EXCITATORY) {
+                        val baseColor = if (node.polarity == NeuralPolarity.EXCITATORY) {
                             ExcitatoryColor
                         } else {
                             InhibitoryColor
+                        }
+                        val neuronActivity = activityByNeuronId[node.id]
+                        val potentialRange = (activity.neurons.maxOfOrNull { it.membranePotentialMv } ?: 0.0) -
+                            (activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0)
+                        val potentialLevel = if (potentialRange > 1e-9 && neuronActivity != null) {
+                            ((neuronActivity.membranePotentialMv -
+                                (activity.neurons.minOfOrNull { it.membranePotentialMv } ?: 0.0)) /
+                                potentialRange).toFloat().coerceIn(0f, 1f)
+                        } else 0f
+                        val color = baseColor.copy(alpha = 0.55f + potentialLevel * 0.45f)
+                        if (neuronActivity?.emittedSpikeInWindow == true) {
+                            drawCircle(
+                                color = Color(0xFFB9F5FF).copy(alpha = 0.72f),
+                                radius = 12f / zoom,
+                                center = node.point,
+                            )
+                        }
+                        if (neuronActivity?.isRefractory == true) {
+                            drawCircle(
+                                color = Color(0xFFFFD08A).copy(alpha = 0.8f),
+                                radius = 8f / zoom,
+                                center = node.point,
+                                style = Stroke(width = 1.2f / zoom),
+                            )
                         }
                         if (node.id == selectedNeuronId) {
                             drawCircle(
@@ -509,12 +564,12 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Text(
-                        "Azul: excitatório  •  Âmbar: inibitório",
+                        "Azul: excitatório  •  Âmbar: inibitório  •  Halo claro: spike  •  Anel âmbar: refratário",
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "A visão geral agrega conexões reais; aproxime para inspecionar sinapses individuais.",
+                        "Brilho do nó: potencial relativo na amostra atual. Atividade vem dos frames reais do motor.",
                         color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
@@ -529,9 +584,16 @@ fun NeuralObservatoryScreen(
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
                     )
+                    val neuronActivity = activityByNeuronId[selected.id]
                     Text(
-                        "Anatomia estática • dados estruturais reais da sessão",
+                        if (neuronActivity == null) "Atividade indisponível para este neurônio"
+                        else "Potencial: ${"%.2f".format(neuronActivity.membranePotentialMv)} mV • Refratário: ${"%.2f".format(neuronActivity.refractoryRemainingMs)} ms",
                         color = Color(0xFF829AB2),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        "Spikes nesta janela: ${neuronActivity?.spikeCountInWindow ?: 0}",
+                        color = Color(0xFF75CBE6),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
