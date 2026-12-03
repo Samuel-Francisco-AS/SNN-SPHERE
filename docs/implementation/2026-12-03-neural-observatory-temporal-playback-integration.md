@@ -85,3 +85,16 @@ Testes adicionados para a progressão das duas velocidades lentas e para avanço
 4. A suíte completa de `:core:neural:test` ainda não foi confirmada como aprovada; a validação funcional no Moto G06 cobre os fluxos de gravação e reprodução descritos acima.
 
 A oscilação de câmera e as microengasgadas em zoom-out continuam como dívida técnica adiada. Não fazem parte desta fatia e não foram alteradas.
+
+
+## Evidência de validação — velocidades lentas e passo discreto
+
+Sam atualizou a branch em Fedora e executou em 2026-12-03:
+
+| Verificação | Resultado |
+|---|---|
+| `git pull --ff-only origin feat/neural-observatory-2d` | **Fast-forward** para `a23f47d` |
+| `:core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL**, 26 s |
+| `:app:compileDebugKotlin` | **BUILD SUCCESSFUL**, 8 s |
+
+Os testes de domínio dos novos rates (0,025x e 0,05x) e do passo discreto passaram; a compilação Android também passou. A validação funcional no Moto G06 com os novos controles ainda está pendente. Não gerar conclusão de aceitação do incremento antes dessa verificação.
