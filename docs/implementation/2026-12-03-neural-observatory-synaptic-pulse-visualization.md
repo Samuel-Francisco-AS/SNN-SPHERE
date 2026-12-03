@@ -42,3 +42,17 @@ Sam ainda precisa atualizar a branch, executar os testes/compilação focalizado
 6. ausência de regressão perceptível no fator de tempo real e na navegação pan/zoom.
 
 A Etapa 2 do Neural Observatory continua pendente de validação funcional. A oscilação da câmera e as microengasgadas em zoom-out permanecem como dívida técnica previamente deferida.
+
+
+## Evidência de validação local — Fedora (2026-12-03)
+
+Sam atualizou a branch local por fast-forward de `a457cc0` para `9a46867` e executou:
+
+| Gate | Resultado reportado |
+|---|---|
+| `./gradlew :core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` | **BUILD SUCCESSFUL**, 1 s; 4 tarefas acionáveis, todas up-to-date |
+| `./gradlew :feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin` | **BUILD SUCCESSFUL**, 3 s; 60 tarefas acionáveis, 4 executadas e 56 up-to-date |
+
+A atualização Git foi concluída em fast-forward até `9a46867`. Os testes focais de domínio e a compilação Kotlin dos três módulos passaram. Isso não valida visualmente o Canvas, não substitui testes instrumentados/da suíte neural e não confirma desempenho no dispositivo.
+
+**Próximo gate:** gerar e instalar APK Debug no Moto G06; avaliar pulsos em visão geral, zoom intermediário e detalhe; progressão e recuo temporal; cores e intensidade; stepping discreto; seleção/painel da sinapse; e manutenção do desempenho da captura compacta. A etapa permanece pendente até essa observação.
