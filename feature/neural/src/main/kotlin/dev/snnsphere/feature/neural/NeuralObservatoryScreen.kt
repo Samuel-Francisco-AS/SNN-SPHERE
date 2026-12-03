@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -122,7 +121,7 @@ fun NeuralObservatoryScreen(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(Color(0xFF080F1A))
-                    .pointerInput(positions, pan, zoom) {
+                    .pointerInput(positions) {
                         detectTransformGestures { _, panChange, zoomChange, _ ->
                             pan += panChange
                             zoom = (zoom * zoomChange).coerceIn(0.25f, 3.5f)
