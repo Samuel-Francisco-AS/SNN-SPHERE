@@ -15,6 +15,10 @@ import android.os.PowerManager
 import dev.snnsphere.domain.SessionStatus
 import dev.snnsphere.domain.SimulationController
 import dev.snnsphere.domain.SimulationDashboard
+import dev.snnsphere.domain.NeuralStructureSnapshot
+import dev.snnsphere.domain.NeuralNeuronDescriptor
+import dev.snnsphere.domain.NeuralSynapseDescriptor
+import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
@@ -233,6 +237,38 @@ class NeuralSimulationService : Service() {
             ),
         )
         private val network = networkBundle.network
+        private val neuralStructureSnapshot = MutableStateFlow(
+            NeuralStructureSnapshot.create(
+                topologyProfileId = networkBundle.topologyProfileId,
+                populationLayoutId = networkBundle.populationLayoutId,
+                neurons = networkBundle.neuronIds.map { neuronId ->
+                    NeuralNeuronDescriptor(
+                        id = neuronId,
+                        population = networkBundle.neuronIdsByPopulation.entries
+                            .firstOrNull { neuronId in it.value }?.key?.name,
+                        polarity = when (networkBundle.neuronPolarities.getValue(neuronId)) {
+                            dev.snnsphere.neural.NeuronPolarity.EXCITATORY -> NeuralPolarity.EXCITATORY
+                            dev.snnsphere.neural.NeuronPolarity.INHIBITORY -> NeuralPolarity.INHIBITORY
+                        },
+                    )
+                },
+                synapses = networkBundle.synapses.map { synapse ->
+                    NeuralSynapseDescriptor(
+                        id = synapse.id,
+                        sourceNeuronId = synapse.sourceNeuronId,
+                        targetNeuronId = synapse.targetNeuronId,
+                        polarity = when (synapse.type) {
+                            dev.snnsphere.neural.SynapseType.EXCITATORY -> NeuralPolarity.EXCITATORY
+                            dev.snnsphere.neural.SynapseType.INHIBITORY -> NeuralPolarity.INHIBITORY
+                        },
+                        initialWeightNanoAmps = synapse.weightNanoAmps,
+                        delaySteps = synapse.delaySteps,
+                    )
+                },
+            ),
+        )
+        override val neuralStructure: StateFlow<NeuralStructureSnapshot> =
+            neuralStructureSnapshot.asStateFlow()
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
