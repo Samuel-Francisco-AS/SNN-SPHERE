@@ -57,6 +57,23 @@ The gain-surface experiment used an exploratory controller and SphereMotor with 
 
 ACTIVE and FROZEN were nearly indistinguishable in the gain-surface experiment. Therefore, this integration must not be presented as evidence that recency weighting has a demonstrated behavioral effect. That question remains open for a targeted experiment.
 
-## Next gate
+## Final mobile outcome — 2026-12-03: approach rejected
 
-First run automated domain tests and Android compilation. Then install the debug APK on the Moto G06 and collect a controlled no-experience baseline followed by positive/negative contact observations. Preserve logs and reports in this repository before changing gains or claiming H1.
+The maintainer performed a qualitative closed-loop observation on the Moto G06 using the Runtime integration:
+
+- The Sphere showed sustained movement during approximately the first 30 seconds before Beacon placement.
+- After a positive Beacon was placed in a corner of the habitat, the Sphere did not show reliable attraction toward it. The maintainer instead perceived avoidance of the positive Beacon.
+- A similar avoidance-like response was observed with a negative Beacon; the response to the positive Beacon appeared stronger.
+- After the Beacon interaction, the Sphere's movement appeared to become excessively concentrated around that location, described by the maintainer as becoming "addicted" to the position.
+
+No synchronized telemetry/log bundle or controlled trajectory measurements were supplied for this mobile observation. The avoidance and location fixation are therefore recorded as qualitative operator observations, not quantified measurements or proof of a specific neural mechanism.
+
+### Outcome and decision
+
+**H1 / behavioral objective: NOT ACCEPTED. This experimental approach is closed as a failure.**
+
+The live Runtime did not demonstrate the required positive-reward attraction, reliable positive/negative valence differentiation, or healthy spatial exploration. The observed apparent avoidance of the positive Beacon and subsequent location fixation contradict the intended behavior. The isolated automated causal tests remain valid as tests of a bounded memory-to-motor mechanism under their simulated conditions, but they did not predict successful behavior with the live SNN and must not be represented as evidence of reward learning.
+
+The implementation and experiments are retained for traceability and future analysis. They are not endorsed as the next development path. No further gain tuning or incremental rescue of this approach is planned. A future attempt should begin with a materially different approach and a fresh behavioral criterion, rather than inheriting this memory-gradient design as an assumption.
+
+This closure does not invalidate the earlier automated test results; it distinguishes isolated mechanism validation from failure against the actual behavioral objective.
