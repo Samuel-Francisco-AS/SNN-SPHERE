@@ -186,7 +186,6 @@ fun NeuralObservatoryScreen(
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
     var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
-    var playbackDirection by remember(recording) { mutableStateOf(1) }
     val displayedActivity = playbackActivity ?: activity
     val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
         playbackSynapticCurrents.associateBy { it.synapseId }
@@ -389,11 +388,10 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents, positionMs, direction ->
+            onFrameSelected = { frame, currents, positionMs ->
                 playbackActivity = frame
                 playbackSynapticCurrents = currents
                 playbackPositionMs = positionMs.toFloat()
-                playbackDirection = direction
             },
             modifier = Modifier.padding(bottom = 8.dp),
         )
