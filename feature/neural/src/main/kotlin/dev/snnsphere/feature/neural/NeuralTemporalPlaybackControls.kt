@@ -134,11 +134,14 @@ internal fun NeuralTemporalPlaybackControls(
             Button(onClick = {
                 direction = -direction
                 isPlaying = false
-                if (direction < 0 && positionMs <= timelineStartMs.toFloat()) {
-                    positionMs = timelineEndMs.toFloat()
+                val nextPosition = if (direction < 0 && positionMs <= timelineStartMs.toFloat()) {
+                    timelineEndMs
                 } else if (direction > 0 && positionMs >= timelineEndMs.toFloat()) {
-                    positionMs = timelineStartMs.toFloat()
-                }
+                    timelineStartMs
+                } else positionMs.toDouble()
+                playbackClock?.setDirection(direction)
+                playbackClock?.seek(nextPosition)
+                positionMs = nextPosition.toFloat()
             }) {
                 Text(if (direction > 0) "→" else "←")
             }
