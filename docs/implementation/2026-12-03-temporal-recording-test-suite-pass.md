@@ -109,3 +109,21 @@ The selective-ablation test was corrected to call `encoder.encode()` on each rec
 Commit: `28e908c77d81215f7e757ecae0cb9d8c6c749461`.
 
 Pending: rerun the isolated experiment. This diagnosis is a plausible explanation for under-recruitment, not yet a confirmed explanation of the zero associative response; the new run must establish whether the correction restores propagation.
+
+
+## Selective-ablation experiment passes after harness correction
+
+Sam reran the isolated test after commit `28e908c` updated the Beacon encoder to be evaluated on every recording step.
+
+Command:
+```bash
+./gradlew :core:neural:test \
+  --tests 'dev.snnsphere.neural.SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest' \
+  --no-daemon
+```
+
+Observed result: `BUILD SUCCESSFUL in 21s` (6 actionable tasks: 2 executed, 4 up-to-date). The experiment now completes with its existing assertions, including positive sensory and target-associative activity for every directional observation.
+
+Interpretation: this confirms the test harness correction removed the previously observed failure. It does not by itself establish the magnitude or quality of directional selectivity, nor does it validate the full neural test suite. The generated experiment report should be inspected before drawing stronger conclusions.
+
+Validation performed by Sam on Fedora on 2026-12-03. No full-suite pass or APK build is claimed.
