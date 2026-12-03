@@ -127,3 +127,39 @@ Observed result: `BUILD SUCCESSFUL in 21s` (6 actionable tasks: 2 executed, 4 up
 Interpretation: this confirms the test harness correction removed the previously observed failure. It does not by itself establish the magnitude or quality of directional selectivity, nor does it validate the full neural test suite. The generated experiment report should be inspected before drawing stronger conclusions.
 
 Validation performed by Sam on Fedora on 2026-12-03. No full-suite pass or APK build is claimed.
+
+
+## Quantitative review of the natural Beacon selective-ablation report
+
+Sam supplied the generated summary CSV from the isolated experiment on 2026-12-03:
+
+`core/neural/build/reports/experiments/sensorimotor-natural-beacon-associative-motor-selective-ablation.csv`
+
+The report contains 8 paired seeds (98201–98208), 4 directions, and 3 structural conditions per direction, plus a no-Beacon control: 32 directional observations.
+
+### Observed outcomes
+
+- Every directional observation recorded exactly 535 sensory spikes.
+- All eight no-Beacon controls recorded zero sensory, associative, and motor spikes.
+- Matching associative-to-motor projection counts were 880 for LEFT/RIGHT and 856 for UP/DOWN in intact and nonmatching-ablation conditions; they were zero in every matching-ablation condition.
+- Across the 32 directional observations, intact conditions produced 177 motor spikes in total.
+- Matching-ablation conditions produced 0 motor spikes in all 32 observations.
+- Nonmatching-ablation conditions preserved the exact intact motor-spike total (177), observation by observation.
+- Off-target motor spikes were zero in every reported condition.
+- In the cases where intact conditions produced motor activity, matching ablation removed it and nonmatching ablation preserved it.
+
+### Interpretation
+
+The unchanged associative activity across intact, matching-ablation, and nonmatching-ablation rows is expected: the intervention removes the associative-to-motor projection, not the sensory-to-associative input. The experiment's `targetAssociativeHz` measures firing within the directional associative population; it is not expected to fall when only its outgoing motor projection is removed.
+
+The report therefore provides strong evidence, within this harness and these tested seeds, that observed target motor recruitment depends on the matching associative-to-motor projection. The nonmatching-ablation comparison supports pathway specificity, while zero off-target motor spikes supports directional isolation under these conditions.
+
+This is not evidence that all four directions reliably produce motor activity: only 14 of the 32 intact directional observations had nonzero target motor spikes. The experiment establishes conditional projection dependence when motor recruitment occurs, not robust motor recruitment across seeds/directions, nor successful physical movement or closed-loop behavior. The test's existing pass criteria only require positive associative activity and structural projection invariants; the motor result is quantitative report evidence, not a newly enforced assertion.
+
+### Validation boundary and next investigation
+
+This report review does not establish a full `:core:neural:test` suite pass, Android integration, device behavior, or temporal-observatory Stage 2 acceptance. No APK build or device test is claimed.
+
+A follow-up experiment should investigate why motor recruitment is intermittent across seeds/directions while preserving the demonstrated matching-projection dependency. Use the step-level CSV to inspect timing and consistency of associative-to-motor recruitment; do not tune dynamics or weaken the current ablation comparison without new evidence.
+
+Report supplied and reviewed by Sam on Fedora, 2026-12-03.
