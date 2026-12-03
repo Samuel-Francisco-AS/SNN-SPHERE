@@ -1258,3 +1258,8 @@ Sam atualizou localmente `feat/neural-observatory-2d` por fast-forward até `9a4
 Os gates focais de domínio e compilação dos módulos neural/entity/app passaram. Não equivalem à validação visual nem à confirmação de desempenho no Moto G06. A evidência foi registrada em [validação dos pulsos sinápticos](implementation/2026-12-03-neural-observatory-synaptic-pulse-visualization.md).
 
 **Próximo gate:** gerar/instalar APK Debug e validar no Moto G06 legibilidade em três escalas, reprodução direta/reversa, stepping, polaridade, seleção/inspeção e ausência de regressão de desempenho. A Etapa 2 continua não aceita; dívida técnica de tremor de câmera/microengasgadas em zoom-out permanece deferida.
+
+
+### Neural Observatory — correção da visibilidade dos pulsos (2026-12-03)
+
+Após Sam instalar o APK e relatar que não percebia os pulsos sinápticos, foi identificada e corrigida uma falha na seleção da janela temporal no stepping discreto: em fronteiras exatas de amostra, as correntes do intervalo recém-concluído eram excluídas. A correção seleciona eventos gravados do intervalo anterior ao cursor somente nessa fronteira, preservando a janela normal durante reprodução contínua. Commit: `6fd04dc`. Validação de compilação/APK e inspeção visual no Moto G06 ainda pendentes.
