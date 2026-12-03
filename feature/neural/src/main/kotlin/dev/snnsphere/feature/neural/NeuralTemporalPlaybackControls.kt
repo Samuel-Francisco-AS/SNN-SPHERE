@@ -131,7 +131,15 @@ internal fun NeuralTemporalPlaybackControls(
             Button(onClick = { isPlaying = !isPlaying }) {
                 Text(if (isPlaying) "Pausar" else "Reproduzir")
             }
-            Button(onClick = {\n                direction = -direction\n                isPlaying = false\n                if (direction < 0 && positionMs <= timelineStartMs.toFloat()) {\n                    positionMs = timelineEndMs.toFloat()\n                } else if (direction > 0 && positionMs >= timelineEndMs.toFloat()) {\n                    positionMs = timelineStartMs.toFloat()\n                }\n            }) {
+            Button(onClick = {
+                direction = -direction
+                isPlaying = false
+                if (direction < 0 && positionMs <= timelineStartMs.toFloat()) {
+                    positionMs = timelineEndMs.toFloat()
+                } else if (direction > 0 && positionMs >= timelineEndMs.toFloat()) {
+                    positionMs = timelineStartMs.toFloat()
+                }
+            }) {
                 Text(if (direction > 0) "→" else "←")
             }
             Button(onClick = {
