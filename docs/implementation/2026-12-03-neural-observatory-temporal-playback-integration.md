@@ -197,3 +197,9 @@ A integração de domínio, player e Canvas passou pelos testes de domínio dire
 Sam confirmou que a interface não permitiu observar satisfatoriamente as correntes. A tela reportou o buffer no limite de 50.000 eventos e 16.228.523 correntes descartadas. Também foi observada queda do indicador de tempo real simulado de 0,25x–0,32x antes da integração para 0,05x–0,06x depois dela.
 
 A inspeção identificou produção de um objeto e chamada sincronizada ao buffer para cada contribuição sináptica não nula dentro de `SpikingNeuralNetwork.advanceStep()`. Esse trabalho síncrono é uma hipótese fortemente sustentada para a regressão, mas ainda exige A/B controlado. A aceitação da trilha de corrente fica suspensa; não aumentar o buffer nem prosseguir com novas camadas visuais antes de redesenhar a coleta e recuperar o desempenho. Evidência e plano: [incidente de regressão](2026-12-03-neural-observatory-synaptic-current-performance-regression.md).
+
+## Bypass diagnóstico da captura de correntes — publicado (2026-12-03)
+
+A aplicação foi configurada temporariamente com `captureSynapticCurrents = false`, através de nova opção do scheduler. Isso remove a chamada ao observador e a alocação de eventos por contribuição no loop de integração, sem desligar correntes sinápticas da rede, alterar a dinâmica, nem interromper gravação de estados/spikes. Teste de scheduler adicionado para verificar a separação.
+
+Ainda não executado localmente nem validado no Moto G06. A captura visual de correntes fica indisponível nesta compilação diagnóstica. Próximo passo: puxar a branch, executar o teste direcionado, compilar APK Debug e comparar o fator de tempo real com a faixa anterior sob as mesmas condições.
