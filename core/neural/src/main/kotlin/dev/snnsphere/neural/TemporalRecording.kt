@@ -25,11 +25,13 @@ data class TemporalRecording(
  */
 class TemporalRecordingBuffer(
     private val windowDurationMs: Double = 10_000.0,
+    private val stateSampleIntervalMs: Double = 20.0,
     private val maxStateSamples: Int = 512,
     private val maxSpikeEvents: Int = 50_000,
 ) {
     init {
         require(windowDurationMs.isFinite() && windowDurationMs > 0.0)
+        require(stateSampleIntervalMs.isFinite() && stateSampleIntervalMs > 0.0)
         require(maxStateSamples >= 2)
         require(maxSpikeEvents >= 1)
     }
@@ -39,6 +41,7 @@ class TemporalRecordingBuffer(
     private var capturing = false
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
+    private var lastObservedTick: Long? = null
 
     @Synchronized
     fun resumeCapture() {
@@ -64,16 +67,22 @@ class TemporalRecordingBuffer(
     @Synchronized
     fun record(snapshot: NetworkSnapshot, spikeEvents: List<SpikeEvent>) {
         if (!capturing) return
-        val previous = samples.lastOrNull()
-        require(previous == null || snapshot.tick > previous.tick) {
-            "Temporal samples must have strictly increasing ticks."
+        val previousTick = lastObservedTick
+        require(previousTick == null || snapshot.tick > previousTick) {
+            "Observed snapshots must have strictly increasing ticks."
         }
         require(snapshot.simulationTimeMs.isFinite())
+        lastObservedTick = snapshot.tick
         require(spikeEvents.all { it.tick <= snapshot.tick && it.simulationTimeMs <= snapshot.simulationTimeMs }) {
             "A recorded event cannot be later than its observation snapshot."
         }
 
-        samples.addLast(snapshot)
+        val previousSample = samples.lastOrNull()
+        if (previousSample == null ||
+            snapshot.simulationTimeMs - previousSample.simulationTimeMs >= stateSampleIntervalMs
+        ) {
+            samples.addLast(snapshot)
+        }
         spikeEvents.forEach { event ->
             if (spikes.size == maxSpikeEvents) {
                 spikes.removeFirst()
