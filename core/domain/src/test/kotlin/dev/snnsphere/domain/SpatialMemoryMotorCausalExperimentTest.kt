@@ -98,9 +98,9 @@ class SpatialMemoryMotorCausalExperimentTest {
             memory = memory,
             sessionId = session,
             config = SpatialMemoryMotorBiasConfig(
-                maximumBiasMagnitude = 0.30,
+                maximumBiasMagnitude = 0.16,
                 gradientProbeDistance = 0.02,
-                gradientScale = 0.12,
+                gradientScale = 0.20,
             ),
         )
 
