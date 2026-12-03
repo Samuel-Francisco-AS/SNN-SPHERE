@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** gravação/reprodução temporal validada no Moto G06; velocidades lentas e avanço discreto implementados e publicados, aguardando validação local. Instrumentação de corrente sináptica permanece como etapa posterior.
+**Status:** gravação/reprodução temporal e controles lentos validados no Moto G06. Instrumentação do core e testes direcionados aprovados; DTO, projeção de serviço, reprodução e overlay sináptico publicados, aguardando validação local e no dispositivo.
 
 ## Objetivo desta fatia
 
@@ -167,3 +167,10 @@ Foi publicada uma segunda fatia da trilha sináptica:
 Arquivos alterados: NeuralTemporalRecording.kt (domínio), NeuralSimulationService.kt, NeuralTemporalPlaybackControls.kt, NeuralObservatoryScreen.kt e NeuralTemporalRecordingTest.kt.
 
 Testes de domínio adicionados para ordenação cronológica dos eventos e coerência entre polaridade e sinal. **Nenhum teste ou compilação desta nova integração foi executado ainda.** Não gerar APK. Próximo gate: testes de domínio, compilação dos módulos de observatório/entidade/app e inspeção no Moto G06; avaliar legibilidade, custo de renderização e retenção de eventos.
+
+
+## Neural Observatory — integração visual de corrente sináptica publicada (2026-12-03)
+
+DTO, projeção do serviço, recorte no player, overlay no Canvas e seleção/inspeção de sinapse foram publicados. O overlay usa somente eventos de corrente aplicados registrados no intervalo temporal da amostra exibida até o cursor; não interpola corrente nem extrapola decaimento. Testes de domínio foram adicionados para cronologia e sinal/polaridade.
+
+**Validação pendente:** executar testes de domínio e compilação dos módulos de apresentação/app; depois validar no Moto G06. Os testes direcionados do core neural e a compilação Android anteriores referem-se apenas ao incremento de instrumentação do motor, não a esta integração de UI. Não gerar APK antes dos novos gates locais.
