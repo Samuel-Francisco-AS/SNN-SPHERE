@@ -115,7 +115,7 @@ class TemporalRecordingTest {
         try {
             scheduler.start()
             withTimeout(2_000) {
-                scheduler.frames.first { it.snapshot.simulationTimeMs >= 50.0 }
+                scheduler.frames.first { it.snapshot.simulationTimeMs >= 70.0 }
             }
             scheduler.pause()
             val frozen = scheduler.temporalRecordingBuffer.snapshot()
