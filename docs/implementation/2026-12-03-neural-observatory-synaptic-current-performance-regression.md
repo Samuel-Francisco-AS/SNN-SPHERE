@@ -1,0 +1,60 @@
+# Incidente — regressão de tempo simulado após instrumentação de correntes
+
+**Data:** 2026-12-03  
+**Branch:** `feat/neural-observatory-2d`  
+**Estado:** regressão observada no Moto G06; causa provável identificada por inspeção estática; correção e validação pendentes.
+
+## Evidência no dispositivo
+
+Após instalar a integração de correntes sinápticas, Sam observou:
+
+- Antes desta implementação, o indicador de tempo real simulado oscilava aproximadamente entre **0,25x e 0,32x**.
+- Após a implementação, caiu para aproximadamente **0,05x a 0,06x**.
+- A tela do Neural Observatory mostra 50.000 eventos de corrente retidos e **16.228.523 correntes descartadas**.
+- A inspeção visual das correntes não foi satisfatória; a captura mostra o buffer saturado e grande quantidade de descartes.
+- Topologia exibida: 500 neurônios e 10.570 sinapses.
+
+A queda representa aproximadamente 76%–84% em relação à faixa anterior, tomando os extremos informados. Não há benchmark instrumentado nem execução A/B controlada nesta evidência.
+
+## Achado no código
+
+Em `SpikingNeuralNetwork.advanceStep()`, dentro do loop de integração de cada neurônio, para cada sinapse de entrada com contribuição não nula:
+
+1. instancia-se um `SynapticCurrentEvent`;
+2. chama-se `SynapticCurrentObserver.onCurrentApplied()`;
+3. o `TemporalRecordingBuffer` executa o método anotado com `@Synchronized`;
+4. valida monotonicidade, remove evento antigo se necessário, atualiza contador e insere na `ArrayDeque`.
+
+O scheduler conecta o buffer como observador durante toda a captura temporal ativa. Portanto, a instrumentação executa trabalho síncrono proporcional ao número de contribuições não nulas em cada tick, diretamente no caminho crítico do motor.
+
+Como a corrente residual pode permanecer não nula por múltiplos ticks, uma mesma sinapse pode gerar eventos repetidos em passos consecutivos. O contador de milhões de descartes é coerente com esse padrão.
+
+**Conclusão técnica provisória:** a instrumentação por evento síncrono é a principal hipótese para a regressão. O vínculo causal ainda precisa ser confirmado por comparação controlada com a captura de corrente desativada e ativada sob condições equivalentes. Custos de projeção e renderização também devem ser isolados, mas não explicam por si só o custo síncrono identificado dentro de `advanceStep()`.
+
+## Decisão de engenharia
+
+Não aumentar o limite de 50.000 como correção: isso ampliaria a memória sem eliminar o custo de produção e sincronização dos eventos.
+
+Não alterar equações, pesos, atrasos, decaimento, ordem causal, estímulos, spikes ou plasticidade.
+
+A observabilidade não deve reduzir materialmente o ritmo do motor. O caminho de simulação precisa deixar de criar e sincronizar um objeto por contribuição sináptica a cada tick.
+
+## Plano de investigação e correção
+
+1. Estabelecer uma comparação A/B no Moto G06, com a mesma topologia e condições de estímulo:
+   - A: captura de corrente desativada, mantendo gravação temporal de estados/spikes;
+   - B: captura de corrente ativada.
+   Registrar faixa do indicador de tempo real simulado e duração de execução.
+2. Isolar o custo da instrumentação do custo do player/Canvas, comparando também a simulação sem o Observatório aberto, se viável.
+3. Redesenhar a coleta para ser compacta e limitada, sem alocação de objeto e lock por contribuição no loop quente. Avaliar amostragem temporal explícita, armazenamento compacto e/ou captura seletiva; preservar a semântica dos valores efetivamente aplicados e expor qualquer perda de resolução/retensão.
+4. Tornar o orçamento de dados coerente com a topologia e com a memória disponível no Moto G06; não mascarar saturação.
+5. Executar testes de equivalência da dinâmica com observabilidade ligada/desligada e medir custo/capacidade.
+6. Só então reinstalar e validar no Moto G06. Não aceitar a trilha visual nem avançar para outra camada enquanto a regressão de desempenho não for resolvida.
+
+## Estado
+
+- Regressão de desempenho: **observada pelo mantenedor**.
+- Saturação e descarte massivo da trilha de corrente: **observados no dispositivo**.
+- Causa no callback síncrono do loop de integração: **hipótese fortemente sustentada pela inspeção**, ainda sem A/B.
+- Correção: **não implementada**.
+- Aceitação da instrumentação visual: **suspensa**.
