@@ -1048,3 +1048,12 @@ Resultados reportados pelo mantenedor no Fedora:
 Isso confirma o teste focal do contrato estrutural, a compilação Kotlin dos módulos de observatório/entidade/app e a geração do APK Debug. A evidência é o log de terminal fornecido pelo mantenedor em 2026-12-03; não foi executada CI remota.
 
 **Estado do gate:** validação automatizada e build local inicial aprovados. A Etapa 1 permanece **parcialmente validada**, não concluída: inspeção visual da cena, navegação pan/zoom, seleção/legibilidade, estabilidade e medição de desempenho no Moto G06 ainda estão pendentes. Não inferir que a experiência no dispositivo foi validada apenas pelo sucesso do build.
+
+
+## Revisão visual e de desempenho da Etapa 1 — Moto G06 (2026-12-03)
+
+A primeira inspeção no dispositivo confirmou que a tela abre, apresenta a topologia Sphere-500 (500 neurônios/10.570 sinapses) e permite selecionar um neurônio em zoom próximo. Entretanto, em zoom distante as conexões sobrepostas prejudicam a leitura e o mantenedor relatou pan lento, especialmente em zoom baixo.
+
+A inspeção de `NeuralObservatoryScreen.kt` identificou que o Canvas percorre todas as sinapses a cada desenho; o culling atual só descarta conexões quando ambos os endpoints estão fora da região visível. Não há LOD nem agregação por população. Isso é uma explicação plausível para o custo, ainda sem perfil objetivo de FPS/CPU/GPU.
+
+**Decisão:** não avançar à Etapa 2. Revisar a Etapa 1 com LOD por escala, agregação fiel por população/polaridade em zoom distante, renderização individual progressiva em zoom próximo, pré-computação de índices/geometria e medição no Moto G06. O registro completo está em [revisão no dispositivo](implementation/2026-12-03-neural-observatory-stage-1-device-review.md).
