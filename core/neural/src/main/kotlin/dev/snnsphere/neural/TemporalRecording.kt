@@ -32,6 +32,7 @@ class TemporalRecordingBuffer(
     private val maxStateSamples: Int = 512,
     private val maxSpikeEvents: Int = 50_000,
     private val maxSynapticCurrentEvents: Int = 50_000,
+    private val maxSynapticCurrentSamples: Int = 512,
 ) : SynapticCurrentObserver {
     init {
         require(windowDurationMs.isFinite() && windowDurationMs > 0.0)
@@ -39,11 +40,15 @@ class TemporalRecordingBuffer(
         require(maxStateSamples >= 2)
         require(maxSpikeEvents >= 1)
         require(maxSynapticCurrentEvents >= 1)
+        require(maxSynapticCurrentSamples >= 1)
     }
 
     private val samples = ArrayDeque<NetworkSnapshot>()
     private val spikes = ArrayDeque<SpikeEvent>()
     private val synapticCurrents = ArrayDeque<SynapticCurrentEvent>()
+    private val sampledSynapticCurrents = ArrayDeque<SynapticCurrentSample>()
+    private var synapseDescriptors: List<Synapse> = emptyList()
+    private var sampledCurrentEntryCount = 0
     private var capturing = false
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
@@ -55,6 +60,16 @@ class TemporalRecordingBuffer(
 
     val isCapturing: Boolean
         @Synchronized get() = capturing
+
+    /** Configured once before simulation starts; metadata conversion happens only on snapshot(). */
+    @Synchronized
+    fun configureSynapses(descriptors: List<Synapse>) {
+        require(!capturing) { "Synapse metadata cannot change during capture." }
+        require(synapseDescriptors.isEmpty() || synapseDescriptors == descriptors) {
+            "Synapse metadata is already configured for another topology."
+        }
+        synapseDescriptors = descriptors.toList()
+    }
 
     @Synchronized
     fun resumeCapture() {
@@ -71,13 +86,82 @@ class TemporalRecordingBuffer(
     fun snapshot(): TemporalRecording = TemporalRecording(
         samples = samples.toList(),
         spikeEvents = spikes.toList(),
-        synapticCurrentEvents = synapticCurrents.toList(),
+        synapticCurrentEvents = buildList {
+            addAll(synapticCurrents)
+            sampledSynapticCurrents.forEach { sample ->
+                for (entry in 0 until sample.size) {
+                    val synapseIndex = sample.synapseIndices[entry]
+                    val synapse = synapseDescriptors.getOrNull(synapseIndex)
+                        ?: continue
+                    val signedCurrent = sample.appliedCurrentNanoAmps[entry]
+                    add(
+                        SynapticCurrentEvent(
+                            tick = sample.tick,
+                            simulationTimeMs = sample.simulationTimeMs,
+                            synapseId = synapse.id,
+                            sourceNeuronId = synapse.sourceNeuronId,
+                            targetNeuronId = synapse.targetNeuronId,
+                            polarity = synapse.type,
+                            appliedCurrentNanoAmps = signedCurrent,
+                            weightNanoAmps = sample.weightNanoAmps[entry],
+                            delaySteps = synapse.delaySteps,
+                        ),
+                    )
+                }
+            }
+        }.sortedWith(compareBy<SynapticCurrentEvent> { it.tick }.thenBy { it.synapseId }),
         recordedThroughTimeMs = lastObservedTimeMs,
         isFrozen = !capturing,
         droppedStateSamples = droppedSamples,
         droppedSpikeEvents = droppedSpikes,
         droppedSynapticCurrentEvents = droppedSynapticCurrents,
     )
+
+    /** Receives one compact sample per configured sampling interval. */
+    @Synchronized
+    fun recordSynapticCurrentSample(sample: SynapticCurrentSample) {
+        if (!capturing || sample.size == 0) return
+        require(sample.synapseIndices.all { it in synapseDescriptors.indices }) {
+            "Sample contains a synapse index outside the configured topology."
+        }
+        val previousTick = lastSynapticCurrentTick
+        require(previousTick == null || sample.tick > previousTick) {
+            "Synaptic current samples must preserve strictly increasing ticks."
+        }
+        val previousTime = lastSynapticCurrentTimeMs
+        require(previousTime == null || sample.simulationTimeMs > previousTime) {
+            "Synaptic current sample time must be strictly monotonic."
+        }
+        lastSynapticCurrentTick = sample.tick
+        lastSynapticCurrentTimeMs = sample.simulationTimeMs
+
+        val copied = SynapticCurrentSample(
+            tick = sample.tick,
+            simulationTimeMs = sample.simulationTimeMs,
+            synapseIndices = sample.synapseIndices.copyOf(),
+            appliedCurrentNanoAmps = sample.appliedCurrentNanoAmps.copyOf(),
+            weightNanoAmps = sample.weightNanoAmps.copyOf(),
+        )
+        sampledSynapticCurrents.addLast(copied)
+        sampledCurrentEntryCount += copied.size
+
+        while (
+            sampledSynapticCurrents.isNotEmpty() &&
+            (sampledSynapticCurrents.size > maxSynapticCurrentSamples ||
+                sampledCurrentEntryCount > maxSynapticCurrentEvents)
+        ) {
+            val removed = sampledSynapticCurrents.removeFirst()
+            sampledCurrentEntryCount -= removed.size
+            droppedSynapticCurrents += removed.size
+        }
+        val cutoff = (lastObservedTimeMs ?: sample.simulationTimeMs) - windowDurationMs
+        while (sampledSynapticCurrents.isNotEmpty() &&
+            sampledSynapticCurrents.first().simulationTimeMs < cutoff
+        ) {
+            val removed = sampledSynapticCurrents.removeFirst()
+            sampledCurrentEntryCount -= removed.size
+        }
+    }
 
     /** Receives the exact signed contribution consumed by postsynaptic integration. */
     @Synchronized
@@ -101,6 +185,10 @@ class TemporalRecordingBuffer(
         val cutoff = (lastObservedTimeMs ?: event.simulationTimeMs) - windowDurationMs
         while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
             synapticCurrents.removeFirst()
+        }
+        while (sampledSynapticCurrents.isNotEmpty() && sampledSynapticCurrents.first().simulationTimeMs < cutoff) {
+            val removed = sampledSynapticCurrents.removeFirst()
+            sampledCurrentEntryCount -= removed.size
         }
     }
 
