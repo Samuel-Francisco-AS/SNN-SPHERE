@@ -426,7 +426,11 @@ class NeuralSimulationService : Service() {
         private val scheduler = SimulationScheduler(
             network = network,
             scope = scope,
-            config = dev.snnsphere.neural.SimulationSchedulerConfig(profilingEnabled = BuildConfig.DEBUG),
+            config = dev.snnsphere.neural.SimulationSchedulerConfig(
+                profilingEnabled = BuildConfig.DEBUG,
+                // Temporary device diagnostic: keep state/spike recording, bypass per-synapse callbacks.
+                captureSynapticCurrents = false,
+            ),
         )
         private val stimulusSequence = AtomicLong(0L)
         private val experienceSequence = AtomicLong(0L)
