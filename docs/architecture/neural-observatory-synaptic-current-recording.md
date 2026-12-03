@@ -85,3 +85,14 @@ A interface já tem custo conhecido em zoom-out; não atualizar a geometria estr
 - Inferir transmissão a partir de spikes pré-sinápticos.
 - Persistência em disco ou exportação nesta primeira fatia.
 - Correntes pós-sinápticas agregadas por neurônio como substituto da trilha por sinapse.
+
+
+## Estado de implementação — integração de domínio e interface
+
+A trilha foi conectada à apresentação:
+- DTO de domínio e validação de ordem/sinal adicionados.
+- Serviço projeta eventos e contador de descarte apenas ao publicar o registro congelado.
+- Player recorta os eventos reais entre a amostra selecionada e o cursor.
+- Canvas mapeia cada evento pelo ID estável da sinapse, aplica overlay no detalhe e permite selecionar uma aresta para inspecionar sua contribuição, polaridade, origem/destino, peso inicial e atraso.
+
+O overlay é deliberadamente um retrato de contribuições observadas no intervalo amostra→cursor. Não se afirma que seja um traçado contínuo da corrente nem se extrapola o decaimento quando não há evento. A visualização ainda precisa de testes locais, compilação e validação de desempenho/legibilidade no Moto G06.
