@@ -35,7 +35,7 @@ import dev.snnsphere.domain.SessionStatus
 internal fun NeuralTemporalPlaybackControls(
     recording: NeuralTemporalRecording,
     status: SessionStatus,
-    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, Double) -> Unit,
+    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, Double, Double) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val start = recording.startTimeMs
@@ -77,13 +77,26 @@ internal fun NeuralTemporalPlaybackControls(
         }
     }
 
-    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs) {
+    val selectedSampleIndexForPulse = selectedSample?.let { recording.samples.indexOf(it) } ?: -1
+    val pulseDurationMs = remember(recording, selectedSampleIndexForPulse) {
+        val currentTime = recording.samples.getOrNull(selectedSampleIndexForPulse)?.simulationTimeMs
+        val nextTime = recording.samples.getOrNull(selectedSampleIndexForPulse + 1)?.simulationTimeMs
+        val previousTime = recording.samples.getOrNull(selectedSampleIndexForPulse - 1)?.simulationTimeMs
+        when {
+            currentTime != null && nextTime != null -> (nextTime - currentTime).coerceAtLeast(1.0)
+            currentTime != null && previousTime != null -> (currentTime - previousTime).coerceAtLeast(1.0)
+            else -> 20.0
+        }
+    }
+
+    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs) {
         onFrameSelected(
             if (enabled && selectedSample != null) {
                 selectedSample.toActivity(status, selectedSpikeEvents)
             } else null,
             if (enabled) selectedSynapticCurrentEvents else emptyList(),
             positionMs.toDouble(),
+            pulseDurationMs,
         )
     }
 
