@@ -167,7 +167,7 @@ class SynapticCurrentObservationTest {
     @Test
     fun compactSampleBufferBoundsFramesAndCountsDiscardedContributions() {
         val buffer = TemporalRecordingBuffer(
-            maxSynapticCurrentEvents = 3,
+            maxSynapticCurrentEvents = 4,
             maxSynapticCurrentSamples = 2,
         )
         buffer.configureSynapses(
