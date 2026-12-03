@@ -1107,3 +1107,20 @@ Commits: `932ef1f` (renderização por adjacência visível) e `ee1b23c` (ajuste
 A topologia estrutural e as conexões individuais não foram alteradas. A alteração limita o trabalho por frame à vizinhança dos nós visíveis, mais as arestas selecionadas fora da viewport.
 
 **Validação pendente:** compilação e APK locais, seguida de teste no Moto G06 em zoom alto com e sem neurônio selecionado. Ainda não há benchmark ou confirmação de desempenho pós-correção.
+
+
+## Ajuste adicional de desempenho em zoom alto (2026-12-03)
+
+Novo relato do mantenedor: a faixa de 120% a 350% ainda apresentava peso e atraso de pan. A inspeção encontrou dois custos que permaneciam no modo de detalhe:
+
+- A margem de overscan era fixa em coordenadas do mundo (96/280 unidades em revisões anteriores), fazendo a área candidata crescer em pixels conforme o zoom aumentava.
+- A renderização por adjacência ainda submetia segmentos longos ao Canvas mesmo quando seus limites estavam inteiramente fora da viewport, dependendo apenas do recorte do próprio Canvas.
+
+Correção publicada no commit `450bfe4`:
+- overscan agora é definido em pixels de tela e convertido por `1 / zoom`, mantendo constante a região extra em todos os níveis;
+- segmentos são descartados antes de `drawLine` quando seu bounding box não cruza a viewport expandida por uma pequena tolerância também em pixels de tela;
+- sinapses selecionadas que cruzam a viewport continuam elegíveis mesmo quando ambos os endpoints estão fora da área de overscan.
+
+A topologia permanece inalterada. Esta é uma otimização geométrica conservadora: o teste de bounding box pode aceitar algum segmento que não cruza de fato a viewport, mas não descarta segmentos que a cruzam.
+
+**Validação pendente:** compilar, gerar APK e testar pan em 120%, 200%, 275% e 350%, com e sem seleção, no Moto G06. Não há benchmark objetivo ainda.
