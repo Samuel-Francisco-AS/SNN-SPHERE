@@ -67,3 +67,11 @@ Foi adicionado `SimulationSchedulerConfig.captureSynapticCurrents` (padrão `tru
 Foi adicionado teste de scheduler que verifica que, com a opção desativada, amostras de estado e spikes continuam sendo gravados, enquanto a lista de correntes permanece vazia e o contador de descarte fica em zero.
 
 **Validação local e no Moto G06 pendente.** Este commit apenas prepara a compilação diagnóstica; não há ainda evidência de recuperação do fator de tempo real. Não considerar a regressão resolvida até Sam comparar a faixa no dispositivo sob condições equivalentes.
+
+## Resultado A/B no Moto G06 — bypass confirma a regressão (2026-12-03)
+
+Sam instalou o APK diagnóstico com `captureSynapticCurrents = false` e informou que o fator de tempo real simulado voltou a oscilar entre **0,25x e 0,30x**. A faixa é compatível com a observação anterior à instrumentação (0,25x–0,32x) e muito superior à faixa com captura ativa (0,05x–0,06x).
+
+**Conclusão:** evidência A/B de dispositivo fortemente confirma que a coleta de eventos de corrente no caminho crítico causou a regressão observada. O teste foi reportado pelo mantenedor; não temos ainda benchmark automatizado nem duração/condições quantitativas controladas. A dinâmica sináptica permaneceu ativa no APK diagnóstico; apenas a observação/registro de eventos foi desativada.
+
+A opção diagnóstica permanece desligada na aplicação. Não reativar captura por evento síncrono. Próxima implementação deve remover alocação e sincronização por contribuição do loop de integração, ter orçamento de dados/resolução explícitos e demonstrar recuperação de desempenho antes de voltar ao dispositivo. A interface atual de correntes permanece sem dados nesse APK e não está aceita.
