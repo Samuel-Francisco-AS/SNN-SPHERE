@@ -1232,3 +1232,7 @@ Esse resultado de dispositivo confirma fortemente que a produção/registro sín
 A coleta de correntes foi redesenhada para não criar objetos nem chamar o buffer por sinapse no loop crítico. O motor mantém arrays primitivos pré-alocados e registra somente um quadro compacto a cada 20 ticks (configurável). O buffer limita 512 quadros e 50.000 contribuições; os metadados de cada evento são materializados na publicação do histórico congelado. A aplicação voltou a habilitar captura usando esse caminho compacto. O bypass `captureSynapticCurrents=false` permanece para diagnóstico.
 
 A trilha agora tem resolução amostrada (20 ticks por padrão), não captura integral de todos os ticks. Testes adicionados para fidelidade dos valores observados, intervalo e limites. **Validação local e Moto G06 pendentes**; a recuperação de desempenho ainda não foi demonstrada com a nova captura ativa.
+
+## Correção de compilação do amostrador compacto (2026-12-03)
+
+O primeiro teste após o pull falhou em `core:neural:compileKotlin` por incompatibilidade de interface: o scheduler esperava `SynapticCurrentSampleObserver`, mas o buffer só implementava o observador legado. Corrigido em `TemporalRecording.kt`; o buffer implementa agora ambos os contratos. Commit `9634524`. Testes e compilação ainda aguardam nova execução local.
