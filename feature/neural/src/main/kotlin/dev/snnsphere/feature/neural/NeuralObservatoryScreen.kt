@@ -51,7 +51,6 @@ private data class RenderSynapse(
     val source: Offset,
     val target: Offset,
     val polarity: NeuralPolarity,
-    val index: Int,
 )
 
 private data class PopulationLinkKey(
@@ -111,7 +110,7 @@ fun NeuralObservatoryScreen(
             }
         }
         val nodesById = nodes.associateBy { it.id }
-        val synapses = structure.synapses.mapIndexedNotNull { index, synapse ->
+        val synapses = structure.synapses.mapNotNull { synapse ->
             val source = nodesById[synapse.sourceNeuronId] ?: return@mapNotNull null
             val target = nodesById[synapse.targetNeuronId] ?: return@mapNotNull null
             RenderSynapse(
@@ -120,7 +119,6 @@ fun NeuralObservatoryScreen(
                 source = source.point,
                 target = target.point,
                 polarity = synapse.polarity,
-                index = index,
             )
         }
         val populationCenters = nodes.groupBy { it.population }.mapValues { (_, members) ->
