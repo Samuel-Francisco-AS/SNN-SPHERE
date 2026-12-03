@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import kotlin.test.Test
@@ -22,7 +23,7 @@ class TemporalRecordingTest {
 
     @Test
     fun rollingWindowRetainsOnlyRecentSamplesAndEvents() {
-        val buffer = TemporalRecordingBuffer(windowDurationMs = 10.0)
+        val buffer = TemporalRecordingBuffer(windowDurationMs = 10.0, stateSampleIntervalMs = 1.0)
         buffer.resumeCapture()
         buffer.record(snapshot(1, 0.0), listOf(SpikeEvent("n1", 0.0, 1)))
         buffer.record(snapshot(2, 5.0), listOf(SpikeEvent("n1", 5.0, 2)))
@@ -39,6 +40,7 @@ class TemporalRecordingTest {
     fun sampleAndEventCapacityLossIsExplicit() {
         val buffer = TemporalRecordingBuffer(
             windowDurationMs = 100.0,
+            stateSampleIntervalMs = 1.0,
             maxStateSamples = 2,
             maxSpikeEvents = 2,
         )
@@ -59,7 +61,7 @@ class TemporalRecordingTest {
 
     @Test
     fun frozenBufferIgnoresFurtherSamplesUntilCaptureResumes() {
-        val buffer = TemporalRecordingBuffer()
+        val buffer = TemporalRecordingBuffer(stateSampleIntervalMs = 1.0)
         buffer.resumeCapture()
         buffer.record(snapshot(1, 1.0), emptyList())
         buffer.freezeCapture()
@@ -112,30 +114,33 @@ class TemporalRecordingTest {
         )
         try {
             scheduler.start()
-            kotlinx.coroutines.delay(30)
+            withTimeout(2_000) {
+                scheduler.frames.first { it.snapshot.simulationTimeMs >= 50.0 }
+            }
             scheduler.pause()
             val frozen = scheduler.temporalRecordingBuffer.snapshot()
             assertTrue(frozen.isFrozen)
             assertTrue(frozen.samples.size >= 3)
-            val frozenTick = frozen.samples.last().tick
+            val frozenTick = scheduler.frames.value.snapshot.tick
+            val frozenSampleTime = frozen.samples.last().simulationTimeMs
 
             kotlinx.coroutines.delay(30)
             assertEquals(frozenTick, scheduler.frames.value.snapshot.tick)
 
             scheduler.resume()
-            withTimeoutTicks(scheduler, frozenTick)
+            withTimeout(2_000) {
+                scheduler.frames.first {
+                    it.snapshot.simulationTimeMs >= frozenSampleTime + 20.0
+                }
+            }
             scheduler.pause()
-            assertTrue(scheduler.temporalRecordingBuffer.snapshot().samples.last().tick > frozenTick)
+            assertTrue(
+                scheduler.temporalRecordingBuffer.snapshot().samples.last().simulationTimeMs >
+                    frozenSampleTime,
+            )
         } finally {
             scheduler.close()
             scope.cancel()
-        }
-    }
-    private suspend fun withTimeoutTicks(scheduler: SimulationScheduler, previousTick: Long) {
-        withTimeout(2_000) {
-            while (scheduler.frames.value.snapshot.tick <= previousTick) {
-                kotlinx.coroutines.delay(2)
-            }
         }
     }
 }
