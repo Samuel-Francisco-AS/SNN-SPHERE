@@ -8,6 +8,8 @@ import dev.snnsphere.domain.BeaconValence
 interface SimulationController {
     /** Static, immutable anatomy captured from the session's actual generated network. */
     val neuralStructure: StateFlow<NeuralStructureSnapshot>
+    /** Latest real neural activity, aligned to scheduler observation frames. */
+    val neuralActivity: StateFlow<NeuralActivitySnapshot>
     val dashboard: StateFlow<SimulationDashboard>
     val beacons: StateFlow<List<StimulusBeacon>>
     val motorState: StateFlow<MotorState>
