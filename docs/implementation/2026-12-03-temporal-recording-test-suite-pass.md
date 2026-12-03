@@ -41,3 +41,10 @@ The temporal recording core is therefore **unit-test validated at class scope**,
 ## Next step
 
 Investigate the previously reported associative motor recruitment experiment failure with its exact assertion context and experimental conditions. Preserve the current passing temporal tests and do not weaken experiment expectations without evidence.
+
+
+## Follow-up inspection of the unrelated experiment failure
+
+The previously reported failure points to the assertion that every directional condition must produce a positive target-associative firing rate (`targetAssociativeHz > 0.0`). This assertion is evaluated for intact, matching-ablation, and nonmatching-ablation conditions across all paired seeds. The test separately checks structural projection counts, but does not yet print the failing seed/condition at this assertion. No experiment expectation or model behavior was changed during this inspection.
+
+Next diagnostic action: rerun `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest` in isolation and capture the complete failure output before changing the experiment or its assertions.
