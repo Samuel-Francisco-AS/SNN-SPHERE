@@ -2,7 +2,7 @@
 
 **Data:** 2026-12-03  
 **Branch:** `feat/neural-observatory-2d`  
-**Status:** proposta arquitetural registrada; não implementada nem aprovada como mudança de escopo.
+**Status:** direção arquitetural aprovada pelo mantenedor em 2026-12-03; implementação condicionada à estabilização e validação da câmera/zoom-out na Etapa 2.
 
 ## Motivação
 
@@ -90,4 +90,4 @@ A reprodução deve ter cadência visual limitada e independente da taxa de capt
 
 ## Estado
 
-Esta é uma proposta do mantenedor registrada para avaliação arquitetural. Não altera o plano fixo de quatro etapas, não declara a Etapa 2 concluída e não autoriza ainda alterações no scheduler ou na dinâmica neural. A reprodução temporal deverá ser uma camada de observabilidade estritamente passiva.
+O mantenedor aprovou avançar com esta direção em 2026-12-03. A aprovação não altera o plano fixo de quatro etapas nem declara a Etapa 2 concluída. A implementação temporal permanece sequenciada após a correção e validação da instabilidade da câmera e do zoom-out. Qualquer instrumentação futura no scheduler deverá ser estritamente observacional, com testes explícitos de não interferência antes da integração visual.
