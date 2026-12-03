@@ -29,7 +29,7 @@ data class SynapticCurrentEvent(
     }
 }
 
-/** Optional tap invoked only when a non-zero synaptic contribution is consumed. */
+/** Legacy per-contribution test hook; production scheduling uses [SynapticCurrentSampleObserver]. */
 fun interface SynapticCurrentObserver {
     fun onCurrentApplied(event: SynapticCurrentEvent)
 }
