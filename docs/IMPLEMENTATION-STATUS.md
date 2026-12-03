@@ -1,22 +1,38 @@
 # Atualização de fase — Neural Observatory 2D (2026-12-03)
 
-**Branch dedicada:** `feat/neural-observatory-2d` (criada a partir de `feat/neural-plasticity-learning`).  
-**Status:** Etapa 1 em implementação; contrato estrutural read-only e primeira cena anatômica 2D adicionados ao código. Validação local ainda pendente.
+**Branch dedicada:** `feat/neural-observatory-2d`  
+**Status atual:** Etapa 1 concluída e aprovada pelo mantenedor após validação prática no Moto G06. Etapa 2 autorizada e em implementação.
 
-- [Plano da fase Neural Observatory 2D](NEURAL-OBSERVATORY-2D-PLAN.md): trilha aprovada em exatamente quatro etapas, sem subetapas.
-- [ADR-0028 — Neural Observatory 2D](adr/0028-neural-observatory-2d.md): decisão arquitetural, contratos de observabilidade, isolamento, pan/zoom, desempenho e critérios de aceitação.
+- [Plano da fase Neural Observatory 2D](NEURAL-OBSERVATORY-2D-PLAN.md): trilha fixa de quatro etapas, sem subetapas.
+- [ADR-0028 — Neural Observatory 2D](adr/0028-neural-observatory-2d.md): arquitetura da cena, isolamento e desempenho.
+- [ADR-0029 — Atividade neural em tempo real](adr/0029-neural-observatory-live-activity.md): contrato e semântica da camada dinâmica.
+- [Aceitação da Etapa 1 e início da Etapa 2](implementation/2026-12-03-neural-observatory-stage-1-acceptance-stage-2-start.md).
 
-**Implementação iniciada nesta branch:**
-- Contrato `NeuralStructureSnapshot` no domínio, com identidade de neurônios, população, polaridade e conexões direcionadas; valida unicidade e integridade dos endpoints e copia as coleções de entrada.
-- `SimulationController.neuralStructure` publica a anatomia estática criada a partir dos dados reais de `Network200Factory`; não expõe `SpikingNeuralNetwork`, scheduler ou objetos mutáveis.
-- Nova feature `:feature:neural` com cena Compose Canvas 2D, disposição determinística por população, pan/zoom e seleção estrutural; entrada acessível pela tela da entidade.
-- Testes de contrato adicionados em `NeuralStructureSnapshotTest`.
+## Etapa 1 — concluída e aceita
 
-**Validação pendente:** os arquivos foram escritos no GitHub, mas não executei Gradle, testes, build APK nem validação no Moto G06. A semântica de imutabilidade é de API Kotlin read-only com cópia defensiva das listas recebidas; a etapa ainda requer revisão/compilação local e teste visual.
+- Anatomia 2D baseada na topologia real: IDs, populações, polaridades e sinapses direcionadas.
+- Seleção, inspeção, pan/zoom e níveis de detalhe com agregação, adjacência e culling.
+- Correções de zoom ancorado e continuidade das conexões selecionadas.
+- Teste focal `NeuralStructureSnapshotTest`, compilação dos módulos afetados e `assembleDebug` foram executados com sucesso pelo mantenedor durante a validação da etapa.
+- O mantenedor confirmou melhora significativa de desempenho após os refinamentos de culling no Moto G06. Aceitação prática registrada; não equivale a benchmark instrumentado.
 
-**Decisões confirmadas:** cena 2D ampla, maior que a viewport, navegável por pan e zoom; Jetpack Compose Canvas; topologia e eventos provenientes de dados reais; observabilidade somente leitura; nenhuma interferência no scheduler ou na dinâmica neural. A validação de desempenho no Moto G06 é obrigatória.
+## Etapa 2 — em implementação
 
-**Importante:** o registro inicial acima foi atualizado pela implementação da Etapa 1. O contrato estrutural e a primeira cena 2D já estão no código; testes, compilação Android e validação no Moto G06 continuam pendentes.
+Objetivo: sobrepor atividade neural real à anatomia, usando os dados já publicados pelo scheduler.
+
+- Fonte existente: `SimulationFrame` em `StateFlow`, com `NetworkSnapshot`, `SimulationMetrics` e `spikesInWindow`.
+- O snapshot contém potencial de membrana, estado refratário e identidade dos neurônios.
+- Próxima implementação: contrato de atividade read-only no domínio, projeção dos frames pelo serviço e camada visual dinâmica na feature neural.
+- A UI deve consumir o valor mais recente, sem fila ilimitada de eventos e sem acessar diretamente o scheduler ou a rede.
+- A semântica de contagem de spikes deve distinguir eventos de neurônios únicos ativos.
+- A validação no Moto G06 continua obrigatória; fluidez da câmera deve ser preservada com a atividade ligada.
+
+## Etapas futuras
+
+- Etapa 3: plasticidade e mudanças reais de pesos/sinais de aprendizagem.
+- Etapa 4: Actor, Critic e integração cognitivo-sensorimotora.
+
+---
 
 ---
 
