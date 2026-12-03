@@ -1694,3 +1694,29 @@ A ponte só poderá avançar para integração com o Runtime após análise dos 
 6. Nenhuma conclusão sobre SNN learning pode ser feita nesta etapa: o drive neural foi deliberadamente isolado. Uma fase posterior deverá repetir a comparação com o comando neural real mantido idêntico entre condições.
 
 H1 permanece **não demonstrada** até a memória influenciar causalmente a seleção motora no Runtime completo, com comando neural preservado, sondas sem Beacons e resultados replicados em seeds independentes. H2 e persistência continuam fora do escopo desta entrega.
+
+
+### 22.6 Falha observada e calibração do ganho de memória — 2026-12-02
+
+Na primeira execução local do experimento fechado em malha, 18 testes foram executados e apenas a condição causal multi-semente falhou. O XML identificou a seed 98612, condição ACTIVE:
+
+- ocupação da região positiva: 96,54%;
+- ocupação da região aversiva: 0,63%;
+- comprimento de trajetória: 6,841;
+- fração em movimento: 100%;
+- ocupação de borda: 0,33%;
+- transições entre lados: 1;
+- magnitude média do viés: 0,27494.
+
+A falha ocorreu no critério de transições, não na integridade do movimento. Portanto, a interpretação é confinamento espacial funcional: a Sphere continua se movendo, mas passa quase toda a simulação na região positiva. Isso viola o requisito de preferência com exploração residual e não deve ser corrigido apenas reduzindo o limite de transições exigido.
+
+A inspeção do código revelou que o experimento causal sobrescrevia o limite padrão de viés (0,22) com 0,30 e usava gradientScale=0,12. Com a normalização da direção do gradiente, a força cresce em direção ao limite configurado quando o gradiente é forte. Essa combinação é uma hipótese de ganho agressiva e ainda não calibrada.
+
+Foi adicionado SpatialMemoryMotorBiasCalibrationExperimentTest, uma varredura pareada de 16 seeds, condições ACTIVE/FROZEN/DISABLED e limites de viés 0,05; 0,08; 0,12; 0,16; 0,22; 0,30. A varredura mantém gradientScale=0,20, o mesmo controlador basal e as mesmas histórias contextuais. Ela exporta:
+
+- spatial-memory-motor-bias-calibration-raw.csv
+- spatial-memory-motor-bias-calibration-summary.csv
+
+Os resultados incluem ocupação positiva/aversiva, trajetória, movimento, bordas, transições e magnitude média do viés. A varredura não escolhe automaticamente um vencedor nem usa transições como filtro de aprovação: seu objetivo é revelar a curva de compromisso entre aquisição de preferência e exploração. A validação de aceitação original permanece aberta até que os dados sustentem uma configuração que evite confinamento sem apagar o efeito causal.
+
+**Próximo passo:** executar primeiro a varredura de calibração no Fedora, analisar médias e dispersão entre seeds e só então ajustar o ganho/forma de composição. Não integrar a ponte ao Runtime Android nesta fase.
