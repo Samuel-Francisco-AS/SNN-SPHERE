@@ -1561,3 +1561,136 @@ Os campos são publicados pelo NeuralSimulationService a partir do mesmo Spatial
 O painel inclui uma advertência explícita de que a memória é observacional e não controla o movimento. Nenhum parâmetro de memória, decoder, mistura motora ou peso neural foi alterado.
 
 **Validação pendente:** sincronizar a branch, executar :core:domain:test e :app:compileDebugKotlin, gerar o APK de depuração e conferir no Moto G06 se os valores aparecem e se atualizam. A sessão móvel deverá verificar primeiro valores zero sem contatos, depois a atualização das contagens e das evidências após contatos positivos e negativos, e por fim a diferença entre histórico de sessão e evidência local ao deslocar a Sphere. Ainda não declarar o Incremento B encerrado.
+
+
+## 21.6 Validação observacional no Moto G06 — encerrada em 2026-12-02
+
+O mantenedor executou uma sessão contínua no APK Debug atualizado. A rodada foi encerrada sem alterar o Runtime para controlar artificialmente a posição da Sphere. Os valores abaixo foram transcritos dos indicadores visuais durante a sessão.
+
+### Sequência observada
+
+| Momento | Contagens (+/-) | Evidência positiva | Evidência negativa | Tendência |
+|---|---:|---:|---:|---:|
+| Sessão nova, sem contatos | 0/0 | 0.0000 | 0.0000 | +0.0000 |
+| Após consumir Beacon positiva (intensidade 1.0) | 1/0 | 0.9904 | 0.0000 | +0.4976 |
+| Cerca de 45 s depois, com deslocamento e retornos à região positiva | 1/0 | 0.9253 | 0.0000 | +0.4806 |
+| Região superior esquerda, distante do contato positivo | 1/0 | aproximadamente 0.5–0.6 | 0.0000 | positiva e reduzida |
+| Canto inferior esquerdo, distante da experiência positiva | 1/0 | 0.0065 | 0.0000 | +0.0065 |
+| Após primeiro contato negativo (intensidade 0.5) | 1/1 | 0.0081 | 0.4894 | -0.3214 |
+| Após três contatos negativos no total, antes de atravessar a antiga região positiva | 1/3 | 0.0695 | 0.1835 | -0.0909 |
+| Durante passagem pela região da antiga experiência positiva | 1/3 | 0.4671 | 0.0856 | +0.2457 |
+| Posição final entre as regiões, pendendo para a negativa | 1/3 | 0.0681 | 0.1641 | -0.0779 |
+| Após aproximadamente quatro minutos adicionais de movimento | 1/3 | 0.0249 | 0.0734 | -0.0442 |
+
+### Observações qualitativas registradas
+
+- A primeira Beacon positiva foi consumida e removida após contato. O primeiro contato demorou; reposicionar a Beacon mais perto da Sphere facilitou a interação. Isso não é evidência de preferência adquirida.
+- A Beacon negativa permaneceu ativa após contato, conforme o contrato ambiental.
+- A Sphere saiu e reentrou na zona negativa, produzindo três eventos negativos distintos no total. Isso é compatível com a semântica de entrada/saída do contato; não foi observado farm durante permanência contínua.
+- A Sphere percorreu repetidamente as regiões das duas experiências. Ao passar pela região positiva, a evidência positiva subiu e a tendência mudou para positiva; em outra posição intermediária, a evidência negativa predominou.
+- Após o período adicional de aproximadamente quatro minutos, ambas as evidências locais estavam menores, mas a Sphere havia mudado de posição diversas vezes.
+
+### Conclusões e limites
+
+**Confirmado nesta sessão:** estado inicial vazio; ingestão de contatos reais; separação positiva/negativa; contagens históricas preservadas; Beacon positiva consumida; Beacon negativa retida; estimativa contextual variando com a posição e com o tempo de simulação.
+
+**Evidência consistente, mas não isolada:** associação espacial contínua e influência da recência/decaimento temporal. Como a Sphere se deslocou durante todos os intervalos, não foi possível separar quantitativamente o efeito da distância do efeito do tempo. Não foi feita uma tentativa de imobilização, pois isso exigiria uma alteração artificial do Runtime e não era necessária para encerrar esta rodada.
+
+**Não demonstrado:** preferência comportamental causada pela memória, aversão motora, aquisição sináptica pela SNN, persistência entre sessões ou reversão comportamental. A memória continuava observacional e não participava da seleção motora.
+
+A rodada observacional do Runtime está encerrada. Os dados justificam avançar para testes automatizados de aquisição e para a prova experimental isolada do caminho memória→comando motor, mas não autorizam declarar H1.
+
+## 22. Continuação do Incremento B — aquisição auditável e ponte motora experimental
+
+**Estado da implementação:** código experimental publicado; testes locais no Fedora pelo mantenedor pendentes. Nenhuma influência de memória foi ligada ao Android Runtime de produção nesta entrega.
+
+### 22.1 B2 — auditoria multi-semente de aquisição e reversão
+
+Novo teste SpatialMemoryAcquisitionAuditExperimentTest executa 16 seeds independentes e verifica:
+
+- controle sem experiência permanece com tendência zero;
+- uma experiência positiva tem efeito menor que uma série positiva repetida;
+- histórias positivas e negativas em posições diferentes coexistem com sinais contextuais opostos;
+- uma contingência negativa consistente no mesmo contexto pode reverter uma tendência inicialmente positiva;
+- contagens históricas continuam separadas após a reversão.
+
+O teste exporta:
+- core/domain/build/reports/experiments/spatial-memory-acquisition-audit-raw.csv
+- core/domain/build/reports/experiments/spatial-memory-acquisition-audit-summary.csv
+
+Esses experimentos validam o modelo externo explícito, não aprendizagem sináptica nem comportamento do Runtime Android.
+
+### 22.2 B3 — ponte experimental de memória para comando motor
+
+Novo arquivo de domínio SpatialMemoryMotorBias.kt implementa uma ponte experimental, ainda não conectada ao serviço Android:
+
+- estima o gradiente espacial da tendência contextual por diferenças finitas em torno da posição atual;
+- produz um vetor de viés orientado para aumento da preferência contextual (aproxima regiões positivas e afasta regiões negativas);
+- escala suavemente gradientes fracos e limita a magnitude do viés;
+- oferece três modos comparáveis: ACTIVE (recência avança), FROZEN (tempo da memória fica fixo, mas a consulta espacial acompanha a posição) e DISABLED (contribuição exatamente nula);
+- compõe o viés com o comando basal sem substituir a exploração e limita a magnitude resultante.
+
+O controlador não cria alvos, não teletransporta a Sphere e não altera a memória ou o comando basal. A ponte é deliberadamente mantida fora do NeuralSimulationService até que os experimentos demonstrem efeito útil e preservação locomotora.
+
+Testes unitários em SpatialMemoryMotorBiasTest verificam direção do gradiente, ablação exata, diferença entre recência ativa/congelada, composição neutra e limite de comando.
+
+### 22.3 Experimento fechado em malha — ACTIVE / FROZEN / DISABLED
+
+Novo teste SpatialMemoryMotorCausalExperimentTest executa 16 seeds pareadas. Para cada seed, a mesma semente do controlador exploratório é reutilizada nas três condições. A memória recebe seis experiências positivas em uma região e seis negativas em outra; em seguida, a simulação motora percorre 120 segundos com passo de 50 ms.
+
+Condições:
+- ACTIVE: gradiente da memória consulta o tempo corrente;
+- FROZEN: gradiente espacial é consultado, mas a idade das experiências fica congelada no instante inicial da sonda;
+- DISABLED: nenhum viés de memória é aplicado.
+
+Métricas por seed/condição:
+- fração de amostras na região positiva e na região negativa;
+- comprimento de trajetória e fração de amostras em movimento;
+- fração de amostras próximas às bordas;
+- transições entre os lados do habitat;
+- magnitude média do viés aplicado.
+
+Relatórios:
+- core/domain/build/reports/experiments/spatial-memory-motor-causal-raw.csv
+- core/domain/build/reports/experiments/spatial-memory-motor-causal-summary.csv
+
+**Isolamento importante:** a primeira experiência fechada em malha usa o controlador exploratório como comando basal e mantém o drive neural em zero. Isso isola a causalidade da ponte memória→atuador e permite verificar se a ablação remove o viés sem colapsar a locomoção. Não demonstra integração com o decoder neural, aprendizagem da SNN ou H1 no Runtime completo. O resultado é uma prova de mecanismo intermediária.
+
+Os testes exigem locomoção mínima, transições entre regiões e limite de ocupação de borda em todas as condições, além de diferença de ocupação da região positiva entre memória ativa/congelada e memória desabilitada. Se essa hipótese comportamental falhar, não se deve conectar a ponte ao Runtime; os CSVs deverão orientar a revisão do mecanismo ou dos parâmetros experimentais.
+
+### 22.4 Execução local no Fedora
+
+Após sincronizar a branch:
+
+~~~bash
+git pull --ff-only origin feat/neural-plasticity-learning
+
+./gradlew :core:domain:test \
+  --tests dev.snnsphere.domain.SpatialExperienceMemoryTest \
+  --tests dev.snnsphere.domain.SpatialExperienceMemoryExperimentTest \
+  --tests dev.snnsphere.domain.SpatialMemoryAcquisitionAuditExperimentTest \
+  --tests dev.snnsphere.domain.SpatialMemoryMotorBiasTest \
+  --tests dev.snnsphere.domain.SpatialMemoryMotorCausalExperimentTest
+~~~
+
+Depois, executar a suíte completa e a compilação Android:
+
+~~~bash
+./gradlew :core:domain:test
+./gradlew :app:compileDebugKotlin
+~~~
+
+Inspecionar os quatro CSVs em core/domain/build/reports/experiments/. Preservar os relatórios no Git conforme o procedimento já usado nas rodadas anteriores, caso os testes sejam aprovados.
+
+### 22.5 Critérios para decidir a integração no Runtime
+
+A ponte só poderá avançar para integração com o Runtime após análise dos resultados:
+
+1. ACTIVE e FROZEN devem produzir mudança direcional em relação a DISABLED, sem depender de uma única seed.
+2. O efeito deve aparecer em escolhas/ocupação e transições, não apenas no valor interno do gradiente.
+3. Locomoção, trajetória e exploração devem permanecer funcionais nas três condições.
+4. A ablação DISABLED deve remover a contribuição da memória sem alterar o controlador exploratório.
+5. A recência ativa deve ser mensurável em comparação com a leitura congelada.
+6. Nenhuma conclusão sobre SNN learning pode ser feita nesta etapa: o drive neural foi deliberadamente isolado. Uma fase posterior deverá repetir a comparação com o comando neural real mantido idêntico entre condições.
+
+H1 permanece **não demonstrada** até a memória influenciar causalmente a seleção motora no Runtime completo, com comando neural preservado, sondas sem Beacons e resultados replicados em seeds independentes. H2 e persistência continuam fora do escopo desta entrega.
