@@ -1186,3 +1186,10 @@ A instrumentação do core foi conectada à camada de domínio e à interface:
 - Testes de domínio adicionados para cronologia e consistência de polaridade/sinal.
 
 **Status:** código publicado, mas testes, compilação e validação no Moto G06 desta integração ainda pendentes. O overlay representa eventos de contribuição observados no intervalo, não corrente contínua interpolada nem decaimento extrapolado. Não gerar APK até aprovação dos gates locais.
+
+
+## Neural Observatory — integração visual de corrente sináptica publicada (2026-12-03)
+
+DTO, projeção do serviço, recorte no player, overlay no Canvas e seleção/inspeção de sinapse foram publicados. O overlay usa somente eventos de corrente aplicados registrados no intervalo temporal da amostra exibida até o cursor; não interpola corrente nem extrapola decaimento. Testes de domínio foram adicionados para cronologia e sinal/polaridade.
+
+**Validação pendente:** executar testes de domínio e compilação dos módulos de apresentação/app; depois validar no Moto G06. Os testes direcionados do core neural e a compilação Android anteriores referem-se apenas ao incremento de instrumentação do motor, não a esta integração de UI. Não gerar APK antes dos novos gates locais.
