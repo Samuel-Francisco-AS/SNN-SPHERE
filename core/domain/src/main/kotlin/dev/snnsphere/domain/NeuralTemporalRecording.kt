@@ -155,3 +155,30 @@ class NeuralTemporalPlaybackClock(
         val SPEED_VALUES = setOf(0.025, 0.05, 0.1, 0.25, 0.5, 1.0)
     }
 }
+
+
+/** One real synaptic-current contribution consumed during a simulation integration step. */
+data class NeuralTemporalSynapticCurrentEvent(
+    val tick: Long,
+    val simulationTimeMs: Double,
+    val synapseId: String,
+    val sourceNeuronId: String,
+    val targetNeuronId: String,
+    val polarity: NeuralPolarity,
+    val appliedCurrentNanoAmps: Double,
+    val weightNanoAmps: Double,
+    val delaySteps: Int,
+) {
+    init {
+        require(tick >= 0L)
+        require(simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
+        require(synapseId.isNotBlank() && sourceNeuronId.isNotBlank() && targetNeuronId.isNotBlank())
+        require(appliedCurrentNanoAmps.isFinite() && appliedCurrentNanoAmps != 0.0)
+        require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0)
+        require(delaySteps >= 1)
+        require(
+            (polarity == NeuralPolarity.EXCITATORY && appliedCurrentNanoAmps > 0.0) ||
+                (polarity == NeuralPolarity.INHIBITORY && appliedCurrentNanoAmps < 0.0),
+        )
+    }
+}
