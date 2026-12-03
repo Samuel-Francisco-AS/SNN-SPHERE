@@ -48,3 +48,22 @@ Investigate the previously reported associative motor recruitment experiment fai
 The previously reported failure points to the assertion that every directional condition must produce a positive target-associative firing rate (`targetAssociativeHz > 0.0`). This assertion is evaluated for intact, matching-ablation, and nonmatching-ablation conditions across all paired seeds. The test separately checks structural projection counts, but does not yet print the failing seed/condition at this assertion. No experiment expectation or model behavior was changed during this inspection.
 
 Next diagnostic action: rerun `SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest` in isolation and capture the complete failure output before changing the experiment or its assertions.
+
+
+## Isolated reproduction of the associative experiment failure
+
+Sam reran the experiment in isolation:
+
+```bash
+./gradlew :core:neural:test \
+  --tests 'dev.snnsphere.neural.SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest' \
+  --no-daemon --info
+```
+
+Observed result: one test completed and failed in 19 seconds. The failure is reproducible independently of the temporal recording test class.
+
+The failing source assertion at line 99 is `row.targetAssociativeHz > 0.0`. The assertion is applied to every directional observation across intact, matching-ablation, and nonmatching-ablation conditions. The preceding sensory assertion is separate and was not reported as the failing line.
+
+This identifies the failed invariant but not yet the failing seed/direction/condition. The experiment writes its CSV artifacts only after the assertions, so the failure may occur before those reports are emitted.
+
+Next diagnostic: add assertion messages containing seed, condition ID, direction, target associative rate, sensory/associative spike totals, and first associative tick, then rerun this test in isolation. Do not change topology, stimulus current, simulation duration, seed set, or expected positive-rate invariant until the failing observation is identified.
