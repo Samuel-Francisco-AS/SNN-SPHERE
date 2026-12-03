@@ -95,8 +95,21 @@ class SensorimotorNaturalBeaconAssociativeMotorSelectiveAblationExperimentTest {
             assertEquals(0, row.disabledProjectionCount)
         }
         observations.filter { it.condition.direction != null }.forEach { row ->
-            assertTrue(row.sensorySpikes > 0)
-            assertTrue(row.targetAssociativeHz > 0.0)
+            assertTrue(row.sensorySpikes > 0) {
+                "No sensory spikes: seed=${row.seed}, " +
+                    "condition=${row.condition.id}, " +
+                    "sensorySpikes=${row.sensorySpikes}"
+            }
+
+            assertTrue(row.targetAssociativeHz > 0.0) {
+                "No target associative activity: seed=${row.seed}, " +
+                    "condition=${row.condition.id}, " +
+                    "direction=${row.condition.direction?.name}, " +
+                    "targetAssociativeHz=${row.targetAssociativeHz}, " +
+                    "sensorySpikes=${row.sensorySpikes}, " +
+                    "associativeSpikes=${row.associativeSpikes}, " +
+                    "firstAssociativeTick=${row.firstAssociativeTick}"
+            }
         }
         assertTrue(observations.filter { it.condition.direction == null }.all {
             it.sensorySpikes == 0 && it.associativeSpikes == 0 && it.motorSpikes == 0
