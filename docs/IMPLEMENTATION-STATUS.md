@@ -1,3 +1,17 @@
+# Atualização de fase — Neural Observatory 2D (2026-12-03)
+
+**Branch dedicada:** `feat/neural-observatory-2d` (criada a partir de `feat/neural-plasticity-learning`).  
+**Status:** documentação arquitetural aprovada; implementação ainda não iniciada.
+
+- [Plano da fase Neural Observatory 2D](NEURAL-OBSERVATORY-2D-PLAN.md): trilha aprovada em exatamente quatro etapas, sem subetapas.
+- [ADR-0028 — Neural Observatory 2D](adr/0028-neural-observatory-2d.md): decisão arquitetural, contratos de observabilidade, isolamento, pan/zoom, desempenho e critérios de aceitação.
+
+**Decisões confirmadas:** cena 2D ampla, maior que a viewport, navegável por pan e zoom; Jetpack Compose Canvas; topologia e eventos provenientes de dados reais; observabilidade somente leitura; nenhuma interferência no scheduler ou na dinâmica neural. A validação de desempenho no Moto G06 é obrigatória.
+
+**Importante:** esta atualização registra somente documentação e criação da branch. Não declara código implementado, testes executados, build ou validação no dispositivo.
+
+---
+
 # Estado da implementação
 
 **Atualizado:** 2026-12-01  
