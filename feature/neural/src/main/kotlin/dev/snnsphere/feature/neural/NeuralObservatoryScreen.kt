@@ -346,28 +346,33 @@ fun NeuralObservatoryScreen(
                                 x = (tap.x - pan.x) / zoom,
                                 y = (tap.y - pan.y) / zoom,
                             )
+                            val nearestNode = scene.nodes.minByOrNull { node ->
+                                hypot(node.point.x - worldPoint.x, node.point.y - worldPoint.y)
+                            }
+                            val nodeDistance = nearestNode?.let { node ->
+                                hypot(node.point.x - worldPoint.x, node.point.y - worldPoint.y)
+                            } ?: Float.MAX_VALUE
                             val nearestSynapse = scene.synapses.minByOrNull { edge ->
                                 distanceToSegment(worldPoint, edge.source, edge.target)
                             }
                             val synapseDistance = nearestSynapse?.let { edge ->
                                 distanceToSegment(worldPoint, edge.source, edge.target)
                             } ?: Float.MAX_VALUE
-                            if (nearestSynapse != null && synapseDistance <= 8f / zoom) {
-                                selectedSynapseId = nearestSynapse.synapseId
-                                selectedNeuronId = null
-                            } else {
-                                selectedSynapseId = null
-                                selectedNeuronId = scene.nodes.minByOrNull { node ->
-                                    hypot(
-                                        node.point.x - worldPoint.x,
-                                        node.point.y - worldPoint.y,
-                                    )
-                                }?.takeIf { node ->
-                                    hypot(
-                                        node.point.x - worldPoint.x,
-                                        node.point.y - worldPoint.y,
-                                    ) <= (28f / zoom).coerceIn(18f, 48f)
-                                }?.id
+                            when {
+                                nodeDistance <= 12f / zoom -> {
+                                    selectedNeuronId = nearestNode?.id
+                                    selectedSynapseId = null
+                                }
+                                nearestSynapse != null && synapseDistance <= 8f / zoom -> {
+                                    selectedSynapseId = nearestSynapse.synapseId
+                                    selectedNeuronId = null
+                                }
+                                else -> {
+                                    selectedSynapseId = null
+                                    selectedNeuronId = nearestNode?.takeIf {
+                                        nodeDistance <= (28f / zoom).coerceIn(18f, 48f)
+                                    }?.id
+                                }
                             }
                         }
                     },
