@@ -122,7 +122,7 @@ internal fun NeuralTemporalPlaybackControls(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "GRAVAÇÃO • ${recording.samples.size} amostras • ${recording.spikeEvents.size} spikes",
+                "GRAVAÇÃO • ${recording.samples.size} amostras • ${recording.spikeEvents.size} spikes • ${recording.synapticCurrentEvents.size} correntes",
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.labelSmall,
             )
