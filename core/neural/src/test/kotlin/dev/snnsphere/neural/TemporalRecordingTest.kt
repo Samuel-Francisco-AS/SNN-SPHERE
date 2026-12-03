@@ -1,0 +1,137 @@
+package dev.snnsphere.neural
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+
+class TemporalRecordingTest {
+    private fun snapshot(tick: Long, timeMs: Double) = NetworkSnapshot(
+        tick = tick,
+        simulationTimeMs = timeMs,
+        neurons = listOf(NeuronSnapshot("n1", -65.0 + tick, 0.0, false)),
+        spikesThisStep = emptyList(),
+    )
+
+    @Test
+    fun rollingWindowRetainsOnlyRecentSamplesAndEvents() {
+        val buffer = TemporalRecordingBuffer(windowDurationMs = 10.0)
+        buffer.resumeCapture()
+        buffer.record(snapshot(1, 0.0), listOf(SpikeEvent("n1", 0.0, 1)))
+        buffer.record(snapshot(2, 5.0), listOf(SpikeEvent("n1", 5.0, 2)))
+        buffer.record(snapshot(3, 11.0), listOf(SpikeEvent("n1", 11.0, 3)))
+
+        val recording = buffer.recording.value
+        assertEquals(listOf(2L, 3L), recording.samples.map { it.tick })
+        assertEquals(listOf(2L, 3L), recording.spikeEvents.map { it.tick })
+        assertEquals(6.0, recording.durationMs)
+        assertFalse(recording.isFrozen)
+    }
+
+    @Test
+    fun sampleAndEventCapacityLossIsExplicit() {
+        val buffer = TemporalRecordingBuffer(
+            windowDurationMs = 100.0,
+            maxStateSamples = 2,
+            maxSpikeEvents = 2,
+        )
+        buffer.resumeCapture()
+        for (tick in 1L..3L) {
+            buffer.record(
+                snapshot(tick, tick.toDouble()),
+                listOf(SpikeEvent("n1", tick.toDouble(), tick)),
+            )
+        }
+
+        val recording = buffer.recording.value
+        assertEquals(listOf(2L, 3L), recording.samples.map { it.tick })
+        assertEquals(listOf(2L, 3L), recording.spikeEvents.map { it.tick })
+        assertEquals(1L, recording.droppedStateSamples)
+        assertEquals(1L, recording.droppedSpikeEvents)
+    }
+
+    @Test
+    fun frozenBufferIgnoresFurtherSamplesUntilCaptureResumes() {
+        val buffer = TemporalRecordingBuffer()
+        buffer.resumeCapture()
+        buffer.record(snapshot(1, 1.0), emptyList())
+        buffer.freezeCapture()
+        buffer.record(snapshot(2, 2.0), emptyList())
+
+        assertEquals(listOf(1L), buffer.recording.value.samples.map { it.tick })
+        assertTrue(buffer.recording.value.isFrozen)
+
+        buffer.resumeCapture()
+        buffer.record(snapshot(2, 2.0), emptyList())
+        assertEquals(listOf(1L, 2L), buffer.recording.value.samples.map { it.tick })
+    }
+
+    @Test
+    fun samplesMustHaveStrictlyIncreasingTicks() {
+        val buffer = TemporalRecordingBuffer()
+        buffer.resumeCapture()
+        buffer.record(snapshot(2, 2.0), emptyList())
+        assertFailsWith<IllegalArgumentException> {
+            buffer.record(snapshot(2, 3.0), emptyList())
+        }
+    }
+
+    @Test
+    fun playbackSpeedAndDirectionChangeOnlyTheIndependentPlayerClock() {
+        val buffer = TemporalRecordingBuffer()
+        buffer.resumeCapture()
+        buffer.record(snapshot(1, 0.0), emptyList())
+        buffer.record(snapshot(2, 100.0), emptyList())
+        buffer.freezeCapture()
+        val clock = TemporalPlaybackClock(buffer.recording.value)
+
+        clock.setSpeed(0.25)
+        assertEquals(25.0, clock.advance(100.0))
+        clock.setDirection(-1)
+        assertEquals(0.0, clock.advance(100.0))
+        clock.seek(60.0)
+        clock.setSpeed(0.1)
+        assertEquals(50.0, clock.advance(100.0))
+        assertFailsWith<IllegalArgumentException> { clock.setSpeed(2.0) }
+    }
+
+    @Test
+    fun schedulerFreezesCaptureOnPauseAndResumesItWithoutResettingTicks() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val scheduler = SimulationScheduler(
+            network = SpikingNeuralNetwork().apply { addNeuron(LifNeuron("n1")) },
+            scope = scope,
+            config = SimulationSchedulerConfig(stepIntervalMs = 2, observationIntervalSteps = 1),
+        )
+        try {
+            scheduler.start()
+            withTimeout(2_000) { scheduler.temporalRecordingBuffer.recording.first { it.samples.size >= 3 } }
+            scheduler.pause()
+            val frozen = scheduler.temporalRecordingBuffer.recording.value
+            assertTrue(frozen.isFrozen)
+            val frozenTick = frozen.samples.last().tick
+
+            kotlinx.coroutines.delay(30)
+            assertEquals(frozenTick, scheduler.temporalRecordingBuffer.recording.value.samples.last().tick)
+
+            scheduler.resume()
+            withTimeout(2_000) {
+                scheduler.temporalRecordingBuffer.recording.first {
+                    !it.isFrozen && it.samples.lastOrNull()?.tick ?: 0L > frozenTick
+                }
+            }
+            scheduler.pause()
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+}
