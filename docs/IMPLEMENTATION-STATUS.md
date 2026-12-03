@@ -1092,3 +1092,18 @@ Publicadas duas correções em `NeuralObservatoryScreen.kt`:
 Commits: `d7ece0d` (zoom ancorado e primeira preservação de caminhos) e `9524a55` (seleção também na visão geral e deduplicação de arestas).
 
 **Validação pendente:** teste de compilação e APK após os commits, seguido de verificação no Moto G06. A correção matemática do zoom precisa ser confirmada por interação real; continuidade visual das sinapses selecionadas também requer teste em zoom baixo, intermediário e alto.
+
+
+## Otimização do modo de detalhe em zoom alto (2026-12-03)
+
+Após relato de regressão de fluidez com zoom-in, foi removido o percurso completo de todas as sinapses por frame no modo de detalhe.
+
+A renderização em zoom alto agora visita as listas de adjacência dos neurônios atualmente visíveis, desenhando cada aresta uma única vez: pelo endpoint de origem quando ambos estão visíveis, ou pelo endpoint visível quando a origem está fora da viewport. As arestas do neurônio selecionado que têm ambos os endpoints fora da viewport continuam sendo desenhadas separadamente, preservando linhas que atravessam a área visível.
+
+Também foi pré-computado, junto ao snapshot da cena, o conjunto de IDs conectados a cada neurônio. Isso remove o `flatMap`/construção de conjunto de vizinhos do caminho de desenho a cada frame.
+
+Commits: `932ef1f` (renderização por adjacência visível) e `ee1b23c` (ajuste de compatibilidade Kotlin).
+
+A topologia estrutural e as conexões individuais não foram alteradas. A alteração limita o trabalho por frame à vizinhança dos nós visíveis, mais as arestas selecionadas fora da viewport.
+
+**Validação pendente:** compilação e APK locais, seguida de teste no Moto G06 em zoom alto com e sem neurônio selecionado. Ainda não há benchmark ou confirmação de desempenho pós-correção.
