@@ -137,3 +137,7 @@ O callback por contribuição foi substituído no caminho de produção por amos
 - A configuração da aplicação reativa a captura usando o novo caminho compacto. O bypass de diagnóstico fica disponível via `captureSynapticCurrents = false`.
 
 A resolução temporal é discreta: a visualização representa contribuições nos ticks amostrados, não cada tick da simulação. Nenhuma corrente é inferida a partir de spikes e nenhuma dinâmica foi alterada. Testes adicionados para ticks de amostragem e limites de retenção. **Ainda não executados por Sam; compilação e validação no Moto G06 pendentes.**
+
+## Correção da interface do observador em lote (2026-12-03)
+
+O buffer agora implementa explicitamente `SynapticCurrentSampleObserver` além do contrato legado e encaminha `onCurrentSample` para a retenção compacta. Isso corrige o erro de tipo encontrado na compilação do scheduler. Validação local pendente.
