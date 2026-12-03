@@ -16,7 +16,7 @@
 
 **Decisões confirmadas:** cena 2D ampla, maior que a viewport, navegável por pan e zoom; Jetpack Compose Canvas; topologia e eventos provenientes de dados reais; observabilidade somente leitura; nenhuma interferência no scheduler ou na dinâmica neural. A validação de desempenho no Moto G06 é obrigatória.
 
-**Importante:** esta atualização registra somente documentação e criação da branch. Não declara código implementado, testes executados, build ou validação no dispositivo.
+**Importante:** o registro inicial acima foi atualizado pela implementação da Etapa 1. O contrato estrutural e a primeira cena 2D já estão no código; testes, compilação Android e validação no Moto G06 continuam pendentes.
 
 ---
 
