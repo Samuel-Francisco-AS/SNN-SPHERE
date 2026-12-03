@@ -119,3 +119,19 @@ Contrato planejado para cada observação não nula:
 A captura será opcional e observacional, sem alterar a soma, o decaimento, a ordem de integração ou a dinâmica. O buffer temporal terá capacidade limitada e contador explícito de eventos descartados; eventos de corrente não substituirão nem reduzirão a retenção de spikes. O domínio receberá DTOs imutáveis, e a reprodução reconstruirá o valor mais recente por sinapse até o cursor temporal. A renderização inicial deverá realçar arestas individuais em zoom de detalhe, diferenciando polaridade e intensidade; agregações de visão geral só serão introduzidas se preservarem significado e tiverem custo medido.
 
 Ainda não há código de instrumentação ou visualização de corrente implementado nesta revisão. Esta seção registra a semântica e o escopo para a próxima implementação.
+
+
+## Incremento inicial de instrumentação de corrente — publicado, validação pendente
+
+A primeira fatia do motor foi publicada em 2026-12-03:
+
+- Novo `SynapticCurrentEvent` com tick/tempo de integração, IDs de sinapse/origem/destino, polaridade, corrente assinada aplicada em nA, peso vigente e atraso em passos.
+- `SpikingNeuralNetwork.advanceStep()` aceita um observador opcional e o chama no próprio loop de integração, para cada contribuição sináptica não nula, antes do decaimento do acumulador.
+- Sem observador, nenhum evento de corrente é criado. A soma e o decaimento existentes não foram alterados intencionalmente.
+- `TemporalRecordingBuffer` recebe os eventos, mantém trilha independente e limitada (capacidade inicial de 50.000), poda pelo horizonte e contabiliza `droppedSynapticCurrentEvents`.
+- `SimulationScheduler` conecta o buffer como observador somente enquanto a captura está ativa.
+- Testes direcionados adicionados para corrente excitatória, corrente inibitória com atraso, valor residual após decaimento, equivalência de dinâmica com observador ligado/desligado e descarte contabilizado no limite do buffer.
+
+Arquivos principais: `SynapticCurrentEvent.kt`, `SpikingNeuralNetwork.kt`, `TemporalRecording.kt`, `SimulationScheduler.kt` e `SynapticCurrentObservationTest.kt`.
+
+**Estado:** código publicado; ainda não executado localmente por Sam. DTOs de domínio, projeção do serviço, overlay visual no Canvas e inspeção de sinapse ainda não foram implementados. Não considerar a trilha de corrente funcionalmente completa até testes, compilação e validação no Moto G06.
