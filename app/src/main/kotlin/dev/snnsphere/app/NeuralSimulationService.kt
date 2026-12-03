@@ -19,6 +19,8 @@ import dev.snnsphere.domain.NeuralStructureSnapshot
 import dev.snnsphere.domain.NeuralNeuronDescriptor
 import dev.snnsphere.domain.NeuralSynapseDescriptor
 import dev.snnsphere.domain.NeuralPolarity
+import dev.snnsphere.domain.NeuralActivitySnapshot
+import dev.snnsphere.domain.NeuralNeuronActivity
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
@@ -269,6 +271,9 @@ class NeuralSimulationService : Service() {
         )
         override val neuralStructure: StateFlow<NeuralStructureSnapshot> =
             neuralStructureSnapshot.asStateFlow()
+        private val mutableNeuralActivity = MutableStateFlow(NeuralActivitySnapshot.EMPTY)
+        override val neuralActivity: StateFlow<NeuralActivitySnapshot> =
+            mutableNeuralActivity.asStateFlow()
         private val sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY).toSet()
         private val sensorimotorEncoder = SensorimotorStateEncoder(
             sensoryNeuronIds = networkBundle.neuronIdsFor(NetworkNeuronPopulation.SENSORY),
@@ -490,6 +495,35 @@ class NeuralSimulationService : Service() {
             scope.launch { dashboard.collect { publishNotification(it.status) } }
             scope.launch {
                 scheduler.frames.collect { frame ->
+                    // Publish one bounded, immutable projection per scheduler observation frame.
+                    // The UI receives latest-value semantics and never touches the neural actor.
+                    val spikeCountsByNeuron = frame.spikesInWindow
+                        .groupingBy { it.neuronId }
+                        .eachCount()
+                    val observedNeurons = frame.snapshot.neurons.map { neuron ->
+                        NeuralNeuronActivity(
+                            neuronId = neuron.neuronId,
+                            membranePotentialMv = neuron.membranePotentialMv,
+                            refractoryRemainingMs = neuron.refractoryRemainingMs,
+                            spikeCountInWindow = spikeCountsByNeuron[neuron.neuronId] ?: 0,
+                        )
+                    }
+                    val activityStatus = when (scheduler.status.value) {
+                        SimulationStatus.IDLE -> SessionStatus.IDLE
+                        SimulationStatus.RUNNING -> SessionStatus.RUNNING
+                        SimulationStatus.PAUSED -> SessionStatus.PAUSED
+                        SimulationStatus.STOPPED -> SessionStatus.STOPPED
+                        SimulationStatus.FAILED -> SessionStatus.FAILED
+                    }
+                    mutableNeuralActivity.value = NeuralActivitySnapshot(
+                        tick = frame.snapshot.tick,
+                        simulationTimeMs = frame.snapshot.simulationTimeMs,
+                        status = activityStatus,
+                        neurons = observedNeurons,
+                        spikeEventsInWindow = frame.spikesInWindow.size,
+                        uniqueSpikingNeuronCount = spikeCountsByNeuron.size,
+                        spikesPerSecond = frame.metrics.spikesPerSecond,
+                    )
                     val elapsedTicks = frame.snapshot.tick - lastDecodedNeuralTick
                     if (elapsedTicks > 0L) {
                         val elapsedSeconds = elapsedTicks * network.deltaTimeMs / 1_000.0
