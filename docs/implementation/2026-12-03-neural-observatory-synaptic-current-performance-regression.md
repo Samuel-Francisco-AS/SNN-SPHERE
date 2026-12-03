@@ -93,3 +93,8 @@ A aplicação foi reconfigurada para usar a captura compacta. O bypass continua 
 A implementação foi refinada para copiar somente a região ativa dos arrays pré-alocados, validar apenas os índices efetivamente preenchidos e podar quadros também quando avança a janela temporal mesmo que não haja uma nova amostra de corrente. Foram adicionados testes para: amostragem nos ticks configurados; retenção limitada por quadros e por número total de contribuições; e igualdade de snapshots neurais entre execução sem observador e execução com amostragem compacta.
 
 Esses testes estão publicados, mas ainda **não foram executados localmente**. A captura compacta está habilitada na aplicação com intervalo de 20 ticks. O desempenho ainda não foi validado com a nova captura ativa no Moto G06.
+
+
+## Correção de compilação após primeiro pull do amostrador (2026-12-03)
+
+Sam executou os testes direcionados após atualizar a branch e encontrou erro de compilação em `SimulationScheduler.kt`: `TemporalRecordingBuffer` ainda implementava somente o contrato legado `SynapticCurrentObserver`, embora o scheduler o passasse como `SynapticCurrentSampleObserver`. Corrigido em `TemporalRecording.kt`: o buffer agora implementa ambos os contratos e encaminha `onCurrentSample` para o método de retenção compacta. Correção publicada no commit `9634524`. **Aguardar nova execução dos testes e compilação por Sam; ainda não há confirmação de sucesso.**
