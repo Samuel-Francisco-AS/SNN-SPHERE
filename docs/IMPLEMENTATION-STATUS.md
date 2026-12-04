@@ -1314,3 +1314,6 @@ Aplicadas correções na trilha de observabilidade, sem alterar a integração n
 Relatório: [auditoria e correções da trilha de correntes](implementation/2026-12-03-neural-observatory-static-current-pipeline-audit.md).
 
 **Gate atual:** código e documentação publicados; testes, compilação dos módulos e APK ainda não executados após estas alterações. Exigir execução local de `:core:neural:test`, `:core:domain:test`, compilação Kotlin dos módulos neural/entity/app e geração do APK. Depois, validar no Moto G06 legibilidade em zoom de detalhe, playback a 1,0x e velocidades lentas, direção reversa e fator de tempo real. Etapa 2 continua não aceita.
+
+
+**Ajuste de fronteiras de flush:** a publicação normal de snapshots não descarrega prematuramente a agregação. O lote completo é publicado no intervalo configurado (20 ticks por padrão); uma janela parcial só é descarregada em pausa, parada, shutdown ou falha, inclusive quando não há um lote de snapshot pendente. Isso preserva a cadência de retenção de aproximadamente 500 janelas em 10 segundos e evita duplicação por callbacks em cada tick.
