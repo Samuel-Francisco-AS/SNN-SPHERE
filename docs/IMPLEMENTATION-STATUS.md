@@ -1268,3 +1268,18 @@ Após Sam instalar o APK e relatar que não percebia os pulsos sinápticos, foi 
 ### Neural Observatory — pulso sináptico direcional (2026-12-03)
 
 Após Sam reportar que o overlay instalado continuava parecendo estático, o Canvas foi revisado: o pulso anterior iluminava a aresta inteira, ocultando a percepção de deslocamento. O desenho agora separa a conexão estrutural discreta de um cometa localizado com núcleo de alto contraste, cauda curta e marcador de chegada. Commit: `7361f29`. A posição é derivada do timestamp gravado/cursor; os valores de corrente permanecem discretos e reais. Novo APK e validação visual no Moto G06 ainda pendentes.
+
+
+## Auditoria estática da trilha de correntes — diagnóstico de resolução temporal (2026-12-03)
+
+Após a captura do Moto G06 mostrar 42.280 correntes retidas globalmente, mas zero eventos no intervalo temporal exibido, foi realizada leitura estática do motor, recorder, scheduler, projeção de domínio, serviço, controles de playback e Canvas.
+
+**Achado principal:** `SpikingNeuralNetwork.advanceStep` só captura correntes quando `tick % 20 == 0`. Cada quadro é uma fotografia instantânea de um único tick; não agrega as contribuições dos 19 ticks intermediários. Correntes transitórias que ocorram e decaiam entre amostras podem ser perdidas. O buffer também descarta quadros vazios, portanto a ausência de evento não diferencia intervalo sem atividade de atividade não observada. A janela de playback e o Canvas dependem de eventos presentes no intervalo, então aumentar brilho não resolve a ausência de dados.
+
+A conversão recorder → DTO de domínio → controles → Canvas está conectada na inspeção estática; não foi identificada perda sistemática na projeção. O desenho do cometa é condicionado à existência de eventos no intervalo. O uso de `associateBy(synapseId)` conserva apenas um evento representativo por sinapse na janela, uma simplificação visual que deve ser documentada.
+
+**Próxima correção recomendada:** agregar contribuições por sinapse ao longo de todos os ticks do intervalo usando buffers primitivos pré-alocados, retendo pelo menos o pico absoluto e o timestamp/tick em que ocorreu. Emitir um quadro compacto por janela, sem callbacks nem objetos por contribuição no hot path. Diferenciar explicitamente amostra instantânea e contribuição agregada no DTO e na UI. Adicionar teste determinístico para corrente transitória entre ticks de amostragem e teste de igualdade da dinâmica com captura ligada/desligada. Medir desempenho novamente no Moto G06.
+
+Relatório completo: [auditoria estática da trilha de correntes](implementation/2026-12-03-neural-observatory-static-current-pipeline-audit.md).
+
+**Estado:** auditoria estática concluída; nenhuma alteração de código, teste, compilação ou APK nesta auditoria. Etapa 2 continua não aceita. Não ampliar callbacks síncronos por contribuição nem alterar o scheduler sem proteger o desempenho já recuperado.
