@@ -212,7 +212,8 @@ fun NeuralObservatoryScreen(
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
     var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
-    var playbackPulseDurationMs by remember(recording) { mutableFloatStateOf(20f) }
+    var playbackPulseDurationMs by remember(recording) { mutableFloatStateOf(240f) }
+    var playbackDirection by remember(recording) { mutableIntStateOf(1) }
     val displayedActivity = playbackActivity ?: activity
     val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
         playbackSynapticCurrents.associateBy { it.synapseId }
@@ -416,11 +417,12 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents, positionMs, pulseDurationMs ->
+            onFrameSelected = { frame, currents, positionMs, pulseDurationMs, direction ->
                 playbackActivity = frame
                 playbackSynapticCurrents = currents
                 playbackPositionMs = positionMs.toFloat()
                 playbackPulseDurationMs = pulseDurationMs.toFloat()
+                playbackDirection = direction
             },
             modifier = Modifier.padding(bottom = 8.dp),
         )
@@ -546,9 +548,14 @@ fun NeuralObservatoryScreen(
                         // Current events remain legible in overview as population-level aggregates.
                         populationCurrentActivity.forEach { current ->
                             val link = populationLinksByKey[current.key] ?: return@forEach
-                            val ageMs = playbackPositionMs.toDouble() - current.representativeEvent.simulationTimeMs
+                            val ageMs = if (playbackDirection >= 0) {
+                                playbackPositionMs.toDouble() - current.representativeEvent.simulationTimeMs
+                            } else {
+                                current.representativeEvent.simulationTimeMs - playbackPositionMs.toDouble()
+                            }
                             if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
-                            val progress = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
+                            val normalizedAge = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
+                            val progress = if (playbackDirection >= 0) normalizedAge else 1f - normalizedAge
                             val intensity = if (peakPopulationCurrent > 0.0) {
                                 (current.totalAbsoluteCurrentNanoAmps / peakPopulationCurrent).toFloat().coerceIn(0.25f, 1f)
                             } else 0.25f
@@ -681,9 +688,14 @@ fun NeuralObservatoryScreen(
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
                             edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         if (!relevant) return@forEach
-                        val ageMs = playbackPositionMs.toDouble() - event.simulationTimeMs
+                        val ageMs = if (playbackDirection >= 0) {
+                            playbackPositionMs.toDouble() - event.simulationTimeMs
+                        } else {
+                            event.simulationTimeMs - playbackPositionMs.toDouble()
+                        }
                         if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
-                        val progress = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
+                        val normalizedAge = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
+                        val progress = if (playbackDirection >= 0) normalizedAge else 1f - normalizedAge
                         val magnitude = if (peakRecordedCurrent > 0.0) {
                             (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat().coerceIn(0.25f, 1f)
                         } else 0.25f
