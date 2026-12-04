@@ -325,12 +325,14 @@ class SimulationScheduler(
             return null
         }
 
-        fun publishWindow() {
+        fun publishWindow(flushPartialCurrentSample: Boolean = false) {
             if (windowStepCount == 0) return
-            val currentObserver = if (config.captureSynapticCurrents) {
-                temporalRecordingBuffer.takeIf { it.isCapturing }
-            } else null
-            network.flushSynapticCurrentSample(currentObserver)
+            if (flushPartialCurrentSample) {
+                val currentObserver = if (config.captureSynapticCurrents) {
+                    temporalRecordingBuffer.takeIf { it.isCapturing }
+                } else null
+                network.flushSynapticCurrentSample(currentObserver)
+            }
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
             val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
             val nextSnapshot = network.snapshot(lastStepSpikes)
@@ -421,7 +423,7 @@ class SimulationScheduler(
                             }
                         }
                         is Command.Stop -> {
-                            publishWindow()
+                            publishWindow(flushPartialCurrentSample = true)
                             temporalRecordingBuffer.freezeCapture()
                             mutableStatus.value = SimulationStatus.STOPPED
                             command.reply.complete(Unit)
@@ -499,7 +501,7 @@ class SimulationScheduler(
                             }
                         }
                         is Command.Shutdown -> {
-                            publishWindow()
+                            publishWindow(flushPartialCurrentSample = true)
                             if (mutableStatus.value != SimulationStatus.FAILED) {
                                 mutableStatus.value = SimulationStatus.STOPPED
                             }
@@ -535,7 +537,7 @@ class SimulationScheduler(
                                 IllegalStateException("The session is already active."),
                             )
                             is Command.Pause -> {
-                                publishWindow()
+                                publishWindow(flushPartialCurrentSample = true)
                                 temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.PAUSED
@@ -545,7 +547,7 @@ class SimulationScheduler(
                                 IllegalStateException("The session is already running."),
                             )
                             is Command.Stop -> {
-                                publishWindow()
+                                publishWindow(flushPartialCurrentSample = true)
                                 temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
@@ -606,7 +608,7 @@ class SimulationScheduler(
                                 }
                             }
                             is Command.Shutdown -> {
-                                publishWindow()
+                                publishWindow(flushPartialCurrentSample = true)
                                 temporalRecordingBuffer.freezeCapture()
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
@@ -658,7 +660,7 @@ class SimulationScheduler(
         } catch (error: Throwable) {
             running = false
             // Flush the last completed observation window before freezing capture.
-            publishWindow()
+            publishWindow(flushPartialCurrentSample = true)
             temporalRecordingBuffer.freezeCapture()
             mutableFailure.value = error.message ?: error::class.simpleName
             mutableStatus.value = SimulationStatus.FAILED
