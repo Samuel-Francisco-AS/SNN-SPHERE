@@ -2,6 +2,10 @@ package dev.snnsphere.neural
 
 import kotlin.math.exp
 import kotlin.math.expm1
+import kotlin.math.abs
+
+/** Recording-only floor: smaller exponential tails are numerically negligible for observability. */
+private const val MIN_RECORDED_SYNAPTIC_CURRENT_NANO_AMPS = 1e-12
 
 /**
  * Fixed-step, current-based spiking neural network.
@@ -420,7 +424,7 @@ class SpikingNeuralNetwork(
                 val synapseIndex = node.incomingSynapseIndices[incomingPosition]
                 val appliedCurrent = synapticCurrents[synapseIndex]
                 synapticCurrent += appliedCurrent
-                if (captureSynapticCurrentSample && appliedCurrent != 0.0) {
+                if (captureSynapticCurrentSample && abs(appliedCurrent) >= MIN_RECORDED_SYNAPTIC_CURRENT_NANO_AMPS) {
                     var samplePosition = sampledSynapsePositionByIndex[synapseIndex]
                     if (samplePosition < 0) {
                         samplePosition = sampledSynapseCount++
