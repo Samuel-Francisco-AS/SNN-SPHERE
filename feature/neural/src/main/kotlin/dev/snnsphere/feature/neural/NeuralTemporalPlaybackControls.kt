@@ -35,7 +35,7 @@ import dev.snnsphere.domain.SessionStatus
 internal fun NeuralTemporalPlaybackControls(
     recording: NeuralTemporalRecording,
     status: SessionStatus,
-    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, Double, Double) -> Unit,
+    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, Double, Double, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val start = recording.startTimeMs
@@ -73,36 +73,39 @@ internal fun NeuralTemporalPlaybackControls(
     // selecting an empty (sampleTime, cursor] interval.
     val isOnSampleBoundary = selectedSampleTimeMs != null &&
         kotlin.math.abs(positionMs.toDouble() - selectedSampleTimeMs) < 0.001
-    val selectedCurrentWindowStartMs = if (
-        isOnSampleBoundary && selectedSampleIndexForPulse > 0
-    ) {
-        recording.samples[selectedSampleIndexForPulse - 1].simulationTimeMs
-    } else {
-        selectedSampleTimeMs
-    }
-    // Only recorded contributions are selected; no persistent current or decay is inferred.
-    val selectedSynapticCurrentEvents = remember(
-        recording, selectedSampleIndexForPulse, selectedCurrentWindowStartMs, positionMs
-    ) {
-        if (selectedCurrentWindowStartMs == null) emptyList() else {
-            val events = recording.synapticCurrentEvents
-            val first = events.lowerBoundCurrent(selectedCurrentWindowStartMs)
-            val last = events.upperBoundCurrent(positionMs.toDouble())
-            if (last <= first) emptyList() else events.subList(first, last)
-        }
-    }
-
-    val pulseDurationMs = remember(recording, selectedSampleIndexForPulse, isOnSampleBoundary) {
+    val pulseDurationMs = remember(recording, selectedSampleIndexForPulse, isOnSampleBoundary, speedIndex) {
         val currentTime = recording.samples.getOrNull(selectedSampleIndexForPulse)?.simulationTimeMs
         val nextTime = recording.samples.getOrNull(selectedSampleIndexForPulse + 1)?.simulationTimeMs
         val previousTime = recording.samples.getOrNull(selectedSampleIndexForPulse - 1)?.simulationTimeMs
-        when {
+        val sampleIntervalMs = when {
             isOnSampleBoundary && currentTime != null && previousTime != null ->
                 (currentTime - previousTime).coerceAtLeast(1.0)
             currentTime != null && nextTime != null -> (nextTime - currentTime).coerceAtLeast(1.0)
             currentTime != null && previousTime != null -> (currentTime - previousTime).coerceAtLeast(1.0)
             else -> 20.0
         }
+        // Minimum 240 ms of wall-clock visibility at the selected playback speed.
+        sampleIntervalMs.coerceAtLeast(240.0 * speeds[speedIndex])
+    }
+    val selectedCurrentWindowStartMs = if (direction >= 0) {
+        (positionMs.toDouble() - pulseDurationMs).coerceAtLeast(timelineStartMs)
+    } else {
+        positionMs.toDouble()
+    }
+    val selectedCurrentWindowEndMs = if (direction >= 0) {
+        positionMs.toDouble()
+    } else {
+        (positionMs.toDouble() + pulseDurationMs).coerceAtMost(timelineEndMs)
+    }
+    // Keep real events visible for the full presentation lifetime. Reverse playback
+    // selects future events and moves their pulse back toward the source.
+    val selectedSynapticCurrentEvents = remember(
+        recording, selectedCurrentWindowStartMs, selectedCurrentWindowEndMs
+    ) {
+        val events = recording.synapticCurrentEvents
+        val first = events.lowerBoundCurrent(selectedCurrentWindowStartMs)
+        val last = events.upperBoundCurrent(selectedCurrentWindowEndMs)
+        if (last <= first) emptyList() else events.subList(first, last)
     }
 
     LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs) {
