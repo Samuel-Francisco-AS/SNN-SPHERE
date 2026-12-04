@@ -1323,4 +1323,10 @@ Relatório: [auditoria e correções da trilha de correntes](implementation/2026
 
 A saída JUnit das duas falhas foi analisada. Os ticks reais dos picos eram `[1, 3, 5]`; a expectativa incorreta `[1, 2, 4]` confundia intervalo de amostragem com instante de integração. No cenário transitório, a origem só dispara após integrar até o limiar e a corrente chega ao destino no tick 4 (4 ms), dentro da janela encerrada em 5 ms. As duas expectativas foram corrigidas no teste; nenhum código de dinâmica ou instrumentação foi modificado. Commit de teste: `f66961b`.
 
-**Gate ainda pendente:** repetir `:core:neural:test` e `:core:domain:test`. A aprovação anterior do domínio continua válida, mas o teste neural corrigido ainda não foi executado. Não gerar APK até confirmar todos os testes e compilações.
+**Validação local concluída em 2026-12-04 (evidência fornecida pelo desenvolvedor):**
+- `:core:neural:test --tests dev.snnsphere.neural.SynapticCurrentObservationTest --tests dev.snnsphere.neural.TemporalRecordingTest` — `BUILD SUCCESSFUL`.
+- `:core:domain:test --tests dev.snnsphere.domain.NeuralTemporalRecordingTest` — `BUILD SUCCESSFUL`.
+- `:feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin` — `BUILD SUCCESSFUL`.
+- `:app:assembleDebug` — `BUILD SUCCESSFUL`; APK debug gerado.
+
+O gate de testes focados, compilação Kotlin e geração do APK está aprovado. Ainda falta instalar e validar o comportamento visual/temporal no Moto G06, inclusive pulsos em zoom de detalhe, reprodução normal/reversa e desempenho. A etapa 2 permanece não aceita até essa validação.
