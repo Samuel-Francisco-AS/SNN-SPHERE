@@ -108,7 +108,7 @@ internal fun NeuralTemporalPlaybackControls(
         if (last <= first) emptyList() else events.subList(first, last)
     }
 
-    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs) {
+    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs, direction) {
         onFrameSelected(
             if (enabled && selectedSample != null) {
                 selectedSample.toActivity(status, selectedSpikeEvents)
