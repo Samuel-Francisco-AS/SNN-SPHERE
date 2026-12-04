@@ -107,6 +107,18 @@ internal fun NeuralTemporalPlaybackControls(
         val last = events.upperBoundCurrent(selectedCurrentWindowEndMs)
         if (last <= first) emptyList() else events.subList(first, last)
     }
+    // Diagnostic histogram distinguishes missing capture from playback-window/rendering bugs.
+    val currentTimelineDistribution = remember(recording) {
+        val duration = (timelineEndMs - timelineStartMs).coerceAtLeast(1.0)
+        val firstBoundary = timelineStartMs + duration / 3.0
+        val secondBoundary = timelineStartMs + duration * 2.0 / 3.0
+        val events = recording.synapticCurrentEvents
+        intArrayOf(
+            events.count { it.simulationTimeMs < firstBoundary },
+            events.count { it.simulationTimeMs >= firstBoundary && it.simulationTimeMs < secondBoundary },
+            events.count { it.simulationTimeMs >= secondBoundary },
+        )
+    }
 
     LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs, direction) {
         onFrameSelected(
@@ -166,6 +178,11 @@ internal fun NeuralTemporalPlaybackControls(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
+        Text(
+            "Correntes por terço: \${currentTimelineDistribution[0]} / \${currentTimelineDistribution[1]} / \${currentTimelineDistribution[2]} • janela atual: \${selectedSynapticCurrentEvents.size}",
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.labelSmall,
+        )
         Slider(
             value = positionMs.coerceIn(timelineStartMs.toFloat(), timelineEndMs.toFloat()),
             onValueChange = {
