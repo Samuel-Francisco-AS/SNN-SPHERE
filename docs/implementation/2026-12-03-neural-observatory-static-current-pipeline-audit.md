@@ -104,3 +104,33 @@ Em `NeuralObservatoryScreen`, a duração do cometa deriva do intervalo simulado
 A duração de apresentação precisa considerar o fator de velocidade do playback ou adotar uma duração visual mínima em tempo de parede, sem alterar timestamps, valores de corrente ou a ordem dos eventos. O pulso pode permanecer visualmente por mais tempo como representação de um evento já ocorrido, desde que a interface deixe claro que a persistência é um recurso de apresentação, não uma corrente física ainda ativa.
 
 Esse problema é independente da perda de atividade entre ticks não amostrados e deve ser corrigido em conjunto.
+
+
+## Correções aplicadas — agregação de pico e duração visual (2026-12-03)
+
+A auditoria foi convertida em implementação na branch `feat/neural-observatory-2d`.
+
+### Captura compacta
+
+- O motor agora acompanha, em arrays primitivos pré-alocados, o maior valor absoluto observado por sinapse durante a janela de agregação.
+- Para cada pico, preserva o sinal, peso, tick e timestamp exatos da integração em que ele ocorreu.
+- A posição da sinapse no buffer compacto é mapeada por um array de índices; cada sinapse é inserida no lote apenas uma vez por janela.
+- O lote é publicado uma vez por janela configurada e também é descarregado em fronteiras de observação/pausa. O scheduler não faz callback nem cria objeto por contribuição individual.
+- O buffer copia somente a parte ocupada dos arrays na fronteira de gravação e materializa eventos imutáveis sob demanda.
+- O DTO distingue picos agregados de eventos instantâneos com `aggregationWindowEndTimeMs`. O painel os identifica como **Pico observado**, mostrando o tick/timestamp do pico e o fim da janela.
+- Reset do motor limpa as posições de agregação pendentes.
+
+### Reprodução e visualização
+
+- A duração visual mínima foi elevada para 240 ms de tempo de parede na velocidade selecionada, convertida para duração no relógio simulado pelo fator de playback.
+- Eventos recentes permanecem elegíveis durante toda a janela visual, em vez de desaparecerem assim que o cursor cruza a próxima amostra de estado.
+- Reprodução reversa seleciona eventos futuros e percorre o pulso do destino de volta à origem.
+- Persistência visual é apenas apresentação de um pico realmente observado; não representa corrente física mantida nem decaimento inferido.
+
+### Teste adicionado
+
+`SynapticCurrentObservationTest.windowAggregationRetainsTransientPeakBetweenSamplingBoundaries` constrói uma corrente com decaimento muito rápido, observada em janela de cinco ticks, e verifica que o pico real no tick 1 é retido com valor de 10 nA e timestamp original, mesmo que a corrente esteja quase extinta no fim da janela. Também verifica o timestamp final da janela de agregação.
+
+### Limites de validação
+
+As alterações foram publicadas no GitHub, mas **ainda não foram compiladas nem executadas localmente nesta sessão**. O teste determinístico foi adicionado, não executado. APK e validação de desempenho/visual no Moto G06 permanecem pendentes.
