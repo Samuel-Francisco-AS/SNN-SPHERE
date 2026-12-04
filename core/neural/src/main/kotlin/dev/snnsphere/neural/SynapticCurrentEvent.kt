@@ -36,9 +36,12 @@ fun interface SynapticCurrentObserver {
 
 
 /**
- * Compact sample of all non-zero synaptic contributions observed at one integration tick.
- * Arrays are parallel and indexed by stable network synapse index; no per-contribution
- * objects or callbacks are created in the integration loop.
+ * Compact per-window peak of each synapse's actual applied current.
+ *
+ * The parallel arrays are indexed by stable network synapse index. eventTicks/eventTimesMs
+ * identify when each retained peak was actually consumed by postsynaptic integration;
+ * tick/simulationTimeMs identify the end of the aggregation window. The network reuses
+ * primitive arrays and emits one callback per window, never one object/callback per synapse.
  */
 data class SynapticCurrentSample(
     val tick: Long,
@@ -47,18 +50,23 @@ data class SynapticCurrentSample(
     val appliedCurrentNanoAmps: DoubleArray,
     val weightNanoAmps: DoubleArray,
     val entryCount: Int = synapseIndices.size,
+    val eventTicks: LongArray = LongArray(synapseIndices.size) { tick },
+    val eventTimesMs: DoubleArray = DoubleArray(synapseIndices.size) { simulationTimeMs },
 ) {
     init {
         require(tick >= 0L && simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
         require(entryCount in 0..synapseIndices.size)
         require(synapseIndices.size == appliedCurrentNanoAmps.size)
         require(synapseIndices.size == weightNanoAmps.size)
+        require(synapseIndices.size == eventTicks.size)
+        require(synapseIndices.size == eventTimesMs.size)
+        require((0 until entryCount).all { eventTicks[it] >= 0L && eventTimesMs[it].isFinite() && eventTimesMs[it] >= 0.0 })
     }
 
     val size: Int get() = entryCount
 }
 
-/** One callback per sampled tick, rather than one callback per active synapse. */
+/** One callback per aggregation window, rather than one callback per active synapse. */
 fun interface SynapticCurrentSampleObserver {
     fun onCurrentSample(sample: SynapticCurrentSample)
 }
