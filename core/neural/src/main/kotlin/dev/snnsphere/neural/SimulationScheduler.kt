@@ -327,6 +327,10 @@ class SimulationScheduler(
 
         fun publishWindow() {
             if (windowStepCount == 0) return
+            val currentObserver = if (config.captureSynapticCurrents) {
+                temporalRecordingBuffer.takeIf { it.isCapturing }
+            } else null
+            network.flushSynapticCurrentSample(currentObserver)
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
             val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
             val nextSnapshot = network.snapshot(lastStepSpikes)
