@@ -116,6 +116,7 @@ internal fun NeuralTemporalPlaybackControls(
             if (enabled) selectedSynapticCurrentEvents else emptyList(),
             positionMs.toDouble(),
             pulseDurationMs,
+            direction,
         )
     }
 
