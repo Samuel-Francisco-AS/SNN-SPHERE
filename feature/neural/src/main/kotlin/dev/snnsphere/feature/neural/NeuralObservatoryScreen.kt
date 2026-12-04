@@ -97,6 +97,8 @@ private data class PopulationLink(
 private fun formatCurrentNanoAmps(value: Double): String =
     if (kotlin.math.abs(value) < 0.00001) "%.3e".format(value) else "%.5f".format(value)
 
+private const val MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS = 1e-12
+
 private data class PopulationCurrentActivity(
     val key: PopulationLinkKey,
     val representativeEvent: NeuralTemporalSynapticCurrentEvent,
@@ -233,7 +235,9 @@ fun NeuralObservatoryScreen(
     val prioritizedPulseEvents = remember(
         latestCurrentBySynapse, selectedSynapseId, selectedNeuronId, zoom
     ) {
+        if (zoom < 0.58f) return@remember emptyList()
         val events = latestCurrentBySynapse.values
+            .filter { kotlin.math.abs(it.appliedCurrentNanoAmps) >= MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS }
         val eventLimit = if (zoom > 1.25f) 80 else 24
         val selected = events.filter { it.synapseId == selectedSynapseId }
         val incident = if (selectedNeuronId != null) {
@@ -341,12 +345,14 @@ fun NeuralObservatoryScreen(
     val populationLinksByKey = remember(scene) { scene.overviewLinks.associateBy { it.key } }
     val isOverviewScale = zoom < 0.58f
     val populationCurrentActivity = remember(scene, latestCurrentBySynapse, isOverviewScale) {
-        if (!isOverviewScale) emptyList() else latestCurrentBySynapse.values.mapNotNull { event ->
+        if (!isOverviewScale) emptyList() else latestCurrentBySynapse.values.asSequence()
+            .filter { kotlin.math.abs(it.appliedCurrentNanoAmps) >= MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS }
+            .mapNotNull { event ->
             val sourcePopulation = scene.nodesById[event.sourceNeuronId]?.population ?: return@mapNotNull null
             val targetPopulation = scene.nodesById[event.targetNeuronId]?.population ?: return@mapNotNull null
             val key = PopulationLinkKey(sourcePopulation, targetPopulation, event.polarity)
             key to event
-        }.groupBy({ it.first }, { it.second }).map { (key, events) ->
+        }.toList().groupBy({ it.first }, { it.second }).map { (key, events) ->
             PopulationCurrentActivity(
                 key = key,
                 representativeEvent = events.maxBy { kotlin.math.abs(it.appliedCurrentNanoAmps) },
