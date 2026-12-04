@@ -1330,3 +1330,10 @@ A saída JUnit das duas falhas foi analisada. Os ticks reais dos picos eram `[1,
 - `:app:assembleDebug` — `BUILD SUCCESSFUL`; APK debug gerado.
 
 O gate de testes focados, compilação Kotlin e geração do APK está aprovado. Ainda falta instalar e validar o comportamento visual/temporal no Moto G06, inclusive pulsos em zoom de detalhe, reprodução normal/reversa e desempenho. A etapa 2 permanece não aceita até essa validação.
+
+
+### Evidência Moto G06 — pulsos acumulados no fim da gravação (2026-12-04)
+
+O usuário observou uma faixa ciano densa apenas perto do fim da gravação (cursor 4560/4569 ms, zoom 72%); ao retornar ao início, ela some. A análise estática identificou que a visão intermediária desenhava todos os eventos por sinapse da janela visual de 240 ms. Ao fim, muitos pulsos recentes ficam simultaneamente congelados quando o playback para. Isso explica o aglomerado visual sem implicar corrente contínua real. A leitura `0,00000 nA` era potencialmente arredondamento de corrente não nula; valores menores que `0,00001 nA` agora usam notação científica.
+
+Correção publicada: seleção priorizada (sinapse/neurônio selecionado) e limite de 24 pulsos na visão intermediária e 80 no zoom de detalhe; overview mantém agregação por população. O recorte é calculado fora do Canvas. Validação local/compilação/APK e novo teste no Moto G06 ainda pendentes. A etapa 2 permanece não aceita.
