@@ -112,3 +112,19 @@ A leitura `0,00000 nA` pode ser apenas arredondamento de uma contribuição não
 - A corrente muito pequena é exibida em notação científica, evitando que um valor não nulo pareça zero por arredondamento.
 
 A correção limita a sobreposição e o custo gráfico, mas ainda precisa ser compilada e validada no aparelho. Não comprova por si só que o pulso individual ficará legível em movimento; esse é o próximo gate de dispositivo.
+
+
+## Observação Moto G06: pulsos tardios e regressão de desempenho (2026-12-04)
+
+Após a limitação inicial de densidade, o desenvolvedor confirmou que os pulsos finalmente ficaram visíveis, porém apenas em poucos frames próximos ao fim da gravação. Também mediu fator de tempo real de 0,18x–0,22x, contra 0,22x–0,30x antes da alteração visual. A captura estava em zoom 25%, cursor 3980/4038 ms, e o painel da sinapse selecionada mostrava pico de `5,426e-49 nA`.
+
+### Nova análise estática e ajustes
+
+- O recorder compactado ainda aceitava qualquer corrente diferente de zero. Como a corrente exponencial decai assintoticamente, resíduos numéricos minúsculos (como `5,426e-49 nA`) podiam ser registrados como eventos e receber intensidade mínima artificial na visualização.
+- Foi introduzido um piso **somente de observabilidade** de `1e-12 nA` no caminho de amostragem. A corrente física continua sendo somada e decaída normalmente; o limite não altera integração, spikes, pesos ou entregas.
+- Em zoom de visão geral, o renderer agora evita construir a lista ordenada de pulsos individuais que não é utilizada nesse modo. A agregação por população filtra contribuições abaixo do piso.
+- A seleção de pulsos individuais continua limitada e priorizada nos níveis intermediário e de detalhe.
+
+### Validação pendente
+
+Essas mudanças são uma tentativa direcionada de reduzir ruído numérico e trabalho gráfico desnecessário. Ainda não há resultado de compilação, testes ou medição A/B após esta alteração. O relato de 0,18x–0,22x é evidência do usuário para a versão anterior; não atribuir melhora à correção até nova medição no mesmo cenário.
