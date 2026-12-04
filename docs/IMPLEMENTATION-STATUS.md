@@ -1337,3 +1337,15 @@ O gate de testes focados, compilação Kotlin e geração do APK está aprovado.
 O usuário observou uma faixa ciano densa apenas perto do fim da gravação (cursor 4560/4569 ms, zoom 72%); ao retornar ao início, ela some. A análise estática identificou que a visão intermediária desenhava todos os eventos por sinapse da janela visual de 240 ms. Ao fim, muitos pulsos recentes ficam simultaneamente congelados quando o playback para. Isso explica o aglomerado visual sem implicar corrente contínua real. A leitura `0,00000 nA` era potencialmente arredondamento de corrente não nula; valores menores que `0,00001 nA` agora usam notação científica.
 
 Correção publicada: seleção priorizada (sinapse/neurônio selecionado) e limite de 24 pulsos na visão intermediária e 80 no zoom de detalhe; overview mantém agregação por população. O recorte é calculado fora do Canvas. Validação local/compilação/APK e novo teste no Moto G06 ainda pendentes. A etapa 2 permanece não aceita.
+
+
+### Observação Moto G06 — pulsos tardios e custo gráfico (2026-12-04)
+
+O usuário confirmou pulsos visíveis, mas somente em poucos frames perto do fim (cursor 3980/4038 ms, zoom 25%). Fator de tempo real caiu de 0,22x–0,30x para 0,18x–0,22x. O painel selecionado mostrava `5,426e-49 nA`, evidenciando resíduos de decaimento sem relevância visual.
+
+Correções publicadas para validação:
+- Piso de observabilidade `1e-12 nA` aplicado exclusivamente à gravação compacta; não modifica correntes usadas pela dinâmica neural.
+- Visão geral não calcula mais a lista ordenada de pulsos individuais que não utiliza.
+- Agregação por população ignora resíduos abaixo do piso.
+
+**Não validado ainda:** testes, compilação, APK e desempenho após as mudanças. Comparar fator de tempo real em condições equivalentes antes de declarar regressão resolvida. Etapa 2 continua não aceita.
