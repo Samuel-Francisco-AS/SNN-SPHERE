@@ -94,6 +94,9 @@ private data class PopulationLink(
     val count: Int,
 )
 
+private fun formatCurrentNanoAmps(value: Double): String =
+    if (kotlin.math.abs(value) < 0.00001) "%.3e".format(value) else "%.5f".format(value)
+
 private data class PopulationCurrentActivity(
     val key: PopulationLinkKey,
     val representativeEvent: NeuralTemporalSynapticCurrentEvent,
@@ -847,9 +850,9 @@ fun NeuralObservatoryScreen(
                         when {
                             currentEvent == null -> "Nenhuma contribuição registrada para esta sinapse na janela exibida"
                             currentEvent.aggregationWindowEndTimeMs != null ->
-                                "Pico observado: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms • janela até ${"%.3f".format(currentEvent.aggregationWindowEndTimeMs)} ms"
+                                "Pico observado: ${formatCurrentNanoAmps(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms • janela até ${"%.3f".format(currentEvent.aggregationWindowEndTimeMs)} ms"
                             else ->
-                                "Corrente aplicada: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms"
+                                "Corrente aplicada: ${formatCurrentNanoAmps(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms"
                         },
                         color = if (currentEvent == null) Color(0xFF829AB2) else Color(0xFF75CBE6),
                         style = MaterialTheme.typography.labelSmall,
