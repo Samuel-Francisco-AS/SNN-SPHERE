@@ -1,0 +1,97 @@
+# Neural Observatory — auditoria estática da captura e reprodução de correntes (2026-12-03)
+
+## Contexto e evidência do dispositivo
+
+Após as revisões visuais publicadas nos commits `6fd04dc` e `7361f29`, Sam instalou o APK e enviou uma captura do Moto G06 relatando ausência de pulsos perceptíveis.
+
+Indicadores visíveis na captura:
+- rede: 500 neurônios e 10.570 sinapses;
+- simulação pausada no tick 1.420;
+- zoom: 350%;
+- gravação: 307 amostras, 7.707 spikes e 42.280 correntes retidas;
+- cursor temporal: aproximadamente 1.436 ms de 6.138 ms;
+- descartes cumulativos de correntes: 2.926.332;
+- janela exibida: 0 eventos de corrente e pico de 0,0000 nA;
+- o painel inferior mostra o neurônio `neuron-018`, não uma sinapse individual selecionada.
+
+A captura comprova que a gravação contém correntes em outros instantes, mas não comprova que exista contribuição no intervalo atualmente selecionado.
+
+## Resultado da inspeção estática
+
+Arquivos revisados na branch `feat/neural-observatory-2d`:
+- `core/neural/src/main/kotlin/dev/snnsphere/neural/SpikingNeuralNetwork.kt`
+- `core/neural/src/main/kotlin/dev/snnsphere/neural/TemporalRecording.kt`
+- `core/neural/src/main/kotlin/dev/snnsphere/neural/SimulationScheduler.kt`
+- `core/neural/src/main/kotlin/dev/snnsphere/neural/SynapticCurrentEvent.kt`
+- `core/domain/src/main/kotlin/dev/snnsphere/domain/NeuralTemporalRecording.kt`
+- `app/src/main/kotlin/dev/snnsphere/app/NeuralSimulationService.kt`
+- `feature/neural/src/main/kotlin/dev/snnsphere/feature/neural/NeuralTemporalPlaybackControls.kt`
+- `feature/neural/src/main/kotlin/dev/snnsphere/feature/neural/NeuralObservatoryScreen.kt`
+
+### 1. Achado principal: amostragem instantânea a cada 20 ticks
+
+Em `SpikingNeuralNetwork.advanceStep`, a captura compacta é habilitada somente quando:
+
+```kotlin
+tick % synapticCurrentSampleIntervalTicks == 0L
+```
+
+O valor padrão configurado pelo scheduler é 20 ticks. Em cada tick amostrado, o motor percorre as correntes sinápticas ativas, copia apenas as contribuições não nulas para arrays e emite um único `SynapticCurrentSample`. Nos outros 19 ticks, nenhuma contribuição é observada pelo recorder.
+
+Portanto, apesar de o código chamar isso de amostragem compacta, a amostra é uma fotografia instantânea do estado de corrente em um único tick, e não um resumo das contribuições ocorridas durante a janela de 20 ticks. Correntes transitórias que surgem e decaem entre dois ticks amostrados podem desaparecer completamente da trilha visual.
+
+O buffer ainda descarta quadros vazios (`sample.size == 0`). Assim, não existe registro explícito de que um intervalo foi observado e não continha contribuições; existe apenas ausência de eventos. Essa distinção dificulta o diagnóstico e torna a animação dependente de coincidência temporal entre a atividade e o tick amostrado.
+
+**Conclusão:** esta é uma limitação real da resolução temporal da captura e a hipótese técnica mais forte para a ausência intermitente de pulsos. Não é correto tratar o contador global de 42.280 correntes como prova de que todo intervalo de reprodução contém eventos.
+
+### 2. A janela de reprodução é estreita e dependente das amostras de estado
+
+`NeuralTemporalPlaybackControls` seleciona correntes a partir do timestamp da última amostra de estado anterior ou igual ao cursor até o próprio cursor. A exceção para fronteiras exatas inclui o intervalo que acabou de terminar.
+
+Esse recorte é coerente com a semântica de eventos pontuais, mas pressupõe que a captura de correntes tenha resolução suficiente dentro de cada intervalo de estado. Como o recorder só observa um tick em cada grupo de 20, o intervalo pode não conter evento mesmo quando houve atividade entre as amostras.
+
+### 3. A camada visual não mantém um pulso persistente
+
+`NeuralObservatoryScreen` constrói `latestCurrentBySynapse` a partir dos eventos fornecidos para o intervalo atual. O Canvas desenha o cometa somente para sinapses presentes nesse mapa e enquanto a idade do evento estiver dentro da duração visual calculada.
+
+A função `drawSynapticPulse` possui núcleo branco/cromático, cauda e marcador de chegada. A inspeção estática não encontrou uma falha de compilação ou uma condição geométrica que explique, por si só, a ausência universal do desenho. Entretanto, se a janela selecionada estiver vazia, nenhum desses elementos será desenhado. A melhoria do Canvas não pode compensar uma captura que não forneça eventos.
+
+O uso de `associateBy(synapseId)` também reduz múltiplos eventos da mesma sinapse no intervalo a um único evento representativo. Isso é aceitável para um indicador de pulso por sinapse, mas não deve ser confundido com reprodução integral de todos os eventos.
+
+### 4. Integridade da passagem de dados
+
+A trilha de dados revisada está conectada de ponta a ponta:
+1. `advanceStep` coleta arrays compactos de contribuições no tick amostrado;
+2. `TemporalRecordingBuffer` copia os arrays e materializa os metadados no snapshot congelado;
+3. `NeuralSimulationService.publishTemporalRecording` projeta os eventos para DTOs de domínio;
+4. `NeuralTemporalPlaybackControls` seleciona eventos pela janela temporal;
+5. `NeuralObservatoryScreen` associa eventos às sinapses e desenha os pulsos.
+
+Não foi encontrada, nesta leitura estática, uma perda sistemática de eventos na conversão de domínio. A principal fragilidade está na resolução/semântica da captura, antes da materialização do histórico.
+
+## Correção arquitetural recomendada
+
+Não aumentar simplesmente a frequência de callbacks por contribuição, pois a instrumentação síncrona anterior causou regressão de desempenho no Moto G06.
+
+Em vez disso, implementar **agregação temporal compacta no próprio motor**, usando buffers primitivos pré-alocados:
+- acumular, durante todos os ticks do intervalo, a contribuição por sinapse;
+- reter ao menos o pico absoluto observado e o timestamp/tick em que ocorreu (ou outra estatística explicitamente definida);
+- emitir um único quadro compacto por intervalo, sem alocação nem callback por contribuição;
+- manter identidade, origem, destino, polaridade e peso associados à sinapse;
+- distinguir no DTO um evento instantâneo de uma contribuição agregada em janela, sem apresentá-la como valor instantâneo;
+- ajustar a reprodução para posicionar o pulso a partir do timestamp real do pico observado e representar a janela agregada com duração claramente definida;
+- acrescentar testes determinísticos que produzam uma corrente transitória entre ticks de amostragem e provem que ela não é perdida;
+- preservar igualdade da dinâmica neural com captura ligada/desligada e medir novamente o custo no dispositivo.
+
+A escolha entre pico absoluto, média, integral ou múltiplos picos deve ser explícita. Para a primeira correção visual, pico e timestamp do pico oferecem uma representação fiel de que houve contribuição, sem inventar propagação contínua.
+
+## Estado e limites desta auditoria
+
+- **Auditoria estática concluída** sobre os arquivos listados.
+- **Achado principal identificado:** amostragem instantânea em 1 de cada 20 ticks, sem agregação do intervalo.
+- **Nenhuma alteração de código foi feita nesta auditoria.**
+- Nenhum teste, compilação, APK ou execução adicional foi realizado por esta análise.
+- A captura do dispositivo continua sendo a evidência de runtime fornecida por Sam.
+- A Etapa 2 continua não aceita até a visualização de pulsos reais no Moto G06.
+- O tremor de câmera e as microengasgadas em zoom-out permanecem como dívida técnica deferida.
+
