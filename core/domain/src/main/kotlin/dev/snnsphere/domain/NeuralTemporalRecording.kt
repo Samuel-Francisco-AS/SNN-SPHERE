@@ -173,6 +173,8 @@ data class NeuralTemporalSynapticCurrentEvent(
     val appliedCurrentNanoAmps: Double,
     val weightNanoAmps: Double,
     val delaySteps: Int,
+    /** Non-null when this value is the peak retained over a temporal aggregation window. */
+    val aggregationWindowEndTimeMs: Double? = null,
 ) {
     init {
         require(tick >= 0L)
@@ -181,6 +183,9 @@ data class NeuralTemporalSynapticCurrentEvent(
         require(appliedCurrentNanoAmps.isFinite() && appliedCurrentNanoAmps != 0.0)
         require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0)
         require(delaySteps >= 1)
+        require(aggregationWindowEndTimeMs == null ||
+            (aggregationWindowEndTimeMs.isFinite() && aggregationWindowEndTimeMs >= simulationTimeMs)
+        )
         require(
             (polarity == NeuralPolarity.EXCITATORY && appliedCurrentNanoAmps > 0.0) ||
                 (polarity == NeuralPolarity.INHIBITORY && appliedCurrentNanoAmps < 0.0),
