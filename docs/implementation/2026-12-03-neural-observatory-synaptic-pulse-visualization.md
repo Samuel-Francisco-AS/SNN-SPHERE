@@ -157,3 +157,8 @@ Correção publicada em `dcaef2f`:
 - Adicionada contagem dinâmica de eventos na janela visual atual.
 
 Esse diagnóstico permite observar se os eventos estão concentrados no terço final e se o cursor está atravessando eventos ao retroceder/avançar. Teste/compilação e validação no aparelho ainda pendentes.
+
+
+## Correção de compilação do diagnóstico temporal (2026-12-04)
+
+O primeiro commit `dcaef2f` introduziu uma linha `Text(` órfã antes da declaração local `currentsReachedAtCursor`, causando erro de sintaxe e erros derivados de resolução de referência no Kotlin. O usuário executou a compilação e forneceu a saída exata. Removida a chamada órfã em `cc51b34`; a declaração do contador agora está diretamente no escopo da `Column`. Compilação ainda precisa ser repetida pelo usuário para confirmar a correção.
