@@ -96,8 +96,8 @@ class TemporalRecordingBuffer(
                     val signedCurrent = sample.appliedCurrentNanoAmps[entry]
                     add(
                         SynapticCurrentEvent(
-                            tick = sample.tick,
-                            simulationTimeMs = sample.simulationTimeMs,
+                            tick = sample.eventTicks[entry],
+                            simulationTimeMs = sample.eventTimesMs[entry],
                             synapseId = synapse.id,
                             sourceNeuronId = synapse.sourceNeuronId,
                             targetNeuronId = synapse.targetNeuronId,
@@ -148,6 +148,8 @@ class TemporalRecordingBuffer(
             synapseIndices = sample.synapseIndices.copyOf(sample.size),
             appliedCurrentNanoAmps = sample.appliedCurrentNanoAmps.copyOf(sample.size),
             weightNanoAmps = sample.weightNanoAmps.copyOf(sample.size),
+            eventTicks = sample.eventTicks.copyOf(sample.size),
+            eventTimesMs = sample.eventTimesMs.copyOf(sample.size),
         )
         sampledSynapticCurrents.addLast(copied)
         sampledCurrentEntryCount += copied.size
