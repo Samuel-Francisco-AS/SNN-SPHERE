@@ -224,6 +224,28 @@ fun NeuralObservatoryScreen(
             kotlin.math.abs(it.appliedCurrentNanoAmps)
         } ?: 0.0
     }
+    // Dense recordings can contain thousands of simultaneous contributions in the
+    // presentation window. Keep the mid-zoom view inspectable and bound Canvas work:
+    // selected synapse/neuron events take priority, otherwise show only strongest events.
+    val prioritizedPulseEvents = remember(
+        latestCurrentBySynapse, selectedSynapseId, selectedNeuronId
+    ) {
+        val events = latestCurrentBySynapse.values
+        val selected = events.filter { it.synapseId == selectedSynapseId }
+        val incident = if (selectedNeuronId != null) {
+            events.filter {
+                it.sourceNeuronId == selectedNeuronId || it.targetNeuronId == selectedNeuronId
+            }.sortedByDescending { kotlin.math.abs(it.appliedCurrentNanoAmps) }
+        } else emptyList()
+        val remaining = events.asSequence()
+            .filter { it.synapseId != selectedSynapseId &&
+                (selectedNeuronId == null ||
+                    (it.sourceNeuronId != selectedNeuronId && it.targetNeuronId != selectedNeuronId)) }
+            .sortedByDescending { kotlin.math.abs(it.appliedCurrentNanoAmps) }
+            .take(80)
+            .toList()
+        (selected + incident + remaining).distinctBy { it.synapseId }.take(80)
+    }
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
     // never inside Canvas draw or during camera gestures.
@@ -679,7 +701,8 @@ fun NeuralObservatoryScreen(
 
                     // Individual current pulses are visible at medium/detail zoom.
                     // At overview scale the same events are aggregated by population link above.
-                    latestCurrentBySynapse.forEach { (synapseId, event) ->
+                    prioritizedPulseEvents.forEach { event ->
+                        val synapseId = event.synapseId
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
                         if (overviewMode) return@forEach
                         val crossesViewport = segmentBoundsIntersectViewport(
