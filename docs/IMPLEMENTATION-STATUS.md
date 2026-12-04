@@ -1356,3 +1356,8 @@ Correções publicadas para validação:
 O usuário observou que, numa gravação de 3089 ms, os pulsos só aparecem a partir de aproximadamente 2680 ms. A prioridade é fazer o observatório funcionar corretamente; investigação de desempenho (0,18x–0,22x relatado) fica adiada.
 
 Foi publicada instrumentação de diagnóstico no player que mostra quantidade de correntes no terço inicial, médio e final da gravação e quantidade selecionada na janela atual. A próxima execução no dispositivo deve distinguir falha de captura, seleção temporal e renderização. Ainda não declarar causa raiz nem corrigir relógio/scheduler/dinâmica sem evidência. Commit da instrumentação: `84c0231`.
+
+
+### Correção do diagnóstico temporal (2026-12-04)
+
+O indicador anterior exibia placeholders Kotlin literalmente porque a interpolação estava escapada (`\${...}`). Além disso, o histograma por terços é uma estatística da gravação inteira e, portanto, não muda com o cursor. Corrigido em `dcaef2f`: histograma global identificado como estático, contador cumulativo de correntes até o cursor e quantidade na janela visual atual passam a ser exibidos separadamente. Validação local e no dispositivo pendente.
