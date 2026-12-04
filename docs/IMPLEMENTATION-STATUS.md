@@ -1283,3 +1283,10 @@ A conversão recorder → DTO de domínio → controles → Canvas está conecta
 Relatório completo: [auditoria estática da trilha de correntes](implementation/2026-12-03-neural-observatory-static-current-pipeline-audit.md).
 
 **Estado:** auditoria estática concluída; nenhuma alteração de código, teste, compilação ou APK nesta auditoria. Etapa 2 continua não aceita. Não ampliar callbacks síncronos por contribuição nem alterar o scheduler sem proteger o desempenho já recuperado.
+
+
+### Achado complementar da auditoria — duração visual em 1,0x (2026-12-03)
+
+A inspeção de `NeuralObservatoryScreen` também encontrou que a elegibilidade do pulso é limitada pela duração do intervalo simulado entre amostras. Em 1,0x e intervalo de 20 ms, o pulso pode durar aproximadamente 20 ms de tempo de parede — pouco mais de um quadro a 60 Hz. Isso torna o deslocamento praticamente imperceptível mesmo quando existe evento. A apresentação deverá considerar a velocidade do playback ou impor uma duração visual mínima em tempo de parede, deixando explícito que a persistência visual não representa corrente física contínua.
+
+Esse achado é independente da amostragem instantânea em 1 de cada 20 ticks. Ambos estão documentados no relatório de auditoria estática.
