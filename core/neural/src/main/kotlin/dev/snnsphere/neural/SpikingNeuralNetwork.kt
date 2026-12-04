@@ -520,7 +520,7 @@ class SpikingNeuralNetwork(
     }
 
     /**
-     * Flushes the current partial aggregation window at an observation/pause boundary.
+     * Flushes the current partial aggregation window when capture pauses or stops.
      * All event timestamps remain the exact ticks at which the peak was integrated.
      */
     internal fun flushSynapticCurrentSample(observer: SynapticCurrentSampleObserver?) {
