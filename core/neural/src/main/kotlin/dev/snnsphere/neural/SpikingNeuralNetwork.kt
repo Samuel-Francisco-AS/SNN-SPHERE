@@ -549,6 +549,10 @@ class SpikingNeuralNetwork(
     fun reset() {
         neuronNodes.forEach { it.neuron.reset() }
         synapticCurrents.fill(0.0, 0, synapsesByIndex.size)
+        for (position in 0 until sampledSynapseCount) {
+            sampledSynapsePositionByIndex[sampledSynapseIndices[position]] = -1
+        }
+        sampledSynapseCount = 0
         externalCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         spontaneousCurrentBuffer.fill(0.0, 0, neuronNodes.size)
         scheduledCurrentBuffer.fill(0.0, 0, neuronNodes.size)
