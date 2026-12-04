@@ -105,6 +105,7 @@ class TemporalRecordingBuffer(
                             appliedCurrentNanoAmps = signedCurrent,
                             weightNanoAmps = sample.weightNanoAmps[entry],
                             delaySteps = synapse.delaySteps,
+                            aggregationWindowEndTimeMs = sample.simulationTimeMs,
                         ),
                     )
                 }
