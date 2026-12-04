@@ -89,8 +89,8 @@ A escolha entre pico absoluto, média, integral ou múltiplos picos deve ser exp
 
 - **Auditoria estática concluída** sobre os arquivos listados.
 - **Achado principal identificado:** amostragem instantânea em 1 de cada 20 ticks, sem agregação do intervalo.
-- **Nenhuma alteração de código foi feita nesta auditoria.**
-- Nenhum teste, compilação, APK ou execução adicional foi realizado por esta análise.
+- A auditoria foi seguida pelas correções descritas nesta seção.
+- O teste determinístico foi adicionado, mas ainda não foi executado; compilação, APK e validação no Moto G06 permanecem pendentes.
 - A captura do dispositivo continua sendo a evidência de runtime fornecida por Sam.
 - A Etapa 2 continua não aceita até a visualização de pulsos reais no Moto G06.
 - O tremor de câmera e as microengasgadas em zoom-out permanecem como dívida técnica deferida.
@@ -115,7 +115,7 @@ A auditoria foi convertida em implementação na branch `feat/neural-observatory
 - O motor agora acompanha, em arrays primitivos pré-alocados, o maior valor absoluto observado por sinapse durante a janela de agregação.
 - Para cada pico, preserva o sinal, peso, tick e timestamp exatos da integração em que ele ocorreu.
 - A posição da sinapse no buffer compacto é mapeada por um array de índices; cada sinapse é inserida no lote apenas uma vez por janela.
-- O lote é publicado uma vez por janela configurada e também é descarregado em fronteiras de observação/pausa. O scheduler não faz callback nem cria objeto por contribuição individual.
+- O lote é publicado uma vez por janela configurada e qualquer janela parcial é descarregada ao pausar, parar, encerrar ou falhar a sessão. O scheduler não faz callback nem cria objeto por contribuição individual.
 - O buffer copia somente a parte ocupada dos arrays na fronteira de gravação e materializa eventos imutáveis sob demanda.
 - O DTO distingue picos agregados de eventos instantâneos com `aggregationWindowEndTimeMs`. O painel os identifica como **Pico observado**, mostrando o tick/timestamp do pico e o fim da janela.
 - Reset do motor limpa as posições de agregação pendentes.
