@@ -195,6 +195,7 @@ class SynapticCurrentObservationTest {
         assertEquals("transient", event.synapseId)
         assertEquals(1L, event.tick, "The timestamp must identify the actual peak tick, not the window boundary.")
         assertEquals(1.0, event.simulationTimeMs)
+        assertEquals(5.0, event.aggregationWindowEndTimeMs)
         assertEquals(10.0, event.appliedCurrentNanoAmps, 1e-9)
     }
 
