@@ -142,3 +142,18 @@ Foi adicionada instrumentação temporária no controle temporal: histograma de 
 3. eventos selecionados, mas não desenhados devido a zoom/visibilidade/limites.
 
 Próximo gate: executar testes e compilação, gerar APK e enviar os quatro números exibidos (três terços + janela atual) no início, aproximadamente no meio e próximo do fim. Não ajustar o scheduler nem a dinâmica neural enquanto essa origem não estiver identificada. A otimização de desempenho fica explicitamente adiada, conforme prioridade do usuário.
+
+
+## Correção da instrumentação temporal (2026-12-04)
+
+O usuário observou que o indicador permanecia literalmente como `\${currentTimelineDistribution[0]}...` e não mudava ao mover o cursor. Auditoria do código confirmou dois problemas distintos:
+- A string Kotlin havia sido escrita com `\${...}`, escapando a interpolação; portanto, os placeholders eram exibidos como texto literal.
+- A distribuição por terços foi calculada com `remember(recording)`, corretamente estática para a gravação inteira, mas o rótulo não deixava claro que era uma distribuição global e não deveria mudar com o cursor.
+
+Correção publicada em `dcaef2f`:
+- Corrigida a interpolação Kotlin.
+- Separada a distribuição global de eventos por terço (início/meio/fim), que permanece constante.
+- Adicionado contador dinâmico de eventos com timestamp até o cursor, no formato `Correntes até o cursor: X / total`.
+- Adicionada contagem dinâmica de eventos na janela visual atual.
+
+Esse diagnóstico permite observar se os eventos estão concentrados no terço final e se o cursor está atravessando eventos ao retroceder/avançar. Teste/compilação e validação no aparelho ainda pendentes.
