@@ -1349,3 +1349,10 @@ Correções publicadas para validação:
 - Agregação por população ignora resíduos abaixo do piso.
 
 **Não validado ainda:** testes, compilação, APK e desempenho após as mudanças. Comparar fator de tempo real em condições equivalentes antes de declarar regressão resolvida. Etapa 2 continua não aceita.
+
+
+### Prioridade atual — corrigir distribuição temporal das correntes (2026-12-04)
+
+O usuário observou que, numa gravação de 3089 ms, os pulsos só aparecem a partir de aproximadamente 2680 ms. A prioridade é fazer o observatório funcionar corretamente; investigação de desempenho (0,18x–0,22x relatado) fica adiada.
+
+Foi publicada instrumentação de diagnóstico no player que mostra quantidade de correntes no terço inicial, médio e final da gravação e quantidade selecionada na janela atual. A próxima execução no dispositivo deve distinguir falha de captura, seleção temporal e renderização. Ainda não declarar causa raiz nem corrigir relógio/scheduler/dinâmica sem evidência. Commit da instrumentação: `84c0231`.
