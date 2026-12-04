@@ -134,3 +134,14 @@ A auditoria foi convertida em implementação na branch `feat/neural-observatory
 ### Limites de validação
 
 As alterações foram publicadas no GitHub, mas **ainda não foram compiladas nem executadas localmente nesta sessão**. O teste determinístico foi adicionado, não executado. APK e validação de desempenho/visual no Moto G06 permanecem pendentes.
+
+
+## Diagnóstico das duas falhas de teste (2026-12-04)
+
+A saída JUnit fornecida pelo desenvolvedor mostrou que os eventos observados foram `[1, 3, 5]`, enquanto a expectativa adicionada anteriormente era `[1, 2, 4]`. A implementação registra `tick` no instante de integração em que a corrente é consumida; a amostragem a cada dois ticks não significa que os picos ocorram em ticks consecutivos ou no próprio limite da janela. A expectativa foi corrigida para os ticks efetivamente observados.
+
+No cenário transitório, o pico foi observado no tick 4, e não no tick 1. O neurônio de origem precisa primeiro atingir seu limiar e emitir o spike; a corrente só é entregue e consumida posteriormente, de acordo com o atraso da sinapse. O evento preserva esse instante real (tick 4 / 4 ms), enquanto `aggregationWindowEndTimeMs` continua identificando o fim da janela (5 ms).
+
+**Correção realizada:** somente as duas expectativas de teste foram alinhadas à semântica real do motor. Nenhum código de integração, captura ou dinâmica neural foi alterado nesta correção. Isso evita introduzir uma alteração funcional desnecessária para satisfazer um teste com premissa temporal incorreta.
+
+**Validação pendente:** os testes ainda precisam ser executados novamente no ambiente local. Não declarar o gate aprovado até receber o novo resultado JUnit.
