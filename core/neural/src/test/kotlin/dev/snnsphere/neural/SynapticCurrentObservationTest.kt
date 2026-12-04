@@ -161,7 +161,41 @@ class SynapticCurrentObservationTest {
         assertTrue(events.isNotEmpty())
         assertTrue(events.all { it.synapseId == "edge" })
         assertTrue(events.all { it.appliedCurrentNanoAmps > 0.0 })
-        assertEquals(listOf(2L, 4L), events.map { it.tick }.distinct())
+        assertEquals(listOf(1L, 2L, 4L), events.map { it.tick }.distinct())
+    }
+
+    @Test
+    fun windowAggregationRetainsTransientPeakBetweenSamplingBoundaries() {
+        val network = SpikingNeuralNetwork(deltaTimeMs = 1.0)
+        network.addNeuron(LifNeuron("source"), baselineCurrentNanoAmps = 10.0)
+        network.addNeuron(LifNeuron("target"))
+        network.addSynapse(
+            Synapse(
+                id = "transient",
+                sourceNeuronId = "source",
+                targetNeuronId = "target",
+                type = SynapseType.EXCITATORY,
+                weightNanoAmps = 10.0,
+                delaySteps = 1,
+                decayTimeConstantMs = 0.1,
+            ),
+        )
+        val buffer = TemporalRecordingBuffer()
+        buffer.configureSynapses(network.synapseDescriptors())
+        buffer.resumeCapture()
+
+        repeat(5) {
+            network.advanceStep(
+                synapticCurrentSampleObserver = buffer,
+                synapticCurrentSampleIntervalTicks = 5,
+            )
+        }
+
+        val event = buffer.snapshot().synapticCurrentEvents.single()
+        assertEquals("transient", event.synapseId)
+        assertEquals(1L, event.tick, "The timestamp must identify the actual peak tick, not the window boundary.")
+        assertEquals(1.0, event.simulationTimeMs)
+        assertEquals(10.0, event.appliedCurrentNanoAmps, 1e-9)
     }
 
     @Test
