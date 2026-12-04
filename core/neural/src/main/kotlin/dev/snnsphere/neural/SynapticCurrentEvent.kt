@@ -14,6 +14,8 @@ data class SynapticCurrentEvent(
     val appliedCurrentNanoAmps: Double,
     val weightNanoAmps: Double,
     val delaySteps: Int,
+    /** End of the aggregation window when this event represents a retained peak; null for exact single-step events. */
+    val aggregationWindowEndTimeMs: Double? = null,
 ) {
     init {
         require(tick >= 0L)
@@ -22,6 +24,9 @@ data class SynapticCurrentEvent(
         require(appliedCurrentNanoAmps.isFinite() && appliedCurrentNanoAmps != 0.0)
         require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0)
         require(delaySteps >= 1)
+        require(aggregationWindowEndTimeMs == null ||
+            (aggregationWindowEndTimeMs.isFinite() && aggregationWindowEndTimeMs >= simulationTimeMs)
+        )
         require(
             (polarity == SynapseType.EXCITATORY && appliedCurrentNanoAmps > 0.0) ||
                 (polarity == SynapseType.INHIBITORY && appliedCurrentNanoAmps < 0.0),
