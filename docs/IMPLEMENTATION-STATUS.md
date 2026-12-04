@@ -1299,7 +1299,7 @@ Aplicadas correções na trilha de observabilidade, sem alterar a integração n
 **Captura compacta por janela:**
 - Em vez de observar apenas o valor instantâneo em um tick a cada 20, o motor acompanha o pico absoluto por sinapse em todos os ticks da janela.
 - Buffers primitivos pré-alocados preservam índice da sinapse, corrente assinada no pico, peso, tick e timestamp reais do pico.
-- Uma sinapse entra uma única vez no lote por janela. Um callback compacto ocorre no limite configurado ou na publicação de uma janela de observação/pausa; não há callback nem objeto por contribuição individual.
+- Uma sinapse entra uma única vez no lote por janela. Um callback compacto ocorre no limite configurado (20 ticks por padrão); janelas parciais são descarregadas ao pausar, parar, encerrar ou falhar a sessão. Não há callback nem objeto por contribuição individual.
 - A agregação pendente é limpa no reset.
 - A gravação materializa os eventos no snapshot e distingue picos agregados com `aggregationWindowEndTimeMs`. A UI exibe “Pico observado”, timestamp do pico e fim da janela.
 
