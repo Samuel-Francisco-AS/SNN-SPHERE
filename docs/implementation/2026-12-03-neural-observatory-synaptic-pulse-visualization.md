@@ -92,3 +92,23 @@ A posição continua sendo uma codificação visual do timestamp do evento e do 
 **Commit:** `7361f29e06b44d7d5fe430893ccb34c637dfbd90`.
 
 **Validação pendente:** compilação, novo APK e confirmação visual no Moto G06. O teste deve ocorrer com gravação congelada, reprodução em velocidade baixa (0,025x ou 0,05x), zoom de detalhe e uma sinapse selecionada. Confirmar se o núcleo percorre a conexão e se o painel mostra corrente/tick/tempo da sinapse selecionada. Não considerar a representação aceita antes dessa confirmação.
+
+
+## Evidência visual no Moto G06 e correção de densidade (2026-12-04)
+
+O desenvolvedor relatou que a reprodução não tornou o movimento perceptível. Em duas tentativas, ao posicionar o cursor próximo ao fim (4560/4569 ms, zoom 72%), surgiu uma faixa ciano vertical muito densa; ao voltar ao início, ela desapareceu. A captura mostra a sinapse selecionada com corrente formatada como `0,00000 nA`.
+
+### Diagnóstico estático
+
+No zoom de 72%, a cena está em visão intermediária (`overviewMode == false`, `detailMode == false`). O renderer anterior percorria `latestCurrentBySynapse` inteiro, desenhando um pulso por sinapse para todos os eventos dentro da janela visual recente. Próximo ao fim da gravação, a janela de 240 ms pode conter muitas contribuições reais de sinapses diferentes. Ao atingir o fim, o relógio de playback para, deixando todos esses pulsos congelados simultaneamente. Isso explica a faixa/aglomerado aparecer no final e desaparecer ao retornar ao início; não demonstra uma corrente neural contínua nem um único pulso gigante.
+
+A leitura `0,00000 nA` pode ser apenas arredondamento de uma contribuição não nula muito pequena (o modelo rejeita corrente exatamente zero). A apresentação foi ajustada para notação científica abaixo de `0,00001 nA`.
+
+### Correções aplicadas
+
+- O renderer agora prioriza a sinapse selecionada e conexões incidentes ao neurônio selecionado; os demais eventos são limitados aos maiores valores absolutos.
+- Limite de eventos desenhados por quadro: 24 em visão intermediária e 80 em zoom de detalhe. O recorte é calculado fora do Canvas e refeito somente quando eventos, seleção ou zoom mudam.
+- A visão geral continua usando agregação por população.
+- A corrente muito pequena é exibida em notação científica, evitando que um valor não nulo pareça zero por arredondamento.
+
+A correção limita a sobreposição e o custo gráfico, mas ainda precisa ser compilada e validada no aparelho. Não comprova por si só que o pulso individual ficará legível em movimento; esse é o próximo gate de dispositivo.
