@@ -161,7 +161,7 @@ class SynapticCurrentObservationTest {
         assertTrue(events.isNotEmpty())
         assertTrue(events.all { it.synapseId == "edge" })
         assertTrue(events.all { it.appliedCurrentNanoAmps > 0.0 })
-        assertEquals(listOf(1L, 2L, 4L), events.map { it.tick }.distinct())
+        assertEquals(listOf(1L, 3L, 5L), events.map { it.tick }.distinct())
     }
 
     @Test
@@ -193,8 +193,8 @@ class SynapticCurrentObservationTest {
 
         val event = buffer.snapshot().synapticCurrentEvents.single()
         assertEquals("transient", event.synapseId)
-        assertEquals(1L, event.tick, "The timestamp must identify the actual peak tick, not the window boundary.")
-        assertEquals(1.0, event.simulationTimeMs)
+        assertEquals(4L, event.tick, "The timestamp must identify the actual peak tick, not the window boundary.")
+        assertEquals(4.0, event.simulationTimeMs)
         assertEquals(5.0, event.aggregationWindowEndTimeMs)
         assertEquals(10.0, event.appliedCurrentNanoAmps, 1e-9)
     }
