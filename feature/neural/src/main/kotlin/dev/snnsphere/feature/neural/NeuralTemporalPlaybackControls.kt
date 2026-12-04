@@ -178,7 +178,6 @@ internal fun NeuralTemporalPlaybackControls(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        Text(
         val currentsReachedAtCursor = recording.synapticCurrentEvents
             .upperBoundCurrent(positionMs.toDouble())
         Text(
