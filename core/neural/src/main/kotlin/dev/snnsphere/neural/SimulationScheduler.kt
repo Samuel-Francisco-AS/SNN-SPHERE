@@ -42,7 +42,7 @@ data class SimulationSchedulerConfig(
     val profilingEnabled: Boolean = false,
     /** Diagnostic switch: bypasses per-contribution synaptic-current recording in the simulation hot path. */
     val captureSynapticCurrents: Boolean = true,
-    /** Capture one compact current sample every N simulation ticks; default 20 ms at 1 ms/tick. */
+    /** Maximum ticks per current-peak aggregation window; partial windows flush at observation boundaries. */
     val synapticCurrentSampleIntervalTicks: Int = 20,
 ) {
     init {
