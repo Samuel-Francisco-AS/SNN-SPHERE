@@ -72,6 +72,10 @@ class SpikingNeuralNetwork(
     private var sampledSynapseIndices = IntArray(16)
     private var sampledCurrentValues = DoubleArray(16)
     private var sampledWeightValues = DoubleArray(16)
+    private var sampledPeakTicks = LongArray(16)
+    private var sampledPeakTimesMs = DoubleArray(16)
+    private var sampledSynapsePositionByIndex = IntArray(16) { -1 }
+    private var sampledSynapseCount = 0
     private val pendingDeliveries = sortedMapOf<Long, MutableList<PendingDelivery>>()
     private var stdpPreArrivalsThisTick = IntArray(16)
     private var stdpPreArrivalCount = 0
@@ -360,9 +364,7 @@ class SpikingNeuralNetwork(
         synapticCurrentSampleIntervalTicks: Int = 20,
     ): List<SpikeEvent> {
         require(synapticCurrentSampleIntervalTicks >= 1)
-        val captureSynapticCurrentSample = synapticCurrentSampleObserver != null &&
-            tick % synapticCurrentSampleIntervalTicks == 0L
-        var sampledSynapseCount = 0
+        val captureSynapticCurrentSample = synapticCurrentSampleObserver != null
         val neuronCount = neuronNodes.size
         externalCurrentBuffer.fill(0.0, 0, neuronCount)
         spontaneousCurrentBuffer.fill(0.0, 0, neuronCount)
@@ -419,10 +421,23 @@ class SpikingNeuralNetwork(
                 val appliedCurrent = synapticCurrents[synapseIndex]
                 synapticCurrent += appliedCurrent
                 if (captureSynapticCurrentSample && appliedCurrent != 0.0) {
-                    sampledSynapseIndices[sampledSynapseCount] = synapseIndex
-                    sampledCurrentValues[sampledSynapseCount] = appliedCurrent
-                    sampledWeightValues[sampledSynapseCount] = synapticWeights[synapseIndex]
-                    sampledSynapseCount++
+                    var samplePosition = sampledSynapsePositionByIndex[synapseIndex]
+                    if (samplePosition < 0) {
+                        samplePosition = sampledSynapseCount++
+                        sampledSynapsePositionByIndex[synapseIndex] = samplePosition
+                        sampledSynapseIndices[samplePosition] = synapseIndex
+                        sampledCurrentValues[samplePosition] = appliedCurrent
+                        sampledWeightValues[samplePosition] = synapticWeights[synapseIndex]
+                        sampledPeakTicks[samplePosition] = tick
+                        sampledPeakTimesMs[samplePosition] = currentTimeMs
+                    } else if (kotlin.math.abs(appliedCurrent) >
+                        kotlin.math.abs(sampledCurrentValues[samplePosition])
+                    ) {
+                        sampledCurrentValues[samplePosition] = appliedCurrent
+                        sampledWeightValues[samplePosition] = synapticWeights[synapseIndex]
+                        sampledPeakTicks[samplePosition] = tick
+                        sampledPeakTimesMs[samplePosition] = currentTimeMs
+                    }
                 }
                 if (synapticCurrentObserver != null && appliedCurrent != 0.0) {
                     val synapse = synapsesByIndex[synapseIndex]
@@ -498,7 +513,34 @@ class SpikingNeuralNetwork(
         activeStimuli.removeAll { it.endTickExclusive <= nextTick }
         if (profile != null) profile.cleanupNanos += System.nanoTime() - phaseStartedAt
         tick = nextTick
+        if (captureSynapticCurrentSample && nextTick % synapticCurrentSampleIntervalTicks == 0L) {
+            flushSynapticCurrentSample(synapticCurrentSampleObserver)
+        }
         return spikes ?: emptyList()
+    }
+
+    /**
+     * Flushes the current partial aggregation window at an observation/pause boundary.
+     * All event timestamps remain the exact ticks at which the peak was integrated.
+     */
+    internal fun flushSynapticCurrentSample(observer: SynapticCurrentSampleObserver?) {
+        if (observer == null || sampledSynapseCount == 0) return
+        observer.onCurrentSample(
+            SynapticCurrentSample(
+                tick = tick,
+                simulationTimeMs = tick * deltaTimeMs,
+                synapseIndices = sampledSynapseIndices,
+                appliedCurrentNanoAmps = sampledCurrentValues,
+                weightNanoAmps = sampledWeightValues,
+                entryCount = sampledSynapseCount,
+                eventTicks = sampledPeakTicks,
+                eventTimesMs = sampledPeakTimesMs,
+            ),
+        )
+        for (position in 0 until sampledSynapseCount) {
+            sampledSynapsePositionByIndex[sampledSynapseIndices[position]] = -1
+        }
+        sampledSynapseCount = 0
     }
 
     fun snapshot(): NetworkSnapshot = snapshot(emptyList())
@@ -863,6 +905,11 @@ class SpikingNeuralNetwork(
         sampledSynapseIndices = sampledSynapseIndices.copyOf(newCapacity)
         sampledCurrentValues = sampledCurrentValues.copyOf(newCapacity)
         sampledWeightValues = sampledWeightValues.copyOf(newCapacity)
+        sampledPeakTicks = sampledPeakTicks.copyOf(newCapacity)
+        sampledPeakTimesMs = sampledPeakTimesMs.copyOf(newCapacity)
+        sampledSynapsePositionByIndex = sampledSynapsePositionByIndex.copyOf(newCapacity).also {
+            it.fill(-1, sampledSynapsePositionByIndex.size)
+        }
     }
 
     internal fun snapshot(spikes: List<SpikeEvent>) = NetworkSnapshot(
