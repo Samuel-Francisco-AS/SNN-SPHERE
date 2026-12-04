@@ -1361,3 +1361,8 @@ Foi publicada instrumentação de diagnóstico no player que mostra quantidade d
 ### Correção do diagnóstico temporal (2026-12-04)
 
 O indicador anterior exibia placeholders Kotlin literalmente porque a interpolação estava escapada (`\${...}`). Além disso, o histograma por terços é uma estatística da gravação inteira e, portanto, não muda com o cursor. Corrigido em `dcaef2f`: histograma global identificado como estático, contador cumulativo de correntes até o cursor e quantidade na janela visual atual passam a ser exibidos separadamente. Validação local e no dispositivo pendente.
+
+
+### Correção de sintaxe do player temporal (2026-12-04)
+
+A compilação do usuário identificou uma chamada `Text(` órfã introduzida no diagnóstico `dcaef2f`. Removida em `cc51b34`. A compilação de confirmação ainda está pendente; não marcar como validada até receber novo resultado.
