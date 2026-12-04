@@ -128,3 +128,17 @@ Após a limitação inicial de densidade, o desenvolvedor confirmou que os pulso
 ### Validação pendente
 
 Essas mudanças são uma tentativa direcionada de reduzir ruído numérico e trabalho gráfico desnecessário. Ainda não há resultado de compilação, testes ou medição A/B após esta alteração. O relato de 0,18x–0,22x é evidência do usuário para a versão anterior; não atribuir melhora à correção até nova medição no mesmo cenário.
+
+
+## Investigação da concentração temporal dos pulsos — 2026-12-04
+
+O usuário confirmou que, em uma gravação de 3089 ms, as animações só começam a aparecer por volta de 2680 ms. A prioridade acordada é corrigir a fidelidade/continuidade temporal do observatório antes de voltar à regressão de desempenho (fator reportado de 0,18x–0,22x).
+
+A leitura estática mostra que o playback seleciona correntes pela janela `[cursor - pulseDuration, cursor]` e que o renderer consome eventos nessa janela. Os eventos compactados preservam o tick/tempo exato do pico e também `aggregationWindowEndTimeMs`. A lista de eventos é ordenada por tick ao criar o snapshot. Ainda não há evidência suficiente para afirmar se a concentração começa na captura ou na seleção/renderização.
+
+Foi adicionada instrumentação temporária no controle temporal: histograma de quantidade de eventos nos terços inicial, médio e final da gravação, mais a quantidade de eventos na janela atual do cursor. Isso separa objetivamente:
+1. captura realmente concentrada no final;
+2. eventos distribuídos, mas janela de playback não os seleciona;
+3. eventos selecionados, mas não desenhados devido a zoom/visibilidade/limites.
+
+Próximo gate: executar testes e compilação, gerar APK e enviar os quatro números exibidos (três terços + janela atual) no início, aproximadamente no meio e próximo do fim. Não ajustar o scheduler nem a dinâmica neural enquanto essa origem não estiver identificada. A otimização de desempenho fica explicitamente adiada, conforme prioridade do usuário.
