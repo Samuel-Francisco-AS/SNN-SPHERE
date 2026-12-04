@@ -179,7 +179,15 @@ internal fun NeuralTemporalPlaybackControls(
             )
         }
         Text(
-            "Correntes por terço: \${currentTimelineDistribution[0]} / \${currentTimelineDistribution[1]} / \${currentTimelineDistribution[2]} • janela atual: \${selectedSynapticCurrentEvents.size}",
+        val currentsReachedAtCursor = recording.synapticCurrentEvents
+            .upperBoundCurrent(positionMs.toDouble())
+        Text(
+            "Eventos por terço (início/meio/fim): ${currentTimelineDistribution[0]} / ${currentTimelineDistribution[1]} / ${currentTimelineDistribution[2]}",
+            color = MaterialTheme.colorScheme.secondary,
+            style = MaterialTheme.typography.labelSmall,
+        )
+        Text(
+            "Correntes até o cursor: $currentsReachedAtCursor / ${recording.synapticCurrentEvents.size} • janela visual: ${selectedSynapticCurrentEvents.size}",
             color = MaterialTheme.colorScheme.secondary,
             style = MaterialTheme.typography.labelSmall,
         )
