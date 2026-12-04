@@ -493,18 +493,6 @@ class SpikingNeuralNetwork(
             profile.neuronIntegrationNanos += System.nanoTime() - phaseStartedAt
             phaseStartedAt = System.nanoTime()
         }
-        if (captureSynapticCurrentSample && sampledSynapseCount > 0) {
-            synapticCurrentSampleObserver?.onCurrentSample(
-                SynapticCurrentSample(
-                    tick = tick,
-                    simulationTimeMs = currentTimeMs,
-                    synapseIndices = sampledSynapseIndices,
-                    appliedCurrentNanoAmps = sampledCurrentValues,
-                    weightNanoAmps = sampledWeightValues,
-                    entryCount = sampledSynapseCount,
-                ),
-            )
-        }
         decaySynapticCurrents()
         if (profile != null) {
             profile.synapseDecayNanos += System.nanoTime() - phaseStartedAt
