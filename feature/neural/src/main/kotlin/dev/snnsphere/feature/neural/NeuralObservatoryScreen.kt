@@ -820,8 +820,13 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Text(
-                        if (currentEvent == null) "Nenhuma contribuição registrada para esta sinapse no intervalo exibido"
-                        else "Corrente aplicada: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms",
+                        when {
+                            currentEvent == null -> "Nenhuma contribuição registrada para esta sinapse na janela exibida"
+                            currentEvent.aggregationWindowEndTimeMs != null ->
+                                "Pico observado: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms • janela até ${"%.3f".format(currentEvent.aggregationWindowEndTimeMs)} ms"
+                            else ->
+                                "Corrente aplicada: ${"%.5f".format(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms"
+                        },
                         color = if (currentEvent == null) Color(0xFF829AB2) else Color(0xFF75CBE6),
                         style = MaterialTheme.typography.labelSmall,
                     )
