@@ -95,3 +95,12 @@ A escolha entre pico absoluto, média, integral ou múltiplos picos deve ser exp
 - A Etapa 2 continua não aceita até a visualização de pulsos reais no Moto G06.
 - O tremor de câmera e as microengasgadas em zoom-out permanecem como dívida técnica deferida.
 
+
+
+## Achado adicional: duração visual não considera a velocidade de reprodução
+
+Em `NeuralObservatoryScreen`, a duração do cometa deriva do intervalo simulado entre amostras. Em uma janela de 20 ms reproduzida a 1,0x, o pulso permanece elegível para desenho por aproximadamente 20 ms de tempo de parede. Em uma tela de 60 Hz isso corresponde a pouco mais de um quadro, insuficiente para comunicar deslocamento com confiabilidade.
+
+A duração de apresentação precisa considerar o fator de velocidade do playback ou adotar uma duração visual mínima em tempo de parede, sem alterar timestamps, valores de corrente ou a ordem dos eventos. O pulso pode permanecer visualmente por mais tempo como representação de um evento já ocorrido, desde que a interface deixe claro que a persistência é um recurso de apresentação, não uma corrente física ainda ativa.
+
+Esse problema é independente da perda de atividade entre ticks não amostrados e deve ser corrigido em conjunto.
