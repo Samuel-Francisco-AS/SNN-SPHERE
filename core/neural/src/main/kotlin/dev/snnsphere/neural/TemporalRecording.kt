@@ -118,7 +118,7 @@ class TemporalRecordingBuffer(
         droppedSynapticCurrentEvents = droppedSynapticCurrents,
     )
 
-    /** Receives one compact sample per configured sampling interval. */
+    /** Receives one compact peak batch per configured interval or scheduler observation boundary. */
     @Synchronized
     override fun onCurrentSample(sample: SynapticCurrentSample) {
         recordSynapticCurrentSample(sample)
