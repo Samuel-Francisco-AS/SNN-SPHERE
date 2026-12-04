@@ -228,9 +228,10 @@ fun NeuralObservatoryScreen(
     // presentation window. Keep the mid-zoom view inspectable and bound Canvas work:
     // selected synapse/neuron events take priority, otherwise show only strongest events.
     val prioritizedPulseEvents = remember(
-        latestCurrentBySynapse, selectedSynapseId, selectedNeuronId
+        latestCurrentBySynapse, selectedSynapseId, selectedNeuronId, zoom
     ) {
         val events = latestCurrentBySynapse.values
+        val eventLimit = if (zoom > 1.25f) 80 else 24
         val selected = events.filter { it.synapseId == selectedSynapseId }
         val incident = if (selectedNeuronId != null) {
             events.filter {
@@ -242,9 +243,9 @@ fun NeuralObservatoryScreen(
                 (selectedNeuronId == null ||
                     (it.sourceNeuronId != selectedNeuronId && it.targetNeuronId != selectedNeuronId)) }
             .sortedByDescending { kotlin.math.abs(it.appliedCurrentNanoAmps) }
-            .take(80)
+            .take(eventLimit)
             .toList()
-        (selected + incident + remaining).distinctBy { it.synapseId }.take(80)
+        (selected + incident + remaining).distinctBy { it.synapseId }.take(eventLimit)
     }
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
