@@ -1290,3 +1290,27 @@ Relatório completo: [auditoria estática da trilha de correntes](implementation
 A inspeção de `NeuralObservatoryScreen` também encontrou que a elegibilidade do pulso é limitada pela duração do intervalo simulado entre amostras. Em 1,0x e intervalo de 20 ms, o pulso pode durar aproximadamente 20 ms de tempo de parede — pouco mais de um quadro a 60 Hz. Isso torna o deslocamento praticamente imperceptível mesmo quando existe evento. A apresentação deverá considerar a velocidade do playback ou impor uma duração visual mínima em tempo de parede, deixando explícito que a persistência visual não representa corrente física contínua.
 
 Esse achado é independente da amostragem instantânea em 1 de cada 20 ticks. Ambos estão documentados no relatório de auditoria estática.
+
+
+## Neural Observatory — correção da captura de correntes e persistência visual (2026-12-03)
+
+Aplicadas correções na trilha de observabilidade, sem alterar a integração neural, os pesos, spikes, atrasos, estímulos ou decisões motoras.
+
+**Captura compacta por janela:**
+- Em vez de observar apenas o valor instantâneo em um tick a cada 20, o motor acompanha o pico absoluto por sinapse em todos os ticks da janela.
+- Buffers primitivos pré-alocados preservam índice da sinapse, corrente assinada no pico, peso, tick e timestamp reais do pico.
+- Uma sinapse entra uma única vez no lote por janela. Um callback compacto ocorre no limite configurado ou na publicação de uma janela de observação/pausa; não há callback nem objeto por contribuição individual.
+- A agregação pendente é limpa no reset.
+- A gravação materializa os eventos no snapshot e distingue picos agregados com `aggregationWindowEndTimeMs`. A UI exibe “Pico observado”, timestamp do pico e fim da janela.
+
+**Playback e apresentação:**
+- Pulsos têm duração mínima de 240 ms de tempo de parede na velocidade selecionada, representada no relógio simulado.
+- Eventos permanecem elegíveis durante a janela visual, mesmo após o cursor avançar além da amostra de estado seguinte.
+- Reprodução reversa seleciona eventos futuros e anima o pulso do destino para a origem.
+- A permanência visual representa apenas a apresentação de um pico observado, não corrente contínua ou decaimento inferido.
+
+**Teste adicionado:** `SynapticCurrentObservationTest.windowAggregationRetainsTransientPeakBetweenSamplingBoundaries`, cobrindo corrente transitória entre amostras, timestamp do pico e fim da janela agregada. Teste de igualdade da dinâmica com captura habilitada/desabilitada permanece existente.
+
+Relatório: [auditoria e correções da trilha de correntes](implementation/2026-12-03-neural-observatory-static-current-pipeline-audit.md).
+
+**Gate atual:** código e documentação publicados; testes, compilação dos módulos e APK ainda não executados após estas alterações. Exigir execução local de `:core:neural:test`, `:core:domain:test`, compilação Kotlin dos módulos neural/entity/app e geração do APK. Depois, validar no Moto G06 legibilidade em zoom de detalhe, playback a 1,0x e velocidades lentas, direção reversa e fator de tempo real. Etapa 2 continua não aceita.
