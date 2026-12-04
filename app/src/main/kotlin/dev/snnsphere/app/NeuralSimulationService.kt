@@ -429,7 +429,7 @@ class NeuralSimulationService : Service() {
             scope = scope,
             config = dev.snnsphere.neural.SimulationSchedulerConfig(
                 profilingEnabled = BuildConfig.DEBUG,
-                // Preallocated per-synapse peak aggregation; one compact batch per observation window, never per-synapse callback.
+                // Preallocated per-synapse peak aggregation; one compact batch per configured interval, with partial flush on pause/stop; never per-synapse callbacks.
                 captureSynapticCurrents = true,
                 synapticCurrentSampleIntervalTicks = 20,
             ),
