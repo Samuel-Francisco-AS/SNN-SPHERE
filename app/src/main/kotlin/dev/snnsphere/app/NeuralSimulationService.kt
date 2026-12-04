@@ -332,6 +332,7 @@ class NeuralSimulationService : Service() {
                         appliedCurrentNanoAmps = event.appliedCurrentNanoAmps,
                         weightNanoAmps = event.weightNanoAmps,
                         delaySteps = event.delaySteps,
+                        aggregationWindowEndTimeMs = event.aggregationWindowEndTimeMs,
                     )
                 },
                 recordedThroughTimeMs = recording.recordedThroughTimeMs,
