@@ -212,8 +212,8 @@ fun NeuralObservatoryScreen(
     val baselineWeightsBySynapse = remember(recording) {
         recording.synapticWeightBaseline?.entries?.associateBy { it.synapseId }.orEmpty()
     }
-    val weightDeltasAtCursor = remember(synapticWeightsAtCursor, baselineWeightsBySynapse) {
-        synapticWeightsAtCursor.mapNotNull { (synapseId, weight) ->
+    val weightDeltasAtCursor = remember(recording.isFrozen, synapticWeightsAtCursor, baselineWeightsBySynapse) {
+        if (!recording.isFrozen) emptyMap() else synapticWeightsAtCursor.mapNotNull { (synapseId, weight) ->
             val baselineWeight = baselineWeightsBySynapse[synapseId]?.weightNanoAmps ?: return@mapNotNull null
             (synapseId to (weight - baselineWeight)).takeIf { kotlin.math.abs(it.second) > 1e-9 }
         }.toMap()
@@ -462,7 +462,7 @@ fun NeuralObservatoryScreen(
             modifier = Modifier.padding(bottom = 8.dp),
         )
 
-        if (recording.synapticWeightBaseline != null) {
+        if (recording.isFrozen && recording.synapticWeightBaseline != null) {
             val changedCount = weightDeltasAtCursor.size
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
@@ -475,7 +475,7 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Text(
-                        "Cursor ${playbackPositionMs.toLong()} ms • ${latestWeightEventsAtCursor.size} sinapses com evento aplicado" +
+                        "Cursor ${playbackPositionMs.toLong()} ms • ${latestWeightEventsAtCursor.size} sinapses com eventos até este ponto" +
                             if (recording.droppedSynapticWeightEvents > 0L) " • ${recording.droppedSynapticWeightEvents} eventos descartados; histórico potencialmente incompleto" else "",
                         color = if (recording.droppedSynapticWeightEvents > 0L) Color(0xFFFFC078) else Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
@@ -895,6 +895,7 @@ fun NeuralObservatoryScreen(
                     val latestWeightEvent = latestWeightEventsAtCursor[selectedSynapse.synapseId]
                     Text(
                         when {
+                            !recording.isFrozen -> "Reprodução de pesos disponível após congelar a gravação"
                             recording.synapticWeightBaseline == null -> "Histórico de pesos indisponível nesta gravação"
                             cursorWeight == null -> "Peso no cursor indisponível: cadeia de eventos incompleta ou sinapse ausente no baseline"
                             else -> "Peso no início da gravação: ${"%.4f".format(recordedBaselineWeight)} nA • peso no cursor: ${"%.4f".format(cursorWeight)} nA"
