@@ -262,31 +262,9 @@ fun NeuralObservatoryScreen(
             (playbackWindowEndMs - playbackWindowStartMs)).coerceIn(0f, 1f)
     } else 0.5f
 
-    // Dense recordings can contain thousands of simultaneous contributions in the
-    // presentation window. Keep the mid-zoom view inspectable and bound Canvas work:
-    // selected synapse/neuron events take priority, otherwise show only strongest events.
-    val prioritizedPulseEvents = remember(
-        latestCurrentBySynapse, selectedSynapseId, selectedNeuronId, zoom
-    ) {
-        if (zoom < 0.58f) return@remember emptyList()
-        val events = latestCurrentBySynapse.values
-            .filter { kotlin.math.abs(it.appliedCurrentNanoAmps) >= MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS }
-        val eventLimit = if (zoom > 1.25f) 80 else 24
-        val selected = events.filter { it.synapseId == selectedSynapseId }
-        val incident = if (selectedNeuronId != null) {
-            events.filter {
-                it.sourceNeuronId == selectedNeuronId || it.targetNeuronId == selectedNeuronId
-            }.sortedByDescending { kotlin.math.abs(it.appliedCurrentNanoAmps) }
-        } else emptyList()
-        val remaining = events.asSequence()
-            .filter { it.synapseId != selectedSynapseId &&
-                (selectedNeuronId == null ||
-                    (it.sourceNeuronId != selectedNeuronId && it.targetNeuronId != selectedNeuronId)) }
-            .sortedByDescending { kotlin.math.abs(it.appliedCurrentNanoAmps) }
-            .take(eventLimit)
-            .toList()
-        (selected + incident + remaining).distinctBy { it.synapseId }.take(eventLimit)
-    }
+    // Individual sampled-current events are retained only for backward-compatible
+    // recording inspection; the observatory no longer visualizes them.
+    val prioritizedPulseEvents = emptyList<NeuralTemporalSynapticCurrentEvent>()
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
     // never inside Canvas draw or during camera gestures.
