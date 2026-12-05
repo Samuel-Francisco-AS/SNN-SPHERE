@@ -117,3 +117,10 @@ Elegibilidade é um traço transitório que pode decair sem alterar o peso. Não
 - Inferir sucesso comportamental a partir de alterações de peso.
 - Persistência de longo prazo/arquivamento permanente; o primeiro contrato cobre gravação temporal limitada em memória.
 - Alteração de topologia, criação ou remoção de sinapses por plasticidade.
+
+
+## Primeira entrega de core — 2026-12-05
+
+Implementados os contratos de baseline/evento/mecanismo, buffer circular primitivo limitado com descarte explícito, handle opt-in no motor e instrumentação dos caminhos efetivos STDP, homeostase e recompensa. A reconstrução por cursor aplica eventos até o instante solicitado e rejeita descontinuidade da cadeia. Foram adicionados testes para descarte/ordenação, reconstrução e histórico inconsistente.
+
+A captura ainda não está integrada ao `TemporalRecordingBuffer` nem ao scheduler/domain/app; elegibilidade ainda não possui amostragem temporal. Não declarar integração da Etapa 3 concluída. Testes e compilação pendentes de execução no ambiente Fedora do mantenedor.
