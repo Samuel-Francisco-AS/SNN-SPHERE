@@ -350,10 +350,12 @@ class SimulationScheduler(
                 }
             }
             val eligibilitySampleTimeMs = network.tick * network.deltaTimeMs
-            temporalRecordingBuffer.recordEligibility(
-                network.eligibilityWindowSnapshot(lastEligibilitySampleTimeMs, eligibilitySampleTimeMs),
-            )
-            lastEligibilitySampleTimeMs = eligibilitySampleTimeMs
+            if (eligibilitySampleTimeMs > lastEligibilitySampleTimeMs) {
+                temporalRecordingBuffer.recordEligibility(
+                    network.eligibilityWindowSnapshot(lastEligibilitySampleTimeMs, eligibilitySampleTimeMs),
+                )
+                lastEligibilitySampleTimeMs = eligibilitySampleTimeMs
+            }
             if (windowStepCount == 0) return
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
             val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
