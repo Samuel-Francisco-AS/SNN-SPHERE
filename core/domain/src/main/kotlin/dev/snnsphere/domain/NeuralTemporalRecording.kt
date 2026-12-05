@@ -16,8 +16,15 @@ data class NeuralTemporalRecording(
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
     val droppedSynapticCurrentEvents: Long = 0L,
+    val observedSynapticCurrentEntries: Long = 0L,
+    val retainedSynapticCurrentEntries: Long = 0L,
+    val capacityDroppedSynapticCurrentEntries: Long = 0L,
+    val expiredSynapticCurrentEntries: Long = 0L,
+    val observedSynapticCurrentBatches: Long = 0L,
     val synapticWeightBaseline: NeuralSynapticWeightBaseline? = null,
     val synapticWeightEvents: List<NeuralSynapticWeightChangeEvent> = emptyList(),
+    val observedSynapticWeightEvents: Long = 0L,
+    val retainedSynapticWeightEvents: Long = 0L,
     val droppedSynapticWeightEvents: Long = 0L,
     val eligibilitySnapshots: List<NeuralEligibilityWindowSnapshot> = emptyList(),
     val droppedEligibilitySnapshots: Long = 0L,
@@ -29,6 +36,10 @@ data class NeuralTemporalRecording(
 
     init {
         require(droppedStateSamples >= 0L && droppedSpikeEvents >= 0L && droppedSynapticCurrentEvents >= 0L)
+        require(observedSynapticCurrentEntries >= 0L && retainedSynapticCurrentEntries >= 0L)
+        require(capacityDroppedSynapticCurrentEntries >= 0L && expiredSynapticCurrentEntries >= 0L)
+        require(observedSynapticCurrentBatches >= 0L)
+        require(observedSynapticWeightEvents >= 0L && retainedSynapticWeightEvents >= 0L)
         require(droppedSynapticWeightEvents >= 0L && droppedEligibilitySnapshots >= 0L)
         require(recordedThroughTimeMs == null || recordedThroughTimeMs.isFinite())
         require(samples.zipWithNext().all { (a, b) ->
