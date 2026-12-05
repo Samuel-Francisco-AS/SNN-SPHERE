@@ -366,6 +366,7 @@ class SpikingNeuralNetwork(
         synapticCurrentObserver: SynapticCurrentObserver? = null,
         synapticCurrentSampleObserver: SynapticCurrentSampleObserver? = null,
         synapticCurrentSampleIntervalTicks: Int = 20,
+        synapticWindowAccumulator: SynapticWindowAccumulator? = null,
     ): List<SpikeEvent> {
         require(synapticCurrentSampleIntervalTicks >= 1)
         val captureSynapticCurrentSample = synapticCurrentSampleObserver != null
@@ -424,6 +425,13 @@ class SpikingNeuralNetwork(
                 val synapseIndex = node.incomingSynapseIndices[incomingPosition]
                 val appliedCurrent = synapticCurrents[synapseIndex]
                 synapticCurrent += appliedCurrent
+                if (synapticWindowAccumulator != null && appliedCurrent != 0.0) {
+                    synapticWindowAccumulator.record(
+                        synapseIndex = synapseIndex,
+                        signedCurrentNanoAmps = appliedCurrent,
+                        polarity = synapsesByIndex[synapseIndex].type,
+                    )
+                }
                 if (captureSynapticCurrentSample && abs(appliedCurrent) >= MIN_RECORDED_SYNAPTIC_CURRENT_NANO_AMPS) {
                     var samplePosition = sampledSynapsePositionByIndex[synapseIndex]
                     if (samplePosition < 0) {
