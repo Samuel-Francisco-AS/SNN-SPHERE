@@ -291,54 +291,27 @@ fun NeuralObservatoryScreen(
             populationNames = populationNames,
         )
     }
-    // A hard visual budget is selected with deterministic spatial coverage rather
-    // than a global activity ranking, which otherwise collapses the overlay into hotspots.
-    // The inspected synapse always keeps its reserved slot.
+    // A hard visual budget keeps dense topologies responsive. Rank by actual
+    // contribution count in the represented window; the inspected synapse is
+    // always retained even when it falls outside the top 128.
     val prioritizedWindowStatistics = remember(
         playbackWindowStatistics, selectedSynapseId, structure
     ) {
-        val ranked = playbackWindowStatistics.mapNotNull { statistic ->
-            val edge = scene.synapsesById[statistic.synapseId] ?: return@mapNotNull null
-            statistic to edge
+        val ranked = playbackWindowStatistics.filter { statistic ->
+            scene.synapsesById.containsKey(statistic.synapseId)
         }.sortedWith(
-            compareByDescending<Pair<NeuralTemporalSynapseStatistic, RenderSynapse>> {
-                it.first.contributionCount
-            }.thenBy { it.first.synapseId }
+            compareByDescending<NeuralTemporalSynapseStatistic> { it.contributionCount }
+                .thenBy { it.synapseId }
         )
-        val selected = ranked.firstOrNull { it.first.synapseId == selectedSynapseId }
-        val candidates = ranked.filter { it.first.synapseId != selectedSynapseId }
-        val minX = scene.nodes.minOfOrNull { it.point.x } ?: 0f
-        val maxX = scene.nodes.maxOfOrNull { it.point.x } ?: 1f
-        val minY = scene.nodes.minOfOrNull { it.point.y } ?: 0f
-        val maxY = scene.nodes.maxOfOrNull { it.point.y } ?: 1f
-        val columns = 8
-        val rows = 8
-        val buckets = candidates.groupBy { (_, edge) ->
-            val midpointX = (edge.source.x + edge.target.x) * 0.5f
-            val midpointY = (edge.source.y + edge.target.y) * 0.5f
-            val column = (((midpointX - minX) / (maxX - minX).coerceAtLeast(1f)) * columns)
-                .toInt().coerceIn(0, columns - 1)
-            val row = (((midpointY - minY) / (maxY - minY).coerceAtLeast(1f)) * rows)
-                .toInt().coerceIn(0, rows - 1)
-            row * columns + column
-        }.toSortedMap().mapValues { (_, values) -> values.sortedWith(
-            compareByDescending<Pair<NeuralTemporalSynapseStatistic, RenderSynapse>> {
-                it.first.contributionCount
-            }.thenBy { it.first.synapseId }
-        ) }
-        val distributed = buildList {
-            var depth = 0
-            while (size < if (selected == null) 128 else 127) {
-                var added = false
-                buckets.values.forEach { bucket ->
-                    bucket.getOrNull(depth)?.let { add(it.first); added = true }
-                }
-                if (!added) break
-                depth++
-            }
+        val selected = ranked.firstOrNull { it.synapseId == selectedSynapseId }
+        if (selected == null) {
+            ranked.take(128)
+        } else {
+            listOf(selected) + ranked.asSequence()
+                .filter { it.synapseId != selectedSynapseId }
+                .take(127)
+                .toList()
         }
-        (if (selected == null) distributed else listOf(selected.first) + distributed)
-            .take(128)
     }
 
     val peakWindowContributionCount = remember(prioritizedWindowStatistics) {
