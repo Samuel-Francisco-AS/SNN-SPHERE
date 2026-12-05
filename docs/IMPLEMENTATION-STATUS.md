@@ -1396,3 +1396,20 @@ Avanço publicado em fatias:
 Commits desta fatia: `ed6b176`, `88b370b`, `885086f`, `8871404`, `a0ddbae`, `b732037`, `0a9b67a`.
 
 **Ainda incompleto e não validado:** player e Canvas ainda não consomem as estatísticas agregadas; a captura detalhada antiga continua no código; não foram executados testes, compilação nem APK após esta integração. Também faltam testes de integração para fronteiras temporais, pausa/retomada e equivalência A/B da dinâmica com observabilidade ligada/desligada. Não instalar APK nem considerar a Etapa 2 concluída nesta fase. Próxima fatia: testes do caminho motor→scheduler→recorder e integração do player/card/overlay alegórico com orçamento determinístico de 128 sinapses.
+
+
+### Neural Observatory — player e Canvas conectados às estatísticas sinápticas (2026-12-04)
+
+A reprodução temporal agora seleciona a janela estatística de 1.000 ms que contém o cursor. Na fronteira final da gravação, mantém a última janela concluída. O callback do player entrega a lista agregada e os limites temporais da janela à tela.
+
+O Canvas deixou de usar os eventos amostrados de corrente para desenhar pulsos. A nova apresentação usa exclusivamente as estatísticas agregadas:
+- Visão geral: agrega contagens por população de origem/destino e polaridade.
+- Zoom intermediário/detalhe: representa até 128 sinapses ativas, ordenadas deterministicamente por contagem e identidade.
+- Sinapse selecionada: tem prioridade e permanece no orçamento visual de 128.
+- O movimento do marcador é explicitamente alegórico e deriva da posição do cursor dentro da janela; não reconstrói correntes individuais nem afirma propagação física.
+
+O cartão de inspeção da sinapse selecionada apresenta, para a janela sob o cursor, contagem efetiva, contagens excitatória/inibitória e magnitudes média, mínima e máxima em nA. Sem estatística para a sinapse na janela, a interface informa ausência de contribuição efetiva.
+
+Os eventos detalhados antigos permanecem no modelo de gravação por compatibilidade/diagnóstico, mas não alimentam mais a visualização do observatório.
+
+**Validação pendente:** ainda não foram executados testes, compilação, APK nem inspeção no Moto G06 após a conexão do player/Canvas. Verificar seleção de janela no início, fronteiras de 1.000 ms e janela parcial final; seleção de sinapse fora do top 128; orçamento máximo; reprodução direta/reversa e ausência de atividade visual em janelas vazias. A Etapa 2 permanece não aceita.
