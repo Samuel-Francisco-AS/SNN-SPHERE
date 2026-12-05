@@ -1,6 +1,6 @@
 # ADR-0031 — Registro temporal e comparação da plasticidade sináptica
 
-- **Estado:** Aceito como contrato arquitetural; implementação pendente
+- **Estado:** Contrato aceito; captura integrada parcialmente ao scheduler/recording; UI e playback pendentes
 - **Data:** 2026-12-05
 - **Relacionado:** ADR-0013 (estado sináptico mutável e aprendizagem), ADR-0028 (Neural Observatory 2D), ADR-0030 (estatísticas agregadas por janela)
 
@@ -124,3 +124,10 @@ Elegibilidade é um traço transitório que pode decair sem alterar o peso. Não
 Implementados os contratos de baseline/evento/mecanismo, buffer circular primitivo limitado com descarte explícito, handle opt-in no motor e instrumentação dos caminhos efetivos STDP, homeostase e recompensa. A reconstrução por cursor aplica eventos até o instante solicitado e rejeita descontinuidade da cadeia. Foram adicionados testes para descarte/ordenação, reconstrução e histórico inconsistente.
 
 A captura ainda não está integrada ao `TemporalRecordingBuffer` nem ao scheduler/domain/app; elegibilidade ainda não possui amostragem temporal. Não declarar integração da Etapa 3 concluída. Testes e compilação pendentes de execução no ambiente Fedora do mantenedor.
+
+
+## Segunda entrega — integração com gravação temporal — 2026-12-05
+
+A captura passou a compartilhar o ciclo de vida do SimulationScheduler e do TemporalRecordingBuffer. O baseline é criado no início da gravação; eventos são retidos no handle durante toda a sessão, inclusive entre pause/resume, e o handle é fechado em Stop, Shutdown ou falha. O buffer temporal publica baseline, eventos e contador de descarte no snapshot. Elegibilidade não nula é materializada em fronteiras de observação, com capacidade limitada independente e contador de descarte.
+
+Os tipos foram projetados no módulo domain e transportados pelo serviço Android. Foi adicionado teste de integração para baseline, mutação por recompensa, elegibilidade e congelamento. Esta entrega ainda aguarda execução dos testes pelo mantenedor e não inclui interface, playback de pesos ou comparação A/B. Não habilita nem altera mecanismos de aprendizagem.
