@@ -32,3 +32,12 @@ A observação confirma o caminho funcional de gravação, reprodução, visuali
 ## Validação pendente
 
 Executar testes e compilação do módulo neural/feature/app, gerar novo APK e inspecionar no Moto G06: sutileza dos marcadores em zoom intermediário e detalhe; cobertura espacial sem perda da sinapse selecionada; ausência de marcadores soltos; legibilidade de conexões densas; playback direto e reverso; janelas vazias. Desempenho deve ser comparado separadamente em condições equivalentes.
+
+
+## Revisão da política de seleção visual — 2026-12-04
+
+A seleção espacial em grade 8×8 foi revertida por decisão do mantenedor. O orçamento de até 128 sinapses volta a ser preenchido por ordem decrescente do número de contribuições efetivas na janela temporal atual, com desempate determinístico por ID. A sinapse inspecionada mantém prioridade e permanece incluída mesmo fora do top 128.
+
+A revisão não reverte a redução do tamanho/brilho dos marcadores nem as regras de conexão à estrutura visível. O refinamento final mantém pequenos pontos/caldas discretos, traço estrutural sutil e não exibe atividade de uma conexão quando ambos os extremos estão fora da região visível/selecionada.
+
+Implementação publicada em `e3d7c80`; ainda depende de testes, compilação e validação no dispositivo.
