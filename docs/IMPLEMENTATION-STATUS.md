@@ -38,3 +38,12 @@ Implementada a primeira fatia do registro de plasticidade:
 **Limites desta entrega:** a captura é oferecida por handle do core, mas ainda não foi conectada ao ciclo de vida do `TemporalRecordingBuffer`/scheduler nem propagada ao módulo domain/app. Elegibilidade ainda não tem amostragem temporal. A atualização interna genérica e restauração de estado aprendido não são classificadas como mecanismos de plasticidade; inicialização/restauração ficam fora da trilha de aprendizagem da gravação. Portanto, esta é uma primeira entrega de core, não a integração completa nem uma funcionalidade pronta para a UI.
 
 Arquivos: `SynapticPlasticityRecording.kt`, `SpikingNeuralNetwork.kt` e `SynapticPlasticityRecordingTest.kt`. Commits: `004dfde`, `7e4425c`, `8d1b207`, `a78e6ce`, `214f517`. Testes e compilação ainda precisam ser executados no Fedora; não há validação de dispositivo nesta entrega.
+
+
+### Etapa 3 — validação local da primeira entrega de core (2026-12-05)
+
+O mantenedor atualizou a branch `feat/neural-observatory-2d` via `git pull --ff-only` (avanço local de `e5b590f` para `e783233`) e executou os testes dos módulos neural e domain. O teste de `:core:neural:test` aparentou demora na primeira tentativa e foi cancelado; na segunda execução concluiu com **BUILD SUCCESSFUL** em 8min06s. O mantenedor reportou os testes como aprovados. Não foi relatada compilação de APK nem validação em dispositivo para esta entrega.
+
+**Evidência:** saída de terminal compartilhada pelo mantenedor nesta conversa em 2026-12-05. A aprovação cobre os testes automatizados executados, não a integração da captura com `TemporalRecordingBuffer`/scheduler/domain/app, que permanece pendente.
+
+**Próxima etapa:** integrar o handle de captura ao ciclo de vida da gravação temporal, propagar os dados imutáveis para snapshots e implementar amostragem temporal limitada de elegibilidade, com testes de integração e de não interferência na dinâmica neural.
