@@ -311,6 +311,8 @@ class SimulationScheduler(
         var snapshotBuildNanos = 0L
         val windowSpikeEvents = mutableListOf<SpikeEvent>()
         var lastStepSpikes: List<SpikeEvent> = emptyList()
+        var plasticityCapture: SynapticPlasticityCapture? = null
+        var lastEligibilitySampleTimeMs = network.tick * network.deltaTimeMs
 
         fun mergeCurrents(currents: Map<String, Double>): String? {
             val unknownNeuron = currents.keys.firstOrNull { !network.containsNeuron(it) }
@@ -347,6 +349,11 @@ class SimulationScheduler(
                         (kotlin.math.floor(currentSimulationTimeMs / 1_000.0) + 1.0) * 1_000.0
                 }
             }
+            val eligibilitySampleTimeMs = network.tick * network.deltaTimeMs
+            temporalRecordingBuffer.recordEligibility(
+                network.eligibilityWindowSnapshot(lastEligibilitySampleTimeMs, eligibilitySampleTimeMs),
+            )
+            lastEligibilitySampleTimeMs = eligibilitySampleTimeMs
             if (windowStepCount == 0) return
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
             val snapshotStartedAt = if (config.profilingEnabled) System.nanoTime() else 0L
@@ -412,6 +419,9 @@ class SimulationScheduler(
                                 )
                             } else {
                                 temporalRecordingBuffer.resumeCapture()
+                                plasticityCapture = network.beginSynapticPlasticityCapture()
+                                temporalRecordingBuffer.attachPlasticityCapture(plasticityCapture!!)
+                                lastEligibilitySampleTimeMs = network.tick * network.deltaTimeMs
                                 // Anchor the recording at the exact pre-run network state.
                                 // This preserves the beginning of the first event interval.
                                 temporalRecordingBuffer.record(network.snapshot(), emptyList())
@@ -440,6 +450,8 @@ class SimulationScheduler(
                         is Command.Stop -> {
                             publishWindow(flushPartialCurrentSample = true)
                             temporalRecordingBuffer.freezeCapture()
+                            plasticityCapture?.close()
+                            plasticityCapture = null
                             mutableStatus.value = SimulationStatus.STOPPED
                             command.reply.complete(Unit)
                         }
@@ -564,6 +576,8 @@ class SimulationScheduler(
                             is Command.Stop -> {
                                 publishWindow(flushPartialCurrentSample = true)
                                 temporalRecordingBuffer.freezeCapture()
+                                plasticityCapture?.close()
+                                plasticityCapture = null
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
                                 command.reply.complete(Unit)
@@ -625,6 +639,8 @@ class SimulationScheduler(
                             is Command.Shutdown -> {
                                 publishWindow(flushPartialCurrentSample = true)
                                 temporalRecordingBuffer.freezeCapture()
+                                plasticityCapture?.close()
+                                plasticityCapture = null
                                 running = false
                                 mutableStatus.value = SimulationStatus.STOPPED
                                 command.reply.complete(Unit)
@@ -693,9 +709,12 @@ class SimulationScheduler(
             // Flush the last completed observation window before freezing capture.
             publishWindow(flushPartialCurrentSample = true)
             temporalRecordingBuffer.freezeCapture()
+            plasticityCapture?.close()
+            plasticityCapture = null
             mutableFailure.value = error.message ?: error::class.simpleName
             mutableStatus.value = SimulationStatus.FAILED
         } finally {
+            plasticityCapture?.close()
             commands.close()
         }
     }
