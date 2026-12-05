@@ -65,3 +65,12 @@ Commits desta fatia: 7c62be1, 38f7bed, 5656fed, 924df23, 0e8c2f1, eb685c6.
 
 
 Refinamento da segunda fatia: a amostragem de elegibilidade agora exige avanço positivo do relógio de simulação entre limites, evitando duplicar amostras de duração zero quando Pause e Stop ocorrem sem tick intermediário. Commit: d236343.
+
+
+### Etapa 3 — primeira validação da integração temporal (2026-12-05)
+
+O mantenedor atualizou a branch local de `e783233` para `1e6e630` e executou `./gradlew :core:neural:test`, `:core:domain:test` e `:app:assembleDebug`. O módulo neural executou 145 testes e apresentou uma falha no teste novo `SimulationSchedulerTest.temporalRecordingOwnsPlasticityBaselineEventsAndEligibilitySnapshots`; os demais 144 testes passaram. O módulo domain concluiu com **BUILD SUCCESSFUL** e `:app:assembleDebug` também concluiu com **BUILD SUCCESSFUL**.
+
+**Estado:** integração ainda não aprovada. A falha precisa ser diagnosticada pela mensagem de asserção no XML/HTML do relatório Gradle antes de alterar o teste ou a implementação. A compilação do APK confirma compatibilidade de compilação, não validação em dispositivo.
+
+**Evidência:** saída de terminal compartilhada pelo mantenedor em 2026-12-05. Próximo passo: identificar o valor esperado/obtido da asserção falha e corrigir a causa no scheduler ou na amostragem, preservando a semântica de elegibilidade e os limites de observabilidade passiva.
