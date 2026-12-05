@@ -367,6 +367,11 @@ class NeuralSimulationService : Service() {
                     droppedStateSamples = recording.droppedStateSamples,
                     droppedSpikeEvents = recording.droppedSpikeEvents,
                     droppedSynapticCurrentEvents = recording.droppedSynapticCurrentEvents,
+                    observedSynapticCurrentEntries = recording.observedSynapticCurrentEntries,
+                    retainedSynapticCurrentEntries = recording.retainedSynapticCurrentEntries,
+                    capacityDroppedSynapticCurrentEntries = recording.capacityDroppedSynapticCurrentEntries,
+                    expiredSynapticCurrentEntries = recording.expiredSynapticCurrentEntries,
+                    observedSynapticCurrentBatches = recording.observedSynapticCurrentBatches,
                     synapticWeightBaseline = recording.synapticWeightBaseline?.let { baseline ->
                         NeuralSynapticWeightBaseline(
                             topologyFingerprint = baseline.topologyFingerprint,
@@ -396,6 +401,8 @@ class NeuralSimulationService : Service() {
                             },
                         )
                     },
+                    observedSynapticWeightEvents = recording.observedSynapticWeightEvents,
+                    retainedSynapticWeightEvents = recording.retainedSynapticWeightEvents,
                     droppedSynapticWeightEvents = recording.droppedSynapticWeightEvents,
                     eligibilitySnapshots = recording.eligibilitySnapshots.map { snapshot ->
                         NeuralEligibilityWindowSnapshot(
