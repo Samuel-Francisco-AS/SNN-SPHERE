@@ -74,3 +74,12 @@ O mantenedor atualizou a branch local de `e783233` para `1e6e630` e executou `./
 **Estado:** integração ainda não aprovada. A falha precisa ser diagnosticada pela mensagem de asserção no XML/HTML do relatório Gradle antes de alterar o teste ou a implementação. A compilação do APK confirma compatibilidade de compilação, não validação em dispositivo.
 
 **Evidência:** saída de terminal compartilhada pelo mantenedor em 2026-12-05. Próximo passo: identificar o valor esperado/obtido da asserção falha e corrigir a causa no scheduler ou na amostragem, preservando a semântica de elegibilidade e os limites de observabilidade passiva.
+
+
+### Diagnóstico e ajuste do teste de integração de plasticidade (2026-12-05)
+
+O XML do Gradle localizou a falha na asserção de existência de `eligibilitySnapshots` para a sinapse `ex` (linha 328 do teste). Baseline e evento de alteração de peso estavam presentes; a gravação não continha amostra de elegibilidade porque o teste iniciava e pausava o scheduler imediatamente, sem garantir avanço do relógio até uma fronteira de observação. A implementação amostra elegibilidade apenas quando o tempo de simulação avança, portanto o teste dependia de uma corrida entre o comando Pause e o primeiro tick.
+
+**Ajuste:** o teste agora aguarda explicitamente um frame cujo tick seja maior que o tick inicial da rede antes de pausar e aplicar recompensa. Isso torna determinística a condição temporal que o teste pretende validar, sem enfraquecer a asserção nem alterar a dinâmica neural ou a política de amostragem. Commit: `cdb2845`.
+
+**Estado:** correção publicada; testes ainda precisam ser reexecutados pelo mantenedor. A causa foi identificada no sincronismo do teste, não há evidência nesta execução de defeito no mecanismo de captura em si.
