@@ -22,6 +22,8 @@ class SynapticPlasticityRecordingTest {
         buffer.onWeightChanged(3, 3.0, 0, 1.1, 1.4, PlasticityMechanism.REWARD_MODULATION.ordinal)
 
         val events = buffer.snapshot(listOf(synapse()))
+        assertEquals(3L, buffer.observedEvents())
+        assertEquals(2L, buffer.retainedEvents())
         assertEquals(1L, buffer.droppedEvents())
         assertEquals(listOf(2L, 3L), events.map { it.tick })
         assertEquals(-0.1, events.first().deltaNanoAmps, 1e-12)
