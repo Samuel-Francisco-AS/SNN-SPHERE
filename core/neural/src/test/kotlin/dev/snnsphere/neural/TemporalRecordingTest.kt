@@ -60,6 +60,45 @@ class TemporalRecordingTest {
     }
 
     @Test
+    fun currentCaptureSeparatesObservedRetainedCapacityDroppedAndExpiredEntries() {
+        val buffer = TemporalRecordingBuffer(
+            windowDurationMs = 2.0,
+            stateSampleIntervalMs = 1.0,
+            maxSynapticCurrentEvents = 2,
+        )
+        fun event(tick: Long, time: Double) = SynapticCurrentEvent(
+            tick = tick,
+            simulationTimeMs = time,
+            synapseId = "edge",
+            sourceNeuronId = "source",
+            targetNeuronId = "target",
+            polarity = SynapseType.EXCITATORY,
+            appliedCurrentNanoAmps = 0.5,
+            weightNanoAmps = 1.0,
+            delaySteps = 1,
+        )
+
+        buffer.resumeCapture()
+        buffer.onCurrentApplied(event(1, 1.0))
+        buffer.onCurrentApplied(event(2, 2.0))
+        buffer.onCurrentApplied(event(3, 3.0))
+
+        val afterCapacityEviction = buffer.snapshot()
+        assertEquals(3L, afterCapacityEviction.observedSynapticCurrentEntries)
+        assertEquals(2L, afterCapacityEviction.retainedSynapticCurrentEntries)
+        assertEquals(1L, afterCapacityEviction.capacityDroppedSynapticCurrentEntries)
+        assertEquals(0L, afterCapacityEviction.expiredSynapticCurrentEntries)
+
+        buffer.record(snapshot(4, 5.0), emptyList())
+        val afterHorizonExpiry = buffer.snapshot()
+        assertEquals(3L, afterHorizonExpiry.observedSynapticCurrentEntries)
+        assertEquals(1L, afterHorizonExpiry.retainedSynapticCurrentEntries)
+        assertEquals(1L, afterHorizonExpiry.capacityDroppedSynapticCurrentEntries)
+        assertEquals(1L, afterHorizonExpiry.expiredSynapticCurrentEntries)
+        assertEquals(1L, afterHorizonExpiry.droppedSynapticCurrentEvents)
+    }
+
+    @Test
     fun frozenBufferIgnoresFurtherSamplesUntilCaptureResumes() {
         val buffer = TemporalRecordingBuffer(stateSampleIntervalMs = 1.0)
         buffer.resumeCapture()
