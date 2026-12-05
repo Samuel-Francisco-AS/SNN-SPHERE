@@ -113,3 +113,6 @@ Foram adicionados testes de domínio para reconstrução em diferentes cursores,
 **Limites:** esta fatia ainda não implementa seleção de dois cursores nem comparação A/B. A camada de pesos é um overlay de mudança desde o baseline; não representa uma causalidade comportamental. A compilação e os testes desta nova fatia ainda precisam ser executados pelo mantenedor no Fedora, seguidos de validação visual no Moto G06.
 
 Commits de implementação: `b44ed06`, `e0739a7`, `36bd3aa`, `41111bf`, `2347f00`, `7eae8ac`, `648e21b`, `b80c986`, `5c6831f`.
+
+
+Correção de conservadorismo da reprodução: após qualquer descarte no buffer de eventos de peso, o domínio agora desabilita a reconstrução da gravação inteira, pois os IDs dos eventos evictados não são conhecidos e uma sequência perdida poderia retornar ao peso inicial. Teste atualizado para exigir mapa vazio nesse cenário. A UI também explicita o timestamp efetivo da reconstrução amostrada a 20 Hz. Commits adicionais: `f434d4a`, `fc6f6d9`, `68c99f8`, documentação `601c98c` e `7c57f8f`.
