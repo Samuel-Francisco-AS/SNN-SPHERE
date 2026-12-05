@@ -73,6 +73,7 @@ internal class SynapticPlasticityEventBuffer(
     private var size = 0
     private var next = 0
     private var dropped = 0L
+    private var observed = 0L
 
     override fun onWeightChanged(
         tick: Long,
@@ -83,6 +84,7 @@ internal class SynapticPlasticityEventBuffer(
         mechanismOrdinal: Int,
     ) {
         if (previousWeightNanoAmps == newWeightNanoAmps) return
+        observed++
         val slot = next
         if (size == capacity) dropped++ else size++
         ticks[slot] = tick
@@ -94,6 +96,8 @@ internal class SynapticPlasticityEventBuffer(
         next = (slot + 1) % capacity
     }
 
+    fun observedEvents(): Long = observed
+    fun retainedEvents(): Long = size.toLong()
     fun droppedEvents(): Long = dropped
 
     fun snapshot(synapses: List<Synapse>): List<SynapticWeightChangeEvent> {
@@ -152,6 +156,8 @@ class SynapticPlasticityCapture internal constructor(
     private val detach: () -> Unit,
 ) : AutoCloseable {
     fun snapshotEvents(): List<SynapticWeightChangeEvent> = buffer.snapshot(synapses)
+    fun observedEventCount(): Long = buffer.observedEvents()
+    fun retainedEventCount(): Long = buffer.retainedEvents()
     fun droppedEventCount(): Long = buffer.droppedEvents()
     override fun close() = detach()
 }
