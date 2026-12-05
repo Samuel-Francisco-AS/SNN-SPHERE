@@ -128,3 +128,18 @@ A primeira validação local da fatia visual encontrou erro Kotlin em `NeuralObs
 
 **Evidência recebida:** `./gradlew :core:domain:test` — **BUILD SUCCESSFUL**; `:feature:neural:compileDebugKotlin` — falhou exclusivamente no smart cast descrito; `:app:assembleDebug` não chegou a validar a entrega porque a compilação do módulo de interface falhou. Correção publicada; testes, compilação do módulo e APK precisam ser repetidos pelo mantenedor.
 
+
+
+### Etapa 3 — primeira UI de reprodução de pesos validada por testes e compilação (2026-12-05)
+
+Após a correção do smart cast em `NeuralObservatoryScreen.kt` (commits `1ae562b` e `ed06884`), o mantenedor atualizou a branch local de `0a92134` para `ed06884` e repetiu a validação:
+
+- `./gradlew :core:domain:test` — **BUILD SUCCESSFUL**.
+- `./gradlew :feature:neural:compileDebugKotlin` — **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` — **BUILD SUCCESSFUL**.
+
+**Estado:** a primeira fatia de reprodução visual da plasticidade está validada por testes de domínio e compilação do módulo de interface e do APK. A falha de compilação anterior foi resolvida com captura da baseline em variável local estável; não houve alteração na semântica de reconstrução temporal.
+
+**Ainda pendente:** instalação e validação manual no Moto G06. Verificar se uma gravação congelada apresenta pesos reconstruídos no cursor, mudanças de fortalecimento/enfraquecimento, inspeção da sinapse selecionada e aviso conservador quando há eventos descartados. Também confirmar que sessões sem mudanças reais não sugerem plasticidade inexistente. A comparação A/B permanece bloqueada até essa validação visual.
+
+**Evidência:** saída de terminal compartilhada pelo mantenedor em 2026-12-05. APK compilado; execução em dispositivo ainda não declarada.
