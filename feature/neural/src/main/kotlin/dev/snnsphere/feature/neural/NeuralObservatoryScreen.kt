@@ -37,6 +37,7 @@ import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import dev.snnsphere.domain.NeuralTemporalRecording
 import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
+import dev.snnsphere.domain.NeuralTemporalSynapseStatistic
 import kotlin.math.hypot
 import kotlin.math.ln
 
@@ -217,6 +218,11 @@ fun NeuralObservatoryScreen(
     var playbackSynapticCurrents by remember(recording) {
         mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
     }
+    var playbackWindowStatistics by remember(recording) {
+        mutableStateOf<List<NeuralTemporalSynapseStatistic>>(emptyList())
+    }
+    var playbackWindowStartMs by remember(recording) { mutableFloatStateOf(0f) }
+    var playbackWindowEndMs by remember(recording) { mutableFloatStateOf(0f) }
     var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
     var playbackPulseDurationMs by remember(recording) { mutableFloatStateOf(240f) }
     var playbackDirection by remember(recording) { mutableIntStateOf(1) }
@@ -229,6 +235,33 @@ fun NeuralObservatoryScreen(
             kotlin.math.abs(it.appliedCurrentNanoAmps)
         } ?: 0.0
     }
+    val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
+        playbackWindowStatistics.associateBy { it.synapseId }
+    }
+    // A hard visual budget keeps dense topologies responsive. Ranking is deterministic;
+    // the inspected synapse is always retained even when it falls outside the top 128.
+    val prioritizedWindowStatistics = remember(
+        playbackWindowStatistics, selectedSynapseId
+    ) {
+        val ranked = playbackWindowStatistics.sortedWith(
+            compareByDescending<NeuralTemporalSynapseStatistic> { it.contributionCount }
+                .thenBy { it.synapseId }
+        )
+        val selected = ranked.firstOrNull { it.synapseId == selectedSynapseId }
+        (if (selected == null) ranked.take(128) else {
+            (listOf(selected) + ranked.asSequence()
+                .filter { it.synapseId != selectedSynapseId }
+                .take(127).toList())
+        })
+    }
+    val peakWindowContributionCount = remember(prioritizedWindowStatistics) {
+        prioritizedWindowStatistics.maxOfOrNull { it.contributionCount } ?: 0L
+    }
+    val windowPhase = if (playbackWindowEndMs > playbackWindowStartMs) {
+        ((playbackPositionMs - playbackWindowStartMs) /
+            (playbackWindowEndMs - playbackWindowStartMs)).coerceIn(0f, 1f)
+    } else 0.5f
+
     // Dense recordings can contain thousands of simultaneous contributions in the
     // presentation window. Keep the mid-zoom view inspectable and bound Canvas work:
     // selected synapse/neuron events take priority, otherwise show only strongest events.
@@ -344,24 +377,19 @@ fun NeuralObservatoryScreen(
     }
     val populationLinksByKey = remember(scene) { scene.overviewLinks.associateBy { it.key } }
     val isOverviewScale = zoom < 0.58f
-    val populationCurrentActivity = remember(scene, latestCurrentBySynapse, isOverviewScale) {
-        if (!isOverviewScale) emptyList() else latestCurrentBySynapse.values.asSequence()
-            .filter { kotlin.math.abs(it.appliedCurrentNanoAmps) >= MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS }
-            .mapNotNull { event ->
-            val sourcePopulation = scene.nodesById[event.sourceNeuronId]?.population ?: return@mapNotNull null
-            val targetPopulation = scene.nodesById[event.targetNeuronId]?.population ?: return@mapNotNull null
-            val key = PopulationLinkKey(sourcePopulation, targetPopulation, event.polarity)
-            key to event
-        }.toList().groupBy({ it.first }, { it.second }).map { (key, events) ->
-            PopulationCurrentActivity(
-                key = key,
-                representativeEvent = events.maxBy { kotlin.math.abs(it.appliedCurrentNanoAmps) },
-                totalAbsoluteCurrentNanoAmps = events.sumOf { kotlin.math.abs(it.appliedCurrentNanoAmps) },
-            )
+    val populationWindowActivity = remember(scene, playbackWindowStatistics, isOverviewScale) {
+        if (!isOverviewScale) emptyList() else playbackWindowStatistics.mapNotNull { statistic ->
+            val edge = scene.synapsesById[statistic.synapseId] ?: return@mapNotNull null
+            val sourcePopulation = scene.nodesById[edge.sourceId]?.population ?: return@mapNotNull null
+            val targetPopulation = scene.nodesById[edge.targetId]?.population ?: return@mapNotNull null
+            val key = PopulationLinkKey(sourcePopulation, targetPopulation, edge.polarity)
+            key to statistic.contributionCount
+        }.groupBy({ it.first }, { it.second }).map { (key, counts) ->
+            key to counts.sum()
         }
     }
-    val peakPopulationCurrent = remember(populationCurrentActivity) {
-        populationCurrentActivity.maxOfOrNull { it.totalAbsoluteCurrentNanoAmps } ?: 0.0
+    val peakPopulationContributions = remember(populationWindowActivity) {
+        populationWindowActivity.maxOfOrNull { it.second } ?: 0L
     }
     val selected = scene.nodesById[selectedNeuronId]
     // Rebuild this small lookup only when a scheduler observation arrives, never during pan/zoom.
@@ -450,9 +478,12 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents, positionMs, pulseDurationMs, direction ->
+            onFrameSelected = { frame, currents, statistics, windowStartMs, windowEndMs, positionMs, pulseDurationMs, direction ->
                 playbackActivity = frame
                 playbackSynapticCurrents = currents
+                playbackWindowStatistics = statistics
+                playbackWindowStartMs = windowStartMs.toFloat()
+                playbackWindowEndMs = windowEndMs.toFloat()
                 playbackPositionMs = positionMs.toFloat()
                 playbackPulseDurationMs = pulseDurationMs.toFloat()
                 playbackDirection = direction
@@ -578,23 +609,15 @@ fun NeuralObservatoryScreen(
                                 strokeWidth = (0.8f + ln(link.count.toFloat() + 1f) * 0.28f) / zoom,
                             )
                         }
-                        // Current events remain legible in overview as population-level aggregates.
-                        populationCurrentActivity.forEach { current ->
-                            val link = populationLinksByKey[current.key] ?: return@forEach
-                            val ageMs = if (playbackDirection >= 0) {
-                                playbackPositionMs.toDouble() - current.representativeEvent.simulationTimeMs
-                            } else {
-                                current.representativeEvent.simulationTimeMs - playbackPositionMs.toDouble()
-                            }
-                            if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
-                            val normalizedAge = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
-                            val progress = if (playbackDirection >= 0) normalizedAge else 1f - normalizedAge
-                            val intensity = if (peakPopulationCurrent > 0.0) {
-                                (current.totalAbsoluteCurrentNanoAmps / peakPopulationCurrent).toFloat().coerceIn(0.25f, 1f)
+                        // Allegorical population activity derived from the selected one-second statistics.
+                        populationWindowActivity.forEach { (key, count) ->
+                            val link = populationLinksByKey[key] ?: return@forEach
+                            val intensity = if (peakPopulationContributions > 0L) {
+                                (count.toDouble() / peakPopulationContributions).toFloat().coerceIn(0.25f, 1f)
                             } else 0.25f
-                            val color = if (current.key.polarity == NeuralPolarity.EXCITATORY) {
-                                ExcitatoryColor
-                            } else InhibitoryColor
+                            val phaseOffset = (key.hashCode().ushr(1) % 1000) / 1000f
+                            val progress = (windowPhase + phaseOffset).rem(1f)
+                            val color = if (key.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
                             drawSynapticPulse(link.source, link.target, color, progress, intensity, zoom)
                         }
                         // Even in overview mode, a selected neuron exposes its actual
@@ -709,8 +732,29 @@ fun NeuralObservatoryScreen(
                         }
                     }
 
-                    // Individual current pulses are visible at medium/detail zoom.
-                    // At overview scale the same events are aggregated by population link above.
+                    // Up to 128 synapses are represented from real one-second aggregates.
+                    // The moving marker is allegorical: it encodes window activity, not a reconstructed current.
+                    if (!overviewMode) prioritizedWindowStatistics.forEach { statistic ->
+                        val edge = scene.synapsesById[statistic.synapseId] ?: return@forEach
+                        val crossesViewport = segmentBoundsIntersectViewport(
+                            edge.source, edge.target, left, top, right, bottom, 12f / zoom
+                        )
+                        val relevant = statistic.synapseId == selectedSynapseId || crossesViewport ||
+                            edge.sourceId in visibleIds || edge.targetId in visibleIds ||
+                            edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
+                        if (!relevant) return@forEach
+                        val intensity = if (peakWindowContributionCount > 0L) {
+                            (statistic.contributionCount.toDouble() / peakWindowContributionCount)
+                                .toFloat().coerceIn(0.25f, 1f)
+                        } else 0.25f
+                        val phaseOffset = (statistic.synapseId.hashCode().ushr(1) % 1000) / 1000f
+                        val rawProgress = (windowPhase + phaseOffset).rem(1f)
+                        val progress = if (playbackDirection >= 0) rawProgress else 1f - rawProgress
+                        val color = if (edge.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
+                        drawSynapticPulse(edge.source, edge.target, color, progress, intensity, zoom)
+                    }
+                    // Legacy event pulses are intentionally no longer rendered; the new visual
+                    // path is driven exclusively by completed aggregate windows.
                     prioritizedPulseEvents.forEach { event ->
                         val synapseId = event.synapseId
                         val edge = scene.synapsesById[synapseId] ?: return@forEach
@@ -740,7 +784,7 @@ fun NeuralObservatoryScreen(
                     }
                     selectedSynapseId?.let { synapseId ->
                         val edge = scene.synapsesById[synapseId]
-                        if (edge != null && latestCurrentBySynapse[synapseId] == null) {
+                        if (edge != null && windowStatisticsBySynapse[synapseId] == null) {
                             val color = if (edge.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
                             drawLine(
                                 color = color.copy(alpha = 0.95f),
@@ -837,6 +881,7 @@ fun NeuralObservatoryScreen(
                 val selectedSynapse = selectedSynapseId?.let { scene.synapsesById[it] }
                 if (selectedSynapse != null) {
                     val currentEvent = latestCurrentBySynapse[selectedSynapse.synapseId]
+                    val windowStatistic = windowStatisticsBySynapse[selectedSynapse.synapseId]
                     Text(
                         "SINAPSE • ${selectedSynapse.synapseId}",
                         color = Color(0xFFE7F2FF),
@@ -853,16 +898,26 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Text(
-                        when {
-                            currentEvent == null -> "Nenhuma contribuição registrada para esta sinapse na janela exibida"
-                            currentEvent.aggregationWindowEndTimeMs != null ->
-                                "Pico observado: ${formatCurrentNanoAmps(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms • janela até ${"%.3f".format(currentEvent.aggregationWindowEndTimeMs)} ms"
-                            else ->
-                                "Corrente aplicada: ${formatCurrentNanoAmps(currentEvent.appliedCurrentNanoAmps)} nA • tick ${currentEvent.tick} • ${"%.3f".format(currentEvent.simulationTimeMs)} ms"
+                        if (windowStatistic == null) {
+                            "Sem contribuição efetiva nesta janela agregada"
+                        } else {
+                            "Janela ${playbackWindowStartMs.toLong()}–${playbackWindowEndMs.toLong()} ms • ${windowStatistic.contributionCount} contribuições"
                         },
-                        color = if (currentEvent == null) Color(0xFF829AB2) else Color(0xFF75CBE6),
+                        color = if (windowStatistic == null) Color(0xFF829AB2) else Color(0xFF75CBE6),
                         style = MaterialTheme.typography.labelSmall,
                     )
+                    if (windowStatistic != null) {
+                        Text(
+                            "Excitatórias: ${windowStatistic.excitatoryCount} • Inibitórias: ${windowStatistic.inhibitoryCount}",
+                            color = Color(0xFFB5C8DC),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                        Text(
+                            "Magnitude média: ${formatCurrentNanoAmps(windowStatistic.meanAbsoluteCurrentNanoAmps)} nA • mínima: ${formatCurrentNanoAmps(windowStatistic.minimumAbsoluteCurrentNanoAmps)} nA • máxima: ${formatCurrentNanoAmps(windowStatistic.maximumAbsoluteCurrentNanoAmps)} nA",
+                            color = Color(0xFF75CBE6),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 } else if (selected == null) {
                     Text(
                         "ANATOMIA ESTRUTURAL",
@@ -870,12 +925,12 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelMedium,
                     )
                     Text(
-                        "Ciano: excitatório  •  Âmbar: inibitório  •  Pulso luminoso: corrente real no sentido origem → destino",
+                        "Ciano: excitatório  •  Âmbar: inibitório  •  Pulso luminoso: representação alegórica da atividade agregada por janela",
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.bodySmall,
                     )
                     Text(
-                        "Halo claro: spike • anel âmbar: refratário • brilho do nó: potencial relativo. Na visão geral, correntes são agregadas por população.",
+                        "Halo claro: spike • anel âmbar: refratário • brilho do nó: potencial relativo. A atividade sináptica é agregada em janelas de 1.000 ms.",
                         color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
