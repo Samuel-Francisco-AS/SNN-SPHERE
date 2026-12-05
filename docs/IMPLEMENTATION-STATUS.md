@@ -83,3 +83,17 @@ O XML do Gradle localizou a falha na asserção de existência de `eligibilitySn
 **Ajuste:** o teste agora aguarda explicitamente um frame cujo tick seja maior que o tick inicial da rede antes de pausar e aplicar recompensa. Isso torna determinística a condição temporal que o teste pretende validar, sem enfraquecer a asserção nem alterar a dinâmica neural ou a política de amostragem. Commit: `cdb2845`.
 
 **Estado:** correção publicada; testes ainda precisam ser reexecutados pelo mantenedor. A causa foi identificada no sincronismo do teste, não há evidência nesta execução de defeito no mecanismo de captura em si.
+
+
+### Etapa 3 — integração temporal validada por testes e compilação (2026-12-05)
+
+O mantenedor atualizou a branch local de `1e6e630` para `a094f95`, incorporando o ajuste de sincronismo do teste de elegibilidade, e repetiu a validação completa:
+- `./gradlew :core:neural:test` — **BUILD SUCCESSFUL** (145 testes na execução anterior que revelou a corrida; a execução corrigida concluiu com sucesso em 8min05s).
+- `./gradlew :core:domain:test` — **BUILD SUCCESSFUL**.
+- `./gradlew :app:assembleDebug` — **BUILD SUCCESSFUL** (103 tarefas concluídas/atualizadas).
+
+A falha anterior foi resolvida aguardando o primeiro avanço efetivo de tick antes da pausa no teste de integração. A asserção de amostra de elegibilidade foi mantida. Assim, a integração da captura de plasticidade com scheduler, gravação temporal, domínio e projeção Android está validada por testes automatizados e compilação do APK.
+
+**Limites ainda vigentes:** não houve validação manual do APK em dispositivo; não existe ainda UI de reprodução temporal dos pesos nem comparação A/B. Esta aprovação não demonstra, por si só, que mecanismos de plasticidade estejam habilitados na configuração Android nem que tenham ocorrido alterações de peso em uma sessão real. A próxima fatia pode avançar para a apresentação dos dados capturados no Observatório, começando pela inspeção/reprodução temporal dos pesos e mantendo a comparação A/B baseada em IDs estáveis.
+
+**Evidência:** saída de terminal compartilhada pelo mantenedor nesta conversa em 2026-12-05; branch atualizada até `a094f95`.
