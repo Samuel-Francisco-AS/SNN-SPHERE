@@ -94,6 +94,9 @@ class SpikingNeuralNetwork(
      */
     internal var stdpEventObserver: StdpEventObserver? = null
 
+    /** Optional primitive observer; null means no recording work on weight mutations. */
+    internal var synapticPlasticityObserver: SynapticPlasticityObserver? = null
+
     var tick: Long = 0L
         private set
 
@@ -148,7 +151,7 @@ class SpikingNeuralNetwork(
             )
             val actualDelta = updated - previous
             if (actualDelta != 0.0) {
-                synapticWeights[index] = updated
+                writePlasticWeight(index, updated, PlasticityMechanism.REWARD_MODULATION)
                 modified++
                 totalDelta += actualDelta
             }
@@ -264,6 +267,20 @@ class SpikingNeuralNetwork(
             "Synaptic weight cannot exceed the configured STDP maximum."
         }
         synapticWeights[synapseIndex] = weightNanoAmps
+    }
+
+    private fun writePlasticWeight(index: Int, updated: Double, mechanism: PlasticityMechanism) {
+        val previous = synapticWeights[index]
+        if (previous == updated) return
+        synapticWeights[index] = updated
+        synapticPlasticityObserver?.onWeightChanged(
+            tick = tick,
+            simulationTimeMs = tick * deltaTimeMs,
+            synapseIndex = index,
+            previousWeightNanoAmps = previous,
+            newWeightNanoAmps = updated,
+            mechanismOrdinal = mechanism.ordinal,
+        )
     }
 
     /** Returns whether this network contains the given neuron id. */
@@ -738,9 +755,12 @@ class SpikingNeuralNetwork(
             val targetIndex = synapseTargetNeuronIndices[synapseIndex]
             val depression = config.aMinusNanoAmps * postsynapticTraces[targetIndex]
             if (depression > 0.0) {
-                synapticWeights[synapseIndex] =
+                writePlasticWeight(
+                    synapseIndex,
                     (synapticWeights[synapseIndex] - depression)
-                        .coerceAtLeast(minimumAllowedWeightNanoAmps)
+                        .coerceAtLeast(minimumAllowedWeightNanoAmps),
+                    PlasticityMechanism.STDP,
+                )
             }
         }
 
@@ -753,9 +773,12 @@ class SpikingNeuralNetwork(
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
                 val potentiation = config.aPlusNanoAmps * presynapticTraces[synapseIndex]
                 if (potentiation > 0.0) {
-                    synapticWeights[synapseIndex] =
+                    writePlasticWeight(
+                        synapseIndex,
                         (synapticWeights[synapseIndex] + potentiation)
-                            .coerceAtMost(maximumAllowedWeightNanoAmps)
+                            .coerceAtMost(maximumAllowedWeightNanoAmps),
+                        PlasticityMechanism.STDP,
+                    )
                 }
             }
         }
@@ -792,9 +815,12 @@ class SpikingNeuralNetwork(
             ) {
                 val elapsedMs = (eventTick - previousPostTick) * deltaTimeMs
                 val depression = config.aMinusNanoAmps * exp(-elapsedMs / config.tauMinusMs)
-                synapticWeights[synapseIndex] =
+                writePlasticWeight(
+                    synapseIndex,
                     (synapticWeights[synapseIndex] - depression)
-                        .coerceAtLeast(minimumAllowedWeightNanoAmps)
+                        .coerceAtLeast(minimumAllowedWeightNanoAmps),
+                    PlasticityMechanism.STDP,
+                )
                 pairedPostSpikeTicks[synapseIndex] = previousPostTick
                 pairedPreSpikeTicks[synapseIndex] = eventTick
             }
@@ -820,9 +846,12 @@ class SpikingNeuralNetwork(
                 ) {
                     val elapsedMs = (eventTick - previousPreTick) * deltaTimeMs
                     val potentiation = config.aPlusNanoAmps * exp(-elapsedMs / config.tauPlusMs)
-                    synapticWeights[synapseIndex] =
+                    writePlasticWeight(
+                        synapseIndex,
                         (synapticWeights[synapseIndex] + potentiation)
-                            .coerceAtMost(maximumAllowedWeightNanoAmps)
+                            .coerceAtMost(maximumAllowedWeightNanoAmps),
+                        PlasticityMechanism.STDP,
+                    )
                     pairedPreSpikeTicks[synapseIndex] = previousPreTick
                     pairedPostSpikeTicks[synapseIndex] = eventTick
                 }
@@ -870,9 +899,12 @@ class SpikingNeuralNetwork(
             for (position in node.incomingSynapseIndices.indices) {
                 val synapseIndex = node.incomingSynapseIndices[position]
                 if (synapsesByIndex[synapseIndex].type != SynapseType.EXCITATORY) continue
-                synapticWeights[synapseIndex] = (
-                    synapticWeights[synapseIndex] * scaleFactor
-                    ).coerceIn(minimumAllowedWeightNanoAmps, maximumAllowedWeightNanoAmps)
+                writePlasticWeight(
+                    synapseIndex,
+                    (synapticWeights[synapseIndex] * scaleFactor)
+                        .coerceIn(minimumAllowedWeightNanoAmps, maximumAllowedWeightNanoAmps),
+                    PlasticityMechanism.HOMEOSTASIS,
+                )
             }
         }
     }
