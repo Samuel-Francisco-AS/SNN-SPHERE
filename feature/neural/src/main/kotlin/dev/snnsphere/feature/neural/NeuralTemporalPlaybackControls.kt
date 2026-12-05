@@ -25,6 +25,7 @@ import dev.snnsphere.domain.NeuralTemporalPlaybackClock
 import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
 import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
+import dev.snnsphere.domain.NeuralTemporalSynapseStatistic
 import dev.snnsphere.domain.SessionStatus
 
 /**
@@ -35,7 +36,7 @@ import dev.snnsphere.domain.SessionStatus
 internal fun NeuralTemporalPlaybackControls(
     recording: NeuralTemporalRecording,
     status: SessionStatus,
-    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, Double, Double, Int) -> Unit,
+    onFrameSelected: (NeuralActivitySnapshot?, List<NeuralTemporalSynapticCurrentEvent>, List<NeuralTemporalSynapseStatistic>, Double, Double, Double, Double, Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val start = recording.startTimeMs
@@ -107,6 +108,17 @@ internal fun NeuralTemporalPlaybackControls(
         val last = events.upperBoundCurrent(selectedCurrentWindowEndMs)
         if (last <= first) emptyList() else events.subList(first, last)
     }
+    // The cursor selects the completed one-second aggregate that contains it.
+    // At the recording's final boundary, retain the last completed window.
+    val selectedSynapticWindow = remember(recording, positionMs) {
+        val cursor = positionMs.toDouble()
+        recording.synapticWindowStatistics.lastOrNull {
+            cursor >= it.startTimeMs && cursor < it.endTimeMs
+        } ?: if (kotlin.math.abs(cursor - timelineEndMs) < 0.001) {
+            recording.synapticWindowStatistics.lastOrNull { kotlin.math.abs(it.endTimeMs - cursor) < 0.001 }
+        } else null
+    }
+
     // Diagnostic histogram distinguishes missing capture from playback-window/rendering bugs.
     val currentTimelineDistribution = remember(recording) {
         val duration = (timelineEndMs - timelineStartMs).coerceAtLeast(1.0)
@@ -120,12 +132,15 @@ internal fun NeuralTemporalPlaybackControls(
         )
     }
 
-    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, status, positionMs, pulseDurationMs, direction) {
+    LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, selectedSynapticWindow, status, positionMs, pulseDurationMs, direction) {
         onFrameSelected(
             if (enabled && selectedSample != null) {
                 selectedSample.toActivity(status, selectedSpikeEvents)
             } else null,
             if (enabled) selectedSynapticCurrentEvents else emptyList(),
+            if (enabled) selectedSynapticWindow?.synapses.orEmpty() else emptyList(),
+            selectedSynapticWindow?.startTimeMs ?: positionMs.toDouble(),
+            selectedSynapticWindow?.endTimeMs ?: positionMs.toDouble(),
             positionMs.toDouble(),
             pulseDurationMs,
             direction,
@@ -168,7 +183,7 @@ internal fun NeuralTemporalPlaybackControls(
             horizontalArrangement = Arrangement.SpaceBetween,
         ) {
             Text(
-                "GRAVAÇÃO • ${recording.samples.size} amostras • ${recording.spikeEvents.size} spikes • ${recording.synapticCurrentEvents.size} correntes",
+                "GRAVAÇÃO • ${recording.samples.size} amostras • ${recording.spikeEvents.size} spikes • ${recording.synapticWindowStatistics.size} janelas sinápticas",
                 color = MaterialTheme.colorScheme.secondary,
                 style = MaterialTheme.typography.labelSmall,
             )
@@ -181,12 +196,9 @@ internal fun NeuralTemporalPlaybackControls(
         val currentsReachedAtCursor = recording.synapticCurrentEvents
             .upperBoundCurrent(positionMs.toDouble())
         Text(
-            "Eventos por terço (início/meio/fim): ${currentTimelineDistribution[0]} / ${currentTimelineDistribution[1]} / ${currentTimelineDistribution[2]}",
-            color = MaterialTheme.colorScheme.secondary,
-            style = MaterialTheme.typography.labelSmall,
-        )
-        Text(
-            "Correntes até o cursor: $currentsReachedAtCursor / ${recording.synapticCurrentEvents.size} • janela visual: ${selectedSynapticCurrentEvents.size}",
+            selectedSynapticWindow?.let { window ->
+                "Janela sináptica: ${window.startTimeMs.toLong()}–${window.endTimeMs.toLong()} ms • ${window.synapses.size} sinapses ativas"
+            } ?: "Janela sináptica: sem atividade agregada neste instante",
             color = MaterialTheme.colorScheme.secondary,
             style = MaterialTheme.typography.labelSmall,
         )
