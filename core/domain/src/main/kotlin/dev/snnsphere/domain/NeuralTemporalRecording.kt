@@ -40,6 +40,12 @@ data class NeuralTemporalRecording(
         require(synapticCurrentEvents.zipWithNext().all { (a, b) ->
             b.tick >= a.tick && b.simulationTimeMs >= a.simulationTimeMs
         }) { "Synaptic current events must preserve chronological order." }
+        require(synapticWeightBaseline == null ||
+            synapticWeightBaseline.entries.map { it.synapseId }.toSet().size == synapticWeightBaseline.entries.size
+        ) { "Synaptic weight baseline IDs must be unique." }
+        require(synapticWeightEvents.zipWithNext().all { (a, b) ->
+            b.tick >= a.tick && b.simulationTimeMs >= a.simulationTimeMs
+        }) { "Synaptic weight events must preserve chronological order." }
     }
 
     companion object {
@@ -249,7 +255,6 @@ fun NeuralTemporalRecording.synapticWeightsAt(
     val weights = LinkedHashMap<String, Double>(baseline.entries.size)
     baseline.entries.forEach { entry -> weights[entry.synapseId] = entry.weightNanoAmps }
 
-    val continuity = HashSet<String>()
     val invalid = HashSet<String>()
     synapticWeightEvents.asSequence()
         .takeWhile { it.simulationTimeMs <= simulationTimeMs }
@@ -265,7 +270,6 @@ fun NeuralTemporalRecording.synapticWeightsAt(
                 weights.remove(event.synapseId)
             } else {
                 weights[event.synapseId] = event.newWeightNanoAmps
-                continuity += event.synapseId
             }
         }
     return weights
@@ -289,14 +293,26 @@ data class NeuralSynapticWeightBaselineEntry(
     val synapseId: String,
     val weightNanoAmps: Double,
     val polarity: NeuralPolarity,
-)
+) {
+    init {
+        require(synapseId.isNotBlank())
+        require(weightNanoAmps.isFinite() && weightNanoAmps >= 0.0)
+    }
+}
 
 data class NeuralSynapticWeightBaseline(
     val topologyFingerprint: String,
     val simulationTimeMs: Double,
     val tick: Long,
     val entries: List<NeuralSynapticWeightBaselineEntry>,
-)
+) {
+    init {
+        require(topologyFingerprint.isNotBlank())
+        require(simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
+        require(tick >= 0L)
+        require(entries.map { it.synapseId }.toSet().size == entries.size)
+    }
+}
 
 data class NeuralSynapticWeightChangeEvent(
     val tick: Long,
@@ -306,11 +322,27 @@ data class NeuralSynapticWeightChangeEvent(
     val newWeightNanoAmps: Double,
     val deltaNanoAmps: Double,
     val mechanism: NeuralPlasticityMechanism,
-)
+) {
+    init {
+        require(tick >= 0L && simulationTimeMs.isFinite() && simulationTimeMs >= 0.0)
+        require(synapseId.isNotBlank())
+        require(previousWeightNanoAmps.isFinite() && previousWeightNanoAmps >= 0.0)
+        require(newWeightNanoAmps.isFinite() && newWeightNanoAmps >= 0.0)
+        require(deltaNanoAmps.isFinite())
+        require(kotlin.math.abs(deltaNanoAmps - (newWeightNanoAmps - previousWeightNanoAmps)) <=
+            maxOf(1e-9, kotlin.math.abs(previousWeightNanoAmps) * 1e-9)
+        ) { "Synaptic weight event delta must equal new weight minus previous weight." }
+    }
+}
 
 data class NeuralEligibilityWindowSnapshot(
     val startTimeMs: Double,
     val endTimeMs: Double,
     val synapseId: String,
     val eligibility: Double,
-)
+) {
+    init {
+        require(startTimeMs.isFinite() && endTimeMs.isFinite() && endTimeMs > startTimeMs)
+        require(synapseId.isNotBlank() && eligibility.isFinite())
+    }
+}
