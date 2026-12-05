@@ -479,9 +479,18 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Text(
-                        "Cursor ${playbackPositionMs.toLong()} ms • ${latestWeightEventsAtCursor.size} sinapses com eventos até este ponto" +
-                            if (recording.droppedSynapticWeightEvents > 0L) " • ${recording.droppedSynapticWeightEvents} eventos descartados; histórico potencialmente incompleto" else "",
+                        "Cursor ${playbackPositionMs.toLong()} ms • ${latestWeightEventsAtCursor.size} sinapses com eventos até este ponto",
+                        color = Color(0xFFB5C8DC),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        "Pesos: ${recording.observedSynapticWeightEvents} produzidos • ${recording.retainedSynapticWeightEvents} retidos • ${recording.droppedSynapticWeightEvents} descartados",
                         color = if (recording.droppedSynapticWeightEvents > 0L) Color(0xFFFFC078) else Color(0xFFB5C8DC),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        "Correntes amostradas: ${recording.observedSynapticCurrentEntries} entradas em ${recording.observedSynapticCurrentBatches} lotes • ${recording.retainedSynapticCurrentEntries} retidas • ${recording.capacityDroppedSynapticCurrentEntries} por capacidade • ${recording.expiredSynapticCurrentEntries} expiradas",
+                        color = if (recording.capacityDroppedSynapticCurrentEntries > 0L) Color(0xFFFFC078) else Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
                     )
                 }
