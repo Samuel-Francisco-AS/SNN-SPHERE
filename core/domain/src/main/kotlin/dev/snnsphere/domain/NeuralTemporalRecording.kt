@@ -10,6 +10,7 @@ data class NeuralTemporalRecording(
     val samples: List<NeuralTemporalSample> = emptyList(),
     val spikeEvents: List<NeuralTemporalSpikeEvent> = emptyList(),
     val synapticCurrentEvents: List<NeuralTemporalSynapticCurrentEvent> = emptyList(),
+    val synapticWindowStatistics: List<NeuralTemporalSynapseWindow> = emptyList(),
     val recordedThroughTimeMs: Double? = null,
     val isFrozen: Boolean = true,
     val droppedStateSamples: Long = 0L,
@@ -163,6 +164,38 @@ class NeuralTemporalPlaybackClock(
 
 
 /** One real synaptic-current contribution consumed during a simulation integration step. */
+/** One completed simulated-time window with aggregated statistics per active synapse. */
+data class NeuralTemporalSynapseWindow(
+    val startTimeMs: Double,
+    val endTimeMs: Double,
+    val synapses: List<NeuralTemporalSynapseStatistic>,
+) {
+    init {
+        require(startTimeMs.isFinite() && endTimeMs.isFinite() && endTimeMs > startTimeMs)
+        require(synapses.map { it.synapseId }.toSet().size == synapses.size)
+    }
+}
+
+/** Actual effective current applications consumed by one postsynaptic integrator. */
+data class NeuralTemporalSynapseStatistic(
+    val synapseId: String,
+    val contributionCount: Long,
+    val excitatoryCount: Long,
+    val inhibitoryCount: Long,
+    val meanAbsoluteCurrentNanoAmps: Double,
+    val minimumAbsoluteCurrentNanoAmps: Double,
+    val maximumAbsoluteCurrentNanoAmps: Double,
+) {
+    init {
+        require(synapseId.isNotBlank())
+        require(contributionCount > 0L && excitatoryCount >= 0L && inhibitoryCount >= 0L)
+        require(excitatoryCount + inhibitoryCount == contributionCount)
+        require(meanAbsoluteCurrentNanoAmps.isFinite() && meanAbsoluteCurrentNanoAmps >= 0.0)
+        require(minimumAbsoluteCurrentNanoAmps.isFinite() && minimumAbsoluteCurrentNanoAmps >= 0.0)
+        require(maximumAbsoluteCurrentNanoAmps.isFinite() && maximumAbsoluteCurrentNanoAmps >= minimumAbsoluteCurrentNanoAmps)
+    }
+}
+
 data class NeuralTemporalSynapticCurrentEvent(
     val tick: Long,
     val simulationTimeMs: Double,
