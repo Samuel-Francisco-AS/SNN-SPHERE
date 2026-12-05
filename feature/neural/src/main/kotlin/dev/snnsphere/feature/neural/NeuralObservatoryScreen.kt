@@ -37,12 +37,16 @@ import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import dev.snnsphere.domain.NeuralTemporalRecording
 import dev.snnsphere.domain.NeuralTemporalSynapseStatistic
+import dev.snnsphere.domain.synapticWeightsAt
+import dev.snnsphere.domain.latestSynapticWeightEventsAt
 import kotlin.math.hypot
 import kotlin.math.ln
 
 private val ExcitatoryColor = Color(0xFF55C8E8)
 private val InhibitoryColor = Color(0xFFFFA078)
 private val CanvasBackground = Color(0xFF07111E)
+private val StrengthenedWeightColor = Color(0xFF75E0A3)
+private val WeakenedWeightColor = Color(0xFFE69AE8)
 
 
 private fun segmentBoundsIntersectViewport(
@@ -198,6 +202,28 @@ fun NeuralObservatoryScreen(
     val displayedActivity = playbackActivity ?: activity
     val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
         playbackWindowStatistics.associateBy { it.synapseId }
+    }
+    val synapticWeightsAtCursor = remember(recording, playbackPositionMs) {
+        recording.synapticWeightsAt(playbackPositionMs.toDouble())
+    }
+    val baselineWeightsBySynapse = remember(recording) {
+        recording.synapticWeightBaseline?.entries?.associateBy { it.synapseId }.orEmpty()
+    }
+    val weightDeltasAtCursor = remember(synapticWeightsAtCursor, baselineWeightsBySynapse) {
+        synapticWeightsAtCursor.mapNotNull { (synapseId, weight) ->
+            val baselineWeight = baselineWeightsBySynapse[synapseId]?.weightNanoAmps ?: return@mapNotNull null
+            (synapseId to (weight - baselineWeight)).takeIf { kotlin.math.abs(it.second) > 1e-9 }
+        }.toMap()
+    }
+    val prioritizedWeightChanges = remember(weightDeltasAtCursor, selectedSynapseId, scene) {
+        val ranked = weightDeltasAtCursor.entries
+            .filter { scene.synapsesById.containsKey(it.key) }
+            .sortedWith(compareByDescending<Map.Entry<String, Double>> { kotlin.math.abs(it.value) }.thenBy { it.key })
+        val selected = ranked.firstOrNull { it.key == selectedSynapseId }
+        if (selected == null) ranked.take(128) else listOf(selected) + ranked.filter { it.key != selectedSynapseId }.take(127)
+    }
+    val latestWeightEventsAtCursor = remember(recording, playbackPositionMs) {
+        recording.latestSynapticWeightEventsAt(playbackPositionMs.toDouble())
     }
     val windowPhase = if (playbackWindowEndMs > playbackWindowStartMs) {
         ((playbackPositionMs - playbackWindowStartMs) /
@@ -431,6 +457,28 @@ fun NeuralObservatoryScreen(
             },
             modifier = Modifier.padding(bottom = 8.dp),
         )
+
+        if (recording.synapticWeightBaseline != null) {
+            val changedCount = weightDeltasAtCursor.size
+            Surface(
+                modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
+                color = Color(0xFF10251F),
+            ) {
+                Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
+                    Text(
+                        "PLASTICIDADE • ${synapticWeightsAtCursor.size}/${recording.synapticWeightBaseline.entries.size} pesos reconstruídos • $changedCount alterados desde o início",
+                        color = Color(0xFF9DE7B8),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    Text(
+                        "Cursor ${playbackPositionMs.toLong()} ms • ${recording.synapticWeightEvents.count { it.simulationTimeMs <= playbackPositionMs }} eventos aplicados" +
+                            if (recording.droppedSynapticWeightEvents > 0L) " • ${recording.droppedSynapticWeightEvents} eventos descartados; histórico potencialmente incompleto" else "",
+                        color = if (recording.droppedSynapticWeightEvents > 0L) Color(0xFFFFC078) else Color(0xFFB5C8DC),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                }
+            }
+        }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
             Canvas(
@@ -701,6 +749,26 @@ fun NeuralObservatoryScreen(
                         )
                         drawSynapticPulse(edge.source, edge.target, color, progress, intensity, zoom)
                     }
+                    // Signed weight delta is a separate visual channel from synapse polarity.
+                    if (!overviewMode) prioritizedWeightChanges.forEach { change ->
+                        val edge = scene.synapsesById[change.key] ?: return@forEach
+                        val relevant = change.key == selectedSynapseId ||
+                            edge.sourceId in visibleIds || edge.targetId in visibleIds ||
+                            edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
+                        if (!relevant) return@forEach
+                        val peakDelta = prioritizedWeightChanges.maxOfOrNull { kotlin.math.abs(it.value) } ?: 0.0
+                        val intensity = if (peakDelta > 1e-12) {
+                            (kotlin.math.abs(change.value) / peakDelta).toFloat().coerceIn(0.2f, 1f)
+                        } else 0.2f
+                        val deltaColor = if (change.value > 0.0) StrengthenedWeightColor else WeakenedWeightColor
+                        drawLine(
+                            color = deltaColor.copy(alpha = 0.38f + intensity * 0.42f),
+                            start = edge.source,
+                            end = edge.target,
+                            strokeWidth = (1.1f + intensity * 1.4f) / zoom,
+                            cap = StrokeCap.Round,
+                        )
+                    }
                     selectedSynapseId?.let { synapseId ->
                         val edge = scene.synapsesById[synapseId]
                         if (edge != null && windowStatisticsBySynapse[synapseId] == null) {
@@ -815,6 +883,47 @@ fun NeuralObservatoryScreen(
                         color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
+                    val recordedBaselineWeight = baselineWeightsBySynapse[selectedSynapse.synapseId]?.weightNanoAmps
+                    val cursorWeight = synapticWeightsAtCursor[selectedSynapse.synapseId]
+                    val weightDelta = if (recordedBaselineWeight != null && cursorWeight != null) {
+                        cursorWeight - recordedBaselineWeight
+                    } else null
+                    val latestWeightEvent = latestWeightEventsAtCursor[selectedSynapse.synapseId]
+                    Text(
+                        when {
+                            recording.synapticWeightBaseline == null -> "Histórico de pesos indisponível nesta gravação"
+                            cursorWeight == null -> "Peso no cursor indisponível: cadeia de eventos incompleta ou sinapse ausente no baseline"
+                            else -> "Peso no início da gravação: ${"%.4f".format(recordedBaselineWeight)} nA • peso no cursor: ${"%.4f".format(cursorWeight)} nA"
+                        },
+                        color = Color(0xFFB5C8DC),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    if (weightDelta != null) {
+                        Text(
+                            "Δ desde o início: ${if (weightDelta > 0) "+" else ""}${"%.4f".format(weightDelta)} nA" +
+                                (latestWeightEvent?.let { " • último mecanismo: ${it.mechanism.name}" } ?: ""),
+                            color = when {
+                                weightDelta > 1e-9 -> StrengthenedWeightColor
+                                weightDelta < -1e-9 -> WeakenedWeightColor
+                                else -> Color(0xFF9DB2C9)
+                            },
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
+                    val eligibilityAtCursor = recording.eligibilitySnapshots.lastOrNull {
+                        it.synapseId == selectedSynapse.synapseId && it.endTimeMs <= playbackPositionMs
+                    }
+                    Text(
+                        eligibilityAtCursor?.let {
+                            "Elegibilidade transitória: ${"%.5f".format(it.eligibility)} • janela ${it.startTimeMs.toLong()}–${it.endTimeMs.toLong()} ms"
+                        } ?: if (recording.eligibilitySnapshots.isEmpty()) {
+                            "Elegibilidade: sem amostras nesta gravação"
+                        } else {
+                            "Elegibilidade: sem amostra para esta sinapse neste instante"
+                        },
+                        color = Color(0xFFB9A5E8),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                     Text(
                         if (windowStatistic == null) {
                             "Sem contribuição efetiva nesta janela agregada"
@@ -852,6 +961,13 @@ fun NeuralObservatoryScreen(
                         color = Color(0xFF829AB2),
                         style = MaterialTheme.typography.labelSmall,
                     )
+                    if (recording.synapticWeightBaseline != null) {
+                        Text(
+                            "Plasticidade: verde = peso fortalecido • rosa = peso enfraquecido • elegibilidade é exibida separadamente ao selecionar uma sinapse.",
+                            color = Color(0xFFB9C6D6),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 } else {
                     Text(
                         selected.id,
