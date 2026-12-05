@@ -268,25 +268,3 @@ private fun List<NeuralTemporalSpikeEvent>.upperBound(timeMs: Double): Int {
     }
     return low
 }
-
-/** First current event whose timestamp is greater than or equal to the requested time. */
-private fun List<NeuralTemporalSynapticCurrentEvent>.lowerBoundCurrent(timeMs: Double): Int {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val middle = (low + high) ushr 1
-        if (this[middle].simulationTimeMs < timeMs) low = middle + 1 else high = middle
-    }
-    return low
-}
-
-/** First current event whose timestamp is strictly greater than the requested time. */
-private fun List<NeuralTemporalSynapticCurrentEvent>.upperBoundCurrent(timeMs: Double): Int {
-    var low = 0
-    var high = size
-    while (low < high) {
-        val middle = (low + high) ushr 1
-        if (this[middle].simulationTimeMs <= timeMs) low = middle + 1 else high = middle
-    }
-    return low
-}
