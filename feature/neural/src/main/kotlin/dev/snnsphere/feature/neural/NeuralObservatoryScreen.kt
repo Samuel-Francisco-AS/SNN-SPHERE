@@ -898,7 +898,7 @@ fun NeuralObservatoryScreen(
                             !recording.isFrozen -> "Reprodução de pesos disponível após congelar a gravação"
                             recording.synapticWeightBaseline == null -> "Histórico de pesos indisponível nesta gravação"
                             cursorWeight == null -> "Peso no cursor indisponível: cadeia de eventos incompleta ou sinapse ausente no baseline"
-                            else -> "Peso no início da gravação: ${"%.4f".format(recordedBaselineWeight)} nA • peso no cursor: ${"%.4f".format(cursorWeight)} nA"
+                            else -> "Peso no início da gravação: ${"%.4f".format(recordedBaselineWeight)} nA • peso reconstruído até ${weightCursorMs.toLong()} ms: ${"%.4f".format(cursorWeight)} nA"
                         },
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
