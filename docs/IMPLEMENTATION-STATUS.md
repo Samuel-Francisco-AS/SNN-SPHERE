@@ -1428,3 +1428,20 @@ Evidência fornecida por Sam após atualizar a branch `feat/neural-observatory-2
 - `./gradlew :app:assembleDebug` — BUILD SUCCESSFUL (5s; 103 tarefas).
 
 **Conclusão:** testes indicados, compilação Kotlin e geração do APK Debug passaram no ambiente Fedora do usuário. Isso não comprova ainda o comportamento em execução no Moto G06. A Etapa 2 continua pendente de validação visual/funcional no dispositivo, incluindo distribuição temporal das janelas, métricas da sinapse selecionada, janelas sem atividade, reprodução reversa e fluidez sob o orçamento de 128 sinapses.
+
+
+### Validação funcional no Moto G06 e refinamento visual (2026-12-04)
+
+**Evidência fornecida pelo mantenedor:** após instalar o APK atualizado, Sam realizou uma gravação de aproximadamente 3 segundos. No dispositivo, observou animações de atividade sináptica durante a reprodução e, ao selecionar uma sinapse, o cartão exibiu as estatísticas da janela temporal. A captura de tela mostra a janela 2000–3000 ms, sinapse `syn-2684`, 198 contribuições (198 excitatórias, 0 inibitórias), média de magnitude 0,00017 nA, mínima 1,188e-12 nA e máxima 0,00330 nA. Isso confirma o caminho integrado de gravação → playback → overlay agregado → inspeção quantitativa no dispositivo.
+
+**Limite da evidência:** esta é uma validação funcional parcial da Etapa 2. Ainda não comprova reprodução reversa, comportamento em janelas sem atividade, distribuição temporal em todas as janelas, seleção fora do top 128 nem fluidez/desempenho. A Etapa 2 permanece em validação, não aceita formalmente.
+
+**Feedback visual observado:** os marcadores parecem excessivamente grandes/brilhantes e a seleção concentrada por maior contagem produz hotspots espaciais. Alguns marcadores podem parecer soltos quando o segmento cruza a viewport, mas ambos os neurônios estão fora da seleção visível e a conexão estrutural não é desenhada naquele enquadramento.
+
+**Refinamento publicado para validação:**
+- Reduzir o marcador a um ponto pequeno com cauda curta e halo discreto, removendo o grande núcleo branco e o anel de chegada.
+- Substituir o ranking global das 128 sinapses por seleção determinística com cobertura espacial em células, preservando um slot prioritário para a sinapse inspecionada.
+- Não renderizar atividade quando ambos os extremos da sinapse estão fora do conjunto de nós visíveis/selecionados; desenhar um traço estrutural sutil sob cada marcador para reforçar a ligação à conexão real.
+- A semântica permanece alegórica: atividade agregada por sinapse/janela, sem reconstrução de correntes individuais.
+
+Código publicado em `b6851b1` e `4dfcfcb`. Testes, compilação e APK após o refinamento visual ainda pendentes. Não considerar o refinamento validado no dispositivo até nova inspeção do mantenedor.
