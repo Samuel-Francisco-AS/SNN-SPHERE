@@ -49,3 +49,10 @@ O scheduler já publica `SimulationFrame` por `StateFlow`. Cada frame contém um
 ## Consequências
 
 A anatomia da Etapa 1 permanece a fonte de identidade e topologia. A Etapa 2 adiciona uma camada dinâmica temporária sobre os mesmos neurônios. Plasticidade e mudanças de peso permanecem reservadas à Etapa 3.
+
+
+## Aceitação do baseline funcional — 2026-12-05
+
+Após a revisão visual (marcadores menores e discretos, seleção por maior atividade restaurada e vínculo explícito à conexão estrutural), o mantenedor instalou a versão atualizada no Moto G06 e considerou o resultado satisfatório como ponto inicial. A Etapa 2 fica encerrada e aceita como baseline funcional inicial.
+
+Esta aceitação não equivale a uma certificação exaustiva de todos os cenários: playback reverso, janelas vazias, todos os níveis de zoom, execução em segundo plano e medições prolongadas de desempenho permanecem como verificações futuras. Esses itens não bloqueiam o encerramento acordado. A próxima etapa planejada é plasticidade e mudanças causadas pelo aprendizado.
