@@ -97,3 +97,19 @@ A falha anterior foi resolvida aguardando o primeiro avanço efetivo de tick ant
 **Limites ainda vigentes:** não houve validação manual do APK em dispositivo; não existe ainda UI de reprodução temporal dos pesos nem comparação A/B. Esta aprovação não demonstra, por si só, que mecanismos de plasticidade estejam habilitados na configuração Android nem que tenham ocorrido alterações de peso em uma sessão real. A próxima fatia pode avançar para a apresentação dos dados capturados no Observatório, começando pela inspeção/reprodução temporal dos pesos e mantendo a comparação A/B baseada em IDs estáveis.
 
 **Evidência:** saída de terminal compartilhada pelo mantenedor nesta conversa em 2026-12-05; branch atualizada até `a094f95`.
+
+### Etapa 3 — primeira fatia de reprodução visual dos pesos (2026-12-05)
+
+Implementada a primeira apresentação visual da trilha de plasticidade no Neural Observatory:
+- O domínio reconstrói o peso efetivo no cursor temporal aplicando, em ordem, os eventos retidos ao baseline da sessão.
+- Uma cadeia descontínua é omitida em vez de produzir um peso plausível, porém incorreto. Se o buffer global descartou eventos, entradas sem evento retido também são omitidas, pois não é possível provar que permaneceram inalteradas.
+- O Observatório usa a linha do tempo de gravação já existente para percorrer os pesos; a reprodução permanece somente leitura e só apresenta a camada de plasticidade quando a gravação está congelada.
+- Até 128 sinapses com maior variação absoluta desde o baseline recebem sobreposição visual; a sinapse selecionada tem prioridade. Verde representa aumento de peso e rosa representa redução; polaridade excitatória/inibitória mantém sua codificação independente.
+- A inspeção de uma sinapse apresenta peso estrutural inicial, peso no início da gravação, peso reconstruído no cursor, delta assinado e último mecanismo retido. Elegibilidade é apresentada em linha separada como sinal transitório.
+- Reconstrução e leitura de eventos são atualizadas em cadência limitada a 20 Hz, sem reduzir a cadência normal do restante do Observatório.
+
+Foram adicionados testes de domínio para reconstrução em diferentes cursores, preservação do baseline, identificação do mecanismo mais recente, histórico descontínuo e perda de eventos por limite do buffer.
+
+**Limites:** esta fatia ainda não implementa seleção de dois cursores nem comparação A/B. A camada de pesos é um overlay de mudança desde o baseline; não representa uma causalidade comportamental. A compilação e os testes desta nova fatia ainda precisam ser executados pelo mantenedor no Fedora, seguidos de validação visual no Moto G06.
+
+Commits de implementação: `b44ed06`, `e0739a7`, `36bd3aa`, `41111bf`, `2347f00`, `7eae8ac`, `648e21b`, `b80c986`, `5c6831f`.
