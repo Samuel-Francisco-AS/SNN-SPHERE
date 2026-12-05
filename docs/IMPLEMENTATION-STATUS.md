@@ -116,3 +116,5 @@ Commits de implementação: `b44ed06`, `e0739a7`, `36bd3aa`, `41111bf`, `2347f00
 
 
 Correção de conservadorismo da reprodução: após qualquer descarte no buffer de eventos de peso, o domínio agora desabilita a reconstrução da gravação inteira, pois os IDs dos eventos evictados não são conhecidos e uma sequência perdida poderia retornar ao peso inicial. Teste atualizado para exigir mapa vazio nesse cenário. A UI também explicita o timestamp efetivo da reconstrução amostrada a 20 Hz. Commits adicionais: `f434d4a`, `fc6f6d9`, `68c99f8`, documentação `601c98c` e `7c57f8f`; refinamento de mensagens de estado da UI `e6d3fb0`.
+
+O cursor de reconstrução amostrado a 20 Hz é alinhado ao tempo do baseline da própria gravação, não ao zero global da simulação, preservando a referência temporal quando a captura começa após a simulação já ter avançado. Commit: `157710e`.
