@@ -205,7 +205,10 @@ fun NeuralObservatoryScreen(
     }
     // Weight reconstruction is sampled at 20 Hz; the rest of the Observatory
     // keeps its full frame cadence while the bounded event history stays cheap.
-    val weightCursorMs = (playbackPositionMs / 50f).toInt() * 50.0
+    val weightTimelineStartMs = recording.synapticWeightBaseline?.simulationTimeMs ?: 0.0
+    val elapsedWeightTimeMs = (playbackPositionMs.toDouble() - weightTimelineStartMs).coerceAtLeast(0.0)
+    val weightCursorMs = weightTimelineStartMs +
+        kotlin.math.floor(elapsedWeightTimeMs / 50.0) * 50.0
     val synapticWeightsAtCursor = remember(recording, weightCursorMs) {
         recording.synapticWeightsAt(weightCursorMs)
     }
