@@ -161,3 +161,45 @@ O mantenedor também relatou queda de desempenho da simulação em tempo real ne
 **Próxima direção técnica:** investigar primeiro a taxa de geração e a política/capacidade dos buffers de eventos de plasticidade, distinguindo eventos realmente produzidos de eventos descartados; verificar se mecanismos de mutação de peso estão ativos na configuração Android e se produzem alterações efetivas; reduzir ou agregar o custo/volume do histórico sem perder a capacidade de reconstrução correta. Não aumentar limites de memória indiscriminadamente nem inferir aprendizado a partir de spikes/correntes. Repetir a validação em uma gravação curta controlada, com contadores de eventos produzidos, retidos e descartados e confirmação explícita de mecanismos ativos. A questão de desempenho permanece como trabalho posterior separado.
 
 **Evidência:** captura de tela e relato manual do mantenedor em 2026-12-05, durante execução no Moto G06. Não foram fornecidos nesta etapa logs internos que confirmem se houve mutações efetivas de peso ou quais mecanismos estavam habilitados.
+
+
+### Investigação técnica — volume de captura, descartes e custo de retenção integral (2026-12-05)
+
+Inspecionados os caminhos atuais em `TemporalRecording.kt`, `SynapticPlasticityRecording.kt`, `SpikingNeuralNetwork.kt`, `SimulationScheduler.kt` e `NeuralSimulationService.kt`.
+
+**Causa direta dos descartes de plasticidade**
+- `SpikingNeuralNetwork.beginSynapticPlasticityCapture()` usa capacidade padrão fixa de **20.000 eventos** por sessão.
+- O buffer é circular de arrays primitivos: por evento, guarda tick (`Long`), tempo (`Double`), índice (`Int`), peso anterior (`Double`), peso novo (`Double`) e mecanismo (`Int`): **40 bytes de payload primitivo por evento**, fora overhead dos arrays/objeto.
+- Ao atingir a capacidade, substitui o evento mais antigo e incrementa `dropped`. Não existe backpressure nem persistência externa.
+- A UI/domínio desabilita corretamente a reconstrução inteira quando `droppedSynapticWeightEvents > 0`, pois o buffer não registra quais IDs foram removidos.
+
+**Causa direta dos descartes de correntes**
+- O scheduler Android configura captura de correntes ligada e intervalo de amostragem de **20 ticks**.
+- O caminho conectado ao scheduler é a amostragem compacta de pico por sinapse dentro de cada intervalo, não o callback exato por contribuição. O scheduler passa `synapticCurrentSampleObserver` e o acumulador de janela; não passa `synapticCurrentObserver` para `advanceStep`. Portanto, os registros correntes da captura Android são amostras de pico agregadas, não um log de cada contribuição individual.
+- `TemporalRecordingBuffer` limita as amostras a **512 lotes** e **50.000 entradas**. Quando excede qualquer limite, remove o lote mais antigo e soma suas entradas em `droppedSynapticCurrents`.
+- Cada entrada compacta copiada contém índice (`Int`), corrente (`Double`), peso (`Double`), tick (`Long`) e tempo (`Double`): **36 bytes de payload primitivo**, sem overhead dos arrays/lotes.
+- O buffer também mantém horizonte temporal padrão de 10.000 ms; remoção por expiração desse horizonte não incrementa o contador de descarte por capacidade. Logo, o contador atual não é um inventário universal de tudo que deixou de integrar o snapshot.
+
+**Mecanismos no runtime Android**
+- A construção Sphere 500 injeta explicitamente `StdpConfig` e `RewardModulationConfig`; não injeta `HomeostasisConfig` nesse caminho.
+- O serviço contém chamada a `scheduler.applyReward(RewardSignal(...))` quando o sinal calculado tem magnitude acima do limiar. Assim, STDP está configurado e modulação por recompensa também está configurada e possui caminho de aplicação; isso não prova que uma dada sessão produziu mutações efetivas. Homeostase não está configurada nesse construtor.
+- O registro de plasticidade conta somente mutações efetivas que passam por `writePlasticWeight`; eventos iguais (peso anterior = novo) não são registrados.
+
+**Estimativa inferior de memória para retenção integral dos volumes observados**
+Usando apenas os layouts primitivos atuais, sem objetos DTO, overhead de arrays, listas, alinhamento, baseline, snapshots, strings, buffers de I/O ou cópias:
+- 5.549.339 eventos de peso × 40 bytes ≈ **222 MB decimais (212 MiB)**.
+- 8.659.666 entradas de amostras de corrente × 36 bytes ≈ **312 MB decimais (297 MiB)**.
+- Soma ≈ **534 MB decimais (509 MiB)** de payload primitivo para reter os volumes descartados mostrados na captura, além dos registros ainda retidos e de todo o restante do app/rede.
+- Se correntes fossem registradas como eventos DTO individuais, o custo seria maior e dependeria do layout/overhead de objetos e referências; esse não é o caminho atualmente conectado ao scheduler Android.
+
+Esses valores são estimativas de payload, não medição de heap nem previsão exata de FPS. A retenção integral em RAM durante sessões longas é, portanto, inadequada: o consumo cresce linearmente com a duração/atividade e pode pressionar o heap, provocar GC, OOM e degradação de desempenho. A gravação sem perdas em disco pode deslocar a maior parte do custo para I/O e armazenamento, mas ainda exige fila limitada, política de falha/pressão, serialização eficiente, escrita em lotes e separação do thread do motor. Nenhuma dessas alternativas foi implementada nesta investigação.
+
+**Conclusão e próximos passos**
+1. Não aumentar simplesmente os limites dos buffers em memória.
+2. Instrumentar contadores separados de eventos de peso produzidos, retidos e descartados; e de entradas de corrente amostradas, retidas, descartadas por capacidade e expiradas pelo horizonte.
+3. Fazer uma gravação curta controlada e medir taxa de produção por segundo, bytes efetivos serializados, tempo de snapshot e custo de I/O.
+4. Projetar persistência append-only em arquivo/segmentos, com fila bounded e escritor fora do ator neural; a política de fila cheia deve ser explícita (pausar captura, encerrar gravação com erro ou sinalizar perda), nunca bloquear silenciosamente o tick.
+5. Preservar o modo rolling-window atual para observação ao vivo, oferecendo modo de experimento arquivado sem perdas como opção separada.
+6. Só então comparar impacto no real-time factor e latência no Moto G06.
+
+**Limites da investigação:** análise estática do código remoto e cálculo de payload a partir dos contadores da captura compartilhada. Não houve profiling de heap/CPU, benchmark de escrita, nem medição de FPS. A queda de desempenho relatada permanece uma investigação separada e não foi atribuída causalmente à coleta.
