@@ -1382,3 +1382,17 @@ ADR: [0030 — Agregação estatística sináptica e visualização alegórica](
 Commits: `cf04e79` (modelo/agregador), `18d87fa` (testes), ADR commit `19140dc`.
 
 **Importante — ainda incompleto:** o acumulador está isolado e ainda não foi conectado ao loop de integração, flush de 1 segundo, recorder temporal, projeção de domínio, player ou Canvas. A captura antiga continua ativa até a nova trilha estar integrada e validada. Não gerar APK nem declarar a arquitetura implementada nesta fase. Próximo passo: ligar o acumulador ao motor sem callback/objeto por contribuição, emitir resumo no limite de janela, persistir até 10 janelas e integrar card/overlay de até 128 sinapses.
+
+
+### Integração inicial do acumulador sináptico (2026-12-04)
+
+Avanço publicado em fatias:
+- O loop de integração de `SpikingNeuralNetwork` agora entrega ao acumulador cada corrente não nula no mesmo ponto em que ela é somada à entrada do neurônio pós-sináptico. O acumulador aplica seu piso de observabilidade e separa a polaridade sem criar um evento por contribuição.
+- O scheduler fornece o acumulador somente enquanto a captura está ativa e fecha janelas pelos limites do relógio simulado de 1.000 ms.
+- Pausa e parada fecham também a janela parcial, preservando as estatísticas já coletadas.
+- O recorder mantém os resumos por sinapse em buffer temporal limitado a 10 segundos e materializa os dados somente ao fechar uma janela/snapshot.
+- O módulo domain e a projeção do app agora expõem as janelas e as métricas por identidade estável da sinapse.
+
+Commits desta fatia: `ed6b176`, `88b370b`, `885086f`, `8871404`, `a0ddbae`, `b732037`, `0a9b67a`.
+
+**Ainda incompleto e não validado:** player e Canvas ainda não consomem as estatísticas agregadas; a captura detalhada antiga continua no código; não foram executados testes, compilação nem APK após esta integração. Também faltam testes de integração para fronteiras temporais, pausa/retomada e equivalência A/B da dinâmica com observabilidade ligada/desligada. Não instalar APK nem considerar a Etapa 2 concluída nesta fase. Próxima fatia: testes do caminho motor→scheduler→recorder e integração do player/card/overlay alegórico com orçamento determinístico de 128 sinapses.
