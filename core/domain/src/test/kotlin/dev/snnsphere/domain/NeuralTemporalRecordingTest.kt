@@ -182,6 +182,33 @@ class NeuralTemporalRecordingTest {
         )
     }
 
+
+    @Test
+    fun droppedWeightEventsDoNotPresentUnverifiableBaselineOnlyWeights() {
+        val recording = NeuralTemporalRecording(
+            synapticWeightBaseline = NeuralSynapticWeightBaseline(
+                topologyFingerprint = "topology-v1",
+                simulationTimeMs = 0.0,
+                tick = 0L,
+                entries = listOf(
+                    NeuralSynapticWeightBaselineEntry("changed", 0.5, NeuralPolarity.EXCITATORY),
+                    NeuralSynapticWeightBaselineEntry("unknown", 0.8, NeuralPolarity.INHIBITORY),
+                ),
+            ),
+            synapticWeightEvents = listOf(
+                NeuralSynapticWeightChangeEvent(
+                    tick = 10L, simulationTimeMs = 10.0, synapseId = "changed",
+                    previousWeightNanoAmps = 0.5, newWeightNanoAmps = 0.6,
+                    deltaNanoAmps = 0.1, mechanism = NeuralPlasticityMechanism.STDP,
+                ),
+            ),
+            droppedSynapticWeightEvents = 1L,
+        )
+
+        assertEquals(mapOf("changed" to 0.6), recording.synapticWeightsAt(20.0))
+    }
+
+
     @Test
     fun synapticWeightReconstructionOmitsDiscontinuousRetainedHistory() {
         val recording = NeuralTemporalRecording(
