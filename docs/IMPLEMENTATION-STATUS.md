@@ -1413,3 +1413,6 @@ O cartão de inspeção da sinapse selecionada apresenta, para a janela sob o cu
 Os eventos detalhados antigos permanecem no modelo de gravação por compatibilidade/diagnóstico, mas não alimentam mais a visualização do observatório.
 
 **Validação pendente:** ainda não foram executados testes, compilação, APK nem inspeção no Moto G06 após a conexão do player/Canvas. Verificar seleção de janela no início, fronteiras de 1.000 ms e janela parcial final; seleção de sinapse fora do top 128; orçamento máximo; reprodução direta/reversa e ausência de atividade visual em janelas vazias. A Etapa 2 permanece não aceita.
+
+
+**Refinamento da integração visual:** a interface de playback e o Canvas foram desacoplados também do DTO de eventos individuais antigos. A inspeção de neurônio agora resume as contribuições das sinapses incidentes a partir das estatísticas da janela selecionada. Os eventos legados permanecem apenas no recording para compatibilidade/diagnóstico; não são mais solicitados pelo player nem consumidos pela tela do observatório.
