@@ -199,9 +199,6 @@ fun NeuralObservatoryScreen(
     val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
         playbackWindowStatistics.associateBy { it.synapseId }
     }
-    val peakWindowContributionCount = remember(prioritizedWindowStatistics) {
-        prioritizedWindowStatistics.maxOfOrNull { it.contributionCount } ?: 0L
-    }
     val windowPhase = if (playbackWindowEndMs > playbackWindowStartMs) {
         ((playbackPositionMs - playbackWindowStartMs) /
             (playbackWindowEndMs - playbackWindowStartMs)).coerceIn(0f, 1f)
@@ -342,6 +339,10 @@ fun NeuralObservatoryScreen(
         }
         (if (selected == null) distributed else listOf(selected.first) + distributed)
             .take(128)
+    }
+
+    val peakWindowContributionCount = remember(prioritizedWindowStatistics) {
+        prioritizedWindowStatistics.maxOfOrNull { it.contributionCount } ?: 0L
     }
 
     val populationLinksByKey = remember(scene) { scene.overviewLinks.associateBy { it.key } }
@@ -703,9 +704,6 @@ fun NeuralObservatoryScreen(
                     // The moving marker is allegorical: it encodes window activity, not a reconstructed current.
                     if (!overviewMode) prioritizedWindowStatistics.forEach { statistic ->
                         val edge = scene.synapsesById[statistic.synapseId] ?: return@forEach
-                        val crossesViewport = segmentBoundsIntersectViewport(
-                            edge.source, edge.target, left, top, right, bottom, 12f / zoom
-                        )
                         // Never show a pulse whose endpoints are both outside the visible
                         // node set: that would look like a free-floating current fragment.
                         val relevant = statistic.synapseId == selectedSynapseId ||
