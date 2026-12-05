@@ -143,3 +143,21 @@ Após a correção do smart cast em `NeuralObservatoryScreen.kt` (commits `1ae56
 **Ainda pendente:** instalação e validação manual no Moto G06. Verificar se uma gravação congelada apresenta pesos reconstruídos no cursor, mudanças de fortalecimento/enfraquecimento, inspeção da sinapse selecionada e aviso conservador quando há eventos descartados. Também confirmar que sessões sem mudanças reais não sugerem plasticidade inexistente. A comparação A/B permanece bloqueada até essa validação visual.
 
 **Evidência:** saída de terminal compartilhada pelo mantenedor em 2026-12-05. APK compilado; execução em dispositivo ainda não declarada.
+
+
+### Etapa 3 — validação visual inicial da reprodução de plasticidade: histórico insuficiente (2026-12-05)
+
+O mantenedor instalou a primeira UI de reprodução temporal no Moto G06 e compartilhou captura de uma gravação pausada. A inspeção visual não mostrou alterações de peso/aprendizado; os próprios indicadores da gravação explicam por que essa execução não permite avaliar a plasticidade:
+
+- Buffer de eventos de plasticidade: **5.549.339 eventos descartados**.
+- Reconstrução no cursor exibido (7.704 ms): **0/10.570 pesos reconstruídos**, **0 alterados desde o início** e zero sinapses com eventos disponíveis até aquele ponto.
+- Buffer de correntes: **8.659.666 correntes descartadas**.
+- A captura também mostra 409 amostras, 11.820 spikes e 10 janelas sinápticas; estes números são contexto da gravação, não evidência de mudanças de peso.
+
+A reconstrução global é deliberadamente desabilitada quando há qualquer descarte de eventos de peso, pois os IDs dos eventos perdidos não são conhecidos e uma sequência removida poderia incluir alterações que depois retornaram ao baseline. Portanto, os zeros exibidos não demonstram ausência de mutações de plasticidade no motor: demonstram que o histórico retido é insuficiente para reconstruir ou provar essas mutações. A validação visual da reprodução temporal fica **inconclusiva/não aprovada**; a comparação A/B continua bloqueada.
+
+O mantenedor também relatou queda de desempenho da simulação em tempo real nesta implantação. O problema de desempenho foi explicitamente separado desta investigação e será tratado posteriormente, sem misturar otimizações com o diagnóstico da perda de histórico.
+
+**Próxima direção técnica:** investigar primeiro a taxa de geração e a política/capacidade dos buffers de eventos de plasticidade, distinguindo eventos realmente produzidos de eventos descartados; verificar se mecanismos de mutação de peso estão ativos na configuração Android e se produzem alterações efetivas; reduzir ou agregar o custo/volume do histórico sem perder a capacidade de reconstrução correta. Não aumentar limites de memória indiscriminadamente nem inferir aprendizado a partir de spikes/correntes. Repetir a validação em uma gravação curta controlada, com contadores de eventos produzidos, retidos e descartados e confirmação explícita de mecanismos ativos. A questão de desempenho permanece como trabalho posterior separado.
+
+**Evidência:** captura de tela e relato manual do mantenedor em 2026-12-05, durante execução no Moto G06. Não foram fornecidos nesta etapa logs internos que confirmem se houve mutações efetivas de peso ou quais mecanismos estavam habilitados.
