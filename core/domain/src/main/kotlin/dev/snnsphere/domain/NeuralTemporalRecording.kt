@@ -252,17 +252,18 @@ fun NeuralTemporalRecording.synapticWeightsAt(
 ): Map<String, Double> {
     require(simulationTimeMs.isFinite()) { "Playback cursor must be finite." }
     val baseline = synapticWeightBaseline ?: return emptyMap()
+    // The buffer does not retain IDs for evicted events. Even a retained chain
+    // that appears continuous could hide an evicted round-trip back to baseline.
+    if (droppedSynapticWeightEvents > 0L) return emptyMap()
     val weights = LinkedHashMap<String, Double>(baseline.entries.size)
     baseline.entries.forEach { entry -> weights[entry.synapseId] = entry.weightNanoAmps }
 
     val invalid = HashSet<String>()
-    val observedEvents = HashSet<String>()
     synapticWeightEvents.asSequence()
         .takeWhile { it.simulationTimeMs <= simulationTimeMs }
         .forEach { event ->
             val current = weights[event.synapseId] ?: return@forEach
             if (event.synapseId in invalid) return@forEach
-            observedEvents += event.synapseId
             val expectedDelta = event.newWeightNanoAmps - event.previousWeightNanoAmps
             val tolerance = maxOf(1e-9, kotlin.math.abs(event.previousWeightNanoAmps) * 1e-9)
             if (kotlin.math.abs(current - event.previousWeightNanoAmps) > tolerance ||
@@ -274,11 +275,6 @@ fun NeuralTemporalRecording.synapticWeightsAt(
                 weights[event.synapseId] = event.newWeightNanoAmps
             }
         }
-    // When the global rolling buffer has dropped records, baseline-only entries
-    // cannot be distinguished from synapses whose entire event history was evicted.
-    if (droppedSynapticWeightEvents > 0L) {
-        weights.keys.toList().filter { it !in observedEvents }.forEach(weights::remove)
-    }
     return weights
 }
 
