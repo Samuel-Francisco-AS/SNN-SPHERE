@@ -362,6 +362,45 @@ class NeuralSimulationService : Service() {
                     droppedStateSamples = recording.droppedStateSamples,
                     droppedSpikeEvents = recording.droppedSpikeEvents,
                     droppedSynapticCurrentEvents = recording.droppedSynapticCurrentEvents,
+                    synapticWeightBaseline = recording.synapticWeightBaseline?.let { baseline ->
+                        NeuralSynapticWeightBaseline(
+                            topologyFingerprint = baseline.topologyFingerprint,
+                            simulationTimeMs = baseline.simulationTimeMs,
+                            tick = baseline.tick,
+                            entries = baseline.entries.map { entry ->
+                                NeuralSynapticWeightBaselineEntry(
+                                    synapseId = entry.synapseId,
+                                    weightNanoAmps = entry.weightNanoAmps,
+                                    polarity = if (entry.polarity == SynapseType.EXCITATORY) NeuralPolarity.EXCITATORY else NeuralPolarity.INHIBITORY,
+                                )
+                            },
+                        )
+                    },
+                    synapticWeightEvents = recording.synapticWeightEvents.map { event ->
+                        NeuralSynapticWeightChangeEvent(
+                            tick = event.tick,
+                            simulationTimeMs = event.simulationTimeMs,
+                            synapseId = event.synapseId,
+                            previousWeightNanoAmps = event.previousWeightNanoAmps,
+                            newWeightNanoAmps = event.newWeightNanoAmps,
+                            deltaNanoAmps = event.deltaNanoAmps,
+                            mechanism = when (event.mechanism) {
+                                dev.snnsphere.neural.PlasticityMechanism.STDP -> NeuralPlasticityMechanism.STDP
+                                dev.snnsphere.neural.PlasticityMechanism.HOMEOSTASIS -> NeuralPlasticityMechanism.HOMEOSTASIS
+                                dev.snnsphere.neural.PlasticityMechanism.REWARD_MODULATION -> NeuralPlasticityMechanism.REWARD_MODULATION
+                            },
+                        )
+                    },
+                    droppedSynapticWeightEvents = recording.droppedSynapticWeightEvents,
+                    eligibilitySnapshots = recording.eligibilitySnapshots.map { snapshot ->
+                        NeuralEligibilityWindowSnapshot(
+                            startTimeMs = snapshot.startTimeMs,
+                            endTimeMs = snapshot.endTimeMs,
+                            synapseId = snapshot.synapseId,
+                            eligibility = snapshot.eligibility,
+                        )
+                    },
+                    droppedEligibilitySnapshots = recording.droppedEligibilitySnapshots,
                 )
             }
             mutableNeuralTemporalRecording.value = domainRecording
