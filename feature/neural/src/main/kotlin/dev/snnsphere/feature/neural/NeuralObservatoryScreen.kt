@@ -888,7 +888,7 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     val recordedBaselineWeight = baselineWeightsBySynapse[selectedSynapse.synapseId]?.weightNanoAmps
-                    val cursorWeight = synapticWeightsAtCursor[selectedSynapse.synapseId]
+                    val cursorWeight = if (recording.isFrozen) synapticWeightsAtCursor[selectedSynapse.synapseId] else null
                     val weightDelta = if (recordedBaselineWeight != null && cursorWeight != null) {
                         cursorWeight - recordedBaselineWeight
                     } else null
@@ -915,9 +915,9 @@ fun NeuralObservatoryScreen(
                             style = MaterialTheme.typography.labelSmall,
                         )
                     }
-                    val eligibilityAtCursor = recording.eligibilitySnapshots.lastOrNull {
+                    val eligibilityAtCursor = if (recording.isFrozen) recording.eligibilitySnapshots.lastOrNull {
                         it.synapseId == selectedSynapse.synapseId && it.endTimeMs <= weightCursorMs
-                    }
+                    } else null
                     Text(
                         eligibilityAtCursor?.let {
                             "Elegibilidade transitória: ${"%.5f".format(it.eligibility)} • janela ${it.startTimeMs.toLong()}–${it.endTimeMs.toLong()} ms"
