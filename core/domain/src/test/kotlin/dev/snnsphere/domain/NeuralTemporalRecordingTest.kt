@@ -145,6 +145,68 @@ class NeuralTemporalRecordingTest {
         val clock = NeuralTemporalPlaybackClock(frozen)
         assertFailsWith<IllegalArgumentException> { clock.setSpeed(2.0) }
     }
+
+    @Test
+    fun synapticWeightsReconstructAtCursorWithoutChangingBaseline() {
+        val recording = NeuralTemporalRecording(
+            synapticWeightBaseline = NeuralSynapticWeightBaseline(
+                topologyFingerprint = "topology-v1",
+                simulationTimeMs = 0.0,
+                tick = 0L,
+                entries = listOf(
+                    NeuralSynapticWeightBaselineEntry("s-1", 0.5, NeuralPolarity.EXCITATORY),
+                    NeuralSynapticWeightBaselineEntry("s-2", 0.8, NeuralPolarity.INHIBITORY),
+                ),
+            ),
+            synapticWeightEvents = listOf(
+                NeuralSynapticWeightChangeEvent(
+                    tick = 10L, simulationTimeMs = 10.0, synapseId = "s-1",
+                    previousWeightNanoAmps = 0.5, newWeightNanoAmps = 0.7,
+                    deltaNanoAmps = 0.2, mechanism = NeuralPlasticityMechanism.STDP,
+                ),
+                NeuralSynapticWeightChangeEvent(
+                    tick = 20L, simulationTimeMs = 20.0, synapseId = "s-1",
+                    previousWeightNanoAmps = 0.7, newWeightNanoAmps = 0.6,
+                    deltaNanoAmps = -0.1, mechanism = NeuralPlasticityMechanism.REWARD_MODULATION,
+                ),
+            ),
+        )
+
+        assertEquals(mapOf("s-1" to 0.5, "s-2" to 0.8), recording.synapticWeightsAt(0.0))
+        assertEquals(mapOf("s-1" to 0.7, "s-2" to 0.8), recording.synapticWeightsAt(15.0))
+        assertEquals(mapOf("s-1" to 0.6, "s-2" to 0.8), recording.synapticWeightsAt(20.0))
+        assertEquals(0.5, recording.synapticWeightBaseline?.entries?.first()?.weightNanoAmps)
+        assertEquals(
+            NeuralPlasticityMechanism.STDP,
+            recording.latestSynapticWeightEventsAt(15.0)["s-1"]?.mechanism,
+        )
+    }
+
+    @Test
+    fun synapticWeightReconstructionOmitsDiscontinuousRetainedHistory() {
+        val recording = NeuralTemporalRecording(
+            synapticWeightBaseline = NeuralSynapticWeightBaseline(
+                topologyFingerprint = "topology-v1",
+                simulationTimeMs = 0.0,
+                tick = 0L,
+                entries = listOf(
+                    NeuralSynapticWeightBaselineEntry("s-1", 0.5, NeuralPolarity.EXCITATORY),
+                    NeuralSynapticWeightBaselineEntry("s-2", 0.8, NeuralPolarity.INHIBITORY),
+                ),
+            ),
+            synapticWeightEvents = listOf(
+                NeuralSynapticWeightChangeEvent(
+                    tick = 20L, simulationTimeMs = 20.0, synapseId = "s-1",
+                    previousWeightNanoAmps = 0.7, newWeightNanoAmps = 0.6,
+                    deltaNanoAmps = -0.1, mechanism = NeuralPlasticityMechanism.STDP,
+                ),
+            ),
+        )
+
+        assertEquals(mapOf("s-2" to 0.8), recording.synapticWeightsAt(30.0))
+    }
+
+
     @Test
     fun synapticCurrentEventsMustRemainChronological() {
         val first = NeuralTemporalSynapticCurrentEvent(
