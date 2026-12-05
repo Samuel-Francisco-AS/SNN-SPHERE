@@ -139,3 +139,19 @@ fun reconstructSynapticWeight(
         }
     return weight
 }
+
+
+/**
+ * Lifecycle handle for one recording. Closing detaches the observer; snapshots are immutable.
+ * The network owns the single active capture and must be accessed on its simulation thread.
+ */
+class SynapticPlasticityCapture internal constructor(
+    val baseline: SynapticWeightBaseline,
+    private val synapses: List<Synapse>,
+    private val buffer: SynapticPlasticityEventBuffer,
+    private val detach: () -> Unit,
+) : AutoCloseable {
+    fun snapshotEvents(): List<SynapticWeightChangeEvent> = buffer.snapshot(synapses)
+    fun droppedEventCount(): Long = buffer.droppedEvents()
+    override fun close() = detach()
+}
