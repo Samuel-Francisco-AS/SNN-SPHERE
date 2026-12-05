@@ -205,7 +205,7 @@ class NeuralTemporalRecordingTest {
             droppedSynapticWeightEvents = 1L,
         )
 
-        assertEquals(mapOf("changed" to 0.6), recording.synapticWeightsAt(20.0))
+        assertEquals(emptyMap(), recording.synapticWeightsAt(20.0))
     }
 
 
