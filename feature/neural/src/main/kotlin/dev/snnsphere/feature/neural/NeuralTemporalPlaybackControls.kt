@@ -119,18 +119,6 @@ internal fun NeuralTemporalPlaybackControls(
         } else null
     }
 
-    // Diagnostic histogram distinguishes missing capture from playback-window/rendering bugs.
-    val currentTimelineDistribution = remember(recording) {
-        val duration = (timelineEndMs - timelineStartMs).coerceAtLeast(1.0)
-        val firstBoundary = timelineStartMs + duration / 3.0
-        val secondBoundary = timelineStartMs + duration * 2.0 / 3.0
-        val events = recording.synapticCurrentEvents
-        intArrayOf(
-            events.count { it.simulationTimeMs < firstBoundary },
-            events.count { it.simulationTimeMs >= firstBoundary && it.simulationTimeMs < secondBoundary },
-            events.count { it.simulationTimeMs >= secondBoundary },
-        )
-    }
 
     LaunchedEffect(enabled, selectedSample, selectedSpikeEvents, selectedSynapticCurrentEvents, selectedSynapticWindow, status, positionMs, pulseDurationMs, direction) {
         onFrameSelected(
@@ -193,8 +181,6 @@ internal fun NeuralTemporalPlaybackControls(
                 style = MaterialTheme.typography.labelSmall,
             )
         }
-        val currentsReachedAtCursor = recording.synapticCurrentEvents
-            .upperBoundCurrent(positionMs.toDouble())
         Text(
             selectedSynapticWindow?.let { window ->
                 "Janela sináptica: ${window.startTimeMs.toLong()}–${window.endTimeMs.toLong()} ms • ${window.synapses.size} sinapses ativas"
