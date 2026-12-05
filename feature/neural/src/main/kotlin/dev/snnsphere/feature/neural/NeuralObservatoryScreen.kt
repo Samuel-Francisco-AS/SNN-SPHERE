@@ -897,7 +897,8 @@ fun NeuralObservatoryScreen(
                         when {
                             !recording.isFrozen -> "Reprodução de pesos disponível após congelar a gravação"
                             recording.synapticWeightBaseline == null -> "Histórico de pesos indisponível nesta gravação"
-                            cursorWeight == null -> "Peso no cursor indisponível: cadeia de eventos incompleta ou sinapse ausente no baseline"
+                            recording.droppedSynapticWeightEvents > 0L -> "Histórico de pesos indisponível: ${recording.droppedSynapticWeightEvents} eventos descartados"
+                            cursorWeight == null -> "Peso no cursor indisponível: cadeia de eventos descontínua ou sinapse ausente no baseline"
                             else -> "Peso no início da gravação: ${"%.4f".format(recordedBaselineWeight)} nA • peso reconstruído até ${weightCursorMs.toLong()} ms: ${"%.4f".format(cursorWeight)} nA"
                         },
                         color = Color(0xFFB5C8DC),
@@ -921,7 +922,9 @@ fun NeuralObservatoryScreen(
                     Text(
                         eligibilityAtCursor?.let {
                             "Elegibilidade transitória: ${"%.5f".format(it.eligibility)} • janela ${it.startTimeMs.toLong()}–${it.endTimeMs.toLong()} ms"
-                        } ?: if (recording.eligibilitySnapshots.isEmpty()) {
+                        } ?: if (!recording.isFrozen) {
+                            "Elegibilidade: inspeção disponível após congelar a gravação"
+                        } else if (recording.eligibilitySnapshots.isEmpty()) {
                             "Elegibilidade: sem amostras nesta gravação"
                         } else {
                             "Elegibilidade: sem amostra para esta sinapse neste instante"
