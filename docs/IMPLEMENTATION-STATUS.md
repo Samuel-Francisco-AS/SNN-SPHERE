@@ -1416,3 +1416,15 @@ Os eventos detalhados antigos permanecem no modelo de gravação por compatibili
 
 
 **Refinamento da integração visual:** a interface de playback e o Canvas foram desacoplados também do DTO de eventos individuais antigos. A inspeção de neurônio agora resume as contribuições das sinapses incidentes a partir das estatísticas da janela selecionada. Os eventos legados permanecem apenas no recording para compatibilidade/diagnóstico; não são mais solicitados pelo player nem consumidos pela tela do observatório.
+
+
+### Validação local do primeiro APK com estatísticas sinápticas (2026-12-04)
+
+Evidência fornecida por Sam após atualizar a branch `feat/neural-observatory-2d` até `b566bf6`:
+
+- `./gradlew :core:neural:test` — BUILD SUCCESSFUL (8m36s; 6 tarefas).
+- `./gradlew :core:domain:test` — BUILD SUCCESSFUL (9s; 4 tarefas).
+- `./gradlew :feature:neural:compileDebugKotlin :feature:entity:compileDebugKotlin :app:compileDebugKotlin` — BUILD SUCCESSFUL (10s; 60 tarefas).
+- `./gradlew :app:assembleDebug` — BUILD SUCCESSFUL (5s; 103 tarefas).
+
+**Conclusão:** testes indicados, compilação Kotlin e geração do APK Debug passaram no ambiente Fedora do usuário. Isso não comprova ainda o comportamento em execução no Moto G06. A Etapa 2 continua pendente de validação visual/funcional no dispositivo, incluindo distribuição temporal das janelas, métricas da sinapse selecionada, janelas sem atividade, reprodução reversa e fluidez sob o orçamento de 128 sinapses.
