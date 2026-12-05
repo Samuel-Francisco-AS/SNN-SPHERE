@@ -46,7 +46,7 @@ Integrar snapshots dinâmicos e lotes de spikes com cadência e buffers limitado
 
 ### Etapa 3 — Plasticidade e mudanças causadas pelo aprendizado
 
-Expor e visualizar pesos sinápticos, elegibilidade e demais sinais de plasticidade que estejam efetivamente habilitados no runtime. Evidenciar fortalecimento/enfraquecimento sem confundir alteração de peso com criação ou remoção de conexão. Preparar a comparação entre estados de referência e estados posteriores a experiências, respeitando a disponibilidade de snapshots históricos.
+Formalizar o registro temporal das mutações reais de peso e dos sinais de elegibilidade disponíveis, com baseline por sessão, proveniência do mecanismo e histórico limitado. Integrar reprodução temporal da evolução dos pesos e comparação A/B entre dois instantes/estados compatíveis da mesma topologia. Evidenciar fortalecimento/enfraquecimento sem confundir delta com polaridade, elegibilidade ou criação/remoção de conexão. O contrato está definido no ADR-0031; implementação pendente.
 
 **Resultado esperado:** mudanças de aprendizagem tornam-se inspecionáveis e distinguíveis da atividade transitória.
 
