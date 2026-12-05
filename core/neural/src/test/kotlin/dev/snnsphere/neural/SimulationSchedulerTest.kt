@@ -275,4 +275,64 @@ class SimulationSchedulerTest {
             scope.cancel()
         }
     }
+
+    @Test
+    fun temporalRecordingOwnsPlasticityBaselineEventsAndEligibilitySnapshots() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val network = SpikingNeuralNetwork(
+            rewardModulationConfig = RewardModulationConfig(
+                eligibilityTimeConstantMs = 10_000.0,
+                learningRateNanoAmps = 0.1,
+                maximumWeightChangePerRewardNanoAmps = 0.5,
+                maximumWeightNanoAmps = 2.0,
+            ),
+        ).apply {
+            val parameters = NeuronParameters(
+                restingPotentialMv = -70.0,
+                resetPotentialMv = -70.0,
+                thresholdPotentialMv = -69.0,
+                membraneTimeConstantMs = 20.0,
+                membraneResistanceMegaOhms = 10.0,
+                refractoryPeriodMs = 0.0,
+            )
+            addNeuron(LifNeuron("pre", parameters))
+            addNeuron(LifNeuron("post", parameters))
+            addSynapse(Synapse("ex", "pre", "post", SynapseType.EXCITATORY, 1.0))
+            step(mapOf("pre" to 100.0))
+            step()
+            step(mapOf("post" to 100.0))
+        }
+        val buffer = TemporalRecordingBuffer()
+        val scheduler = SimulationScheduler(
+            network = network,
+            scope = scope,
+            config = SimulationSchedulerConfig(stepIntervalMs = 2, observationIntervalSteps = 1),
+            temporalRecordingBuffer = buffer,
+        )
+
+        try {
+            scheduler.start()
+            scheduler.pause()
+            val baselineWeight = buffer.snapshot().synapticWeightBaseline
+                ?.entries?.single()?.weightNanoAmps
+            assertEquals(1.0, baselineWeight)
+
+            val reward = scheduler.applyReward(RewardSignal(1.0))
+            assertEquals(1, reward.modifiedSynapseCount)
+            scheduler.stop()
+
+            val recording = buffer.snapshot()
+            assertEquals("ex", recording.synapticWeightEvents.single().synapseId)
+            assertEquals(1.0, recording.synapticWeightEvents.single().previousWeightNanoAmps)
+            assertTrue(recording.synapticWeightEvents.single().newWeightNanoAmps > 1.0)
+            assertTrue(recording.eligibilitySnapshots.any { it.synapseId == "ex" })
+            assertEquals(0L, recording.droppedSynapticWeightEvents)
+            assertEquals(0L, recording.droppedEligibilitySnapshots)
+            assertTrue(recording.isFrozen)
+        } finally {
+            scheduler.close()
+            scope.cancel()
+        }
+    }
+
 }
