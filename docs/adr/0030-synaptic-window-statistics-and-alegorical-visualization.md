@@ -1,6 +1,6 @@
 # ADR 0030 — Agregação estatística sináptica e visualização alegórica
 
-- **Status:** Aprovado para implementação
+- **Status:** Em implementação — primeira integração do motor/recorder publicada; player/Canvas e validação pendentes
 - **Data:** 2026-12-04
 - **Escopo:** Neural Observatory — Etapa 2
 
@@ -47,4 +47,8 @@ Ao selecionar uma sinapse, o card consultará as estatísticas exatas daquela si
 
 ## Implementação incremental
 
-A primeira fatia adiciona o modelo de estatística e agregador primitivo isolado, com testes unitários. Ainda não está conectado ao loop de integração, scheduler, recorder, DTO ou UI. Essa integração é o próximo passo; o ADR não declara a arquitetura pronta nem a Etapa 2 aceita.
+1. Modelo e acumulador primitivo isolado, com testes unitários.
+2. Integração inicial publicada: o motor registra cada corrente efetivamente consumida; o scheduler fecha janelas de 1.000 ms simulados e fecha janelas parciais ao pausar/parar; o recorder mantém os resumos em histórico limitado; domain/app projetam as estatísticas por ID de sinapse.
+3. Pendente: testes de integração e A/B; player consultando a janela sob o cursor; card de inspeção; Canvas com orçamento determinístico de 128 sinapses e representação alegórica; remoção/desativação do caminho antigo somente após validação.
+
+A integração do motor/recorder ainda não foi compilada nem testada após estes commits. O ADR não declara a arquitetura pronta nem a Etapa 2 aceita.
