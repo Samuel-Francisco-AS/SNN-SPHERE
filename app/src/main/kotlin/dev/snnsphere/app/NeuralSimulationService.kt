@@ -22,6 +22,8 @@ import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralNeuronActivity
 import dev.snnsphere.domain.NeuralTemporalRecording
+import dev.snnsphere.domain.NeuralTemporalSynapseWindow
+import dev.snnsphere.domain.NeuralTemporalSynapseStatistic
 import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralNeuronState
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
@@ -333,6 +335,25 @@ class NeuralSimulationService : Service() {
                         weightNanoAmps = event.weightNanoAmps,
                         delaySteps = event.delaySteps,
                         aggregationWindowEndTimeMs = event.aggregationWindowEndTimeMs,
+                    )
+                },
+                synapticWindowStatistics = recording.synapticWindowStatistics.map { window ->
+                    NeuralTemporalSynapseWindow(
+                        startTimeMs = window.startTimeMs,
+                        endTimeMs = window.endTimeMs,
+                        synapses = window.synapses.mapNotNull { statistic ->
+                            val synapse = network.synapseDescriptors().getOrNull(statistic.synapseIndex)
+                                ?: return@mapNotNull null
+                            NeuralTemporalSynapseStatistic(
+                                synapseId = synapse.id,
+                                contributionCount = statistic.contributionCount,
+                                excitatoryCount = statistic.excitatoryCount,
+                                inhibitoryCount = statistic.inhibitoryCount,
+                                meanAbsoluteCurrentNanoAmps = statistic.meanAbsoluteCurrentNanoAmps,
+                                minimumAbsoluteCurrentNanoAmps = statistic.minimumAbsoluteCurrentNanoAmps,
+                                maximumAbsoluteCurrentNanoAmps = statistic.maximumAbsoluteCurrentNanoAmps,
+                            )
+                        },
                     )
                 },
                 recordedThroughTimeMs = recording.recordedThroughTimeMs,
