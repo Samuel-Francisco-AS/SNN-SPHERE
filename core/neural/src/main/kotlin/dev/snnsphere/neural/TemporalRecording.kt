@@ -16,6 +16,11 @@ data class TemporalRecording(
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
     val droppedSynapticCurrentEvents: Long = 0L,
+    val synapticWeightBaseline: SynapticWeightBaseline? = null,
+    val synapticWeightEvents: List<SynapticWeightChangeEvent> = emptyList(),
+    val droppedSynapticWeightEvents: Long = 0L,
+    val eligibilitySnapshots: List<EligibilityWindowSnapshot> = emptyList(),
+    val droppedEligibilitySnapshots: Long = 0L,
 ) {
     val startTimeMs: Double? get() = samples.firstOrNull()?.simulationTimeMs
     val endTimeMs: Double? get() = recordedThroughTimeMs ?: samples.lastOrNull()?.simulationTimeMs
@@ -34,6 +39,7 @@ class TemporalRecordingBuffer(
     private val maxSpikeEvents: Int = 50_000,
     private val maxSynapticCurrentEvents: Int = 50_000,
     private val maxSynapticCurrentSamples: Int = 512,
+    private val maxEligibilitySnapshots: Int = 20_000,
 ) : SynapticCurrentObserver, SynapticCurrentSampleObserver {
     init {
         require(windowDurationMs.isFinite() && windowDurationMs > 0.0)
@@ -42,6 +48,7 @@ class TemporalRecordingBuffer(
         require(maxSpikeEvents >= 1)
         require(maxSynapticCurrentEvents >= 1)
         require(maxSynapticCurrentSamples >= 1)
+        require(maxEligibilitySnapshots >= 1)
     }
 
     private val samples = ArrayDeque<NetworkSnapshot>()
@@ -60,6 +67,9 @@ class TemporalRecordingBuffer(
     private var lastSynapticCurrentTimeMs: Double? = null
     private var lastObservedTick: Long? = null
     private var lastObservedTimeMs: Double? = null
+    private var plasticityCapture: SynapticPlasticityCapture? = null
+    private val eligibility = ArrayDeque<EligibilityWindowSnapshot>()
+    private var droppedEligibility = 0L
 
     val isCapturing: Boolean
         @Synchronized get() = capturing
@@ -89,6 +99,31 @@ class TemporalRecordingBuffer(
         val cutoff = endTimeMs - windowDurationMs
         while (synapticWindows.isNotEmpty() && synapticWindows.first().endTimeMs <= cutoff) {
             synapticWindows.removeFirst()
+        }
+    }
+
+    /** Attaches one motor-owned capture to this temporal session; called on the scheduler actor. */
+    @Synchronized
+    fun attachPlasticityCapture(capture: SynapticPlasticityCapture) {
+        check(plasticityCapture == null) { "A plasticity capture is already attached." }
+        plasticityCapture = capture
+    }
+
+    /** Records only non-zero eligibility values at observation boundaries, never per synapse tick. */
+    @Synchronized
+    fun recordEligibility(snapshots: List<EligibilityWindowSnapshot>) {
+        if (!capturing) return
+        snapshots.forEach { snapshot ->
+            if (snapshot.eligibility == 0.0) return@forEach
+            if (eligibility.size == maxEligibilitySnapshots) {
+                eligibility.removeFirst()
+                droppedEligibility++
+            }
+            eligibility.addLast(snapshot)
+        }
+        val cutoff = (lastObservedTimeMs ?: 0.0) - windowDurationMs
+        while (eligibility.isNotEmpty() && eligibility.first().endTimeMs < cutoff) {
+            eligibility.removeFirst()
         }
     }
 
@@ -138,6 +173,11 @@ class TemporalRecordingBuffer(
         droppedStateSamples = droppedSamples,
         droppedSpikeEvents = droppedSpikes,
         droppedSynapticCurrentEvents = droppedSynapticCurrents,
+        synapticWeightBaseline = plasticityCapture?.baseline,
+        synapticWeightEvents = plasticityCapture?.snapshotEvents().orEmpty(),
+        droppedSynapticWeightEvents = plasticityCapture?.droppedEventCount() ?: 0L,
+        eligibilitySnapshots = eligibility.toList(),
+        droppedEligibilitySnapshots = droppedEligibility,
     )
 
     /** Receives one compact peak batch per configured interval or explicit partial-window flush. */
