@@ -102,7 +102,7 @@ A falha anterior foi resolvida aguardando o primeiro avanço efetivo de tick ant
 
 Implementada a primeira apresentação visual da trilha de plasticidade no Neural Observatory:
 - O domínio reconstrói o peso efetivo no cursor temporal aplicando, em ordem, os eventos retidos ao baseline da sessão.
-- Uma cadeia descontínua é omitida em vez de produzir um peso plausível, porém incorreto. Se o buffer global descartou eventos, entradas sem evento retido também são omitidas, pois não é possível provar que permaneceram inalteradas.
+- Uma cadeia descontínua é omitida em vez de produzir um peso plausível, porém incorreto. Se o buffer global descartou qualquer evento, a reconstrução temporal de pesos é desabilitada para toda a gravação: sem os IDs descartados, não é possível excluir uma sequência evictada que tenha retornado ao valor do baseline.
 - O Observatório usa a linha do tempo de gravação já existente para percorrer os pesos; a reprodução permanece somente leitura e só apresenta a camada de plasticidade quando a gravação está congelada.
 - Até 128 sinapses com maior variação absoluta desde o baseline recebem sobreposição visual; a sinapse selecionada tem prioridade. Verde representa aumento de peso e rosa representa redução; polaridade excitatória/inibitória mantém sua codificação independente.
 - A inspeção de uma sinapse apresenta peso estrutural inicial, peso no início da gravação, peso reconstruído no cursor, delta assinado e último mecanismo retido. Elegibilidade é apresentada em linha separada como sinal transitório.
