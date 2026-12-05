@@ -302,6 +302,7 @@ class SimulationSchedulerTest {
             step()
             step(mapOf("post" to 100.0))
         }
+        val initialTick = network.tick
         val buffer = TemporalRecordingBuffer()
         val scheduler = SimulationScheduler(
             network = network,
@@ -312,6 +313,8 @@ class SimulationSchedulerTest {
 
         try {
             scheduler.start()
+            // Eligibility is sampled only after simulation time advances to an observation boundary.
+            withTimeout(2_000) { scheduler.frames.first { it.snapshot.tick > initialTick } }
             scheduler.pause()
             val baselineWeight = buffer.snapshot().synapticWeightBaseline
                 ?.entries?.single()?.weightNanoAmps
