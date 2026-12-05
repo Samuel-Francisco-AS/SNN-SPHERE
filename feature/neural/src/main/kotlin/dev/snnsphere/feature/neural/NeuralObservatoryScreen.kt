@@ -465,7 +465,8 @@ fun NeuralObservatoryScreen(
             modifier = Modifier.padding(bottom = 8.dp),
         )
 
-        if (recording.isFrozen && recording.synapticWeightBaseline != null) {
+        val displayedWeightBaseline = recording.synapticWeightBaseline
+        if (recording.isFrozen && displayedWeightBaseline != null) {
             val changedCount = weightDeltasAtCursor.size
             Surface(
                 modifier = Modifier.fillMaxWidth().padding(bottom = 7.dp),
@@ -473,7 +474,7 @@ fun NeuralObservatoryScreen(
             ) {
                 Column(Modifier.padding(horizontal = 10.dp, vertical = 7.dp)) {
                     Text(
-                        "PLASTICIDADE • ${synapticWeightsAtCursor.size}/${recording.synapticWeightBaseline.entries.size} pesos reconstruídos • $changedCount alterados desde o início",
+                        "PLASTICIDADE • ${synapticWeightsAtCursor.size}/${displayedWeightBaseline.entries.size} pesos reconstruídos • $changedCount alterados desde o início",
                         color = Color(0xFF9DE7B8),
                         style = MaterialTheme.typography.labelSmall,
                     )
