@@ -47,3 +47,18 @@ O mantenedor atualizou a branch `feat/neural-observatory-2d` via `git pull --ff-
 **Evidência:** saída de terminal compartilhada pelo mantenedor nesta conversa em 2026-12-05. A aprovação cobre os testes automatizados executados, não a integração da captura com `TemporalRecordingBuffer`/scheduler/domain/app, que permanece pendente.
 
 **Próxima etapa:** integrar o handle de captura ao ciclo de vida da gravação temporal, propagar os dados imutáveis para snapshots e implementar amostragem temporal limitada de elegibilidade, com testes de integração e de não interferência na dinâmica neural.
+
+
+### Etapa 3 — integração da captura à gravação temporal (2026-12-05)
+
+Implementada a segunda fatia da Etapa 3:
+- O SimulationScheduler inicia a captura de plasticidade no mesmo limite em que inicia a gravação temporal, usando o estado efetivo da rede como baseline.
+- A captura permanece anexada durante pausas e retomadas; é encerrada em Stop, Shutdown ou falha do ator. A pausa congela a gravação temporal, mas não destrói a sessão de captura, preservando a continuidade ao retomar.
+- TemporalRecordingBuffer agora agrega baseline, eventos de mudança de peso e contadores de descarte ao snapshot imutável.
+- Elegibilidade não nula é amostrada somente em fronteiras de observação, com janela temporal e buffer limitado independente; zero não é sintetizado quando não há traço ativo.
+- Os modelos de domínio e a projeção do serviço Android foram ampliados para transportar baseline, eventos, mecanismo, elegibilidade e contadores sem expor tipos internos do core.
+- Adicionado teste de integração do scheduler cobrindo baseline, evento de recompensa, amostra de elegibilidade e encerramento congelado.
+
+**Limites:** não há interface visual de plasticidade nem reprodução de pesos/A-B ainda. A captura continua sendo observabilidade passiva e não habilita mecanismos novos; a rede Android mantém suas configurações atuais. Testes desta segunda fatia, compilação e APK ainda não foram executados/validados pelo mantenedor. Revisar especialmente pausa/recompensa, continuidade após resume, custo do snapshot e contadores rolling-window.
+
+Commits desta fatia: 7c62be1, 38f7bed, 5656fed, 924df23, 0e8c2f1, eb685c6.
