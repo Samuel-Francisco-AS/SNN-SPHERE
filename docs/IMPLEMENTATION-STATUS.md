@@ -16,3 +16,10 @@ O mantenedor confirmou a instalação da versão visual refinada no Moto G06 e c
 **Estado:** Etapa 2 encerrada e aceita como baseline funcional inicial pelo mantenedor. Isso não significa validação exaustiva de todos os cenários de desempenho, zoom, playback reverso, janelas vazias ou execução em segundo plano. Esses casos permanecem como verificações/refinamentos futuros, sem bloquear o encerramento acordado. A Etapa 3 — plasticidade e mudanças causadas pelo aprendizado — pode avançar.
 
 Versão de código visual aceita como baseline: commit `e3d7c80` (seleção por atividade restaurada) e commits de refinamento visual anteriores. Aceitação registrada em 2026-12-05 com base no teste manual do mantenedor.
+
+
+### Etapa 3 — contrato de observabilidade da plasticidade aprovado (2026-12-05)
+
+O mantenedor aprovou a combinação de reprodução temporal da evolução dos pesos e comparação A/B entre estados antes/depois da experiência. O contrato foi formalizado no ADR-0031. Define baseline de pesos no início da captura, eventos imutáveis de mudança com peso anterior/novo/delta e mecanismo explícito (STDP, homeostase ou recompensa), amostras limitadas de elegibilidade separadas do peso, reconstrução por cursor, comparação por ID estável, limites de memória e contadores explícitos de descarte.
+
+A decisão não habilita mecanismos de plasticidade no runtime Android nem altera regras de aprendizagem. STDP, homeostase e modulação por recompensa continuam opt-in; a interface deverá mostrar ausência de dados quando não estiverem ativos. O próximo trabalho é implementar os contratos/buffers e instrumentar todas as rotas reais de mutação sem interferir na dinâmica neural. Nenhuma implementação ou validação de dispositivo é declarada nesta decisão.
