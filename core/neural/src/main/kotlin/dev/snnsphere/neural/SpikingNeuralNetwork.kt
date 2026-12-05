@@ -159,6 +159,26 @@ class SpikingNeuralNetwork(
         return EligibilityTraceSnapshot(synapseId, eligibilityTraces[index])
     }
 
+    /**
+     * Materializes non-zero eligibility traces at a recording boundary.
+     * This is intentionally called by the scheduler at observation cadence, never per synapse tick.
+     */
+    fun eligibilityWindowSnapshot(
+        startTimeMs: Double,
+        endTimeMs: Double = tick * deltaTimeMs,
+    ): List<EligibilityWindowSnapshot> {
+        require(startTimeMs.isFinite() && endTimeMs.isFinite() && endTimeMs >= startTimeMs)
+        return synapsesByIndex.mapIndexedNotNull { index, synapse ->
+            val value = eligibilityTraces[index]
+            if (value == 0.0) null else EligibilityWindowSnapshot(
+                startTimeMs = startTimeMs,
+                endTimeMs = endTimeMs,
+                synapseId = synapse.id,
+                eligibility = value,
+            )
+        }
+    }
+
     /** Applies an evaluative signal to accumulated synaptic eligibility. */
     fun applyReward(signal: RewardSignal): RewardApplicationResult {
         val config = rewardModulationConfig
