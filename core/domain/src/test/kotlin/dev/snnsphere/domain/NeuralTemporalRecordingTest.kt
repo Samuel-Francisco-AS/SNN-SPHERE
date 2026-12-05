@@ -13,6 +13,8 @@ class NeuralTemporalRecordingTest {
         assertEquals(null, recording.endTimeMs)
         assertEquals(0.0, recording.durationMs)
         assertEquals(true, recording.isFrozen)
+        assertEquals(0L, recording.observedSynapticCurrentEntries)
+        assertEquals(0L, recording.observedSynapticWeightEvents)
     }
 
     @Test
