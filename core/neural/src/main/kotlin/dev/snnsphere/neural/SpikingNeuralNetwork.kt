@@ -122,6 +122,33 @@ class SpikingNeuralNetwork(
     val neuronCount: Int get() = neuronNodes.size
     val synapseCount: Int get() = synapsesByIndex.size
 
+    /**
+     * Starts an opt-in bounded plasticity capture. The returned baseline is the effective
+     * weight state at this exact lifecycle boundary; capture remains single-thread confined.
+     */
+    fun beginSynapticPlasticityCapture(maxEvents: Int = 20_000): SynapticPlasticityCapture {
+        require(synapticPlasticityObserver == null) { "Plasticity capture is already active." }
+        val descriptors = synapsesByIndex.toList()
+        val fingerprint = LearnedStateIntegrity.topologyFingerprint(neuronIdsInOrder, descriptors)
+        val baseline = SynapticWeightBaseline(
+            topologyFingerprint = fingerprint,
+            simulationTimeMs = tick * deltaTimeMs,
+            tick = tick,
+            entries = descriptors.mapIndexed { index, synapse ->
+                SynapticWeightBaselineEntry(
+                    synapseId = synapse.id,
+                    weightNanoAmps = synapticWeights[index],
+                    polarity = synapse.type,
+                )
+            },
+        )
+        val buffer = SynapticPlasticityEventBuffer(maxEvents)
+        synapticPlasticityObserver = buffer
+        return SynapticPlasticityCapture(baseline, descriptors, buffer) {
+            if (synapticPlasticityObserver === buffer) synapticPlasticityObserver = null
+        }
+    }
+
     /** Immutable topology metadata, requested only at recording lifecycle boundaries. */
     fun synapseDescriptors(): List<Synapse> = synapsesByIndex.toList()
 
