@@ -295,6 +295,7 @@ class NeuralSimulationService : Service() {
         private suspend fun publishTemporalRecording() {
             val domainRecording = withContext(Dispatchers.Default) {
                 val recording = scheduler.temporalRecordingBuffer.snapshot()
+                val synapseDescriptors = network.synapseDescriptors()
                 NeuralTemporalRecording(
                 samples = recording.samples.map { sample ->
                     NeuralTemporalSample(
@@ -342,7 +343,7 @@ class NeuralSimulationService : Service() {
                         startTimeMs = window.startTimeMs,
                         endTimeMs = window.endTimeMs,
                         synapses = window.synapses.mapNotNull { statistic ->
-                            val synapse = network.synapseDescriptors().getOrNull(statistic.synapseIndex)
+                            val synapse = synapseDescriptors.getOrNull(statistic.synapseIndex)
                                 ?: return@mapNotNull null
                             NeuralTemporalSynapseStatistic(
                                 synapseId = synapse.id,
