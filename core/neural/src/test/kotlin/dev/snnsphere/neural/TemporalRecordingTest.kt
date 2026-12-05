@@ -99,6 +99,37 @@ class TemporalRecordingTest {
     }
 
     @Test
+    fun sampledCurrentCountersDescribeValidCompactBatches() {
+        val synapse = Synapse(
+            id = "edge",
+            sourceNeuronId = "source",
+            targetNeuronId = "target",
+            type = SynapseType.EXCITATORY,
+            weightNanoAmps = 1.0,
+            delaySteps = 1,
+        )
+        val buffer = TemporalRecordingBuffer()
+        buffer.configureSynapses(listOf(synapse))
+        buffer.resumeCapture()
+        buffer.recordSynapticCurrentSample(
+            SynapticCurrentSample(
+                tick = 20L,
+                simulationTimeMs = 20.0,
+                synapseIndices = intArrayOf(0),
+                appliedCurrentNanoAmps = doubleArrayOf(0.5),
+                weightNanoAmps = doubleArrayOf(1.0),
+            ),
+        )
+
+        val recording = buffer.snapshot()
+        assertEquals(1L, recording.observedSynapticCurrentBatches)
+        assertEquals(1L, recording.observedSynapticCurrentEntries)
+        assertEquals(1L, recording.retainedSynapticCurrentEntries)
+        assertEquals(0L, recording.capacityDroppedSynapticCurrentEntries)
+        assertEquals(0L, recording.expiredSynapticCurrentEntries)
+    }
+
+    @Test
     fun frozenBufferIgnoresFurtherSamplesUntilCaptureResumes() {
         val buffer = TemporalRecordingBuffer(stateSampleIntervalMs = 1.0)
         buffer.resumeCapture()
