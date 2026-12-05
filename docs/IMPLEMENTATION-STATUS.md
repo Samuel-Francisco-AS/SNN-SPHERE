@@ -1366,3 +1366,19 @@ O indicador anterior exibia placeholders Kotlin literalmente porque a interpola�
 ### Correção de sintaxe do player temporal (2026-12-04)
 
 A compilação do usuário identificou uma chamada `Text(` órfã introduzida no diagnóstico `dcaef2f`. Removida em `cc51b34`. A compilação de confirmação ainda está pendente; não marcar como validada até receber novo resultado.
+
+
+## Neural Observatory — decisão por estatísticas sinápticas agregadas (2026-12-04)
+
+Sam aprovou abandonar a tentativa de reproduzir individualmente todas as correntes. Nova arquitetura: estatísticas por sinapse em janelas de 1.000 ms simulados (contagem efetiva, excitatórias/inibitórias, média, mínimo e máximo da magnitude em nA), histórico inicial de 10 s e representação alegórica seletiva com orçamento inicial de 128 sinapses. Card de inspeção consulta a janela sob o cursor. Pulsos representam atividade agregada, não correntes individuais.
+
+ADR: [0030 — Agregação estatística sináptica e visualização alegórica](adr/0030-synaptic-window-statistics-and-alegorical-visualization.md).
+
+**Primeira fatia de implementação publicada:**
+- `SynapticWindowStatistic` / `SynapticWindowStatistics`: modelos imutáveis de resumo por sinapse/janela.
+- `SynapticWindowAccumulator`: acumulador de arrays primitivos para contar contribuições efetivamente observadas, separar polaridade e calcular média/mínimo/máximo sem alocação por contribuição.
+- Testes unitários para agregação, polaridade, piso de observabilidade e reset.
+
+Commits: `cf04e79` (modelo/agregador), `18d87fa` (testes), ADR commit `19140dc`.
+
+**Importante — ainda incompleto:** o acumulador está isolado e ainda não foi conectado ao loop de integração, flush de 1 segundo, recorder temporal, projeção de domínio, player ou Canvas. A captura antiga continua ativa até a nova trilha estar integrada e validada. Não gerar APK nem declarar a arquitetura implementada nesta fase. Próximo passo: ligar o acumulador ao motor sem callback/objeto por contribuição, emitir resumo no limite de janela, persistir até 10 janelas e integrar card/overlay de até 128 sinapses.
