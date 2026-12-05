@@ -59,3 +59,8 @@ A integração do motor/recorder ainda não foi compilada nem testada após este
 O mantenedor confirmou no Moto G06 uma gravação de aproximadamente três segundos, animação da atividade agregada durante playback e inspeção quantitativa de uma sinapse (198 contribuições na janela 2000–3000 ms). A validação confirma a integração funcional principal, mas não cobre ainda reprodução reversa, janelas vazias, orçamento/seleção em todos os casos nem desempenho. Os critérios de aceitação da Etapa 2 permanecem parcialmente pendentes.
 
 Feedback visual levou a uma revisão da apresentação: marcadores menores e menos luminosos, cobertura espacial determinística do orçamento de 128 sinapses, e prevenção de pulsos sem um extremo visível/selecionado. O traço estrutural sutil sob a atividade explicita a ligação à sinapse real. A implementação visual ainda precisa de testes, compilação e nova validação no dispositivo.
+
+
+## Revisão da política de seleção visual — 2026-12-04
+
+Por decisão do mantenedor, a distribuição espacial em grade foi revertida. A seleção do orçamento de 128 volta a priorizar as sinapses com maior número de contribuições efetivas na janela de playback, com desempate determinístico por ID e reserva da sinapse inspecionada. Permanecem os marcadores discretos e a exigência de conexão visual com pelo menos um extremo visível/selecionado. A intenção é preservar a prioridade de atividade real sem restaurar o excesso de brilho e tamanho anterior.
