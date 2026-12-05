@@ -10,6 +10,7 @@ data class TemporalRecording(
     val samples: List<NetworkSnapshot> = emptyList(),
     val spikeEvents: List<SpikeEvent> = emptyList(),
     val synapticCurrentEvents: List<SynapticCurrentEvent> = emptyList(),
+    val synapticWindowStatistics: List<SynapticWindowStatistics> = emptyList(),
     val recordedThroughTimeMs: Double? = null,
     val isFrozen: Boolean = true,
     val droppedStateSamples: Long = 0L,
@@ -47,6 +48,8 @@ class TemporalRecordingBuffer(
     private val spikes = ArrayDeque<SpikeEvent>()
     private val synapticCurrents = ArrayDeque<SynapticCurrentEvent>()
     private val sampledSynapticCurrents = ArrayDeque<SynapticCurrentSample>()
+    private val synapticWindows = ArrayDeque<SynapticWindowStatistics>()
+    private var synapticWindowAccumulator: SynapticWindowAccumulator? = null
     private var synapseDescriptors: List<Synapse> = emptyList()
     private var sampledCurrentEntryCount = 0
     private var capturing = false
@@ -69,6 +72,24 @@ class TemporalRecordingBuffer(
             "Synapse metadata is already configured for another topology."
         }
         synapseDescriptors = descriptors.toList()
+        synapticWindowAccumulator = SynapticWindowAccumulator(descriptors.size)
+    }
+
+    /** Primitive accumulator passed directly into the neural integration hot path. */
+    internal fun currentSynapticWindowAccumulator(): SynapticWindowAccumulator? =
+        if (capturing) synapticWindowAccumulator else null
+
+    /** Materializes one completed window outside the per-contribution hot path. */
+    @Synchronized
+    fun completeSynapticWindow(startTimeMs: Double, endTimeMs: Double) {
+        if (!capturing) return
+        val accumulator = synapticWindowAccumulator ?: return
+        val batch = accumulator.drain(startTimeMs, endTimeMs)
+        if (batch.synapses.isNotEmpty()) synapticWindows.addLast(batch)
+        val cutoff = endTimeMs - windowDurationMs
+        while (synapticWindows.isNotEmpty() && synapticWindows.first().endTimeMs <= cutoff) {
+            synapticWindows.removeFirst()
+        }
     }
 
     @Synchronized
@@ -86,6 +107,7 @@ class TemporalRecordingBuffer(
     fun snapshot(): TemporalRecording = TemporalRecording(
         samples = samples.toList(),
         spikeEvents = spikes.toList(),
+        synapticWindowStatistics = synapticWindows.toList(),
         synapticCurrentEvents = buildList {
             addAll(synapticCurrents)
             sampledSynapticCurrents.forEach { sample ->
@@ -195,6 +217,9 @@ class TemporalRecordingBuffer(
         val cutoff = (lastObservedTimeMs ?: event.simulationTimeMs) - windowDurationMs
         while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
             synapticCurrents.removeFirst()
+        }
+        while (synapticWindows.isNotEmpty() && synapticWindows.first().endTimeMs <= cutoff) {
+            synapticWindows.removeFirst()
         }
         while (sampledSynapticCurrents.isNotEmpty() && sampledSynapticCurrents.first().simulationTimeMs < cutoff) {
             val removed = sampledSynapticCurrents.removeFirst()
