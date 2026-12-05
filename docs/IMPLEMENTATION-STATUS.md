@@ -62,3 +62,6 @@ Implementada a segunda fatia da Etapa 3:
 **Limites:** não há interface visual de plasticidade nem reprodução de pesos/A-B ainda. A captura continua sendo observabilidade passiva e não habilita mecanismos novos; a rede Android mantém suas configurações atuais. Testes desta segunda fatia, compilação e APK ainda não foram executados/validados pelo mantenedor. Revisar especialmente pausa/recompensa, continuidade após resume, custo do snapshot e contadores rolling-window.
 
 Commits desta fatia: 7c62be1, 38f7bed, 5656fed, 924df23, 0e8c2f1, eb685c6.
+
+
+Refinamento da segunda fatia: a amostragem de elegibilidade agora exige avanço positivo do relógio de simulação entre limites, evitando duplicar amostras de duração zero quando Pause e Stop ocorrem sem tick intermediário. Commit: d236343.
