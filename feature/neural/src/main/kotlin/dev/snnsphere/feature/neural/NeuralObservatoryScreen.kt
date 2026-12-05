@@ -98,9 +98,9 @@ private fun formatCurrentNanoAmps(value: Double): String =
     if (kotlin.math.abs(value) < 0.00001) "%.3e".format(value) else "%.5f".format(value)
 
 /**
- * Draws a localized, directional current pulse. The structural synapse remains a
- * separate dim line; only this short comet moves with the recorded playback cursor.
- * Position is a visual encoding of event age, not an interpolated current value.
+ * Subtle directional activity marker anchored to a real synaptic segment.
+ * Its short travel is an allegorical encoding of the selected playback window,
+ * not a reconstruction of an individual current event.
  */
 private fun DrawScope.drawSynapticPulse(
     start: Offset,
@@ -111,60 +111,42 @@ private fun DrawScope.drawSynapticPulse(
     zoom: Float,
 ) {
     val normalizedProgress = progress.coerceIn(0f, 1f)
-    // Keep the head clear of node glyphs, which are rendered after the synapse overlay.
-    val travelProgress = 0.07f + normalizedProgress * 0.86f
+    val travelProgress = 0.12f + normalizedProgress * 0.76f
     val dx = end.x - start.x
     val dy = end.y - start.y
     val pulsePosition = Offset(
         x = start.x + dx * travelProgress,
         y = start.y + dy * travelProgress,
     )
-    val tailProgress = (travelProgress - 0.13f).coerceAtLeast(0.02f)
+    val tailProgress = (travelProgress - 0.045f).coerceAtLeast(0.04f)
     val tailPosition = Offset(
         x = start.x + dx * tailProgress,
         y = start.y + dy * tailProgress,
     )
-    val strength = intensity.coerceIn(0.25f, 1f)
+    val strength = intensity.coerceIn(0.2f, 1f)
 
-    // A short moving tail replaces the previous full-edge glow, which looked static.
     drawLine(
-        color = color.copy(alpha = 0.35f + strength * 0.45f),
+        color = color.copy(alpha = 0.48f + strength * 0.22f),
         start = tailPosition,
         end = pulsePosition,
-        strokeWidth = (4.5f + strength * 2.5f) / zoom,
+        strokeWidth = 1.15f / zoom,
         cap = StrokeCap.Round,
     )
     drawCircle(
-        color = color.copy(alpha = 0.30f + strength * 0.34f),
-        radius = (10f + strength * 5f) / zoom,
+        color = color.copy(alpha = 0.14f + strength * 0.12f),
+        radius = 3.1f / zoom,
         center = pulsePosition,
     )
     drawCircle(
-        color = Color.White.copy(alpha = 0.96f),
-        radius = 6.2f / zoom,
+        color = color.copy(alpha = 0.88f),
+        radius = 1.75f / zoom,
         center = pulsePosition,
     )
     drawCircle(
-        color = color,
-        radius = 4.2f / zoom,
+        color = Color.White.copy(alpha = 0.68f),
+        radius = 0.72f / zoom,
         center = pulsePosition,
     )
-    drawCircle(
-        color = Color.White.copy(alpha = 0.72f),
-        radius = 1.8f / zoom,
-        center = pulsePosition,
-    )
-
-    // A brief destination-side activation marker makes the direction legible.
-    if (normalizedProgress >= 0.82f) {
-        val arrivalStrength = ((normalizedProgress - 0.82f) / 0.18f).coerceIn(0f, 1f)
-        drawCircle(
-            color = color.copy(alpha = 0.18f + arrivalStrength * 0.34f),
-            radius = (8f + arrivalStrength * 8f) / zoom,
-            center = end,
-            style = Stroke(width = (2f + arrivalStrength * 1.5f) / zoom),
-        )
-    }
 }
 
 private data class NeuralScene(
@@ -217,21 +199,54 @@ fun NeuralObservatoryScreen(
     val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
         playbackWindowStatistics.associateBy { it.synapseId }
     }
-    // A hard visual budget keeps dense topologies responsive. Ranking is deterministic;
-    // the inspected synapse is always retained even when it falls outside the top 128.
+    // A hard visual budget is selected with deterministic spatial coverage rather
+    // than a global activity ranking, which otherwise collapses the overlay into hotspots.
+    // The inspected synapse always keeps its reserved slot.
     val prioritizedWindowStatistics = remember(
-        playbackWindowStatistics, selectedSynapseId
+        playbackWindowStatistics, selectedSynapseId, structure
     ) {
-        val ranked = playbackWindowStatistics.sortedWith(
-            compareByDescending<NeuralTemporalSynapseStatistic> { it.contributionCount }
-                .thenBy { it.synapseId }
+        val ranked = playbackWindowStatistics.mapNotNull { statistic ->
+            val edge = scene.synapsesById[statistic.synapseId] ?: return@mapNotNull null
+            statistic to edge
+        }.sortedWith(
+            compareByDescending<Pair<NeuralTemporalSynapseStatistic, RenderSynapse>> {
+                it.first.contributionCount
+            }.thenBy { it.first.synapseId }
         )
-        val selected = ranked.firstOrNull { it.synapseId == selectedSynapseId }
-        (if (selected == null) ranked.take(128) else {
-            (listOf(selected) + ranked.asSequence()
-                .filter { it.synapseId != selectedSynapseId }
-                .take(127).toList())
-        })
+        val selected = ranked.firstOrNull { it.first.synapseId == selectedSynapseId }
+        val candidates = ranked.filter { it.first.synapseId != selectedSynapseId }
+        val minX = scene.nodes.minOfOrNull { it.point.x } ?: 0f
+        val maxX = scene.nodes.maxOfOrNull { it.point.x } ?: 1f
+        val minY = scene.nodes.minOfOrNull { it.point.y } ?: 0f
+        val maxY = scene.nodes.maxOfOrNull { it.point.y } ?: 1f
+        val columns = 8
+        val rows = 8
+        val buckets = candidates.groupBy { (_, edge) ->
+            val midpointX = (edge.source.x + edge.target.x) * 0.5f
+            val midpointY = (edge.source.y + edge.target.y) * 0.5f
+            val column = (((midpointX - minX) / (maxX - minX).coerceAtLeast(1f)) * columns)
+                .toInt().coerceIn(0, columns - 1)
+            val row = (((midpointY - minY) / (maxY - minY).coerceAtLeast(1f)) * rows)
+                .toInt().coerceIn(0, rows - 1)
+            row * columns + column
+        }.toSortedMap().mapValues { (_, values) -> values.sortedWith(
+            compareByDescending<Pair<NeuralTemporalSynapseStatistic, RenderSynapse>> {
+                it.first.contributionCount
+            }.thenBy { it.first.synapseId }
+        ) }
+        val distributed = buildList {
+            var depth = 0
+            while (size < if (selected == null) 128 else 127) {
+                var added = false
+                buckets.values.forEach { bucket ->
+                    bucket.getOrNull(depth)?.let { add(it.first); added = true }
+                }
+                if (!added) break
+                depth++
+            }
+        }
+        (if (selected == null) distributed else listOf(selected.first) + distributed)
+            .take(128)
     }
     val peakWindowContributionCount = remember(prioritizedWindowStatistics) {
         prioritizedWindowStatistics.maxOfOrNull { it.contributionCount } ?: 0L
@@ -690,18 +705,28 @@ fun NeuralObservatoryScreen(
                         val crossesViewport = segmentBoundsIntersectViewport(
                             edge.source, edge.target, left, top, right, bottom, 12f / zoom
                         )
-                        val relevant = statistic.synapseId == selectedSynapseId || crossesViewport ||
+                        // Never show a pulse whose endpoints are both outside the visible
+                        // node set: that would look like a free-floating current fragment.
+                        val relevant = statistic.synapseId == selectedSynapseId ||
                             edge.sourceId in visibleIds || edge.targetId in visibleIds ||
                             edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
                         if (!relevant) return@forEach
                         val intensity = if (peakWindowContributionCount > 0L) {
                             (statistic.contributionCount.toDouble() / peakWindowContributionCount)
-                                .toFloat().coerceIn(0.25f, 1f)
-                        } else 0.25f
+                                .toFloat().coerceIn(0.2f, 1f)
+                        } else 0.2f
                         val phaseOffset = (statistic.synapseId.hashCode().ushr(1) % 1000) / 1000f
                         val rawProgress = (windowPhase + phaseOffset).rem(1f)
                         val progress = if (playbackDirection >= 0) rawProgress else 1f - rawProgress
                         val color = if (edge.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
+                        // A quiet structural trace guarantees that the activity marker is
+                        // visibly attached to the actual source→target synapse.
+                        drawLine(
+                            color = color.copy(alpha = 0.13f),
+                            start = edge.source,
+                            end = edge.target,
+                            strokeWidth = 0.62f / zoom,
+                        )
                         drawSynapticPulse(edge.source, edge.target, color, progress, intensity, zoom)
                     }
                     selectedSynapseId?.let { synapseId ->
