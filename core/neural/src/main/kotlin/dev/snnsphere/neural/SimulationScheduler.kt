@@ -289,8 +289,9 @@ class SimulationScheduler(
 
     private suspend fun runActor() {
         var running = false
-        var nextSynapticWindowEndMs =
-            (kotlin.math.floor(network.tick * network.deltaTimeMs / 1_000.0) + 1.0) * 1_000.0
+        var currentSynapticWindowStartMs =
+            kotlin.math.floor(network.tick * network.deltaTimeMs / 1_000.0) * 1_000.0
+        var nextSynapticWindowEndMs = currentSynapticWindowStartMs + 1_000.0
         val stepIntervalNanos = config.stepIntervalMs * 1_000_000L
         var nextStepDeadlineNanos = 0L
         var pendingCurrents: MutableMap<String, Double> = linkedMapOf()
@@ -333,6 +334,18 @@ class SimulationScheduler(
                     temporalRecordingBuffer.takeIf { it.isCapturing }
                 } else null
                 network.flushSynapticCurrentSample(currentObserver)
+                val currentSimulationTimeMs = network.tick * network.deltaTimeMs
+                if (config.captureSynapticCurrents &&
+                    currentSimulationTimeMs > currentSynapticWindowStartMs
+                ) {
+                    temporalRecordingBuffer.completeSynapticWindow(
+                        startTimeMs = currentSynapticWindowStartMs,
+                        endTimeMs = currentSimulationTimeMs,
+                    )
+                    currentSynapticWindowStartMs = currentSimulationTimeMs
+                    nextSynapticWindowEndMs =
+                        (kotlin.math.floor(currentSimulationTimeMs / 1_000.0) + 1.0) * 1_000.0
+                }
             }
             if (windowStepCount == 0) return
             val simulationDurationMs = windowStepCount * network.deltaTimeMs
@@ -643,10 +656,11 @@ class SimulationScheduler(
                         while (completedSimulationTimeMs >= nextSynapticWindowEndMs) {
                             if (config.captureSynapticCurrents) {
                                 temporalRecordingBuffer.completeSynapticWindow(
-                                    startTimeMs = nextSynapticWindowEndMs - 1_000.0,
+                                    startTimeMs = currentSynapticWindowStartMs,
                                     endTimeMs = nextSynapticWindowEndMs,
                                 )
                             }
+                            currentSynapticWindowStartMs = nextSynapticWindowEndMs
                             nextSynapticWindowEndMs += 1_000.0
                         }
                         nextStepDeadlineNanos = startedAt + stepIntervalNanos
