@@ -1,6 +1,6 @@
 # ADR-0031 — Registro temporal e comparação da plasticidade sináptica
 
-- **Estado:** Contrato aceito; captura integrada parcialmente ao scheduler/recording; UI e playback pendentes
+- **Estado:** Contrato aceito; captura integrada e primeira fatia de playback visual publicada; comparação A/B pendente
 - **Data:** 2026-12-05
 - **Relacionado:** ADR-0013 (estado sináptico mutável e aprendizagem), ADR-0028 (Neural Observatory 2D), ADR-0030 (estatísticas agregadas por janela)
 
@@ -131,3 +131,13 @@ A captura ainda não está integrada ao `TemporalRecordingBuffer` nem ao schedul
 A captura passou a compartilhar o ciclo de vida do SimulationScheduler e do TemporalRecordingBuffer. O baseline é criado no início da gravação; eventos são retidos no handle durante toda a sessão, inclusive entre pause/resume, e o handle é fechado em Stop, Shutdown ou falha. O buffer temporal publica baseline, eventos e contador de descarte no snapshot. Elegibilidade não nula é materializada em fronteiras de observação, com capacidade limitada independente e contador de descarte.
 
 Os tipos foram projetados no módulo domain e transportados pelo serviço Android. Foi adicionado teste de integração para baseline, mutação por recompensa, elegibilidade e congelamento. Esta entrega ainda aguarda execução dos testes pelo mantenedor e não inclui interface, playback de pesos ou comparação A/B. Não habilita nem altera mecanismos de aprendizagem.
+
+
+
+## Primeira fatia de UI — reprodução temporal dos pesos — 2026-12-05
+
+O domínio agora reconstrói o peso no cursor aplicando os eventos retidos ao baseline por ID estável. Cadeias descontínuas são omitidas. Quando houve descarte no buffer, sinapses sem evento retido também não são apresentadas como inalteradas, pois a ausência de evento não prova ausência de mutação.
+
+O Neural Observatory reutiliza o cursor da gravação congelada para apresentar a camada de plasticidade. Até 128 sinapses com maior variação absoluta desde o baseline são destacadas; verde representa aumento e rosa redução, sem reutilizar a codificação de polaridade. A inspeção exibe peso do baseline, peso reconstruído, delta e último mecanismo; elegibilidade permanece separada. A reconstrução/atualização visual foi limitada a 20 Hz.
+
+Testes de domínio foram adicionados para reconstrução temporal, preservação do baseline, mecanismo mais recente, descontinuidade e descarte. Esta entrega aguarda execução local dos testes/build e validação no Moto G06. Comparação A/B entre cursores ainda não foi implementada.
