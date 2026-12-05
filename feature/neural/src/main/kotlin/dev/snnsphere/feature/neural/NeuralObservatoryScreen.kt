@@ -36,7 +36,6 @@ import dev.snnsphere.domain.NeuralPolarity
 import dev.snnsphere.domain.NeuralActivitySnapshot
 import dev.snnsphere.domain.NeuralStructureSnapshot
 import dev.snnsphere.domain.NeuralTemporalRecording
-import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
 import dev.snnsphere.domain.NeuralTemporalSynapseStatistic
 import kotlin.math.hypot
 import kotlin.math.ln
@@ -215,26 +214,14 @@ fun NeuralObservatoryScreen(
     var playbackActivity by remember(recording) {
         mutableStateOf<NeuralActivitySnapshot?>(null)
     }
-    var playbackSynapticCurrents by remember(recording) {
-        mutableStateOf<List<NeuralTemporalSynapticCurrentEvent>>(emptyList())
-    }
     var playbackWindowStatistics by remember(recording) {
         mutableStateOf<List<NeuralTemporalSynapseStatistic>>(emptyList())
     }
     var playbackWindowStartMs by remember(recording) { mutableFloatStateOf(0f) }
     var playbackWindowEndMs by remember(recording) { mutableFloatStateOf(0f) }
     var playbackPositionMs by remember(recording) { mutableFloatStateOf(0f) }
-    var playbackPulseDurationMs by remember(recording) { mutableFloatStateOf(240f) }
     var playbackDirection by remember(recording) { mutableIntStateOf(1) }
     val displayedActivity = playbackActivity ?: activity
-    val latestCurrentBySynapse = remember(playbackSynapticCurrents) {
-        playbackSynapticCurrents.associateBy { it.synapseId }
-    }
-    val peakRecordedCurrent = remember(latestCurrentBySynapse) {
-        latestCurrentBySynapse.values.maxOfOrNull {
-            kotlin.math.abs(it.appliedCurrentNanoAmps)
-        } ?: 0.0
-    }
     val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
         playbackWindowStatistics.associateBy { it.synapseId }
     }
@@ -456,14 +443,12 @@ fun NeuralObservatoryScreen(
         NeuralTemporalPlaybackControls(
             recording = recording,
             status = activity.status,
-            onFrameSelected = { frame, currents, statistics, windowStartMs, windowEndMs, positionMs, pulseDurationMs, direction ->
+            onFrameSelected = { frame, statistics, windowStartMs, windowEndMs, positionMs, direction ->
                 playbackActivity = frame
-                playbackSynapticCurrents = currents
                 playbackWindowStatistics = statistics
                 playbackWindowStartMs = windowStartMs.toFloat()
                 playbackWindowEndMs = windowEndMs.toFloat()
                 playbackPositionMs = positionMs.toFloat()
-                playbackPulseDurationMs = pulseDurationMs.toFloat()
                 playbackDirection = direction
             },
             modifier = Modifier.padding(bottom = 8.dp),
@@ -731,35 +716,6 @@ fun NeuralObservatoryScreen(
                         val color = if (edge.polarity == NeuralPolarity.EXCITATORY) ExcitatoryColor else InhibitoryColor
                         drawSynapticPulse(edge.source, edge.target, color, progress, intensity, zoom)
                     }
-                    // Legacy event pulses are intentionally no longer rendered; the new visual
-                    // path is driven exclusively by completed aggregate windows.
-                    prioritizedPulseEvents.forEach { event ->
-                        val synapseId = event.synapseId
-                        val edge = scene.synapsesById[synapseId] ?: return@forEach
-                        if (overviewMode) return@forEach
-                        val crossesViewport = segmentBoundsIntersectViewport(
-                            edge.source, edge.target, left, top, right, bottom, 12f / zoom
-                        )
-                        val relevant = synapseId == selectedSynapseId || crossesViewport ||
-                            edge.sourceId in visibleIds || edge.targetId in visibleIds ||
-                            edge.sourceId == selectedNeuronId || edge.targetId == selectedNeuronId
-                        if (!relevant) return@forEach
-                        val ageMs = if (playbackDirection >= 0) {
-                            playbackPositionMs.toDouble() - event.simulationTimeMs
-                        } else {
-                            event.simulationTimeMs - playbackPositionMs.toDouble()
-                        }
-                        if (ageMs < 0.0 || ageMs > playbackPulseDurationMs.toDouble()) return@forEach
-                        val normalizedAge = (ageMs / playbackPulseDurationMs.toDouble()).toFloat()
-                        val progress = if (playbackDirection >= 0) normalizedAge else 1f - normalizedAge
-                        val magnitude = if (peakRecordedCurrent > 0.0) {
-                            (kotlin.math.abs(event.appliedCurrentNanoAmps) / peakRecordedCurrent).toFloat().coerceIn(0.25f, 1f)
-                        } else 0.25f
-                        val color = if (event.polarity == NeuralPolarity.EXCITATORY) {
-                            ExcitatoryColor
-                        } else InhibitoryColor
-                        drawSynapticPulse(edge.source, edge.target, color, progress, magnitude, zoom)
-                    }
                     selectedSynapseId?.let { synapseId ->
                         val edge = scene.synapsesById[synapseId]
                         if (edge != null && windowStatisticsBySynapse[synapseId] == null) {
@@ -858,7 +814,6 @@ fun NeuralObservatoryScreen(
             Column(Modifier.padding(12.dp)) {
                 val selectedSynapse = selectedSynapseId?.let { scene.synapsesById[it] }
                 if (selectedSynapse != null) {
-                    val currentEvent = latestCurrentBySynapse[selectedSynapse.synapseId]
                     val windowStatistic = windowStatisticsBySynapse[selectedSynapse.synapseId]
                     Text(
                         "SINAPSE • ${selectedSynapse.synapseId}",
