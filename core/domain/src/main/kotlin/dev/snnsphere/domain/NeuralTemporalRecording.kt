@@ -233,6 +233,55 @@ data class NeuralTemporalSynapticCurrentEvent(
 }
 
 
+
+/**
+ * Reconstructs effective consolidated weights at a simulation-time cursor.
+ *
+ * Only synapses whose retained event chain is continuous from the session baseline
+ * are returned. A rolling-buffer gap therefore produces an absent value rather than
+ * a plausible-looking but incorrect weight. Eligibility is deliberately not included.
+ */
+fun NeuralTemporalRecording.synapticWeightsAt(
+    simulationTimeMs: Double,
+): Map<String, Double> {
+    require(simulationTimeMs.isFinite()) { "Playback cursor must be finite." }
+    val baseline = synapticWeightBaseline ?: return emptyMap()
+    val weights = LinkedHashMap<String, Double>(baseline.entries.size)
+    baseline.entries.forEach { entry -> weights[entry.synapseId] = entry.weightNanoAmps }
+
+    val continuity = HashSet<String>()
+    val invalid = HashSet<String>()
+    synapticWeightEvents.asSequence()
+        .takeWhile { it.simulationTimeMs <= simulationTimeMs }
+        .forEach { event ->
+            val current = weights[event.synapseId] ?: return@forEach
+            if (event.synapseId in invalid) return@forEach
+            val expectedDelta = event.newWeightNanoAmps - event.previousWeightNanoAmps
+            val tolerance = maxOf(1e-9, kotlin.math.abs(event.previousWeightNanoAmps) * 1e-9)
+            if (kotlin.math.abs(current - event.previousWeightNanoAmps) > tolerance ||
+                kotlin.math.abs(event.deltaNanoAmps - expectedDelta) > tolerance
+            ) {
+                invalid += event.synapseId
+                weights.remove(event.synapseId)
+            } else {
+                weights[event.synapseId] = event.newWeightNanoAmps
+                continuity += event.synapseId
+            }
+        }
+    return weights
+}
+
+/** Latest retained event for each synapse at or before the playback cursor. */
+fun NeuralTemporalRecording.latestSynapticWeightEventsAt(
+    simulationTimeMs: Double,
+): Map<String, NeuralSynapticWeightChangeEvent> {
+    require(simulationTimeMs.isFinite()) { "Playback cursor must be finite." }
+    val latest = LinkedHashMap<String, NeuralSynapticWeightChangeEvent>()
+    synapticWeightEvents.takeWhile { it.simulationTimeMs <= simulationTimeMs }
+        .forEach { latest[it.synapseId] = it }
+    return latest
+}
+
 /** Domain-owned plasticity origin; distinct from synapse polarity. */
 enum class NeuralPlasticityMechanism { STDP, HOMEOSTASIS, REWARD_MODULATION }
 
