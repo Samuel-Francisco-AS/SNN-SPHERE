@@ -203,3 +203,18 @@ Esses valores são estimativas de payload, não medição de heap nem previsão 
 6. Só então comparar impacto no real-time factor e latência no Moto G06.
 
 **Limites da investigação:** análise estática do código remoto e cálculo de payload a partir dos contadores da captura compartilhada. Não houve profiling de heap/CPU, benchmark de escrita, nem medição de FPS. A queda de desempenho relatada permanece uma investigação separada e não foi atribuída causalmente à coleta.
+
+
+### Instrumentação de proveniência da captura temporal (2026-12-05)
+
+Implementada uma fatia estritamente diagnóstica, sem alterar regras de integração, STDP, recompensa, cadência de amostragem ou limites dos buffers:
+
+- Plasticidade: o buffer agora conta mutações efetivas recebidas, eventos atualmente retidos e eventos sobrescritos por capacidade. Eventos sem mudança efetiva continuam fora da contagem.
+- Correntes: o recorder conta entradas amostradas recebidas, quantidade de lotes compactos, entradas atualmente retidas, remoções por capacidade e expiração pelo horizonte temporal. O contador legado `droppedSynapticCurrentEvents` continua representando apenas remoções por capacidade, agora também exposto explicitamente como `capacityDroppedSynapticCurrentEntries`.
+- A projeção de domínio transporta os novos contadores sem expor estruturas internas.
+- O painel de plasticidade do Observatório exibe produzidos/retidos/descartados para pesos e entradas/lotes/retidas/evictadas/expiradas para correntes.
+- Testes unitários ampliados para conferir contagens observadas/retidas/descartadas e valores iniciais do contrato de domínio.
+
+**Semântica importante:** as correntes Android continuam sendo amostras compactas de pico por sinapse, não contribuições individuais completas. Portanto, `observedSynapticCurrentEntries` conta entradas presentes nos lotes amostrados recebidos pelo recorder; `observedSynapticCurrentBatches` conta os lotes, e nenhum dos dois deve ser interpretado como contagem de todas as contribuições físicas processadas pelo integrador. A instrumentação não ativa persistência sem perdas nem altera o modo rolling-window.
+
+**Validação pendente:** testes Gradle, compilação Kotlin/APK e inspeção visual no Moto G06 devem ser executados pelo mantenedor. Esta alteração não mede ainda taxa por segundo, bytes serializados, heap, I/O ou impacto no fator de tempo real.
