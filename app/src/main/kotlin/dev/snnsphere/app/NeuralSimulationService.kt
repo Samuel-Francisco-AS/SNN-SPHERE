@@ -28,6 +28,11 @@ import dev.snnsphere.domain.NeuralTemporalSample
 import dev.snnsphere.domain.NeuralNeuronState
 import dev.snnsphere.domain.NeuralTemporalSpikeEvent
 import dev.snnsphere.domain.NeuralTemporalSynapticCurrentEvent
+import dev.snnsphere.domain.NeuralSynapticWeightBaseline
+import dev.snnsphere.domain.NeuralSynapticWeightBaselineEntry
+import dev.snnsphere.domain.NeuralSynapticWeightChangeEvent
+import dev.snnsphere.domain.NeuralPlasticityMechanism
+import dev.snnsphere.domain.NeuralEligibilityWindowSnapshot
 import dev.snnsphere.domain.MotorCommand
 import dev.snnsphere.domain.MotorAction
 import dev.snnsphere.domain.MotorState
