@@ -97,14 +97,6 @@ private data class PopulationLink(
 private fun formatCurrentNanoAmps(value: Double): String =
     if (kotlin.math.abs(value) < 0.00001) "%.3e".format(value) else "%.5f".format(value)
 
-private const val MIN_DISPLAYED_SYNAPTIC_CURRENT_NANO_AMPS = 1e-12
-
-private data class PopulationCurrentActivity(
-    val key: PopulationLinkKey,
-    val representativeEvent: NeuralTemporalSynapticCurrentEvent,
-    val totalAbsoluteCurrentNanoAmps: Double,
-)
-
 /**
  * Draws a localized, directional current pulse. The structural synapse remains a
  * separate dim line; only this short comet moves with the recorded playback cursor.
@@ -248,10 +240,6 @@ fun NeuralObservatoryScreen(
         ((playbackPositionMs - playbackWindowStartMs) /
             (playbackWindowEndMs - playbackWindowStartMs)).coerceIn(0f, 1f)
     } else 0.5f
-
-    // Individual sampled-current events are retained only for backward-compatible
-    // recording inspection; the observatory no longer visualizes them.
-    val prioritizedPulseEvents = emptyList<NeuralTemporalSynapticCurrentEvent>()
 
     // Resolve IDs, coordinates and overview aggregation once per structural snapshot,
     // never inside Canvas draw or during camera gestures.
@@ -890,14 +878,16 @@ fun NeuralObservatoryScreen(
                         color = Color(0xFF75CBE6),
                         style = MaterialTheme.typography.labelSmall,
                     )
-                    val selectedCurrents = playbackSynapticCurrents.filter {
-                        it.sourceNeuronId == selected.id || it.targetNeuronId == selected.id
+                    val selectedNeuronStatistics = playbackWindowStatistics.filter { statistic ->
+                        val edge = scene.synapsesById[statistic.synapseId]
+                        edge?.sourceId == selected.id || edge?.targetId == selected.id
                     }
-                    val peakAppliedCurrent = selectedCurrents.maxOfOrNull {
-                        kotlin.math.abs(it.appliedCurrentNanoAmps)
+                    val selectedNeuronContributions = selectedNeuronStatistics.sumOf { it.contributionCount }
+                    val selectedNeuronPeak = selectedNeuronStatistics.maxOfOrNull {
+                        it.maximumAbsoluteCurrentNanoAmps
                     } ?: 0.0
                     Text(
-                        "Correntes sinápticas no intervalo: ${selectedCurrents.size} eventos • pico ${"%.4f".format(peakAppliedCurrent)} nA",
+                        "Atividade sináptica incidente: $selectedNeuronContributions contribuições • maior magnitude: ${formatCurrentNanoAmps(selectedNeuronPeak)} nA",
                         color = Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
                     )
