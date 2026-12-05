@@ -23,3 +23,18 @@ Versão de código visual aceita como baseline: commit `e3d7c80` (seleção por 
 O mantenedor aprovou a combinação de reprodução temporal da evolução dos pesos e comparação A/B entre estados antes/depois da experiência. O contrato foi formalizado no ADR-0031. Define baseline de pesos no início da captura, eventos imutáveis de mudança com peso anterior/novo/delta e mecanismo explícito (STDP, homeostase ou recompensa), amostras limitadas de elegibilidade separadas do peso, reconstrução por cursor, comparação por ID estável, limites de memória e contadores explícitos de descarte.
 
 A decisão não habilita mecanismos de plasticidade no runtime Android nem altera regras de aprendizagem. STDP, homeostase e modulação por recompensa continuam opt-in; a interface deverá mostrar ausência de dados quando não estiverem ativos. O próximo trabalho é implementar os contratos/buffers e instrumentar todas as rotas reais de mutação sem interferir na dinâmica neural. Nenhuma implementação ou validação de dispositivo é declarada nesta decisão.
+
+
+### Etapa 3 — primeira entrega do contrato de captura (2026-12-05)
+
+Implementada a primeira fatia do registro de plasticidade:
+- Contratos imutáveis para baseline de pesos efetivos, evento de mudança e enumeração explícita de mecanismo (STDP, HOMEOSTASIS, REWARD_MODULATION).
+- Buffer circular de arrays primitivos, com materialização de eventos somente em snapshot e contador explícito de eventos descartados.
+- Captura opt-in no `SpikingNeuralNetwork`, com baseline vinculado ao fingerprint da topologia e pesos efetivos no tick/tempo inicial.
+- Instrumentação das mutações de peso efetivas nos caminhos STDP (pair-based e nearest-neighbor), homeostase e aplicação de recompensa.
+- Função de reconstrução por cursor que valida continuidade da cadeia de pesos em vez de aceitar histórico inconsistente.
+- Testes unitários adicionados para capacidade/descarte/ordem, reconstrução temporal e rejeição de histórico descontínuo.
+
+**Limites desta entrega:** a captura é oferecida por handle do core, mas ainda não foi conectada ao ciclo de vida do `TemporalRecordingBuffer`/scheduler nem propagada ao módulo domain/app. Elegibilidade ainda não tem amostragem temporal. A atualização interna genérica e restauração de estado aprendido não são classificadas como mecanismos de plasticidade; inicialização/restauração ficam fora da trilha de aprendizagem da gravação. Portanto, esta é uma primeira entrega de core, não a integração completa nem uma funcionalidade pronta para a UI.
+
+Arquivos: `SynapticPlasticityRecording.kt`, `SpikingNeuralNetwork.kt` e `SynapticPlasticityRecordingTest.kt`. Commits: `004dfde`, `7e4425c`, `8d1b207`, `a78e6ce`, `214f517`. Testes e compilação ainda precisam ser executados no Fedora; não há validação de dispositivo nesta entrega.
