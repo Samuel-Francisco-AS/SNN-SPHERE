@@ -16,6 +16,11 @@ data class NeuralTemporalRecording(
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
     val droppedSynapticCurrentEvents: Long = 0L,
+    val synapticWeightBaseline: NeuralSynapticWeightBaseline? = null,
+    val synapticWeightEvents: List<NeuralSynapticWeightChangeEvent> = emptyList(),
+    val droppedSynapticWeightEvents: Long = 0L,
+    val eligibilitySnapshots: List<NeuralEligibilityWindowSnapshot> = emptyList(),
+    val droppedEligibilitySnapshots: Long = 0L,
 ) {
     val startTimeMs: Double? get() = samples.firstOrNull()?.simulationTimeMs
     val endTimeMs: Double? get() = recordedThroughTimeMs ?: samples.lastOrNull()?.simulationTimeMs
@@ -24,6 +29,7 @@ data class NeuralTemporalRecording(
 
     init {
         require(droppedStateSamples >= 0L && droppedSpikeEvents >= 0L && droppedSynapticCurrentEvents >= 0L)
+        require(droppedSynapticWeightEvents >= 0L && droppedEligibilitySnapshots >= 0L)
         require(recordedThroughTimeMs == null || recordedThroughTimeMs.isFinite())
         require(samples.zipWithNext().all { (a, b) ->
             b.tick > a.tick && b.simulationTimeMs >= a.simulationTimeMs
@@ -225,3 +231,37 @@ data class NeuralTemporalSynapticCurrentEvent(
         )
     }
 }
+
+
+/** Domain-owned plasticity origin; distinct from synapse polarity. */
+enum class NeuralPlasticityMechanism { STDP, HOMEOSTASIS, REWARD_MODULATION }
+
+data class NeuralSynapticWeightBaselineEntry(
+    val synapseId: String,
+    val weightNanoAmps: Double,
+    val polarity: NeuralPolarity,
+)
+
+data class NeuralSynapticWeightBaseline(
+    val topologyFingerprint: String,
+    val simulationTimeMs: Double,
+    val tick: Long,
+    val entries: List<NeuralSynapticWeightBaselineEntry>,
+)
+
+data class NeuralSynapticWeightChangeEvent(
+    val tick: Long,
+    val simulationTimeMs: Double,
+    val synapseId: String,
+    val previousWeightNanoAmps: Double,
+    val newWeightNanoAmps: Double,
+    val deltaNanoAmps: Double,
+    val mechanism: NeuralPlasticityMechanism,
+)
+
+data class NeuralEligibilityWindowSnapshot(
+    val startTimeMs: Double,
+    val endTimeMs: Double,
+    val synapseId: String,
+    val eligibility: Double,
+)
