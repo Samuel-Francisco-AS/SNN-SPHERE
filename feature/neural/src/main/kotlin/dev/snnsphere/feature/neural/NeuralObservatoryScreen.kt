@@ -203,8 +203,11 @@ fun NeuralObservatoryScreen(
     val windowStatisticsBySynapse = remember(playbackWindowStatistics) {
         playbackWindowStatistics.associateBy { it.synapseId }
     }
-    val synapticWeightsAtCursor = remember(recording, playbackPositionMs) {
-        recording.synapticWeightsAt(playbackPositionMs.toDouble())
+    // Weight reconstruction is sampled at 20 Hz; the rest of the Observatory
+    // keeps its full frame cadence while the bounded event history stays cheap.
+    val weightCursorMs = (playbackPositionMs / 50f).toInt() * 50.0
+    val synapticWeightsAtCursor = remember(recording, weightCursorMs) {
+        recording.synapticWeightsAt(weightCursorMs)
     }
     val baselineWeightsBySynapse = remember(recording) {
         recording.synapticWeightBaseline?.entries?.associateBy { it.synapseId }.orEmpty()
@@ -215,15 +218,8 @@ fun NeuralObservatoryScreen(
             (synapseId to (weight - baselineWeight)).takeIf { kotlin.math.abs(it.second) > 1e-9 }
         }.toMap()
     }
-    val prioritizedWeightChanges = remember(weightDeltasAtCursor, selectedSynapseId, scene) {
-        val ranked = weightDeltasAtCursor.entries
-            .filter { scene.synapsesById.containsKey(it.key) }
-            .sortedWith(compareByDescending<Map.Entry<String, Double>> { kotlin.math.abs(it.value) }.thenBy { it.key })
-        val selected = ranked.firstOrNull { it.key == selectedSynapseId }
-        if (selected == null) ranked.take(128) else listOf(selected) + ranked.filter { it.key != selectedSynapseId }.take(127)
-    }
-    val latestWeightEventsAtCursor = remember(recording, playbackPositionMs) {
-        recording.latestSynapticWeightEventsAt(playbackPositionMs.toDouble())
+    val latestWeightEventsAtCursor = remember(recording, weightCursorMs) {
+        recording.latestSynapticWeightEventsAt(weightCursorMs)
     }
     val windowPhase = if (playbackWindowEndMs > playbackWindowStartMs) {
         ((playbackPositionMs - playbackWindowStartMs) /
@@ -317,6 +313,14 @@ fun NeuralObservatoryScreen(
             populationNames = populationNames,
         )
     }
+    val prioritizedWeightChanges = remember(weightDeltasAtCursor, selectedSynapseId, scene) {
+        val ranked = weightDeltasAtCursor.entries
+            .filter { scene.synapsesById.containsKey(it.key) }
+            .sortedWith(compareByDescending<Map.Entry<String, Double>> { kotlin.math.abs(it.value) }.thenBy { it.key })
+        val selected = ranked.firstOrNull { it.key == selectedSynapseId }
+        if (selected == null) ranked.take(128) else listOf(selected) + ranked.filter { it.key != selectedSynapseId }.take(127)
+    }
+
     // A hard visual budget keeps dense topologies responsive. Rank by actual
     // contribution count in the represented window; the inspected synapse is
     // always retained even when it falls outside the top 128.
@@ -471,7 +475,7 @@ fun NeuralObservatoryScreen(
                         style = MaterialTheme.typography.labelSmall,
                     )
                     Text(
-                        "Cursor ${playbackPositionMs.toLong()} ms • ${recording.synapticWeightEvents.count { it.simulationTimeMs <= playbackPositionMs }} eventos aplicados" +
+                        "Cursor ${playbackPositionMs.toLong()} ms • ${latestWeightEventsAtCursor.size} sinapses com evento aplicado" +
                             if (recording.droppedSynapticWeightEvents > 0L) " • ${recording.droppedSynapticWeightEvents} eventos descartados; histórico potencialmente incompleto" else "",
                         color = if (recording.droppedSynapticWeightEvents > 0L) Color(0xFFFFC078) else Color(0xFFB5C8DC),
                         style = MaterialTheme.typography.labelSmall,
@@ -911,7 +915,7 @@ fun NeuralObservatoryScreen(
                         )
                     }
                     val eligibilityAtCursor = recording.eligibilitySnapshots.lastOrNull {
-                        it.synapseId == selectedSynapse.synapseId && it.endTimeMs <= playbackPositionMs
+                        it.synapseId == selectedSynapse.synapseId && it.endTimeMs <= weightCursorMs
                     }
                     Text(
                         eligibilityAtCursor?.let {
