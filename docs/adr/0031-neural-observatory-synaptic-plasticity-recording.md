@@ -136,7 +136,7 @@ Os tipos foram projetados no módulo domain e transportados pelo serviço Androi
 
 ## Primeira fatia de UI — reprodução temporal dos pesos — 2026-12-05
 
-O domínio agora reconstrói o peso no cursor aplicando os eventos retidos ao baseline por ID estável. Cadeias descontínuas são omitidas. Quando houve descarte no buffer, sinapses sem evento retido também não são apresentadas como inalteradas, pois a ausência de evento não prova ausência de mutação.
+O domínio agora reconstrói o peso no cursor aplicando os eventos retidos ao baseline por ID estável. Cadeias descontínuas são omitidas. Quando houve descarte de qualquer evento no buffer global, a reconstrução de pesos é desabilitada para toda a gravação. Como os IDs descartados não são retidos, não é possível excluir uma sequência perdida que tenha retornado ao peso do baseline.
 
 O Neural Observatory reutiliza o cursor da gravação congelada para apresentar a camada de plasticidade. Até 128 sinapses com maior variação absoluta desde o baseline são destacadas; verde representa aumento e rosa redução, sem reutilizar a codificação de polaridade. A inspeção exibe peso do baseline, peso reconstruído, delta e último mecanismo; elegibilidade permanece separada. A reconstrução/atualização visual foi limitada a 20 Hz.
 
