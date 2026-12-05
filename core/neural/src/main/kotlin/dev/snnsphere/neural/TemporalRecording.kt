@@ -16,8 +16,15 @@ data class TemporalRecording(
     val droppedStateSamples: Long = 0L,
     val droppedSpikeEvents: Long = 0L,
     val droppedSynapticCurrentEvents: Long = 0L,
+    val observedSynapticCurrentEntries: Long = 0L,
+    val retainedSynapticCurrentEntries: Long = 0L,
+    val capacityDroppedSynapticCurrentEntries: Long = 0L,
+    val expiredSynapticCurrentEntries: Long = 0L,
+    val observedSynapticCurrentBatches: Long = 0L,
     val synapticWeightBaseline: SynapticWeightBaseline? = null,
     val synapticWeightEvents: List<SynapticWeightChangeEvent> = emptyList(),
+    val observedSynapticWeightEvents: Long = 0L,
+    val retainedSynapticWeightEvents: Long = 0L,
     val droppedSynapticWeightEvents: Long = 0L,
     val eligibilitySnapshots: List<EligibilityWindowSnapshot> = emptyList(),
     val droppedEligibilitySnapshots: Long = 0L,
@@ -63,6 +70,9 @@ class TemporalRecordingBuffer(
     private var droppedSamples = 0L
     private var droppedSpikes = 0L
     private var droppedSynapticCurrents = 0L
+    private var observedSynapticCurrentEntries = 0L
+    private var expiredSynapticCurrentEntries = 0L
+    private var observedSynapticCurrentBatches = 0L
     private var lastSynapticCurrentTick: Long? = null
     private var lastSynapticCurrentTimeMs: Double? = null
     private var lastObservedTick: Long? = null
@@ -173,8 +183,15 @@ class TemporalRecordingBuffer(
         droppedStateSamples = droppedSamples,
         droppedSpikeEvents = droppedSpikes,
         droppedSynapticCurrentEvents = droppedSynapticCurrents,
+        observedSynapticCurrentEntries = observedSynapticCurrentEntries,
+        retainedSynapticCurrentEntries = synapticCurrents.size.toLong() + sampledCurrentEntryCount,
+        capacityDroppedSynapticCurrentEntries = droppedSynapticCurrents,
+        expiredSynapticCurrentEntries = expiredSynapticCurrentEntries,
+        observedSynapticCurrentBatches = observedSynapticCurrentBatches,
         synapticWeightBaseline = plasticityCapture?.baseline,
         synapticWeightEvents = plasticityCapture?.snapshotEvents().orEmpty(),
+        observedSynapticWeightEvents = plasticityCapture?.observedEventCount() ?: 0L,
+        retainedSynapticWeightEvents = plasticityCapture?.retainedEventCount() ?: 0L,
         droppedSynapticWeightEvents = plasticityCapture?.droppedEventCount() ?: 0L,
         eligibilitySnapshots = eligibility.toList(),
         droppedEligibilitySnapshots = droppedEligibility,
@@ -189,6 +206,8 @@ class TemporalRecordingBuffer(
     @Synchronized
     fun recordSynapticCurrentSample(sample: SynapticCurrentSample) {
         if (!capturing || sample.size == 0) return
+        observedSynapticCurrentBatches++
+        observedSynapticCurrentEntries += sample.size.toLong()
         for (entry in 0 until sample.size) {
             require(sample.synapseIndices[entry] in synapseDescriptors.indices) {
                 "Sample contains a synapse index outside the configured topology."
@@ -232,6 +251,7 @@ class TemporalRecordingBuffer(
         ) {
             val removed = sampledSynapticCurrents.removeFirst()
             sampledCurrentEntryCount -= removed.size
+            expiredSynapticCurrentEntries += removed.size.toLong()
         }
     }
 
@@ -249,6 +269,7 @@ class TemporalRecordingBuffer(
         }
         lastSynapticCurrentTick = event.tick
         lastSynapticCurrentTimeMs = event.simulationTimeMs
+        observedSynapticCurrentEntries++
         if (synapticCurrents.size == maxSynapticCurrentEvents) {
             synapticCurrents.removeFirst()
             droppedSynapticCurrents++
@@ -257,6 +278,7 @@ class TemporalRecordingBuffer(
         val cutoff = (lastObservedTimeMs ?: event.simulationTimeMs) - windowDurationMs
         while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
             synapticCurrents.removeFirst()
+            expiredSynapticCurrentEntries++
         }
         while (synapticWindows.isNotEmpty() && synapticWindows.first().endTimeMs <= cutoff) {
             synapticWindows.removeFirst()
@@ -264,6 +286,7 @@ class TemporalRecordingBuffer(
         while (sampledSynapticCurrents.isNotEmpty() && sampledSynapticCurrents.first().simulationTimeMs < cutoff) {
             val removed = sampledSynapticCurrents.removeFirst()
             sampledCurrentEntryCount -= removed.size
+            expiredSynapticCurrentEntries += removed.size.toLong()
         }
     }
 
@@ -309,12 +332,14 @@ class TemporalRecordingBuffer(
         }
         while (synapticCurrents.isNotEmpty() && synapticCurrents.first().simulationTimeMs < cutoff) {
             synapticCurrents.removeFirst()
+            expiredSynapticCurrentEntries++
         }
         while (sampledSynapticCurrents.isNotEmpty() &&
             sampledSynapticCurrents.first().simulationTimeMs < cutoff
         ) {
             val removed = sampledSynapticCurrents.removeFirst()
             sampledCurrentEntryCount -= removed.size
+            expiredSynapticCurrentEntries += removed.size.toLong()
         }
         while (samples.size > maxStateSamples) {
             samples.removeFirst()
